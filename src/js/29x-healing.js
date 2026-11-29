@@ -37,36 +37,44 @@ function healingUse(id){
   const it=IT[id];
   if(s.cb&&it.use==='regen')return null;
   const hp=Math.min(it.v||0,Math.max(0,maxHP()-s.h.hp));
-  const full=it.full>(s.h.buf?.full||0)?it.full:0;
+  // Бонус страви займає ситість; лікування не залежить від неї.
+  const fx=itemFx(id),fit=fxFit(fx),bonus=fit==='ok'?fx:null;
   const current=activeRegen(),next=s.h.hp<maxHP()?regenFor(it):null;
   const regen=next&&(!current||next.rate>current.rate||next.rate===current.rate&&next.left>current.left)?next:null;
-  return hp||full||regen?{hp,full,regen}:null;
+  return hp||bonus||regen?{hp,fx:bonus,lost:fx&&!bonus?fit:'',regen}:null;
 }
-function useHealingItem(id){
+function useHealingItem(id,confirmed=false){
   const use=healingUse(id);
   if(!use)return null;
+  // Поза боєм гравець бачить, що бонус не поміститься, і погоджується їсти лише заради лікування.
+  if(use.lost&&!s.cb&&!confirmed){
+    if(!s.dlg.length)dlg({k:'info',title:IT[id].n,body:`<p>${fxFitText(use.lost)}</p><p class="m">Страва лише полікує, бонус пропаде.</p>`,
+      btns:[['З’їсти заради лікування','useConfirm',id],['Не їсти','dlgok']]});
+    return null;
+  }
   s.inv[id]--;
   healHero(use.hp);
-  if(use.full||use.regen){
-    const buf=s.h.buf||(s.h.buf={});
-    if(use.full)buf.full=use.full;
-    if(use.regen)buf.regen=use.regen;
-  }
+  if(use.fx)fxAdd(use.fx);
+  if(use.regen)(s.h.buf||(s.h.buf={})).regen=use.regen;
   dirty=1;
   return use;
 }
-function foodEffectsText(it){
+function useConfirm(id){
+  if(s.cb||s.dlg[0]?.btns?.[0]?.[1]!=='useConfirm'||s.dlg[0].btns[0][2]!==id)return;
+  s.dlg.shift();useHealingItem(id,true);
+}
+function foodEffectsText(it,id){
   const out=[];
   if(it.v)out.push(`${it.v} HP одразу`);
   if(it.regen)out.push(`До ${it.regen[0]} HP за ${it.regen[1]} с поза боєм`);
   if(it.warm)out.push(`Зігрівання на ${it.warm} хв поза боєм`);
-  if(it.full)out.push(`+1 ОД на початку бою · боїв у запасі ${it.full}`);
+  if(it.full)out.push(`Бадьорість: +1 ОД на початку бою · боїв ${it.full}${id?` · ситість ${FOOD_FX_W[foodBase(id)]||2}`:''}`);
   return out.join(' · ');
 }
 function healingStatus(){
-  const r=activeRegen(),full=s.h.buf?.full||0;
+  const r=activeRegen(),ap=foodFx().ap1;
   const regen=r?`Відновлення · до ${fr(r.left*r.rate)} HP за ${Math.ceil(r.left)} с${s.cb?' · пауза в бою':''}`:'';
-  return [regen,full?`Ситість · +1 ОД на початку бою · боїв у запасі ${full}`:''].filter(Boolean).join(' · ');
+  return [regen,ap?.left>0?`Бадьорість · +1 ОД на початку бою · ${ap.left} ${FOOD_FX.ap1.unit(ap.left)}`:''].filter(Boolean).join(' · ');
 }
 
 function mealCost(){

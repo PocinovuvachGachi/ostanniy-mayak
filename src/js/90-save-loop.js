@@ -55,12 +55,12 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
   if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[k])s.wf[k]=1}delete s.wup;
   if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);if(s.eq.ranged===undefined)s.eq.ranged='';
-  loadKitchenOrder();
+  loadKitchenOrder();loadQuiet();loadFoodFx();const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
-  kitchenOrderTick(false);
-  if(migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
+  kitchenOrderTick(false);const quietDone=quietPotTick();
+  if(migratedFx||quietDone||migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
   }catch(e){s=fresh()}}
 
 let tipEl=null,lpT=0,lpF=0;
@@ -100,7 +100,7 @@ document.addEventListener('submit',e=>{
   if(!form)return;
   e.preventDefault();
   if(!readKitchenOrderForm(form))return;
-  act('kitchenOrder',kitchenOrderDraft.dish+':'+kitchenOrderDraft.count);
+  act('kitchenOrder',kitchenOrderValue());
   render();document.getElementById('kitchen-orders')?.focus({preventScroll:true});
 });
 document.addEventListener('keydown',e=>{

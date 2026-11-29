@@ -3,7 +3,7 @@
    node tests/sim/kitchen-quality.js            — усі частини
    PART=A|B|C|D node tests/sim/kitchen-quality.js — одна частина
    SEEDS=20 — кількість зерен бою (за замовчуванням 20: 1..20). */
-const SEEDS=+(process.env.SEEDS||20),PART=process.env.PART||'ABCDE';
+const SEEDS=+(process.env.SEEDS||20),PART=process.env.PART||'ABCDEF';
 /* E. Справжні знімки боїв етапу I з симулятора темпу (pace.js active, маршрути SEED 1/7/19),
    лише бої після відкриття кухні й до броду. */
 const { spawnSync } = require('child_process'), path = require('path');
@@ -33,7 +33,7 @@ const setup=({smoke=false,hp=8,fish=30}={})=>{
   s.h.lvl=4;s.h.a.con=3;s.h.k.melee=2;s.h.hp=hp;
   giveI('oar');s.lastAct=now;
 };
-const wait=(seconds,newCatch=0)=>{for(let n=0;n<seconds;n++){now+=1000;s.lastAct=now;produce(1);if(newCatch&&n%20===19)add('fish',newCatch);kitchenOrderTick()}};
+const wait=(seconds,newCatch=0)=>{for(let n=0;n<seconds;n++){now+=1000;s.lastAct=now;produce(1);if(newCatch&&n%20===19)add('fish',newCatch);kitchenOrderTick();quietPotTick()}};
 
 // Бойовий бот штатного harness плюс правило їжі: смачна порція першою, нижче 40% HP, 1 ОД.
 const basic=act;
@@ -143,6 +143,21 @@ if(PART.includes('D')){
       'тихий жар 60 с (1 смачна)':[hp(id+'_t'),1,60]};
     for(const [k,[h,n,t]] of Object.entries(rows))
       console.log(JSON.stringify({dish:id,method:k,hp:h,hpPerFish:round(h/(fish*n)),hpPerMin:t?round(h*60/t):'—'}));
+  }
+}
+/* F. Справжній тихий жар після P4.6.4d (не емуляція): великий казан хранителя й смачне замовлення Зиновію,
+   окремо й паралельно, з тими самими станами, що в C. */
+if(PART.includes('F')){
+  console.log('## F. Справжній тихий жар: готові смачні порції за вікно (3 замовлені / 3 по черзі на великому казані)');
+  const prep=(smoke)=>{setup({smoke,hp:39});kitchenPlanTick();act('kitchenSetupTalk');drain();act('kitchenSetup');
+    s.quiet={soup:1,ash:1};while(s.dlg.length)act('dlgok')};
+  for(const smoke of [false,true])for(const newCatch of [0,3])for(const win of [60,90,180]){
+    const row={smoke,newCatch:!!newCatch,window:win};
+    prep(smoke);act('kitchenOrder','soup:3:t');wait(win,newCatch);row.zinovii=(s.kitchenOrder?.ready||0);
+    prep(smoke);for(let n=0;n<win;n++){if(!s.quietPot&&(s.inv.soup_t||0)<3)act('quietCook','soup');wait(1,0);if(newCatch&&n%20===19)add('fish',newCatch)}row.hero=s.inv.soup_t||0;
+    prep(smoke);act('kitchenOrder','soup:3:t');for(let n=0;n<win;n++){if(!s.quietPot&&(s.inv.soup_t||0)<3)act('quietCook','soup');wait(1,0);if(newCatch&&n%20===19)add('fish',newCatch)}
+    row.both=(s.inv.soup_t||0)+(s.kitchenOrder?.ready||0);row.fishLeft=round(s.r.fish);
+    console.log(JSON.stringify(row));
   }
 }
 if(PART.includes('E')){

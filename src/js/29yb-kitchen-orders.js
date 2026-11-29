@@ -51,8 +51,12 @@ function loadKitchenOrder(){
     s.kitchenOrder=null;
     return;
   }
-  s.kitchenOrder={id:o.id,left:o.left,ready:o.ready,until};
+  s.kitchenOrder={id:o.id,left:o.left,ready:o.ready,until,q:o.q==='t'&&quietKnown(o.id)?'t':''};
 }
+// Смачна якість замовлення — лише для страв, освоєних тихим жаром.
+const orderTasty=o=>o?.q==='t';
+const orderSeconds=o=>orderTasty(o)?QUIET_SECONDS:KITCHEN_ORDER_SECONDS;
+const orderItem=o=>o.id+(orderTasty(o)?'_t':'');
 
 function kitchenOrderTick(allowStart=true){
   const o=s.kitchenOrder;
@@ -62,6 +66,7 @@ function kitchenOrderTick(allowStart=true){
   if(o.until&&now>=o.until){
     o.until=0;
     o.ready++;
+    if(orderTasty(o)&&o.id==='soup')s.c.quietSoup=(s.c.quietSoup||0)+1;
     changed=true;
   }
   if(!o.until&&o.left&&allowStart&&ordersCanStart()){
@@ -69,7 +74,7 @@ function kitchenOrderTick(allowStart=true){
     if(canUseKitchenOrders()&&D&&dishOk(D)&&!orderMissing(D).length){
       pay(D.c,D.it);
       o.left--;
-      o.until=now+KITCHEN_ORDER_SECONDS*1000;
+      o.until=now+orderSeconds(o)*1000;
       changed=true;
     }
   }
@@ -79,9 +84,10 @@ function kitchenOrderTick(allowStart=true){
 
 function startKitchenOrder(value){
   if(!orderHere()||s.kitchenOrder||typeof value!=='string')return;
-  const [id,count]=value.split(':');
-  if(!orderDish(id)||!['1','2','3'].includes(count)||value!==id+':'+count)return;
-  s.kitchenOrder={id,left:Number(count),ready:0,until:0};
+  const [id,count,q='']=value.split(':');
+  if(!orderDish(id)||!['1','2','3'].includes(count)||!['','t'].includes(q)||q&&!quietKnown(id))return;
+  if(value!==id+':'+count+(q?':'+q:''))return;
+  s.kitchenOrder={id,left:Number(count),ready:0,until:0,q};
   s.f.kitchenOrderSeen=1;
   tutOffer('kitchenOrder');
   if(!kitchenOrderTick()){dirty=1;save()}
@@ -100,7 +106,7 @@ function collectKitchenOrder(){
   if(!orderHere()||!o?.ready)return;
   const ready=o.ready;o.ready=0;
   if(!o.left&&!o.until)s.kitchenOrder=null;
-  giveI(o.id,ready);
+  giveI(orderItem(o),ready);
   save();
 }
 
@@ -110,13 +116,14 @@ function kitchenOrderView(){
   hlT='kitchen-orders';dirty=1;
 }
 
-let kitchenOrderDraft={dish:'ash',count:1};
+let kitchenOrderDraft={dish:'ash',count:1,q:''};
 function readKitchenOrderForm(form){
-  const {dish,count}=Object.fromEntries(new FormData(form));
+  const {dish,count,q=''}=Object.fromEntries(new FormData(form));
   if(!orderDish(dish)||!['1','2','3'].includes(count))return false;
-  kitchenOrderDraft={dish,count:Number(count)};
+  kitchenOrderDraft={dish,count:Number(count),q:q==='t'&&quietKnown(dish)?'t':''};
   return true;
 }
+const kitchenOrderValue=()=>kitchenOrderDraft.dish+':'+kitchenOrderDraft.count+(kitchenOrderDraft.q?':t':'');
 
 function kitchenOrderStatus(o){
   if(o.until)return 'Зиновій готує порцію.';
@@ -132,9 +139,10 @@ function kitchenOrderProgress(){
   const o=s.kitchenOrder;
   if(!o)return '';
   const D=kitchenOrderRecipe(o.id);
-  return `<p><b>${IT[D.id].n}</b> · звичайна якість</p>
-    <p class="m">Порція · ${foodEffectsText(IT[D.id])}</p>
-    <p class="m">За порцію · ${costTxt(D.c)} · ${KITCHEN_ORDER_SECONDS} с, якщо вистачає сировини</p>
+  const it=orderItem(o);
+  return `<p><b>${IT[it].n}</b> · ${orderTasty(o)?'смачна якість, тихий жар':'звичайна якість'}</p>
+    <p class="m">Порція · ${foodEffectsText(IT[it],it)}</p>
+    <p class="m">За порцію · ${costTxt(D.c)} · ${orderSeconds(o)} с, якщо вистачає сировини</p>
     <p role="status">${V(()=>kitchenOrderStatus(o))}</p>
     <p class="m">${o.until?'<span aria-label="Секунд до готовності">'+V(()=>Math.max(0,Math.ceil((o.until-Date.now())/1000)))+' с</span> · ':''}На столі: ${o.ready} · Ще не розпочато: ${o.left}</p>
     <div class="act">${o.ready?btn('Забрати зі столу','kitchenOrderCollect'):''}${o.left?btn('Скасувати решту','kitchenOrderCancel'):''}</div>`;
@@ -146,13 +154,15 @@ function kitchenOrderPanel(){
   const dishes=KITCHEN_ORDER_RECIPES.map(orderDish).filter(Boolean);
   if(!dishes.length)return '';
   const D=orderDish(kitchenOrderDraft.dish)||dishes[0],count=kitchenOrderDraft.count;
+  const tasty=kitchenOrderDraft.q==='t'&&quietKnown(D.id),item=D.id+(tasty?'_t':''),sec=tasty?QUIET_SECONDS:KITCHEN_ORDER_SECONDS;
   const total=Object.fromEntries(Object.entries(D.c).map(([k,v])=>[k,v*count]));
   return `<section id="kitchen-orders" tabindex="-1"><h2>Замовлення Зиновію</h2>
     <form class="kitchen-order-form">
       <label>Страва<select name="dish">${dishes.map(d=>`<option value="${d.id}"${D===d?' selected':''}>${IT[d.id].n}</option>`).join('')}</select></label>
       <label>Порцій<select name="count">${[1,2,3].map(n=>`<option${n===count?' selected':''}>${n}</option>`).join('')}</select></label>
-      <p class="m kitchen-order-effect">Порція · звичайна якість · ${foodEffectsText(IT[D.id])}</p>
-      <p class="m">Разом · ${costTxt(total)} · ${count*KITCHEN_ORDER_SECONDS} с, якщо сировини вистачає на кожен початок</p>
+      ${quietKnown(D.id)?`<label>Якість<select name="q"><option value=""${tasty?'':' selected'}>Звичайна · ${KITCHEN_ORDER_SECONDS} с</option><option value="t"${tasty?' selected':''}>Смачна, тихий жар · ${QUIET_SECONDS} с</option></select></label>`:''}
+      <p class="m kitchen-order-effect">Порція · ${tasty?'смачна':'звичайна'} якість · ${foodEffectsText(IT[item],item)}</p>
+      <p class="m">Разом · ${costTxt(total)} · ${count*sec} с, якщо сировини вистачає на кожен початок</p>
       <button type="submit">Доручити Зиновію</button>
     </form></section>`;
 }
