@@ -4,6 +4,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   for(const k in d){if(f[k]&&typeof f[k]==='object'&&!Array.isArray(f[k])&&d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))f[k]=Object.assign(f[k],d[k]);else f[k]=d[k]}
   s=f;if(s.cb&&!s.cb.u)s.cb=null;
   const migratedHold=migrateMartinHold();
+  zhSanitize();
   localSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();

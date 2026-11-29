@@ -9,11 +9,11 @@ function zinoviiConversationTopics(){
   const topics=[{id:'martin',label:'Про «Мартин»',text:'Ми йшли на маяк, а вогню не було видно. Ту ніч не забудеш.'}];
   if(s.bdSeen?.smoke||s.b.smoke)topics.push({id:'smoke',label:'Про коптильню',text:'Рибу треба берегти. Добре підібрані тріски, тихий дим — і припаси не переведуться так швидко.'});
   if(s.tabs.kitchen)topics.push({id:'kitchen',label:'Про казан',text:'Казан не любить поспіху. Підкидай тріски, коли вогонь стихає. За рівним кипінням легше встежити.'});
-  return topics;
+  return [...topics,...zhTopics()];
 }
 function zinoviiConversationMenu(){
   return {k:'story',zinoviiConversation:'menu',title:'Розмова із Зиновієм',img:{t:'face',id:'zinovii'},
-    body:`<p>${P('Зиновій')} відкладає свою справу. ${Q('Ну що, хранителю?')}</p>`,
+    body:`<p>${P('Зиновій')} відкладає свою справу. ${Q(zhGreeting())}</p>`,
     btns:[...zinoviiConversationTopics().map(t=>[t.label,'zinoviiAsk',t.id]),['Закінчити розмову','dlgok']]};
 }
 function zinoviiTalk(){
@@ -37,13 +37,13 @@ function zinoviiAsk(id){
 const zinoviiTopicGroup=(title,html)=>html?`<div class="zinovii-topic"><h3>${title}</h3><div class="act zinovii-topics">${html}</div></div>`:'';
 function zinoviiFindButtons(){
   return (martinLadleReady()?btn(MARTIN_LADLE_LABEL,'martinLadle','card'):'')+
-    (martinLogReady()?btn(MARTIN_LOG_LABEL,'martinLog','card'):'');
+    (martinLogReady()?btn(MARTIN_LOG_LABEL,'martinLog','card'):'')+zhFindButtons();
 }
 function zinoviiCardBody(){
   const {role}=MST.zinovii;
   const description=s.bdSeen?.smoke||s.b.smoke?MST.zinovii.d:'З «Мартина». Тепер живе біля маяка.';
   const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+fishRecipeButtons()+quietLessonControls();
-  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk'))+
+  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons())+
     zinoviiTopicGroup('Знання',knowledge)+zinoviiTopicGroup('Знахідки',zinoviiFindButtons())+
     zinoviiTopicGroup('Допомога',holdOilHTML()+kitchenSetupControls()+
       (canUseKitchenOrders()?btn('Замовлення на кухні','kitchenOrderView'):''));

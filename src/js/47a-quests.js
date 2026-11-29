@@ -78,7 +78,31 @@ const QUESTS=[
     [21,'task.cove',qLA('cape.port.talkdown','cape.port.cove')]].map(([i,id,to])=>({id,cat:'task',t:()=>SQ[i][0],final:SQ[i][2],parts:[{id:'p',obj:[qS('q.'+id.slice(5),i,{to})]}]})),
   {id:'task.kitchen',cat:'task',t:()=>'Місце біля столу',final:()=>!!s.f.kitchenEquipped,parts:[{id:'p',obj:[
     {id:'q.kitchen',t:()=>'Облаштувати робоче місце Зиновія на кухні.',vis:()=>!!s.f.kitchenAdvice,done:()=>!!s.f.kitchenEquipped,need:'opt',
-      hint:()=>s.f.kitchenEquipped?'':`Потрібно: ${costTxt(KITCHEN_SETUP_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,to:[{a:'kitchenSetup'},{a:'bpop',i:'cl:zinovii'}]}]}]}
+      hint:()=>s.f.kitchenEquipped?'':`Потрібно: ${costTxt(KITCHEN_SETUP_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,to:[{a:'kitchenSetup'},{a:'bpop',i:'cl:zinovii'}]}]}]},
+  // Особиста історія Зиновія (#168). Етап I — один розділ; далі лінія «очікує продовження», не «завершено».
+  // Перший запис — лише після справжньої зачіпки (zh.heard). Цілі необов'язкові: основний сюжет від них не залежить.
+  {id:'personal.zinovii',cat:'personal',t:()=>'Дорога додому',final:()=>false,
+    d:()=>zh().dinner?'Зиновій лишився біля маяка. Він чекає звісток про свого учня.':
+      zhBoatGiven()?'Зиновій обіцяв Маркові допомогти повернутися додому. Тієї ночі в тумані вони розминулися.':
+      'Колись на «Мартині» Зиновій навчав юнгу.',
+    parts:[{id:'one',t:()=>'Учень корабельного кухаря',obj:[
+      {id:'q.zh.ask',t:()=>'Розпитати Зиновія про камбуз «Мартина».',vis:()=>!!zh().heard,done:()=>!!zh().way,need:'opt',
+        to:[{a:'bpop',i:'cl:zinovii'},{a:'zhGalley'}]},
+      {id:'q.zh.door',t:()=>'Звільнити низькі двері на палубі «Мартина».',vis:()=>!!zh().way,done:galleyOpen,need:'opt',
+        hint:()=>!galleyOpen()&&!s.f.hook?'Зиновій радив підважити їх багром.':'',
+        to:[{a:'zoneEnter',i:'deck'},{a:'zoneAct',i:'deck:galleyPry'}]},
+      {id:'q.zh.galley',t:()=>'Пошукати в камбузі речі Марка.',vis:galleyOpen,done:()=>!!s.odd.mboat,need:'opt',
+        to:[{a:'zoneEnter',i:'deck'},{a:'zoneEnter',i:'galley'},{a:'zoneAct',i:'galley:boat'}]},
+      {id:'q.zh.boat',t:()=>'Показати кораблик Зиновію.',vis:()=>!!s.odd.mboat,done:zhBoatGiven,need:'opt',
+        to:[{a:'bpop',i:'cl:zinovii'},{a:'zhBoat'}]},
+      {id:'q.zh.diary',t:()=>'Знайти записи Марка.',vis:()=>zhBoatGiven()||!!s.odd.mdiary,done:()=>!!s.odd.mdiary,need:'opt',
+        hint:()=>s.odd.mdiary?'':'Зиновій згадував скриньку з вітрилом під лавою.',
+        to:[{a:'zoneEnter',i:'deck'},{a:'zoneEnter',i:'galley'},{a:'zoneAct',i:'galley:chest'},{a:'zoneAct',i:'galley:chestFree'}]},
+      {id:'q.zh.lights',t:()=>'Показати Зиновію записи Марка.',vis:()=>!!s.odd.mdiary,done:()=>!!zh().lights,need:'opt',
+        to:[{a:'bpop',i:'cl:zinovii'},{a:'zhDiary'}]},
+      {id:'q.zh.dinner',t:()=>'Повечеряти із Зиновієм.',vis:()=>zhBoatGiven()&&!!zh().lights,done:()=>!!zh().dinner,need:'opt',
+        hint:()=>zh().dinner?'':s.tabs.kitchen?'Зиновій чекає на кухні.':'Зиновій хоче накрити стіл, коли буде де варити як слід.',
+        to:[{a:'tt',i:'kitchen'},{a:'bpop',i:'cl:zinovii'},{a:'zhDinner'}]}]}]}
 ];
 const QBY=Object.fromEntries(QUESTS.map(q=>[q.id,q]));
 const qObjs=q=>q.parts.flatMap(p=>p.obj);

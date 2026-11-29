@@ -3523,7 +3523,7 @@ function fresh(){return{qj:questFresh(true),
   f:{},fishSpecies:{},hookWater:{gathers:0,pulls:0,wait:0,pending:null},rakeSand:{actions:0,searched:0,lastId:0,wait:0,dry:null,wet:null,wetDeferred:false},shfCyc:null,shfDeferred:{},musselCyc:null,c:{gather:0,fish:0,wins:0},cd:{},b:{},floors:{},rs:{},
   h:{lvl:1,xp:0,hp:25,pts:0,sp:0,fp:0,a:{str:2,dex:2,con:2,per:2,int:2},k:{melee:0,mech:0,stealth:0,speech:0,craft:0},ft:{}},
   eq:{weapon:'',ranged:'',armor:'',light:'',charm:''},inv:{},
-  pages:[],books:[],odd:{},oddRead:{},oddFate:{},shoreFindMiss:{},poolFindCyc:null,localZone:'',localProgress:{},met:{},seenE:{},kills:{},disc:{},done:{},visited:{},wrong:{},
+  pages:[],books:[],odd:{},oddRead:{},oddFate:{},zh:{},shoreFindMiss:{},poolFindCyc:null,localZone:'',localProgress:{},met:{},seenE:{},kills:{},disc:{},done:{},visited:{},wrong:{},
   chs:[],chv:2,bts:{},seenK:{},seenI:{},chSeen:0,at:'',cb:null,bell:[],bellFail:0,scans:0,jt:'goals',
   chest:[0,0,0],chestFail:0,stones:[0,1,3],stoneFail:0,mirrors:{A:'/',B:'/',C:'\\',D:'\\'},
   log:[{m:'Темрява. У долонях тліє жарина з великого вогню маяка.',t:'story'}],ts:Date.now(),t:0
@@ -3690,7 +3690,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   if(s.tabs.hero&&!s.h.bg&&(s.nv||{}).grow)offerBg();
   // Спершу сюжетно потрібні відкриття, далі знайомство з системами.
   novTick(true);shoreTick();dryTick();shfTick();beamTick();folkTick();wolfTick();kitTick();rsiegeTick();curTick();stage3Tick();
-  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();quietPlanTick();quietPotTick();fxTidy();questTick();
+  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();quietPlanTick();quietPotTick();fxTidy();zhTick();questTick();
   if(!s.tabs.chron&&s.chs.length&&!s.cb&&!(s.dlg||[]).some(d=>d.chap)&&novCan())unlock('chron');
   raidCheck();tutTick();shoreFindTick();
   const newHook=hookWaterTick(shoreDt);
@@ -5035,6 +5035,228 @@ function navigatorCache(p){
     body:`<p>У полотняному чохлі лежить латунний секстант, а під ним складено аркуш.</p><p>${OD.navnote.d}</p>`,
     gains:[IT.sextant.d,'Запис штурмана можна перечитати на полиці.']});
 }
+/* Особиста історія Зиновія «Дорога додому», етап I (P4.6.5, #168).
+   Стан — лише одноразові факти s.zh (розмови, вечеря) і чинні сховища: s.localProgress (двері й камбуз),
+   s.odd / s.oddRead / s.oddFate (знахідки, прочитані записи, передані речі). Без лічильників, таймерів і шкали довіри.
+   Подальші розділи (II–V) не закладено: жодних текстів про долю Марка, місця чи Млу. */
+const ZH_XP=25;                         // пробне число (#168)
+const ZH_CUPBOARD={wood:2,scrap:2};     // пробне число (#168)
+const zh=()=>s.zh&&typeof s.zh==='object'&&!Array.isArray(s.zh)?s.zh:(s.zh={});
+const ZH_KEYS=['heard','way','lights','dinner','call'];
+function zhSanitize(){
+  const z=zh(),out={};
+  for(const k of ZH_KEYS)if(z[k])out[k]=1;
+  s.zh=out;
+}
+const zhDeck=()=>s.localProgress?.deck||{};
+const zhGalley=()=>s.localProgress?.galley||{};
+const galleyOpen=()=>!!zhDeck().galleyOpen;
+const zhDoorSeen=()=>!!(zhDeck().galleyDoor||zhDeck().galleyOpen);
+const zhBoatGiven=()=>!!(s.odd.mboat&&s.oddFate.mboat);
+
+/* ---- речі з камбуза: чинна колекція й реєстр прочитаних записів, без нового набору й без досвіду ---- */
+Object.assign(OD,{
+  mboat:{xp:0,n:'Дерев’яний кораблик',d:'Корпус вирізано старанно, аж до рисок обшивки. Щоглу лише намічено, а на кормі хтось почав вирізати літеру й не закінчив.',
+    gift:{label:'Віддати кораблик Зиновію',ready:()=>zinoviiPresent(),record:'Кораблик стоїть у Зиновія на кухні, на підвіконні, носом до моря.',
+      react:()=>zhBoatStory()}},
+  mpan:{xp:0,n:'Мідна сковорідка',d:'Невелика, з вигнутою ручкою. Дно почорніло від вогню, але не прогоріло. На ручці — зарубка, щоб не плутати з іншими.',
+    gift:{label:'Віддати сковорідку Зиновію',ready:()=>zinoviiPresent(),record:'Сковорідка висить у Зиновія на кухні, біля вікна.',
+      react:()=>dlg({k:'story',title:'Сковорідка з «Мартина»',img:{t:'face',id:'zinovii'},
+        body:`<p>${P('Зиновій')} проводить пальцем по зарубці на ручці. ${Q('Моя. На ній я смажив, коли шторм не давав розвести казан')}.</p><p>Він вішає сковорідку на цвях біля вікна.</p>`})}},
+  mrecipes:{doc:1,xp:0,n:'Розмокла книга рецептів',d:'Сторінки злиплися від морської води. Розбірливо лише кілька рядків. Рівним почерком: «Юшку не квапити. Сіль — наприкінці». Нижче, іншою рукою, кривіше: «Перевірив. Правда». На останньому аркуші — стовпчик імен, половину змило.',
+    gift:{label:'Віддати книгу Зиновію',ready:()=>zinoviiPresent(),record:'Книга сохне в Зиновія на кухні, біля кораблика.',
+      react:()=>dlg({k:'story',title:'Книга з камбуза',img:{t:'face',id:'zinovii'},
+        body:`<p>${P('Зиновій')} обережно розгортає злиплі сторінки. ${Q('Тут половина того, що я знаю. А на полях — Маркові «перевірив». Нічого, висушимо. Колись розберемо, що вода залишила')}.</p>`})}},
+  mdiary:{doc:1,xp:0,n:'Щоденник Марка',d:'«…Майстер каже, що юшку не квапляться солити. Записую, бо забуду… Сьогодні вирізав корму. Щогла ще не тримається, доклею на березі…» Кількох сторінок бракує. «…Ніч. Туман такий, що не видно бака. Попереду світилися два вогні. Один стояв на місці. Другий ішов то ближче, то далі, і я не зрозумів, чи то він рухається, чи ми. Хотів гукнути майстра, та…» Далі сторінки вирвано.'}
+});
+Object.assign(ODI,{mboat:'o_boat',mpan:'o_pan',mrecipes:'o_book',mdiary:'o_diary'});
+Object.assign(ICO,{
+  o_boat:['............','.....e......','.....e7.....','.....e77....','.....e777...','.....e......','.cdddddddde.','..cddddddd..','...cccccc...','............','............','............'],
+  o_pan:['............','............','...dddd.....','..deeeed....','.deeggeed...','.deeeeeedccc','..deeeed....','...dddd.....','............','............','............','............'],
+  o_book:['............','............','..cccccccc..','..cbaabaac..','..cbaaaaac..','..cbaab5ac..','..cba55aac..','..cbaaaaac..','..cccccccc..','............','............','............'],
+  o_diary:['............','............','...ccccccc..','...cdbbbbc..','...cdb9b9c..','...cdbbbbc..','...cdb9bbc..','...cdbbbbc..','...ccccccc..','............','............','............']
+});
+
+/* ---- юшка «Дорога додому»: одна порція, чинні регенерація й Бадьорість, без рецепта ---- */
+IT.roadsoup={n:'Юшка «Дорога додому»',ic:'(~)',use:'regen',regen:[30,120],fx:{id:'ap1',p:1,left:2,w:2},
+  d:'Відновлює до 30 здоров’я за 120 с поза боєм. Бадьорість: +1 очко дії на початку двох наступних боїв, займає 2 ситості.'};
+ICO.roadsoup=['............','....7.7.....','.....7.7....','............','.dddddddddd.','.dgHHHHHHgd.','.dHHgHHgHHd.','..dHHHHHHd..','..ddddddddd.','...dddddd...','....dddd....','............'];
+ILD.roadsoup='Улюблена юшка Марка. Зиновій зварив її один раз, на спільну вечерю. '+IT.roadsoup.d;
+
+/* ---- двері камбуза на палубі (доповнення до чинної зони deck) ---- */
+const galleyPryReady=p=>!!(zh().way&&s.f.hook&&!p.galleyOpen);
+Object.assign(LOCAL_ZONES.deck.objects,{
+  galleyDoor:{label:'Оглянути низькі двері',x:70,y:96,art:seen=>galleyDoorArt(false,seen),
+    ready:p=>!p.galleyOpen&&!galleyPryReady(p),obsReady:p=>!p.galleyOpen,
+    text:()=>'Двері в низьку надбудову перекосило. Між одвірком і стулкою засів уламок реї, і вони не відчиняються ширше за долоню. Зсередини тягне холодним попелом.'
+      +(zh().way&&!s.f.hook?' Підважити б їх чимось довгим.':'')},
+  galleyPry:{label:'Підважити двері багром',entry:'galley',x:70,y:96,art:()=>galleyDoorArt(false,true),ready:galleyPryReady,
+    run(p){p.galleyDoor=1;p.galleyOpen=1;say('Ти заводиш гак багра під нижню завісу й налягаєш. Уламок реї вискакує, і двері з рипом відходять.','world')}}
+});
+Object.assign(LOCAL_ZONES,{
+  galley:{tab:'shore',at:'',parent:'deck',title:()=>'Камбуз «Мартина»',entry:'Зайти до камбуза',ready:galleyOpen,
+    entryArt:()=>galleyDoorArt(true,true),entryX:70,entryY:96,backLabel:'На палубу',exitArt:()=>galleyExitArt(),exitY:104,
+    desc:()=>zh().dinner?'У камбузі тихо. Крізь щілину в даху падає світло на стіл, за яким колись їли двоє.':
+      'Низька стеля, закіптявлені балки. Усе тут прикручене й прибите, щоб не з’їхало в хитавицю. Пахне холодним попелом і сіллю.',
+    background:()=>galleyBg(),scenery:galleyScenery,
+    objects:{
+      stove:{label:'Оглянути піч',x:70,y:34,art:seen=>galleyStoveArt(seen),
+        text:'Корабельна піч ще тримає форму. Заслінку прихоплено гачком, щоб не відчинялася в хитавицю. На цеглі біля неї видряпано: «Не квапся». Почерк упевнений, літери глибокі.'},
+      table:{label:'Оглянути стіл',x:144,y:80,art:seen=>galleyTableArt(seen),
+        text:'Стільницю порізано ножами вздовж і впоперек. По краю — рівний рядок рисок, так рахують дні в морі. У кутку хтось вирізав маленьку рибку, таку саму, як на черпаку.'},
+      cupboard:{label:'Оглянути пошкоджену шафу',x:258,y:24,art:seen=>galleyCupboardArt(seen),run:zhCupboard,
+        text:'Дверцята шафи висять на одній завісі. На полицях — лише сіль у щілинах.'},
+      boat:{label:'Роздивитися річ на полиці',ready:()=>!s.odd.mboat,x:212,y:30,art:()=>galleyBoatArt(),run:zhBoatFind},
+      book:{label:'Взяти книгу з полички над піччю',ready:()=>!s.odd.mrecipes,x:98,y:14,art:()=>galleyBookArt(),run:zhBookFind},
+      chest:{label:'Оглянути завал біля лави',ready:p=>!p.chest&&!p.chestOpen,obsReady:p=>!p.chestOpen,next:'chestFree',x:226,y:96,art:seen=>galleyChestArt(seen,false),
+        text:'Лава зірвалася з кріплень і навалилася на щось. З-під уламків визирає кут невеликої скриньки з вирізаним вітрилом на кришці.'},
+      chestFree:{label:'Розібрати уламки',next:'chestEmpty',ready:p=>!!p.chest&&!p.chestOpen,x:226,y:96,art:()=>galleyChestArt(true,false),run:zhChestOpen},
+      chestEmpty:{label:'Оглянути скриньку',ready:p=>!!p.chestOpen,x:226,y:96,art:()=>galleyChestArt(true,true),
+        text:'Скринька порожня. На внутрішньому боці кришки вирізано вітрило й нерівні літери.'}
+    }}
+});
+function zhCupboard(p){
+  if(p.cupboard)return;
+  p.cupboard=1;add('wood',ZH_CUPBOARD.wood);add('scrap',ZH_CUPBOARD.scrap);
+  odd('mpan','',{popup:false});
+  dlg({k:'find',odd:'mpan',title:'Шафа камбуза',img:{t:'icon',id:'o_pan'},
+    body:'<p>За перекошеними дверцятами — кілька цілих дощечок і жмут корабельних цвяхів. На нижній полиці, загорнута в ганчірку, лежить мідна сковорідка.</p>',
+    gains:[costTxt(ZH_CUPBOARD),'Сковорідку можна оглянути на полиці.']});
+}
+function zhBoatFind(p){
+  if(s.odd.mboat)return;
+  p.boat=1;odd('mboat','',{popup:false});
+  dlg({k:'find',odd:'mboat',title:'Дерев’яний кораблик',img:{t:'icon',id:'o_boat'},
+    body:`<p>На полиці, між мотузком і порожньою банкою, стоїть дерев’яний кораблик завдовжки з долоню. ${OD.mboat.d}</p>`,
+    gains:['Кораблик можна оглянути на полиці.']});
+}
+function zhBookFind(p){
+  if(s.odd.mrecipes)return;
+  p.book=1;odd('mrecipes','',{popup:false});
+  dlg({k:'find',odd:'mrecipes',title:'Книга рецептів',img:{t:'icon',id:'o_book'},body:`<p>${OD.mrecipes.d}</p>`,gains:['Книгу можна перечитати на полиці.']});
+}
+function zhChestOpen(p){
+  if(p.chestOpen)return;
+  p.chest=1;p.chestOpen=1;
+  say('Ти відтягуєш уламки лави. Скринька не замкнена.','world');
+  if(s.odd.mdiary)return;
+  odd('mdiary','',{popup:false});
+  dlg({k:'find',odd:'mdiary',title:'Скринька з вітрилом',img:{t:'icon',id:'o_diary'},
+    body:`<p>У скриньці — ножик, кілька стружок і зошит у цератовій обкладинці. Сторінки розмокли, частину вирвано.</p><p>${OD.mdiary.d}</p>`,
+    gains:['Щоденник можна перечитати в журналі.']});
+}
+
+/* ---- розмови: одноразові факти, постійні теми, теплішання ---- */
+const zhCanTalk=()=>zinoviiPresent()&&zinoviiCardContext()&&localCanAct()&&!s.dlg.length;
+const zhSoupTopicReady=()=>zinoviiPresent()&&rcpKnown('soup')&&!zh().heard;
+const zhGalleyReady=()=>zinoviiPresent()&&(zh().heard||zhDoorSeen())&&!zh().way;
+const zhBoatReady=()=>zinoviiPresent()&&!!s.odd.mboat&&!s.oddFate.mboat;
+const zhDiaryReady=()=>zinoviiPresent()&&!!s.odd.mdiary&&!zh().lights;
+const zhDinnerAvail=()=>zhBoatGiven()&&!!zh().lights&&!zh().dinner;
+const zhDinnerOpen=()=>zhDinnerAvail()&&zinoviiPresent()&&!!s.tabs.kitchen;
+const zhDinnerReady=()=>zhDinnerOpen()&&atFishKitchen();
+const ZH_FACE={t:'face',id:'zinovii'};
+const ZH_MENTION='Мій юнга теж спершу квапився. Кидав рибу в холодну воду, щоб швидше. Марко… Ну, вари, вари. Потім навчився чекати, і ти навчишся';
+function zhHear(){zh().heard=1}
+function zhSoupTalk(){
+  if(!zhSoupTopicReady()||!zhCanTalk())return;
+  zhHear();
+  dlg({k:'story',title:'Юшка на «Мартині»',img:ZH_FACE,
+    body:`<p>${P('Зиновій')} дивиться на вогонь. ${Q('На «Мартині» я варив її щовечора. Був у мене юнга, Марко. Спершу кидав рибу в холодну воду, щоб швидше. Потім навчився чекати. Тямущий хлопець, усе записував')}.</p><p>Він замовкає й довго мішає порожню кружку.</p>`});
+  save();
+}
+function zhGalleyTalk(){
+  if(!zhGalleyReady()||!zhCanTalk())return;
+  const seen=zhDoorSeen(),z=zh();
+  z.heard=1;z.way=1;
+  dlg({k:'story',title:'Камбуз «Мартина»',img:ZH_FACE,
+    body:`<p>${P('Зиновій')} ${seen?'слухає про низькі двері й киває.':'креслить пальцем у попелі обрис палуби.'} ${Q((seen?'То мій камбуз. ':'За щоглою, біля корми, є низькі двері. То мій камбуз. ')+'Рею, видно, кинуло на одвірок. Не ламай. Підваж багром знизу, біля завіс, і двері самі відійдуть')}.</p><p>${Q('Ми там із Марком щодня поралися. Там лишилося багато чого')}.</p>`});
+  save();
+}
+function zhBoatStory(){
+  const diary=!!s.odd.mdiary;
+  dlg({k:'story',title:'Кораблик для брата',img:{t:'icon',id:'o_boat'},
+    body:`<p>${P('Зиновій')} бере кораблик обома руками, наче той може розсипатися. ${Q('Марко різав його для молодшого брата. Щовечора, після вахти. Казав, привезе додому, хай малий пускає в калюжі')}.</p>`+
+      `<p>${Q('Я обіцяв допомогти йому дістатися додому. Обіцяв, хранителю. А тієї ночі ми розминулися в тумані. Я не бачив, щоб його забрало море. Не бачив, то й не знаю')}.</p>`+
+      `<p>${Q(diary?'А його записи ти вже знайшов. Бережи їх':'У нього була скринька з вітрилом на кришці. Там він тримав свої записи. Шукай під лавою, як буде нагода')}.</p>`+
+      '<p>Зиновій ставить кораблик на підвіконня, носом до моря, і поправляє, щоб стояв рівно.</p>'});
+  save();
+}
+function zhBoat(){
+  if(!zhBoatReady()||!zhCanTalk())return;
+  zhHear();s.oddFate.mboat=1;zhBoatStory();
+}
+function zhDiaryTalk(){
+  if(!zhDiaryReady()||!zhCanTalk())return;
+  const z=zh(),boat=zhBoatGiven();
+  z.heard=1;z.lights=1;readOddDocument('mdiary');
+  dlg({k:'story',title:'Два вогні',img:{t:'icon',id:'o_diary'},
+    body:(boat?'':`<p>${P('Зиновій')} впізнає цератову обкладинку раніше, ніж ти її розгортаєш. ${Q('Маркова. Він усе туди записував: що варили, що бачив, що вирізав')}.</p>`)+
+      `<p>${P('Зиновій')} довго читає останню сторінку, тримаючи її ближче до вогню. ${Q('Два вогні… Я тієї ночі стояв біля дверей камбуза. Бачив саму темряву. Маяк мовчав, так і записали')}.</p>`+
+      `<p>${Q('А він бачив два. Один стояв, другий ішов. Марко не вигадував, не такий він був. Може, туман грав зі світлом. А може… Не знаю, хранителю. Чесно, не знаю')}.</p>`+
+      `<p>${Q(boat?'Приходь до мене ввечері. Зварю те, що він любив':'Знайдеш іще щось його, неси мені')}.</p>`});
+  save();
+}
+function zhDinner(){
+  if(!zhDinnerReady()||!zhCanTalk())return;
+  const z=zh();z.dinner=1;z.call=1;
+  xp(ZH_XP);giveI('roadsoup',1);
+  dlg({k:'story',title:'Вечеря на двох',img:ZH_FACE,
+    body:`<p>${P('Зиновій')} ставить на стіл дві миски. ${Q('Марко називав її «дорогою додому». Казав, що пахне, як у матері на печі. Я й не сперечався')}.</p>`+
+      `<p>Ви їсте мовчки. Потім Зиновій розповідає, як хлопець учився в’язати морські вузли й плутав їх, як вирізав рибку на стільниці, як записував у зошит кожен рецепт. Кораблик на підвіконні дивиться на море.</p>`+
+      `<p>${Q('Як будеш далеко, хранителю, питай про «Мартина». Про хлопця з ножиком і зошитом. Може, хтось бачив')}.</p>`+
+      `<p>${Q('А я лишаюся тут, біля вогню. Як він шукатиме дорогу, побачить світло. Решту юшки візьми із собою')}.</p>`,
+    gains:[`+${ZH_XP} досвіду`,IT.roadsoup.n]});
+  say(`Вечеря із Зиновієм. +${Math.round(ZH_XP*XPST[stageNo()])} досвіду.`,'story');
+  save();
+}
+// Ініціатива Зиновія: одна тиха звістка, коли вечеря вже можлива. Без діалогів, що переривають гру.
+function zhTick(){
+  const z=zh();
+  if(z.call||!zhDinnerOpen()||s.cb||s.raid||MG)return;
+  z.call=1;say('Зиновій накриває стіл на двох і чекає на тебе.','story');dirty=1;save();
+}
+function zhGive(id){
+  if(!['mpan','mrecipes'].includes(id)||!s.odd[id]||s.oddFate[id]||!zhCanTalk())return;
+  s.oddFate[id]=1;OD[id].gift.react();save();
+}
+// Кнопки в картці Зиновія (сцена й список використовують ту саму картку).
+function zhTalkButtons(){
+  return (zhSoupTopicReady()?btn('Запитати про юшку на «Мартині»','zhSoup'):'')+
+    (zhGalleyReady()?btn('Запитати про камбуз «Мартина»','zhGalley'):'')+
+    (zhDiaryReady()?btn('Показати щоденник Марка','zhDiary'):'')+
+    (zhDinnerReady()?btn('Сісти до вечері','zhDinner'):zhDinnerOpen()?'<span class="m">Зиновій чекає на кухні.</span>':'');
+}
+function zhFindButtons(){
+  return (zhBoatReady()?btn('Показати кораблик Зиновію','zhBoat'):'')+
+    ['mpan','mrecipes'].filter(id=>s.odd[id]&&!s.oddFate[id]&&zinoviiPresent()).map(id=>btn(OD[id].gift.label,'zhGive',id)).join('');
+}
+// Постійні теми після подій і тепліше привітання. Лише відомі події етапу I.
+function zhGreeting(){
+  const z=zh();
+  if(z.dinner)return 'Заходь, хранителю. Тобі тут завжди наллю.';
+  if(zhBoatGiven())return 'А, хранителю. Сідай ближче до вогню.';
+  return 'Ну що, хранителю?';
+}
+function zhTopics(){
+  const z=zh(),L=[];
+  if(!z.heard)return L;
+  L.push({id:'marko',label:'Про Марка',text:z.dinner?'Я все думаю, що він бачив тієї ночі. Будеш далеко, питай про нього. Я тут почекаю.':
+    zhBoatGiven()?'Кораблик стоїть, щогли чекає. Марко доробив би за вечір. Руки в нього були золоті.':
+    'Марко був у мене юнгою. Руки золоті, а голова ще краща. Усе записував, усе хотів знати.'});
+  if(z.lights)L.push({id:'lights',label:'Про два вогні',text:'Темно було, хранителю. Маяк мовчав. А він бачив два вогні. Я не кажу, що він помилився. Кажу, що не розумію.'});
+  if(z.dinner)L.push({id:'stay',label:'Про маяк',text:'Тут тепло, і є для кого варити. Я лишаюся. Як хтось шукатиме дорогу, побачить світло.'});
+  return L;
+}
+// Кухня: що стоїть на підвіконні й біля вікна. Лише знайдене й передане.
+const zhKitchenThings=()=>({boat:zhBoatGiven(),pan:!!(s.odd.mpan&&s.oddFate.mpan),book:!!(s.odd.mrecipes&&s.oddFate.mrecipes),cloth:!!(zh().dinner&&zhBoatGiven())});
+function zhKitchenText(){
+  const k=zhKitchenThings(),L=[];
+  if(k.boat)L.push(k.cloth?'На підвіконні, на вишитій серветці, стоїть Марків кораблик, носом до моря.':'На підвіконні стоїть Марків кораблик, носом до моря.');
+  if(k.book)L.push('Поруч сохне розмокла книга рецептів із «Мартина».');
+  if(k.pan)L.push('Біля вікна на цвяху висить мідна сковорідка.');
+  return L.join(' ');
+}
 /* ============ ЕТАП I: ІНСТРУМЕНТИ Й ПЕРШИЙ СЕКРЕТ ============
    Граблі — перший інструмент, що змінює берег: уламок віддає більше брухту.
    Три камені з вибитими літерами: перший — на піску біля маяка, другий виходить із води на відпливі,
@@ -5769,7 +5991,9 @@ const earlyPotVisible=()=>!!(s.b.hearth&&zinoviiPresent()&&rcpKnown('soup')&&!s.
 function earlySoupLearn(){
   if(!earlySoupReady()||!localCanAct()||s.dlg.length)return;
   s.rcp=s.rcp||{};s.rcp.soup=1;s.rcpNew=1;
-  dlg({k:'find',title:'Юшка Зиновія',img:{t:'icon',id:'soup'},body:`<p>${P('Зиновій')} ставить невеликий казан над жаром. ${Q('Три рибини й тріска під казан. Нехай тихо кипить.')}</p>`,gains:['Рецепт юшки']});
+  // Мимохідь — перша згадка про учня (P4.6.5). Без додаткових варок, оплати чи очікування.
+  zhHear();
+  dlg({k:'find',title:'Юшка Зиновія',img:{t:'icon',id:'soup'},body:`<p>${P('Зиновій')} ставить невеликий казан над жаром. ${Q('Три рибини й тріска під казан. Нехай тихо кипить.')}</p><p>Він дивиться, як ти підкладаєш тріску. ${Q(ZH_MENTION)}.</p>`,gains:['Рецепт юшки']});
   save();
 }
 function earlySoupButton(){
@@ -5891,6 +6115,7 @@ function kitchenScene(){const W=RMW,H=RMH;let h=`<span data-sk="bg" data-sig="bg
   if(equipped)h+=ob('kt:order','kitchenOrderView','',obURL('ktp-order:'+Number(cooking),()=>kitOrderPot3(cooking)),365,143,W,H,
     'Малий казан','<b>Малий казан</b><br>Робоче місце Зиновія.',{inner:cooking?smkIn(20,21,46,60):''});
   h+=ob('kt:book','bpop','kt:book',obURL('ktb3',kitBook3),232,32,W,H,'Книга рецептів',`<b>Книга рецептів</b><br>Записано ${Object.keys(s.rcp||{}).length===1?'один рецепт':'кілька рецептів'}.`,{pulse:s.rcpNew?1:0});
+  h+=zhKitchenHS(W,H);
   if(zinoviiPresent())h+=cooking?zinoviiHS('order',327,169,W,H):zinoviiHS('kitchen',133,169,W,H);
   const L={fire:[{x:85,y:192,r:110,e:.7,c:FIRE,n:4}],win:[{x:318,y:60,r:120,e:.8,c:WARM,a:.4}]};
   if(cooking)L.fire.push({x:388,y:194,r:57,e:.65,c:FIRE,n:2});
@@ -5900,8 +6125,9 @@ function kitPopHTML(id){const head=(t)=>`<div class="bpop wide" role="dialog" ar
     <p class="hint">Біля казана: тримай кипіння рівним — вийде дві порції, а коли рівно до кінця — дві смачні. Звично — одна звичайна порція. Інгредієнти не пропадають.</p></div>`}
   if(id==='kt:table')return head('Стіл із припасами')+`<p class="m">Риба ${fmt(s.r.fish)}/${capOf('fish')}, провізія ${fmt(s.r.prov)}/${capOf('prov')}${s.seen.herb?`, трави ${fmt(s.r.herb)}`:''}.</p>${['flounder','cod','mussel'].filter(has).map(id=>`<p class="m">${pimg(icoURL(id),20,20,'','')} ${IT[id].n} ×${s.inv[id]}</p>`).join('')}<p class="m">Страви в торбі: ${Object.keys(IT).filter(k=>DISH.some(D=>k===D.id||k===D.id+'_t')&&has(k)).map(k=>`${IT[k].n} ×${s.inv[k]}`).join(', ')||'поки жодної'}.</p>${kitchenOrderProgress()}</div>`;
   if(id==='kt:book'){s.rcpNew=0;return head('Книга рецептів')+cookbookHTML()+'</div>'}
+  if(id==='kt:boat'&&zhBoatGiven())return zhKitchenPop();
   return''}
-function rKitchen(){return`<section><h2>Кухня</h2><p class="m">Казан, стіл і книга рецептів — натискай на них у кухні. Біля казана страви виходять кращими.</p><div class="act">${fishRecipeButtons()}${kitchenSetupControls()}${quietLessonControls()}</div>${quietPotHTML()}</section>`+kitchenOrderPanel()}
+function rKitchen(){const zt=zhKitchenText();return`<section><h2>Кухня</h2><p class="m">Казан, стіл і книга рецептів — натискай на них у кухні. Біля казана страви виходять кращими.</p>${zt?`<p class="m">${zt}</p>`:''}<div class="act">${fishRecipeButtons()}${kitchenSetupControls()}${quietLessonControls()}</div>${quietPotHTML()}</section>`+kitchenOrderPanel()}
 /* підвкладки «Маяка»: розріз, кухня, майстерня, кабінет */
 const ttCur=()=>{const t=s.tt||'cut';return t==='cut'||s.tabs[t]?t:'cut'};
 function ttGo(i){s.tt=i;delete s.newTab[i];if(s.ttNew&&typeof s.ttNew==='object')delete s.ttNew[i];snap9(i==='cut'?'tower':i)}
@@ -6476,6 +6702,12 @@ function act0(a,i){
   }break;
   case 'earlySoupLearn':earlySoupLearn();break;
   case 'zinoviiTalk':zinoviiTalk();break;
+  case 'zhSoup':zhSoupTalk();break;
+  case 'zhGalley':zhGalleyTalk();break;
+  case 'zhBoat':zhBoat();break;
+  case 'zhDiary':zhDiaryTalk();break;
+  case 'zhDinner':zhDinner();break;
+  case 'zhGive':zhGive(i);break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;
   case 'martinLog':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLogTalk(i==='find');break;
@@ -8268,6 +8500,197 @@ function mapPopHTML(id){const card=(nm,lv,body,act)=>`<div class="bpop" role="di
     if(!b)b='<p class="hand">Звідси видно лише найближчі береги. Вище, з оглядової, було б видно далі.</p>';return card('Маяк','',`<div class="rlist">${b}</div>`,a)}
   const L=LOC[k];if(!L||!s.disc[k])return'';const[ok,why]=canGo(k);const tags=[s.visited[k]?'відвідано':'нове',L.sea===2?'шхуна':L.sea?'море':'',L.dark?'темрява':''].filter(Boolean).map(t=>`<span class="chip">${t}</span>`).join(' ');
   return card(L.n,'',`${pimg(pxURL('lc3:'+lcSig(k)+':'+GR,()=>lkBg3(k)),264,147,'thumb')}<div class="chips">${tags}</div><p class="m">${k==='fort'?V(()=>canGo(k)[1]||L.d):why||L.d}</p>${L.sea&&s.f.boat?`<p class="m">${seaPlanText(L)}</p>`:''}`,btn('Вирушити','go',k,{ok:()=>canGo(k)[0],cls:'main'}))}
+/* Камбуз «Мартина» й речі з нього на кухні маяка (P4.6.5). Те саме дерево, сіль і світло, що на палубі й у трюмі. */
+const GALLEY_WOOD=['8','c','d','e','b'];
+// Низькі двері кормової надбудови: перекошені з уламком реї або відчинені.
+function galleyDoorArt(open,seen){
+  const b=pbuf(46,46);
+  // Низька кормова надбудова: дах, передня стінка й двері в ній.
+  ppoly(b,[[1,12],[10,2],[45,2],[45,14],[38,44],[2,45]],'8');
+  polyFill(b,[[3,12],[11,4],[43,4],[37,13]],(x,y)=>pset(b,x,y,woodC(EXX,EXY,DECK_BOARDS,.62,59)));
+  pline(b,3,12,37,13,'b');pline(b,11,4,43,4,'e');
+  polyFill(b,[[37,13],[43,4],[43,14],[37,43]],(x,y)=>pset(b,x,y,woodC(EXX,EXY,GALLEY_WOOD,.3,60)));
+  polyFill(b,[[3,13],[37,14],[37,43],[3,44]],(x,y)=>pset(b,x,y,woodC(EXX,EXY,GALLEY_WOOD,.45-(y-13)/120,61)));
+  for(const y of [21,30,38])pline(b,3,y,37,y,'c');
+  ppoly(b,[[12,18],[30,18],[30,44],[12,44]],'0');
+  if(open){
+    ppoly(b,[[12,18],[17,20],[17,44],[12,44]],'c');pline(b,13,19,13,43,'e');
+    pline(b,20,30,28,30,'9');pline(b,19,37,29,37,'8');
+  }else{
+    polyFill(b,[[13,19],[29,19],[29,44],[13,44]],(x,y)=>pset(b,x,y,woodC(EXX,EXY,GALLEY_WOOD,.55,63)));
+    pline(b,21,19,21,43,'c');pline(b,28,19,29,44,'0');
+    for(const y of [22,39]){prect(b,13,y,3,2,'9');pset(b,13,y,'q')}
+    // Уламок реї, що засів між одвірком і стулкою.
+    ppoly(b,[[4,40],[34,24],[37,27],[7,44]],'8');
+    polyFill(b,[[5,40],[34,25],[36,27],[7,42]],(x,y)=>pset(b,x,y,woodC(EXX,EXY,DECK_WOOD,.72,67)));
+    pline(b,5,40,34,25,'b');
+    if(seen){pline(b,34,24,39,20,'n');pset(b,39,19,'q')}
+  }
+  return b;
+}
+function galleyExitArt(){
+  const b=pbuf(40,30);
+  ppoly(b,[[2,2],[32,0],[38,28],[0,30]],'8');
+  ppoly(b,[[5,4],[30,3],[34,26],[4,27]],'4');
+  for(let y=6;y<26;y+=5)pline(b,6,y,32,y-1,'5');
+  pline(b,5,4,30,3,'6');pline(b,4,27,34,26,'2');
+  return b;
+}
+function galleyBg(){
+  const b=pbuf(LZW,LZH,'0'),R=rng(311);
+  // Задня стінка — дошки, закіптявлені вище печі.
+  polyFill(b,[[0,10],[320,0],[320,112],[0,118]],(x,y)=>{
+    const row=Math.floor((y+x*.03)/9),edge=(y+x*.03)%9;
+    let c=woodC(EXX,EXY,GALLEY_WOOD,.2+(row%3)*.04-(x<130?.1*(1-y/118):0)+(Math.abs(x-170)<40?.08*(1-y/118):0),71+row);
+    if(edge<.7)c='8';
+    pset(b,x,y,c);
+  });
+  // Підлога з нахилом до правого борту.
+  polyFill(b,[[0,118],[320,112],[320,150],[0,150]],(x,y)=>{
+    const col=Math.floor((x-(y-112)*.8)/23);
+    let c=woodC(EXX,EXY,DECK_BOARDS,.18+(y-112)/150,79+col);
+    if(((x-(y-112)*.8)%23+23)%23<.9)c='8';
+    pset(b,x,y,c);
+  });
+  pline(b,0,118,320,112,'8');pline(b,0,119,320,113,'c');
+  // Бімси під стелею.
+  for(const x of [34,124,212,298]){
+    ppoly(b,[[x,0],[x+12,0],[x+11,112],[x+3,114]],'8');
+    pline(b,x+3,0,x+4,112,'c');pline(b,x+9,1,x+9,110,'d');
+  }
+  ppoly(b,[[0,0],[320,0],[320,9],[0,15]],'8');pline(b,0,15,320,9,'c');
+  // Щілина в даху: денне світло й сіль на дошках.
+  ppoly(b,[[160,0],[182,0],[176,7],[164,8]],'5');pline(b,163,7,177,6,'6');
+  for(let i=0;i<620;i++){
+    const x=Math.floor(R()*320),y=Math.floor(R()*150),u=pget(b,x,y);
+    if(u==='d'||u==='e')pset(b,x,y,R()<.35?'a':'c');
+  }
+  // Полиця на стіні праворуч і поличка над піччю (речі на них — окремі об'єкти).
+  for(const [x,y,w] of [[204,47,40],[92,30,30]]){
+    prect(b,x,y,w,3,'d');prect(b,x,y,w,1,'e');prect(b,x+2,y+3,2,5,'c');prect(b,x+w-4,y+3,2,5,'c');
+  }
+  // Мотузок і порожня банка на полиці.
+  pline(b,236,40,241,46,'b');pline(b,241,46,236,46,'a');
+  prect(b,228,40,6,7,'9');prect(b,228,40,6,1,'q');
+  // Гачки для черпаків над піччю: один порожній.
+  for(const x of [58,66,74]){pline(b,x,18,x,22,'9');pset(b,x+1,22,'q')}
+  pline(b,58,22,56,31,'d');pline(b,66,22,65,30,'d');
+  return b;
+}
+function galleyStoveArt(seen){
+  const b=pbuf(66,82);
+  hiRect(b,4,8,58,74,(i,j,x,y)=>{
+    const row=Math.floor(y/5),off=row%2?4:0,m=Math.floor(y)%5===4||(Math.floor(x)+off)%9===0;
+    if(x>16&&x<50&&y>40&&y<70)return y<43?'9':'0';
+    return m?'8':hh2((i+off)/9|0,row)<.3?'c':hh2(row,(i+off)/9|0)<.25?'9':'i';
+  });
+  prect(b,0,4,66,6,'9');prect(b,0,4,66,1,'p');prect(b,24,0,18,5,'8');
+  // Заслінка на гачку.
+  ppoly(b,[[16,40],[50,40],[50,44],[16,44]],'9');prect(b,30,46,6,4,'p');pset(b,32,47,'q');
+  pline(b,50,42,55,46,seen?'q':'p');
+  prect(b,18,66,30,4,'8');
+  // Видряпаний напис на цеглі.
+  if(seen)for(let x=8;x<15;x+=2)pset(b,x,30,'b');
+  return b;
+}
+function galleyTableArt(seen){
+  const b=pbuf(74,42);
+  ppoly(b,[[2,10],[60,4],[72,10],[14,18]],'d');
+  polyFill(b,[[3,10],[60,5],[71,10],[14,17]],(x,y)=>pset(b,x,y,woodC(EXX,EXY,GALLEY_WOOD,.62,83)));
+  ppoly(b,[[14,18],[72,10],[72,15],[14,23]],'c');
+  for(const [x,y] of [[16,22],[64,14]]){ppoly(b,[[x,y],[x+5,y],[x+4,y+18],[x,y+19]],'8');pline(b,x+2,y,x+2,y+17,'c')}
+  ppoly(b,[[4,12],[6,10],[7,26],[5,27]],'8');
+  // Порізи ножем і рядок рисок.
+  for(const [x0,y0,x1,y1] of [[10,10,24,13],[30,8,40,12],[44,7,56,9]])pline(b,x0,y0,x1,y1,'c');
+  for(let x=20;x<52;x+=3)pset(b,x,15-(x-20)/6,seen?'b':'c');
+  if(seen){pset(b,58,7,'b');pset(b,59,7,'b');pset(b,60,8,'b')}
+  return b;
+}
+function galleyCupboardArt(seen){
+  const b=pbuf(50,70);
+  ppoly(b,[[2,2],[46,0],[48,66],[3,70]],'8');
+  ppoly(b,[[5,4],[44,3],[45,64],[6,67]],'c');
+  for(const y of [22,42])pline(b,6,y,44,y-1,'d');
+  if(seen){
+    // Дверцята висять на одній завісі, полиці порожні.
+    ppoly(b,[[5,4],[18,8],[20,40],[6,44]],'d');pline(b,6,5,18,9,'e');
+    for(const y of [12,30,50])pset(b,24+(y%7),y,'b');
+  }else{
+    ppoly(b,[[5,4],[25,3],[26,64],[6,66]],'d');ppoly(b,[[25,3],[44,3],[45,64],[26,64]],'d');
+    polyFill(b,[[6,5],[24,4],[25,63],[7,65]],(x,y)=>pset(b,x,y,woodC(EXX,EXY,GALLEY_WOOD,.58,87)));
+    pline(b,25,4,26,63,'8');
+    prect(b,21,32,2,5,'9');prect(b,28,32,2,5,'9');
+    ppoly(b,[[26,4],[44,4],[44,30],[28,34]],'8');pline(b,28,34,44,30,'n');
+  }
+  return b;
+}
+function galleyBoatArt(){
+  const b=pbuf(26,18);
+  ppoly(b,[[1,11],[24,11],[20,17],[5,17]],'c');
+  polyFill(b,[[2,11],[23,11],[19,16],[5,16]],(x,y)=>pset(b,x,y,y<13?'e':'d'));
+  pline(b,3,13,21,13,'c');pline(b,1,11,24,11,'b');
+  prect(b,12,1,1,10,'d');pset(b,12,0,'e');
+  ppoly(b,[[13,2],[19,8],[13,8]],'7');pline(b,13,2,13,8,'6');
+  return b;
+}
+function galleyBookArt(){
+  const b=pbuf(22,14);
+  ppoly(b,[[1,6],[19,3],[21,10],[3,13]],'c');
+  ppoly(b,[[2,6],[18,4],[19,9],[4,11]],'b');
+  pline(b,3,7,17,5,'a');pline(b,4,9,18,7,'a');pline(b,10,5,11,10,'9');
+  pset(b,6,8,'5');pset(b,14,6,'5');
+  return b;
+}
+function galleyChestArt(seen,open){
+  const b=pbuf(60,40);
+  // Скринька.
+  ppoly(b,[[20,18],[44,14],[50,20],[26,25]],open?'0':'d');
+  ppoly(b,[[26,25],[50,20],[50,30],[26,36]],'c');
+  ppoly(b,[[20,18],[26,25],[26,36],[20,30]],'8');
+  if(open){ppoly(b,[[20,18],[22,6],[44,2],[44,14]],'c');pline(b,24,8,42,4,'e');pline(b,30,6,33,12,'b')}
+  else{pline(b,28,19,36,17,'e');pset(b,32,18,'7');pset(b,33,17,'7')}
+  // Уламки лави поверх, доки їх не розібрано.
+  if(!open){
+    ppoly(b,[[0,14],[54,4],[58,9],[4,22]],'8');
+    polyFill(b,[[1,14],[54,5],[57,9],[4,20]],(x,y)=>pset(b,x,y,woodC(EXX,EXY,GALLEY_WOOD,.55,91)));
+    ppoly(b,[[6,20],[12,18],[14,38],[8,40]],'c');
+    if(!seen)ppoly(b,[[30,26],[58,16],[60,22],[33,32]],'8');
+  }
+  return b;
+}
+function galleyScenery(){
+  const W=LZW,H=LZH,L={win:[{x:170,y:18,r:150,e:.7,c:[192,212,206],a:.5}],fire:[]};
+  return lightLayers(W,H,L);
+}
+
+/* ---- кухня маяка: підвіконня й стіна біля вікна ---- */
+const kitBoat3=HI(function(cloth){
+  const b=pbuf(30,20);
+  if(cloth){ppoly(b,[[0,16],[30,16],[28,20],[2,20]],'7');pline(b,1,18,29,18,'j');for(let x=3;x<28;x+=4)pset(b,x,19,'j')}
+  ppoly(b,[[2,10],[26,10],[22,16],[6,16]],'c');
+  polyFill(b,[[3,10],[25,10],[21,15],[6,15]],(x,y)=>pset(b,x,y,y<12?'e':'d'));
+  pline(b,2,10,26,10,'b');
+  prect(b,14,0,1,10,'d');ppoly(b,[[15,1],[21,8],[15,8]],'7');
+  return b});
+const kitShipBook3=HI(function(){const b=pbuf(14,10);ppoly(b,[[0,4],[12,2],[14,8],[2,10]],'c');ppoly(b,[[1,4],[11,3],[12,7],[3,8]],'b');pline(b,6,3,7,8,'9');return b});
+const kitPan3=HI(function(){
+  const b=pbuf(16,26);
+  pline(b,8,0,8,3,'9');
+  prect(b,7,3,2,10,'c');prect(b,7,3,1,10,'d');
+  hiRect(b,0,12,16,14,(i,j,x,y)=>((x-8)/7.5)**2+((y-19)/6.5)**2<=1?(((x-8)/7.5)**2+((y-19)/6.5)**2>.6?'f':x<7?'g':'e'):'');
+  return b});
+function zhKitchenHS(W,H){
+  const k=zhKitchenThings();let h='';
+  if(k.pan)h+=ob('kt:pan','','',obURL('kt-pan',kitPan3),280,40,W,H,'','');
+  if(k.boat)h+=ob('kt:boat','bpop','kt:boat',obURL('kt-boat:'+Number(k.cloth),()=>kitBoat3(k.cloth)),300,68,W,H,'Кораблик на підвіконні',
+    `<b>Кораблик</b><br>${zhKitchenText()}`);
+  if(k.book)h+=ob('kt:shipbook','','',obURL('kt-shipbook',kitShipBook3),326,78,W,H,'','');
+  return h;
+}
+function zhKitchenPop(){
+  return `<div class="bpop" role="dialog" aria-label="Кораблик"><div class="bph"><b>Кораблик</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>`+
+    `<div class="shelf-item">${pimg(icoURL('o_boat'),56,56,'','')}<div><p>${OD.mboat.d}</p><p class="m">${zhKitchenText()}</p></div></div></div>`;
+}
 /* Трюм «Мартина». Геометрія однакова під обома переносними джерелами світла. */
 function deckOpenArt(){
   const b=pbuf(67,45);
@@ -9077,11 +9500,11 @@ function zinoviiConversationTopics(){
   const topics=[{id:'martin',label:'Про «Мартин»',text:'Ми йшли на маяк, а вогню не було видно. Ту ніч не забудеш.'}];
   if(s.bdSeen?.smoke||s.b.smoke)topics.push({id:'smoke',label:'Про коптильню',text:'Рибу треба берегти. Добре підібрані тріски, тихий дим — і припаси не переведуться так швидко.'});
   if(s.tabs.kitchen)topics.push({id:'kitchen',label:'Про казан',text:'Казан не любить поспіху. Підкидай тріски, коли вогонь стихає. За рівним кипінням легше встежити.'});
-  return topics;
+  return [...topics,...zhTopics()];
 }
 function zinoviiConversationMenu(){
   return {k:'story',zinoviiConversation:'menu',title:'Розмова із Зиновієм',img:{t:'face',id:'zinovii'},
-    body:`<p>${P('Зиновій')} відкладає свою справу. ${Q('Ну що, хранителю?')}</p>`,
+    body:`<p>${P('Зиновій')} відкладає свою справу. ${Q(zhGreeting())}</p>`,
     btns:[...zinoviiConversationTopics().map(t=>[t.label,'zinoviiAsk',t.id]),['Закінчити розмову','dlgok']]};
 }
 function zinoviiTalk(){
@@ -9105,13 +9528,13 @@ function zinoviiAsk(id){
 const zinoviiTopicGroup=(title,html)=>html?`<div class="zinovii-topic"><h3>${title}</h3><div class="act zinovii-topics">${html}</div></div>`:'';
 function zinoviiFindButtons(){
   return (martinLadleReady()?btn(MARTIN_LADLE_LABEL,'martinLadle','card'):'')+
-    (martinLogReady()?btn(MARTIN_LOG_LABEL,'martinLog','card'):'');
+    (martinLogReady()?btn(MARTIN_LOG_LABEL,'martinLog','card'):'')+zhFindButtons();
 }
 function zinoviiCardBody(){
   const {role}=MST.zinovii;
   const description=s.bdSeen?.smoke||s.b.smoke?MST.zinovii.d:'З «Мартина». Тепер живе біля маяка.';
   const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+fishRecipeButtons()+quietLessonControls();
-  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk'))+
+  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons())+
     zinoviiTopicGroup('Знання',knowledge)+zinoviiTopicGroup('Знахідки',zinoviiFindButtons())+
     zinoviiTopicGroup('Допомога',holdOilHTML()+kitchenSetupControls()+
       (canUseKitchenOrders()?btn('Замовлення на кухні','kitchenOrderView'):''));
@@ -9392,7 +9815,31 @@ const QUESTS=[
     [21,'task.cove',qLA('cape.port.talkdown','cape.port.cove')]].map(([i,id,to])=>({id,cat:'task',t:()=>SQ[i][0],final:SQ[i][2],parts:[{id:'p',obj:[qS('q.'+id.slice(5),i,{to})]}]})),
   {id:'task.kitchen',cat:'task',t:()=>'Місце біля столу',final:()=>!!s.f.kitchenEquipped,parts:[{id:'p',obj:[
     {id:'q.kitchen',t:()=>'Облаштувати робоче місце Зиновія на кухні.',vis:()=>!!s.f.kitchenAdvice,done:()=>!!s.f.kitchenEquipped,need:'opt',
-      hint:()=>s.f.kitchenEquipped?'':`Потрібно: ${costTxt(KITCHEN_SETUP_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,to:[{a:'kitchenSetup'},{a:'bpop',i:'cl:zinovii'}]}]}]}
+      hint:()=>s.f.kitchenEquipped?'':`Потрібно: ${costTxt(KITCHEN_SETUP_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,to:[{a:'kitchenSetup'},{a:'bpop',i:'cl:zinovii'}]}]}]},
+  // Особиста історія Зиновія (#168). Етап I — один розділ; далі лінія «очікує продовження», не «завершено».
+  // Перший запис — лише після справжньої зачіпки (zh.heard). Цілі необов'язкові: основний сюжет від них не залежить.
+  {id:'personal.zinovii',cat:'personal',t:()=>'Дорога додому',final:()=>false,
+    d:()=>zh().dinner?'Зиновій лишився біля маяка. Він чекає звісток про свого учня.':
+      zhBoatGiven()?'Зиновій обіцяв Маркові допомогти повернутися додому. Тієї ночі в тумані вони розминулися.':
+      'Колись на «Мартині» Зиновій навчав юнгу.',
+    parts:[{id:'one',t:()=>'Учень корабельного кухаря',obj:[
+      {id:'q.zh.ask',t:()=>'Розпитати Зиновія про камбуз «Мартина».',vis:()=>!!zh().heard,done:()=>!!zh().way,need:'opt',
+        to:[{a:'bpop',i:'cl:zinovii'},{a:'zhGalley'}]},
+      {id:'q.zh.door',t:()=>'Звільнити низькі двері на палубі «Мартина».',vis:()=>!!zh().way,done:galleyOpen,need:'opt',
+        hint:()=>!galleyOpen()&&!s.f.hook?'Зиновій радив підважити їх багром.':'',
+        to:[{a:'zoneEnter',i:'deck'},{a:'zoneAct',i:'deck:galleyPry'}]},
+      {id:'q.zh.galley',t:()=>'Пошукати в камбузі речі Марка.',vis:galleyOpen,done:()=>!!s.odd.mboat,need:'opt',
+        to:[{a:'zoneEnter',i:'deck'},{a:'zoneEnter',i:'galley'},{a:'zoneAct',i:'galley:boat'}]},
+      {id:'q.zh.boat',t:()=>'Показати кораблик Зиновію.',vis:()=>!!s.odd.mboat,done:zhBoatGiven,need:'opt',
+        to:[{a:'bpop',i:'cl:zinovii'},{a:'zhBoat'}]},
+      {id:'q.zh.diary',t:()=>'Знайти записи Марка.',vis:()=>zhBoatGiven()||!!s.odd.mdiary,done:()=>!!s.odd.mdiary,need:'opt',
+        hint:()=>s.odd.mdiary?'':'Зиновій згадував скриньку з вітрилом під лавою.',
+        to:[{a:'zoneEnter',i:'deck'},{a:'zoneEnter',i:'galley'},{a:'zoneAct',i:'galley:chest'},{a:'zoneAct',i:'galley:chestFree'}]},
+      {id:'q.zh.lights',t:()=>'Показати Зиновію записи Марка.',vis:()=>!!s.odd.mdiary,done:()=>!!zh().lights,need:'opt',
+        to:[{a:'bpop',i:'cl:zinovii'},{a:'zhDiary'}]},
+      {id:'q.zh.dinner',t:()=>'Повечеряти із Зиновієм.',vis:()=>zhBoatGiven()&&!!zh().lights,done:()=>!!zh().dinner,need:'opt',
+        hint:()=>zh().dinner?'':s.tabs.kitchen?'Зиновій чекає на кухні.':'Зиновій хоче накрити стіл, коли буде де варити як слід.',
+        to:[{a:'tt',i:'kitchen'},{a:'bpop',i:'cl:zinovii'},{a:'zhDinner'}]}]}]}
 ];
 const QBY=Object.fromEntries(QUESTS.map(q=>[q.id,q]));
 const qObjs=q=>q.parts.flatMap(p=>p.obj);
@@ -9742,6 +10189,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   for(const k in d){if(f[k]&&typeof f[k]==='object'&&!Array.isArray(f[k])&&d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))f[k]=Object.assign(f[k],d[k]);else f[k]=d[k]}
   s=f;if(s.cb&&!s.cb.u)s.cb=null;
   const migratedHold=migrateMartinHold();
+  zhSanitize();
   localSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
