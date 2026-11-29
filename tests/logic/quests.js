@@ -44,20 +44,27 @@ s.f.rodPlan=1;questTick();A(qState(QBY['main.ember'])==='active','продовж
 // Паралельні лінії, закріплення до трьох, четверта — пояснення.
 s=fresh();s.tabs.journal=1;questTick();questUnpin('main.ember');
 Object.assign(s.met,{hanna:1,myron:1,levko:1,tymish:1});questTick();
-['task.herbs','side.riddle-levko','side.riddle-tymish'].forEach(questPin);
+s.met.yarema=1;questTick();['task.crate','side.riddle-levko','side.riddle-tymish'].forEach(questPin);
 A(qjs().pin.length===3,'три закріплення');
-s.log=[];questPin('side.rumours');A(qjs().pin.length===3&&!qjs().pin.includes('side.rumours')&&s.log[0]?.m.includes('щонайбільше'),'четверте — пояснення без витіснення');
-questUnpin('side.riddle-tymish');questPin('side.rumours');A(qjs().pin.includes('side.rumours'),'заміна вручну');
+s.log=[];questPin('main.light');A(qjs().pin.length===3&&!qjs().pin.includes('main.light')&&s.log[0]?.m.includes('щонайбільше'),'четверте — пояснення без витіснення');
+qjs().cat='main';A(questsHTML().includes('спершу відкріпи один')&&!questsHTML().includes('data-a="qPin" data-i="main.light"'),'у журналі ліміт пояснено текстом, а не вимкненою кнопкою');
+questUnpin('side.riddle-tymish');questPin('main.light');A(qjs().pin.includes('main.light'),'заміна вручну');
 s.r.herb=3;let p=questPanelHTML();A(p.includes('маєш 3')&&p.includes('Квести · 3'),'панель: лічильник і кількість');
-qjs().panel=1;A(questPanelHTML().includes('Квести · 3')&&!questPanelHTML().includes('маєш'),'згорнута панель — лише кількість');
-s.f.herbsDone=1;questTick();A(!qjs().pin.includes('task.herbs')&&qState(QBY['task.herbs'])==='done','завершене завдання звільняє місце');
-s.r.herb=0;A(qState(QBY['task.herbs'])==='done','витрата ресурсу не скасовує історію');
+A(p.includes('ще ')&&p.includes('у журналі'),'решту цілей видно як «ще N — у журналі»');
+qjs().panel=1;A(questPanelHTML().includes('Квести · 3')&&!questPanelHTML().includes('маєш'),'згорнута панель — лише кількість');qjs().panel=0;
+s.f.crateDone=1;questTick();A(!qjs().pin.includes('task.crate')&&qState(QBY['task.crate'])==='done','завершене завдання звільняє місце');
+s.f.herbsDone=1;questTick();s.r.herb=0;A(qObjDone(QBY['main.light'].parts[0].obj.find(o=>o.id==='q.herbs')),'витрата ресурсу не скасовує історію');
 s.cb={};A(!questPanelHTML(),'у бою панелі немає');s.cb=null;
 
 // Відкрити запис із панелі: правильна категорія, розгорнуто.
-questOpen('side.rumours');A(s.tab==='journal'&&s.jt==='goals'&&qjs().cat==='side'&&qjs().open['side.rumours'],'deep-link у потрібну категорію');
-questCat('task');A(questsHTML().includes('Завершені (1)')&&!questsHTML().includes('Трави для Ганни</button>'),'завершені — згорнутий розділ');
-questArch('task');A(questsHTML().includes('Трави для Ганни'),'архів розгортається');
+questOpen('side.riddle-levko');A(s.tab==='journal'&&s.jt==='goals'&&qjs().cat==='side'&&qjs().open['side.riddle-levko'],'deep-link у потрібну категорію');
+questCat('task');A(questsHTML().includes('Завершені (1)')&&!questsHTML().includes('Ящик Яреми</button>'),'завершені — згорнутий розділ');
+questArch('task');A(questsHTML().includes('Ящик Яреми'),'архів розгортається');
+// Згортання активної лінії працює й зберігається.
+questCat('main');A(questsHTML().includes('Не дай жарині')||questsHTML().includes('qToggle'),'');
+const openBefore=qOpenNow(QBY['main.light']);questToggle('main.light');
+A(openBefore&&!qOpenNow(QBY['main.light'])&&questsHTML().includes('aria-expanded="false"'),'активну лінію можна згорнути');
+save();load();A(!qOpenNow(QBY['main.light']),'згортання переживає reload');questToggle('main.light');A(qOpenNow(QBY['main.light']),'і розгорнути назад');
 questCat('personal');A(questsHTML().includes('Поки що тут порожньо'),'особисті порожні до #168');
 
 // Старі збереження: ранні й пізні; без закріплень, повідомлень і повторного активування.
@@ -65,7 +72,7 @@ const old=(set)=>{s=fresh();set();delete s.qj;s.log=[];raw=JSON.stringify(s);loa
 A(old(()=>{s.tabs.journal=1;s.f.looked=1;s.b.hearth=1})===0&&!qjs().pin.length&&qjs().done['q.hearth'],'ранній старий сейв: мовчки, без закріплення');
 A(old(()=>{Object.assign(s.tabs,{journal:1,hero:1,tower:1});Object.assign(s.f,{looked:1,rod:1,crab1:1,fordSeen:1,fordDone:1,zinovii:1,deckSeen:1,rats:1,drown1:1,horpyna:1,mlaNote:1,siege1:1});
   s.b.hearth=1;s.c.fish=5;Object.assign(s.floors,{work:1,gallery:1});s.localProgress={deck:{hatch:1,openHatch:1}};s.pages.push(2);s.met.hanna=1})===0,'перехід I→II: без сповіщень');
-A(qState(QBY['main.ember'])==='done'&&qState(QBY['main.light'])==='active'&&questsHTML().includes('Вогонь маяка'),'етап I завершено, лінія світла триває');
+A(qState(QBY['main.ember'])==='done'&&qState(QBY['main.light'])==='active','етап I завершено, лінія світла триває');
 A(old(()=>{Object.assign(s.tabs,{journal:1});s.f.won=1;s.f.won2=1;s.met.marta=1;s.mst.zakhar=1;s.f.schooner=1;s.f.monGate=1;s.disc.monastery=1})===0&&qState(QBY['main.mla'])==='done','пізній сейв: завершено без повторних нагород');
 // Невалідні налаштування.
 s=fresh();s.qj={pin:['x','main.ember','main.ember','a','b','c'],cat:'zzz',seen:[],done:null};raw=JSON.stringify(s);load();
@@ -73,6 +80,29 @@ A(qjs().pin.join()==='main.ember'&&qjs().cat==='main'&&typeof qjs().seen==='obje
 // Секрет не маркується: відсутні цілі без явної зачіпки.
 s=fresh();s.tabs.journal=1;questTick();A(!QBY['side.navigator']||!qLineVis(QBY['side.navigator']),'загадка штурмана прихована до дверей');
 s.f.rats=1;s.localProgress={hold:{navDoor:1}};questTick();A(qLineVis(QBY['side.navigator'])&&!questsHTML().includes('Якір'),'після дверей — лише відома зачіпка');
+
+// Розділ не завершується передчасно: hearth виконано, а rod ще не відкрито.
+s=fresh();s.tabs.journal=1;questTick();s.log=[];s.f.looked=1;questTick();s.b.hearth=1;questTick();
+const ember=QBY['main.ember'].parts[0];
+A(!qPartDone(ember)&&!qjs().done['P:main.ember:ember']&&!s.log.some(l=>l.m.includes('розділ')),'розділ «Жарина» не завершено до вудки');
+A(!questsHTML().includes('<summary>Жарина'),'розділ не згорнуто як виконаний');
+s.f.rodPlan=1;s.f.rod=1;s.c.fish=1;questTick();A(qjs().done['P:main.ember:ember']&&s.log.some(l=>l.m.includes('розділ «Жарина» завершено')),'тепер розділ завершено й повідомлено');
+// Нестандартний порядок і міграція хибних P:.
+s=fresh();s.tabs.journal=1;s.qj.sync=1;s.qj.done['P:main.ember:ember']=1;s.f.looked=1;raw=JSON.stringify(s);s.log=[];load();
+const logN=s.log.length;questTick();A(!qjs().done['P:main.ember:ember']&&!s.log.slice(0,s.log.length-logN).some(l=>/розділ/.test(l.m)),'хибну позначку розділу прибрано мовчки');
+// Обов'язковість за кодом: трави Ганни (ключ, запис 5, печера), чутки, сіті, човен, склеп, брама.
+const need=id=>QUESTS.flatMap(qObjs).find(o=>o.id===id).need;
+A(['q.herbs','q.rumours','q.nets','q.boat','q.crypt','q.mongate','q.zinovii','q.tracks','q.drown','q.horpyna'].every(x=>need(x)==='req'),'обов’язкові доручення позначено req');
+A(['q.riddle-levko','q.crate','q.olesya','q.severyn','q.kindrat','q.ustyna','q.settlers','q.mill','q.cove'].every(x=>need(x)==='opt'),'альтернативні шляхи лишаються opt');
+A(QBY['main.light'].parts[0].obj.some(o=>o.id==='q.herbs')&&!QBY['task.herbs'],'трави — у головній лінії');
+// Спойлери старих SQ: склеп і надгробок — лише після відвідин рифу.
+s=fresh();s.tabs.journal=1;s.disc.reef=1;questTick();A(!questsHTML().includes('склеп')&&!qLineVis(QBY['side.grave']),'риф лише відкрито — без склепу й надгробка');
+s.visited.reef=1;questTick();A(qLineVis(QBY['side.grave']),'після відвідин — надгробок');
+// Індикатори: спільне джерело, req перемагає, лише активні й відомі.
+s=fresh();s.tabs.journal=1;s.f.looked=1;s.seen.wood=1;questTick();
+const m=questMarkTargets();A(m.get('bld|hearth')==='req'&&!m.has('craft|rod'),'позначка лише на поточній відомій дії');
+s.met.levko=1;questTick();A(questMarkTargets().get('la|village.tavern.riddle')==='opt','необов’язкові теж мають тиху позначку без закріплення');
+s.cb={};A(!questMarkTargets().size,'у бою позначок немає');s.cb=null;
 
 console.log('fails',failures);
 })();

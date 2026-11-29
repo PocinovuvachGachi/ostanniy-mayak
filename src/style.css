@@ -1147,8 +1147,7 @@ body.th-home #main section.jr .npc{color:#7a2e5a}body.th-home #main section.jr .
 .qtrack .req::before,.qline .goals li.req.now .box{border-color:var(--lamp)}
 .qtrack .req::before{content:'•';color:var(--lamp);margin-right:4px}
 @media (min-width:1260px){#qtrack{position:fixed;top:120px;left:calc(50% + 462px);width:min(210px,calc(50vw - 478px));z-index:5}.qtrack{margin:0}}
-/* Природна позначка цілі на чинній дії: лише форма й межа, без знаків оклику. */
-[data-q]{position:relative}
-[data-q] .qmk{position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 1.5px var(--bg)}
-[data-q="opt"] .qmk{width:5px;height:5px;background:transparent;border:1.5px solid var(--lamp)}
-.t-quest{color:var(--lamp)}#toast .tst.t-quest{--tc:#c9a0e0}#main section.jr .logl .tag.t-quest{color:#5a2f7a}
+/* Природна позначка цілі на чинній дії: маленька крапка, без знаків оклику. Заповнена — потрібне для проходження. */
+button[data-q]::after{content:'';display:inline-block;width:7px;height:7px;margin-left:6px;vertical-align:middle;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 1.5px var(--bg)}
+button[data-q="opt"]::after{width:5px;height:5px;background:transparent;border:1.5px solid var(--lamp)}
+.scn button.ob[data-q]::after,.mapw button.mk[data-q]::after,button.mk[data-q]::after{position:absolute;top:0;right:0;margin:0;z-index:2}
