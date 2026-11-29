@@ -101,7 +101,16 @@ s.visited.reef=1;questTick();A(qLineVis(QBY['side.grave']),'після відв�
 // Індикатори: спільне джерело, req перемагає, лише активні й відомі.
 s=fresh();s.tabs.journal=1;s.f.looked=1;s.seen.wood=1;questTick();
 const m=questMarkTargets();A(m.get('bld|hearth')==='req'&&!m.has('craft|rod'),'позначка лише на поточній відомій дії');
-s.met.levko=1;questTick();A(questMarkTargets().get('la|village.tavern.riddle')==='opt','необов’язкові теж мають тиху позначку без закріплення');
+s.met.tymish=1;questTick();A(questMarkTargets().get('la|village.boy.riddle')==='opt','необов’язкові теж мають тиху позначку без закріплення');
+s.met.levko=1;s.f.herbsDone=1;questTick();A(questMarkTargets().get('la|village.tavern.riddle')==='req','загадка Левка відкриває печеру — для чуток вона обов’язкова альтернатива');
+// Гарячі точки: мапа mp:<місце>, локація lc:<точка> лише у своїй локації й лише з доступною дією.
+s=fresh();s.tabs.journal=1;Object.assign(s.f,{looked:1,fordDone:1,horpyna:1,drown1:1,tracks:1,rats:1,deckSeen:1,siege1:1,mlaNote:1,fordSeen:1,zinovii:1,rod:1,crab1:1});
+s.b.hearth=1;s.c.fish=1;Object.assign(s.floors,{work:1,gallery:1});s.localProgress={deck:{hatch:1,openHatch:1}};s.tabs.hero=1;questTick();
+A(questMarkTargets().get('bpop|mp:chaika')==='req','мапа-сцена: mp:chaika');
+s.pages.push(2);s.met.hanna=1;s.r.herb=6;questTick();
+A(!questMarkTargets().has('bpop|lc:hut'),'поза Причалом точка хати не позначається');
+s.at='village';A(questMarkTargets().get('bpop|lc:hut')==='req','у Причалі: хата Ганни з доступною дією «Віддати трави»');
+s.f.herbsDone=1;s.done['village.hut.give']=1;questTick();A(!questMarkTargets().has('la|village.hut.give'),'після трав позначка дії зникає');
 s.cb={};A(!questMarkTargets().size,'у бою позначок немає');s.cb=null;
 
 console.log('fails',failures);

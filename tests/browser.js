@@ -443,9 +443,22 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     // Мапа й локація.
     await p.evaluate(()=>{Object.assign(s.f,{fordDone:1,horpyna:1,drown1:1,tracks:1,rats:1,deckSeen:1,siege1:1,mlaNote:1,fordSeen:1,zinovii:1});s.localProgress={deck:{hatch:1,openHatch:1}};
       s.floors.gallery=1;s.tabs.hero=1;s.tabs.map=1;s.disc.chaika=1;s.disc.village=1;s.tab='map';s.at='';questTick();while(s.dlg.length)act('dlgok');render()});
-    A(await q('#main button[data-a="go"][data-i="chaika"]')==='req','мапа: відома локація з метою позначена · '+width);
+    const mp=p.locator('#stage [data-a="bpop"][data-i="mp:chaika"]');
+    A(await mp.count()===1&&await q('#stage [data-a="bpop"][data-i="mp:chaika"]')==='req'&&await mp.locator('.qsr').count()===1,'графічна мапа: mp:chaika позначено як обов’язкове · '+width);
+    A(await mp.evaluate(e=>!e.classList.contains('nw')||getComputedStyle(e,'::after').display!=='none'),'пульсація нового місця не стирає обов’язкову позначку · '+width);
+    A(!await p.locator('#stage [data-i="mp:reef"]').count()&&!await p.evaluate(()=>[...document.querySelectorAll('#stage [data-q]')].some(e=>e.dataset.i==='mp:reef')),'невідкрите місце не з’являється й не позначається · '+width);
     await p.evaluate(()=>{s.pages.push(2);s.met.hanna=1;s.r.herb=6;s.at='village';s.visited.village=1;questTick();while(s.dlg.length)act('dlgok');render()});
-    A(await q('[data-a="la"][data-i="village.hut.give"]')==='req','локація: обов’язкова дія позначена · '+width);
+    const hut=p.locator('#stage [data-a="bpop"][data-i="lc:hut"]');
+    A(await hut.count()===1&&await q('#stage [data-a="bpop"][data-i="lc:hut"]')==='req','сцена Причалу: картка хати Ганни позначена (трави) · '+width);
+    A(!await p.evaluate(()=>[...document.querySelectorAll('#stage [data-q]')].some(e=>e.dataset.i!=='lc:hut'&&/^lc:/.test(e.dataset.i))),'інші точки й NPC без цілі не позначені · '+width);
+    await p.evaluate(()=>{act('la','village.hut.give');while(s.dlg.length)act('dlgok');questTick();render()});
+    A(await p.evaluate(()=>!!s.f.herbsDone)&&!await q('#stage [data-a="bpop"][data-i="lc:hut"]'),'після виконання позначка з хати знімається · '+width);
+    await p.evaluate(()=>{s.at='';s.tab='map';render()});
+    A(!await q('#stage [data-a="bpop"][data-i="mp:chaika"]')&&!await q('#stage [data-a="bpop"][data-i="mp:village"]'),'виконані місця (сторінка «Чайки», люди Причалу) більше не позначені · '+width);
+    // Тиха позначка на новому (пульсуючому) місці не додає другого шуму.
+    await p.evaluate(()=>{s.met.myron=1;s.disc.bay=1;questTick();render()});
+    const bay=p.locator('#stage [data-a="bpop"][data-i="mp:bay"]');
+    A(await bay.count()===1&&await q('#stage [data-a="bpop"][data-i="mp:bay"]')==='req','затока: обов’язкові сіті позначено · '+width);
     A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'без горизонтальної прокрутки · '+width);
     await p.close();
   }

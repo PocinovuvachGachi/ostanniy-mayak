@@ -1165,6 +1165,8 @@ body.th-home #main section.jr .npc{color:#7a2e5a}body.th-home #main section.jr .
 button[data-q]::after{content:'';display:inline-block;width:7px;height:7px;margin-left:6px;vertical-align:middle;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 1.5px var(--bg)}
 button[data-q="opt"]::after{width:5px;height:5px;background:transparent;border:1.5px solid var(--lamp)}
 .scn button.ob[data-q]::after,.mapw button.mk[data-q]::after,button.mk[data-q]::after{position:absolute;top:0;right:0;margin:0;z-index:2}
+/* Нове вже пульсує: тиху позначку не додаємо (без подвійного шуму), обов'язкову — лишаємо, щоб різниця не зникала. */
+button.nw[data-q="opt"]::after{display:none}
 </style>
 </head>
 <body>
@@ -9358,7 +9360,7 @@ const QUESTS=[
         qS('q.herbs',0,{need:'req',to:[...qLA('village.hut.give','cliffs.slope.herb'),...qGoTo('cliffs')]}),
         qS('q.nets',1,{need:'req',to:[...qLA('bay.deep.eel','village.pier.report'),...qGoTo('bay')]}),
         qS('q.boat',2,{need:'req',to:qLA('village.pier.boat','village.pier.boat2')}),
-        qS('q.rumours',3,{need:'req',to:qLA('village.tavern.pay','village.tavern.talk2')})]},
+        qS('q.rumours',3,{need:'req',to:qLA('village.tavern.pay','village.tavern.talk2','village.tavern.riddle')})]},
       {id:'study',t:()=>'Кабінет Остапа',obj:[qG('q.study',7,{to:[{a:'floor',i:'study'},...qLA('village.hut.key')]}),qG('q.ostap',9,{to:[...qGoTo('fort'),...qLA('fort.prison.key','fort.prison.pick')]}),
         qG('q.wick',10,{to:[...qLA('reef.crypt.wick'),...qGoTo('reef')]}),qS('q.crypt',10,{need:'req',vis:()=>!!s.visited?.reef,to:qGoTo('reef')})]},
       {id:'light',t:()=>'Світло',obj:[qG('q.shards',8,{to:qLA('cliffs.gorge.stash','cave.depth.brute','fort.tower.talk','fort.tower.fight')}),qG('q.lens',11,{to:[{a:'craft',i:'lens'}]}),
@@ -9547,11 +9549,22 @@ function questPanelHTML(){
 // Природні індикатори на чинних кнопках, гарячих точках сцени, NPC і локаціях мапи.
 // Пріоритет із того самого реєстру: 'req' (потрібне для проходження) — чіткіше, 'opt' — тихіше.
 // Лише активні лінії, лише відомі цілі й лише дії, які вже є на екрані; секретів без зачіпки в реєстрі немає.
+// Дія локації зараз справді доступна: точка й дія видимі, одноразова ще не виконана.
+function qLaAvail(id){
+  try{const [l,sp,a]=id.split('.'),S=LOC[l]?.spots?.find(x=>x.id===sp),A=S?.acts?.find(x=>x.id===a);
+    return !!(S&&A&&(!S.show||S.show())&&(!A.show||A.show())&&!(A.once&&s.done?.[id]))}catch(e){return false}
+}
 function questMarkTargets(){
   const out=new Map();
   if(!s.tabs.journal||s.cb)return out;
+  const put=(k,lv)=>{if(out.get(k)!=='req')out.set(k,lv)};
   for(const q of QUESTS){if(qState(q)!=='active')continue;
-    for(const o of qCurrent(q))for(const to of o.to||[]){const k=to.a+'|'+(to.i??'*'),lv=o.need==='req'?'req':'opt';if(out.get(k)!=='req')out.set(k,lv)}}
+    for(const o of qCurrent(q))for(const to of o.to||[]){const lv=o.need==='req'?'req':'opt';
+      put(to.a+'|'+(to.i??'*'),lv);
+      // Мапа-сцена: та сама локація — гаряча точка mp:<id> (видна лише для відкритих місць).
+      if(to.a==='go')put('bpop|mp:'+to.i,lv);
+      // Сцена локації: точка lc:<spot> лише в цій локації й лише з доступною дією.
+      if(to.a==='la'){const [l,sp]=to.i.split('.');if(s.at===l&&qLaAvail(to.i))put('bpop|lc:'+sp,lv)}}}
   return out;
 }
 function questMarks(...roots){
@@ -9561,7 +9574,7 @@ function questMarks(...roots){
     for(const el of root.querySelectorAll('[data-q]')){delete el.dataset.q;el.querySelector(':scope > .qsr')?.remove()}
     for(const [k,lv] of want){const [a,i]=k.split('|');
       for(const el of root.querySelectorAll(`[data-a="${a}"]${i==='*'?'':`[data-i="${CSS.escape?CSS.escape(i):i}"]`}`)){
-        if(el.disabled||el.classList.contains('nw')||el.dataset.q==='req')continue;
+        if(el.disabled||el.dataset.q==='req')continue;
         el.dataset.q=lv;
         if(!el.querySelector(':scope > .qsr'))el.insertAdjacentHTML('beforeend',`<span class="qsr sr">${lv==='req'?' — мета квесту':' — стосується квесту'}</span>`)}}}
 }
