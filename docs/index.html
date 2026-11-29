@@ -9317,7 +9317,7 @@ function rcDlg(L){const one=L.length===1,r0=L[0],sh=rc=>rc.tool?rc.d:itemShort(r
 const QCATS=[['main','Головні'],['side','Другорядні'],['task','Завдання'],['personal','Особисті']];
 const QPIN_MAX=3;
 const qjs=()=>s.qj||(s.qj=questFresh(false));
-function questFresh(newPlayer){return {v:1,seen:{},done:{},pin:[],unpinned:{},cat:'main',open:{},arch:{},panel:0,auto:newPlayer?0:1}}
+function questFresh(newPlayer){return {v:1,seen:{},done:{},pin:[],unpinned:{},cat:'main',open:{},arch:{},panel:0,auto:newPlayer?0:1,sync:newPlayer?0:1}}
 
 // Ціль: id, t — текст (без майбутнього), vis/done — чинні умови, need — 'req' (потрібна для проходження) або 'opt',
 // hint — уже відома зачіпка або лічильник, to — дія у світі для природного індикатора {a,i}.
@@ -9402,6 +9402,9 @@ const qNeed=q=>qCurrent(q).some(o=>o.need==='req')?'req':'opt';
 function questTick(){
   if(!s.tabs.journal)return;
   const j=qjs();let notes=[];
+  // Коли журнал відкривається вперше, уже пережите записуємо мовчки: без лавини повідомлень і зайвих перемальовувань.
+  if(!j.sync){j.sync=1;questSync();}
+  else{
   for(const q of QUESTS){
     const was=Object.values(q.parts).some(p=>p.obj.some(o=>j.seen[o.id]));
     for(const p of q.parts){
@@ -9415,7 +9418,7 @@ function questTick(){
     }
     if(!was&&qLineVis(q))notes.push(['line',q]);
     if(!j.done['L:'+q.id]&&qLineVis(q)&&qTry(q.final)){j.done['L:'+q.id]=1;notes.push(['end',q]);j.pin=j.pin.filter(id=>id!==q.id)}
-  }
+  }}
   // Новому гравцеві один раз закріплюємо початкову головну лінію.
   if(!j.auto&&qLineVis(QBY['main.ember'])){j.auto=1;if(!j.unpinned['main.ember']&&!j.pin.includes('main.ember')&&j.pin.length<QPIN_MAX)j.pin.unshift('main.ember')}
   if(!notes.length)return;
@@ -9439,7 +9442,7 @@ function loadQuests(fromOld){
   for(const k of ['seen','done','unpinned','open','arch'])if(!j[k]||typeof j[k]!=='object'||Array.isArray(j[k]))j[k]={};
   j.pin=Array.isArray(j.pin)?[...new Set(j.pin.filter(id=>QBY[id]))].slice(0,QPIN_MAX):[];
   if(!QCATS.some(c=>c[0]===j.cat))j.cat='main';
-  j.panel=j.panel?1:0;if(j.auto==null)j.auto=1;
+  j.panel=j.panel?1:0;if(j.auto==null)j.auto=1;if(j.sync==null)j.sync=1;
 }
 function questSync(){
   const j=s.qj;
