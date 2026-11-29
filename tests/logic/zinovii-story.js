@@ -133,7 +133,7 @@ act('zhBoat');
 A(zhBoatGiven()&&s.dlg[0].body.includes('молодшого брата')&&s.dlg[0].body.includes('обіцяв')&&s.dlg[0].body.includes('записи ти вже знайшов'),'кораблик: брат, обіцянка, знайдений щоденник');
 drain();act('zhBoat');A(!s.dlg.length,'передача одноразова');
 act('bpop','cl:shelf');act('shelfInspect','mboat');
-A(!shelfPopHTML().includes('shelfGive')&&shelfPopHTML().includes('підвіконні'),'полиця показує запис про передачу');
+A(!shelfPopHTML().includes('shelfGive')&&shelfPopHTML().includes('береже')&&!shelfPopHTML().includes('підвіконні'),'до кухні запис про передачу не описує підвіконня');
 popB='';
 
 /* 9. Вечеря: лише з придатною кухнею й на кухні; нагорода рівно раз. */
@@ -143,7 +143,7 @@ A(!shows(card(),'zhDinner'),'без кухні сісти до вечері не
 zhTick();A(!zh().call,'без кухні Зиновій не кличе');
 s.tabs.kitchen=1;home();
 A(!shows(card(),'zhDinner')&&card().includes('чекає на кухні'),'у дворі — лише натяк');
-zhTick();A(zh().call&&s.log[0].m.includes('накриває стіл'),'одна тиха звістка');
+zhTick();A(zh().call&&s.log[0].m.includes('накриває стіл')&&s.log[0].t==='quest'&&!s.dlg.length,'одна тиха звістка типу quest, без діалогу');
 const logN=s.log.length;zhTick();zhTick();A(s.log.length===logN,'звістка не повторюється');
 kitchen();
 A(atFishKitchen()&&shows(card(),'zhDinner'),'на кухні можна сісти до вечері');
@@ -242,6 +242,52 @@ A(qObjs(L()).every(o=>o.need==='opt'),'усі кроки особистої лі
 // Зламаний стан не валить гру.
 s.zh='x';zhSanitize();A(typeof s.zh==='object'&&!Object.keys(s.zh).length,'пошкоджений s.zh очищено');
 s.zh={heard:1,junk:5,way:'1'};zhSanitize();A(JSON.stringify(s.zh)==='{"heard":1,"way":1}','зайві поля прибрано');
+
+/* 14. Правки після рев'ю #172 (#173). */
+// XP вечері: текст показує фактично нараховане, з етапом і модифікаторами; нарахування не змінилося.
+const dinnerReady=()=>{setup();s.tabs.kitchen=1;zh().heard=1;zh().way=1;zh().lights=1;s.odd.mboat=1;s.oddFate.mboat=1;s.odd.mdiary=1;s.oddRead.mdiary=1;kitchen();};
+for(const [name,prep] of [['етап I',()=>{}],['цікавість і кабінет',()=>{s.h.ft.curious=1;s.fu={...(s.fu||{}),study:3}}],['пізній сейв',()=>{s.floors.gallery=1;Object.assign(s.f,{fordDone:1,siege1:1,mlaNote:1,won:1});s.pages.push(2);s.disc.village=1}]]){
+  dinnerReady();prep();
+  if(name==='пізній сейв')A(XPST[stageNo()]>1,'пізній сейв справді множить досвід');
+  const want=Math.round(xpGain(ZH_XP));s.h.lvl=40;s.h.xp=0;
+  act('zhDinner');
+  const got=s.h.xp;
+  A(s.dlg.find(d=>d.title==='Вечеря на двох')?.gains?.[0]==='+'+want+' досвіду'&&s.log.some(l=>l.m.includes('+'+want+' досвіду')),'текст XP вечері = нараховане ('+name+')');
+  A(Math.abs(got-xpGain(ZH_XP))<1e-9,'нараховано рівно xpGain(25) ('+name+')');
+  drain();
+}
+A(ZH_XP===25,'база 25 XP без змін');
+setup();A(xpGain(10)===10*XPST[stageNo()],'xpGain без модифікаторів — лише етап');
+
+// Рання передача всіх трьох речей до кухні, потім кухня й reload.
+setup();act('earlySoupLearn');drain();act('zhGalley');drain();
+deck();act('zoneAct','deck:galleyPry');act('zoneEnter','galley');
+act('zoneAct','galley:cupboard');drain();act('zoneAct','galley:boat');drain();act('zoneAct','galley:book');drain();
+home();
+act('zhBoat');
+A(s.dlg[0].body.includes('полотно')&&!s.dlg[0].body.includes('підвіконня'),'кораблик до кухні: Зиновій береже, без підвіконня');
+drain();
+act('zhGive','mpan');A(s.dlg[0].body.includes('Знадобиться')&&!s.dlg[0].body.includes('цвях'),'сковорідка до кухні: без цвяха');drain();
+act('zhGive','mrecipes');drain();
+for(const id of ['mboat','mpan','mrecipes'])A(s.oddFate[id]&&OD[id].gift.record.includes('береже')&&!/кухні|підвікон|цвях/.test(OD[id].gift.record),'запис до кухні: '+id);
+act('zinoviiTalk');act('zinoviiAsk','marko');A(s.dlg[0].body.includes('Кораблик у мене'),'тема про Марка до кухні');drain();
+A(!zhKitchenText()||!s.tabs.kitchen,'до кухні опису підвіконня немає в списку кухні');
+const once=JSON.stringify([s.oddFate,s.inv,s.r]);act('zhBoat');act('zhGive','mpan');act('zhGive','mrecipes');
+A(JSON.stringify([s.oddFate,s.inv,s.r])===once&&!s.dlg.length,'передачі одноразові');
+s.tabs.kitchen=1;reload();
+const kk=zhKitchenThings();
+A(kk.boat&&kk.pan&&kk.book&&!kk.cloth,'після відкриття кухні речі на своїх місцях');
+for(const id of ['mboat','mpan','mrecipes'])A(/кухні/.test(OD[id].gift.record),'запис після кухні: '+id);
+A(rKitchen().includes('підвіконні')&&rKitchen().includes('сковорідка'),'кухня описує речі після reload');
+
+// Тиха звістка не відкидає берегову знахідку в черзі.
+setup();Object.assign(zh(),{heard:1,way:1,lights:1});s.odd.mboat=1;s.oddFate.mboat=1;s.odd.mdiary=1;s.tabs.kitchen=1;
+s.tab='shore';s.dlg=[];s.tutPending=[];s.b.hearth=1;s.c.gather=200;
+shoreFindPending={source:'gather',log:s.log[0],cycle:null};
+zhTick();
+A(zh().call&&s.log[0].t==='quest','звістка в журналі подій як quest');
+const tries=Math.random;Math.random=()=>0;shoreFindTick();Math.random=tries;
+A(!!(s.odd.seaglass||s.odd.woodhorse),'берегова знахідка після звістки не втрачена');
 
 console.log('fails',fails);
 })();
