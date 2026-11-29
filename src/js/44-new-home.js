@@ -10,7 +10,7 @@ const NH_WALL=['L','M','N','O'],NH_OLDWALL=['9','a','M','b'],NH_THATCH=['V','X',
 /* ---- хатина у дворі: 0 руїна … 4 житло; party — тепліше світло ----
    Мазанка в три чверті: фасад із дверима й вікном, затінена бічна стіна, чотирисхила стріха з навісом,
    призьба, комин. Малюємо в точній сітці (як мешканців), щоб стріха й побілка мали дрібну фактуру. */
-function nhHutDraw(st,party){
+function nhHutDraw(st,party,work){
   const b=npcBuf(34,46),fresh=st>=2,roofNew=st>=3,W=b.W;
   const set=(x,y,c)=>npcPut(b,x,y,c);
   const FW=fresh?['L','M','N','O','O']:['9','a','M','b','b'],SW=fresh?['L','L','M','N']:['8','9','a','M'];
@@ -52,10 +52,15 @@ function nhHutDraw(st,party){
   if(st>=4){for(let x=6;x<22;x++){set(x,56,'Y');set(x,57,'W')}set(7,58,'W');set(20,58,'W');
     npcLine(b,46,36,46,62,'X');npcLine(b,44,38,49,38,'X');for(let y=39;y<52;y+=2)npcLine(b,44,y,49,y+1,'N');
     for(const [x,top] of [[1,47],[3,50],[36,49]]){npcLine(b,x,59,x,top,'k');set(x,top,'i');set(x+1,top+1,'j');set(x-1,top+2,'i');set(x,top+4,'w')}}
+  // Місце для плетіння (#179): рама з недоплетеною сіткою біля бічної стіни, ослінчик, кошик поплавців.
+  if(work){npcLine(b,41,44,41,63,'X');npcLine(b,49,46,49,64,'W');npcLine(b,40,44,50,46,'Y');
+    for(let y=46;y<57;y++)for(let x=42;x<49;x++)if(((x+y)%3===0||(x-y+30)%3===0)&&y<52+((x*3)%4))set(x,y,'N');
+    for(let x=38;x<43;x++){set(x,61,'Y');set(x,62,'X')}set(38,63,'W');set(42,63,'W');
+    for(let x=44;x<48;x++){set(x,62,'X');set(x,63,'W')}set(45,61,'d');set(46,61,'e')}
   b.m=null;return b;
 }
 const nhHutArt=HI(nhHutDraw);
-const nhHutKey=()=>nhStage()+(nhPartyDone()?'p':'');
+const nhHutKey=()=>nhStage()+(nhPartyDone()?'p':'')+(nh().work?'w':'');
 
 /* ---- Горпина й Петрик: кадри з єдиного дизайну (03b-npc-art.js) ---- */
 function drawHorpyna(pose,frame){return npcSpriteHorpyna(pose,frame)}
@@ -85,7 +90,7 @@ function nhResidentHS(who,x,y,W,H,zone){
 }
 function nhYardHS(W,H){
   if(!s.f.looked)return '';
-  const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone()));
+  const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone(),!!nh().work));
   const enter=!!nh().offer;
   const smoke=nhStage()>=3?smkIn(22,0,34,46):'';
   let h=enter?ob('nh:hut','zoneEnter','hut',spec,NH_HUT_X,NH_HUT_Y,W,H,nhSettled()?'Хатина Горпини':'Стара хатина',
@@ -182,6 +187,28 @@ function nhSvolokArt(){
   pline(b,14,2,18,2,'V');pline(b,16,0,16,5,'V');
   prect(b,20,8,2,6,'G');hiRect(b,17,13,7,8,(i,j,x,y)=>Math.abs(Math.hypot(x-20.5,y-16)-2.6)<.8&&y>15?'G':'');
   return b;
+}
+// Місце для плетіння в хатині: до облаштування — сіті на кілках, після — рама, ослінчик, мотки й поплавці.
+function nhWorksiteArt(built){
+  const b=npcBuf(40,42),set=(x,y,c)=>npcPut(b,x,y,c),W=b.W,H=b.H;
+  // Кілки й мотки мотузки на стіні.
+  for(const x of[6,18,30,44]){set(x,6,'W');set(x+1,6,'X');set(x,7,'V')}
+  for(const [x,c] of [[5,'N'],[17,'M'],[29,'N']])npcEll(b,x+1.5,11,2.6,3.4,c==='N'?['L','M','N','O']:['L','M','N'],0);
+  if(!built){
+    // Сплутана стара сіть звисає з кілка.
+    for(let y=8;y<44;y++)for(let x=38;x<56;x++){const sag=8+(x-38)*(56-x)/9;if(y<sag||y>sag+30-(x-38)*.6)continue;if(((x+y)%4===0||(x-y+60)%4===0)&&hh2(x,y)>.2)set(x,y,'M')}
+    b.m=null;return b}
+  // Рама: дві жердини й поперечка; недоплетена сітка звисає з поперечки.
+  npcLine(b,34,4,34,61,'X');npcLine(b,35,4,35,61,'W');npcLine(b,57,4,57,61,'W');npcLine(b,58,4,58,61,'V');
+  for(let x=33;x<60;x++){set(x,6,'Y');set(x,7,'X')}
+  for(let y=8;y<44;y++)for(let x=36;x<57;x++){const bottom=40-Math.abs(x-46)*.5;if(y>bottom)continue;if((x+y)%4===0||(x-y+60)%4===0)set(x,y,y>bottom-3?'M':'N')}
+  for(let k=0;k<4;k++)set(40+k*4,44-Math.abs(40+k*4-46)*.5,'e');
+  // Ослінчик, кошик поплавців, човники.
+  for(let x=6;x<26;x++){set(x,50,'Y');set(x,51,'X')}for(const x of[8,23])for(let y=52;y<61;y++)set(x,y,'W');
+  for(let y=48;y<61;y++)for(let x=60;x<72&&x<W;x++){const nx=(x-65.5)/6,ny=(y-55)/7;if(nx*nx+ny*ny>1||y<50)continue;set(x,y,(x+y)%2?'X':'Y')}
+  for(const [x,y] of [[61,49],[64,48],[67,49],[69,50]])set(x,y,(x%2)?'d':'e');
+  for(const x of[11,17]){set(x,48,'Y');set(x+1,48,'Y');set(x+2,48,'e');set(x,49,'X')}
+  b.m=null;return b;
 }
 function nhCornerArt(){
   const b=pbuf(27,20);prect(b,0,14,27,3,'Y');prect(b,0,16,27,1,'W');prect(b,2,17,2,3,'W');prect(b,23,17,2,3,'W');

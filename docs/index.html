@@ -1135,12 +1135,12 @@ body.th-home #main section.jr .npc{color:#7a2e5a}body.th-home #main section.jr .
 .early-cooking .row{flex-wrap:wrap}
 @media (max-width:560px){.early-cooking button{min-height:44px}}
 
-.kitchen-order-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px}
-.kitchen-order-form label{display:grid;gap:4px}
-.kitchen-order-form label:first-child{min-width:0;flex:0 1 auto}
-.kitchen-order-form select{max-width:100%;min-height:36px;padding:4px 8px;background:var(--panel);color:var(--ink);border:1px solid var(--rule);font:inherit}
-.kitchen-order-form p{flex-basis:100%;margin:2px 0}
-#kitchen-orders:focus-visible{outline:2px solid var(--lamp)}
+.kitchen-order-form,.nh-order-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px}
+.kitchen-order-form label,.nh-order-form label{display:grid;gap:4px}
+.kitchen-order-form label:first-child,.nh-order-form label:first-child{min-width:0;flex:0 1 auto}
+.kitchen-order-form select,.nh-order-form select{max-width:100%;min-height:36px;padding:4px 8px;background:var(--panel);color:var(--ink);border:1px solid var(--rule);font:inherit}
+.kitchen-order-form p,.nh-order-form p{flex-basis:100%;margin:2px 0}
+#kitchen-orders:focus-visible,#nh-orders:focus-visible{outline:2px solid var(--lamp)}
 @media (prefers-reduced-motion:no-preference){.zinovii-frames.order{animation-duration:4.8s}}
 /* Журнал квестів і панель відстеження (#170) */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -2869,7 +2869,7 @@ function animURLs(key,make,y0,set){if(AF[key])return AF[key];let base=null;const
 function pimgA(key,make,w,h,cls,alt,y0,set){const u=animURLs(key,make,y0,set);return u[0]?`<img class="px ${cls||''}" src="${u[0]}"${xkA(u[0])}${u.length>1?` data-fr="${key}"`:''} width="${w}" height="${h}" alt="${alt||''}">`:''}
 let frN=0,frT=0;function animTick(){const now=Date.now();if(now-frT<520||RM()||!document.querySelectorAll)return;frT=now;frN++;document.querySelectorAll('img[data-fr]').forEach(el=>{const a=AF[el.dataset.fr];if(a&&a.length>1)el.src=a[frN%a.length]})}
 const STI={stun:['...g...','..ggg..','ggggggg','.ggggg.','.gg.gg.','g.....g','.......'],bleed:['...i...','...i...','..iii..','.iiiii.','.iiiii.','..iii..','.......'],
-  burn:['...f...','..ff...','..fgf..','.fghf..','.fghgf.','..fgf..','.......'],pin:['p.p.p.p','.p.p.p.','p.p.p.p','.p.p.p.','p.p.p.p','.p.p.p.','p.p.p.p'],
+  burn:['...f...','..ff...','..fgf..','.fghf..','.fghgf.','..fgf..','.......'],pin:['p.p.p.p','.p.p.p.','p.p.p.p','.p.p.p.','p.p.p.p','.p.p.p.','p.p.p.p'],snare:['.......','b.b.b.b','.b.b.b.','b.b.b.b','.......','..e.e..','.e...e.'],
   weak:['...7...','...7...','...7...','7.777.7','.77777.','..777..','...7...'],wind:['...f...','..fff..','.fffff.','...f...','...f...','...f...','.......'],
   aim:['...i...','.iiiii.','.i.i.i.','iiiiiii','.i.i.i.','.iiiii.','...i...'],veil:['.......','..666..','.66666.','6666666','.66666.','.......','.......'],
   ihit:['......q','.....q.','....q..','.c.q...','..c....','.c.c...','c......'],ishoot:['....qq.','.....q.','....d.q','...d...','..d....','.d.....','d......'],iheal:['.......','..lll..','..lll..','lllllll','..lll..','..lll..','.......'],
@@ -2961,7 +2961,7 @@ function itemShort(id){const it=IT[id];if(!it)return'';
   if(it.slot==='armor')return`Броня ${it.arm}${it.hp?`, +${it.hp} здоров’я`:''}${it.ap?`, ${it.ap} ОД`:''}, вага ${it.wt||0}`;
   if(it.slot==='light')return`Світло в руці${it.per?`, +${it.per} Пильність`:''}`;
   if(it.slot==='charm')return[it.per?`+${it.per} Пильність`:'',it.hp?`+${it.hp} здоров’я`:'',it.ap?`+${it.ap} ОД`:'',it.rareFind?`рідкісні знахідки на березі +${Math.round((it.rareFind-1)*100)}% від звичайного шансу`:''].filter(Boolean).join(', ');
-  if(healingItem(id))return foodEffectsText(it);if(it.use==='net')return'Знерухомлює ворога';if(it.use==='smoke')return'Ховає від пострілів';if(it.use==='bomb')return`${it.v} урону по площі`;
+  if(healingItem(id))return foodEffectsText(it);if(it.use==='net')return'Знерухомлює ворога';if(it.use==='snare')return'Плутає ворогові ноги';if(it.use==='smoke')return'Ховає від пострілів';if(it.use==='bomb')return`${it.v} урону по площі`;
   return U(it.d).split('. ')[0].replace(/\.$/,'')}
 const TA=x=>`data-tip="${String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}"`;
 const itemTip=id=>TA(`<b>${WT[id]?wN(id):IT[id].n}</b><br>${itemLong(id)}`);
@@ -3898,7 +3898,7 @@ const SUBT={kitchen:'Кухня',work:'Майстерня',study:'Кабінет
 
 /* ============ STATE ============ */
 function fresh(){return{qj:questFresh(true),
-  kitchenOrder:null,healingV:1,winchMigrationV:1,potTransfer:{grantedLevels:0,legacyCrew:0,inheritedDamage:{}},portableWinch:{discussed:0,restored:0,mountedAt:null},r:Object.fromEntries(RES.map(k=>[k,0])),play:0,tideEpoch:null,reserveFree:{},novUsed:{},novLast:'',tutSeen:{},tutPending:[],eraT:[0],nv:{},nvU:{},mom:[{t:0,k:'start',n:'Пробудження',d:'Ти прокидаєшся в темряві з єдиною жариною в долонях.',img:null,mj:1,e:0}],on:{},fac:{rot:0,cape:0,sails:0,silent:-50},req:{},reqT:{},threat:0,def:{},dmgB:{},glSeen:{},fu:{},exp:[],beam:0,wf:{},mst:{},pop:0,popT:0,wk:{},bog:0,bogFail:0,ht:'gear',sig:0,pack:[],belt:[],wm:{},wup:{},dlg:[],raid:0,raidT:0,
+  kitchenOrder:null,nhOrder:null,healingV:1,winchMigrationV:1,potTransfer:{grantedLevels:0,legacyCrew:0,inheritedDamage:{}},portableWinch:{discussed:0,restored:0,mountedAt:null},r:Object.fromEntries(RES.map(k=>[k,0])),play:0,tideEpoch:null,reserveFree:{},novUsed:{},novLast:'',tutSeen:{},tutPending:[],eraT:[0],nv:{},nvU:{},mom:[{t:0,k:'start',n:'Пробудження',d:'Ти прокидаєшся в темряві з єдиною жариною в долонях.',img:null,mj:1,e:0}],on:{},fac:{rot:0,cape:0,sails:0,silent:-50},req:{},reqT:{},threat:0,def:{},dmgB:{},glSeen:{},fu:{},exp:[],beam:0,wf:{},mst:{},pop:0,popT:0,wk:{},bog:0,bogFail:0,ht:'gear',sig:0,pack:[],belt:[],wm:{},wup:{},dlg:[],raid:0,raidT:0,
   tot:{ember:0,wood:0,scrap:0,fish:0},
   seen:{ember:1},tabs:{home:1},tab:'home',newTab:{},
   f:{},fishSpecies:{},hookWater:{gathers:0,pulls:0,wait:0,pending:null},rakeSand:{actions:0,searched:0,lastId:0,wait:0,dry:null,wet:null,wetDeferred:false},shfCyc:null,shfDeferred:{},musselCyc:null,c:{gather:0,fish:0,wins:0},cd:{},b:{},floors:{},rs:{},
@@ -4073,7 +4073,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   if(s.tabs.hero&&!s.h.bg&&(s.nv||{}).grow)offerBg();
   // Спершу сюжетно потрібні відкриття, далі знайомство з системами.
   novTick(true);shoreTick();dryTick();shfTick();beamTick();folkTick();wolfTick();kitTick();rsiegeTick();curTick();stage3Tick();
-  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
+  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();nhOrderTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
   if(!s.tabs.chron&&s.chs.length&&!s.cb&&!(s.dlg||[]).some(d=>d.chap)&&novCan())unlock('chron');
   raidCheck();tutTick();shoreFindTick();
   const newHook=hookWaterTick(shoreDt);
@@ -4226,7 +4226,7 @@ function cbEnd(k){const c=s.cb;if(c&&fxHold()){c.over=k;c.overT=Date.now()+300;i
   if(k==='lose')lose();else win()}
 function cbOverTick(){const c=s.cb;if(!c||!c.over)return;if(Date.now()<c.overT||Date.now()<fxBusy+650)return;const k=c.over;c.over=0;if(k==='lose')lose();else win();dirty=1}
 /* скільки може завдати ворог наприкінці ходу, якщо влучить (для попередження) */
-function foeThreat(c,u){const T=EN[u.t];if(u.hp<=0||isObj(u)||T.ally||u.hid||u.stun||u.role)return 0;const[k,v,,rg]=uIntent(u);const d=dist(u.x,u.y,c.hx,c.hy),mv=u.pin>0?0:T.mv+(u.el==='swift'?2:0);
+function foeThreat(c,u){const T=EN[u.t];if(u.hp<=0||isObj(u)||T.ally||u.hid||u.stun||u.role)return 0;const[k,v,,rg]=uIntent(u);const d=dist(u.x,u.y,c.hx,c.hy),mv=u.pin>0||u.snare>0?0:T.mv+(u.el==='swift'?2:0);
   const m=(c.mult||1)*DIFF_DMG*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1)*(u.weak?.5:1)*(c.guard?1-guardPct(d<=1)/100:1);
   const hit=(x,ign)=>Math.max(1,Math.round(x*m)-(ign?0:armor()));
   if(['hit','cold','wrap','charge'].includes(k))return d-1<=mv?hit(v*(u.wind?2:1)*(k==='charge'&&d>=2?1.3:1)+(T.pack?1:0),k==='cold'):0;
@@ -4427,6 +4427,10 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
       cbLog(`${IT[i].n} · ${effects.join(' · ')}.`);
     }
   }
+  else if(a==='c_snare'&&c.ap>=1&&beltHas('snare')){const u=selU();if(snareOk(c,u)){c.ap-=1;s.inv.snare--;
+    // Не скорочуємо сильніший ефект і не накопичуємо: тривалість — щонайбільше 1 хід поверх наявної.
+    u.snare=Math.max(u.snare||0,1);
+    cbLog(u.pin>0?`Проста сітка лягає поверх: ворог «${EN[u.t].n}» і так не зрушить з місця.`:`Проста сітка обплутує ноги ворога «${EN[u.t].n}»: наступного ходу він не зрушить з місця, але ухилятися може.`)}}
   else if(a==='c_net'&&c.ap>=1&&beltHas('net')){const u=selU();if(u&&!isObj(u)&&dist(c.hx,c.hy,u.x,u.y)<=3&&los(c,c.hx,c.hy,u.x,u.y)){c.ap-=1;s.inv.net--;u.pin=2;cbLog(`Сітка накриває ворога «${EN[u.t].n}»: 2 ходи не рухається й не ухиляється.`)}}
   else if(a==='c_smoke'&&c.ap>=1&&beltHas('smoke')){c.ap-=1;s.inv.smoke--;c.smoke=1;for(const v of c.u)v.aimed=0;cbLog('Густий дим огортає тебе: здалеку не влучать до твого наступного ходу.')}
   else if(a==='c_breath'&&s.h.ft.breath&&!c.breath){c.breath=1;const v=Math.round(maxHP()*.3);s.h.hp=Math.min(maxHP(),s.h.hp+v);cbLog(`Друге дихання: +${v} здоров’я.`)}
@@ -4437,7 +4441,8 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   dirty=1;
   if(!surv()){cbEnd('lose');return}
   if(s.cb&&!alive(s.cb).length){cbEnd('win');return}}
-function moveUnit(c,u,want,rng){if(u.pin>0)return;const T=Object.assign({},EN[u.t]);T.mv+=(u.el==='swift'?2:0);const mode=T.fly?'fly':T.swim?'swim':'walk';
+// pin — чинне знерухомлення (рух і ухилення); snare — проста сітка Горпини: лише рух.
+function moveUnit(c,u,want,rng){if(u.pin>0||u.snare>0)return;const T=Object.assign({},EN[u.t]);T.mv+=(u.el==='swift'?2:0);const mode=T.fly?'fly':T.swim?'swim':'walk';
   const D=costMap(c,u.x,u.y,mode,u);let best=null,bs=Infinity;
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){if(D[y][x]>T.mv||!canStand(c,x,y,mode))continue;const o=unitAt(c,x,y);if(o&&o!==u)continue;if(x===c.hx&&y===c.hy)continue;
     const d=dist(x,y,c.hx,c.hy);let sc;
@@ -4445,7 +4450,7 @@ function moveUnit(c,u,want,rng){if(u.pin>0)return;const T=Object.assign({},EN[u.
     else{const good=d<=rng&&d>1&&los(c,x,y,c.hx,c.hy);sc=(good?0:100)+Math.abs(d-Math.min(rng,3))*3+D[y][x]-(good?cover(c,x,y,c.hx,c.hy)/10+(40-cover(c,c.hx,c.hy,x,y))/8:0)}
     if(sc<bs){bs=sc;best=[x,y]}}
   if(best&&(best[0]!==u.x||best[1]!==u.y)){fxWalk(c,u,best[0],best[1],mode);u.x=best[0];u.y=best[1];trapCheck(u)}}
-function moveTo(c,u,tx,ty){if(u.pin>0)return;const T=EN[u.t],mode=T.fly?'fly':T.swim?'swim':'walk',mv=T.mv+(u.el==='swift'?2:0);const D=costMap(c,u.x,u.y,mode,u);let best=null,bs=Infinity;
+function moveTo(c,u,tx,ty){if(u.pin>0||u.snare>0)return;const T=EN[u.t],mode=T.fly?'fly':T.swim?'swim':'walk',mv=T.mv+(u.el==='swift'?2:0);const D=costMap(c,u.x,u.y,mode,u);let best=null,bs=Infinity;
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){if(D[y][x]>mv||!canStand(c,x,y,mode))continue;const o=unitAt(c,x,y);if(o&&o!==u)continue;if(x===c.hx&&y===c.hy)continue;const sc=dist(x,y,tx,ty)*10+D[y][x];if(sc<bs){bs=sc;best=[x,y]}}
   if(best&&(best[0]!==u.x||best[1]!==u.y)){fxWalk(c,u,best[0],best[1],mode);u.x=best[0];u.y=best[1];trapCheck(u)}}
 function allyAct(c,u){const foes=alive(c).filter(v=>!v.hid);if(!foes.length)return;let tg=foes.reduce((a,b)=>dist(u.x,u.y,a.x,a.y)<=dist(u.x,u.y,b.x,b.y)?a:b);
@@ -4465,8 +4470,8 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
   if(u.hid){if(dist(u.x,u.y,c.hx,c.hy)<=2||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
   if(u.burn>0){u.burn--;u.hp-=3;cbLog(`${E(T.n)} горить: −3.`);fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.bleed>0){u.bleed--;const bd=u.bleedD||2;u.hp-=bd;cbLog(`${E(T.n)} стікає кров’ю: −${bd}.`);fxP({t:'txt',x:u.x,y:u.y,v:'−'+bd,k:'hit'},90);if(u.hp<=0){kill(u);return}}
-  if(u.stun){u.stun=0;if(u.pin>0)u.pin--;u.acted=1;u.step++;cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
-  if(u.role&&roleAct(c,u)){u.acted=1;if(u.pin>0)u.pin--;u.step++;return}
+  if(u.stun){u.stun=0;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.acted=1;u.step++;cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
+  if(u.role&&roleAct(c,u)){u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.step++;return}
   if(c.hidden){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);u.acted=1;if(u.pin>0)u.pin--;u.step++;return}
   const[k,v,nm,rg]=uIntent(u);
   const near=()=>dist(u.x,u.y,c.hx,c.hy)<=1;
@@ -4505,7 +4510,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
       if(c.smoke||Math.random()*100>=ch){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо${c.smoke?' крізь дим':''}.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.weak=0}
       else{const x=hurtHero(v*(s.eq.weapon==='oar'&&wF('oar')>=1?0.75:1),k==='bolt');cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${k==='bolt'?', крізь броню':''}${k==='spit'&&!s.h.ft.iron?'. Отрута!':''}.`);if(k==='spit'&&!s.h.ft.iron)c.poison=3}}}
   else if(k==='heal'){u.hp=Math.min(u.max,u.hp+v);fxP({t:'txt',x:u.x,y:u.y,v:'+'+v,k:'heal'},150);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, +${v} здоров’я.`)}
-  u.acted=1;if(u.pin>0)u.pin--;u.step++}
+  u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.step++}
 function surv(){const c=s.cb;if(s.h.hp>0)return true;if(c&&s.h.ft.unbreak&&!c.unb){c.unb=1;s.h.hp=1;cbLog('Незламний: смертельний удар лишає тебе на ногах з 1 здоров’ям!');return true}return false}
 function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;for(const u of c.u){u.veil=0;u.ward=0}
   for(const u of c.u.slice()){if(u.hp<=0)continue;fxP({t:'turn',x:u.x,y:u.y},0);enemyAct(c,u);if(!surv()){cbEnd('lose');return}if(c.fxt)c.fxt+=90}
@@ -5801,7 +5806,7 @@ const NH_STAGES=[
   {id:'roof',c:{wood:40,scrap:20},t:'Перекрити дах і скласти піч',q:'Перекрити дах і скласти піч.'},
   {id:'settle',c:{wood:20,scrap:10},t:'Облаштувати хатину для родини',q:'Облаштувати хатину, щоб Горпина з Петриком могли переселитися.'}];
 const nh=()=>s.nh&&typeof s.nh==='object'&&!Array.isArray(s.nh)?s.nh:(s.nh={});
-const NH_KEYS=['look','offer','call','party','charm'];
+const NH_KEYS=['look','offer','call','party','charm','lesson','work'];
 function nhSanitize(){
   const z=nh(),out={};
   for(const k of NH_KEYS)if(z[k])out[k]=1;
@@ -5809,6 +5814,7 @@ function nhSanitize(){
   if(out.offer&&st)out.stage=st;
   if(out.party&&out.stage!==4)delete out.party;
   if(out.call&&out.stage!==4)delete out.call;
+  if(out.work&&out.stage!==4)delete out.work;
   s.nh=out;
 }
 const horpynaPresent=()=>!!(s.f.horpyna||s.mst?.horpyna);
@@ -5874,6 +5880,10 @@ LOCAL_ZONES.hut={tab:'home',at:'',parent:'',title:()=>nhSettled()?'Хатина 
     svolok:{label:'Оглянути сволок',ready:()=>nhStage()>=3,x:190,y:4,art:seen=>nhSvolokArt(seen),
       text:'На сволоку вирізано сонечко й хрестик: так колись благословляли дім. Поруч — залізний гак, на якому вішали колиску. Горпина довго на нього дивиться.'},
     corner:{label:'Оглянути куточок Петрика',ready:nhSettled,x:78,y:48,artKey:()=>nhHorseGiven()?'h':'o',art:()=>nhCornerArt(),text:()=>nhCornerText()},
+    worksite:{label:()=>nh().work?'Оглянути місце для плетіння':'Облаштувати місце для плетіння ('+nhCostPlain(NH_WORK_COST)+')',
+      ready:()=>horpynaPresent()&&nhSettled(),ok:()=>!!nh().work||afford(NH_WORK_COST),stage:1,x:183,y:32,artKey:()=>nh().work?'w':'o',
+      art:()=>nhWorksiteArt(!!nh().work),run:p=>{if(!nh().work)nhWorksite()},
+      text:()=>nh().work?'Рама з жердин, на ній недоплетена сітка. На кілках — мотки мотузки, у кошику — поплавці з кори. Човники Горпина розклала за розміром.':''},
     table:{label:'Оглянути стіл',ready:nhPartyDone,x:132,y:84,artKey:()=>'t',art:seen=>nhTableArt(false),
       text:'На столі — вишитий рушник, на ньому хлібина й миска з юшкою. Зиновій казав, що на новосілля хліб має лишитися до ранку.'}
   }};
@@ -5955,6 +5965,7 @@ function nhTopicsHorpyna(){
   const z=nh(),m=nhMyron(),L=[];
   L.push({id:'hutor',label:'Про хутір',text:'Над нашою затокою стояло шість хат. Сіті сохли на тинах, восени коптили рибу на всю зиму. Тепер там попіл. Не хочу про це довго, хранителю.'+
     (m==='met'?' Мирон каже, що колись відбудуємо. Може, й так.':'')});
+  L.push(nhWeaveTopic());
   L.push({id:'zinovii',label:'Про Зиновія',text:z.party?'Зиновій каже, що пиріг треба солити дужче. А я кажу — менше. Хай собі сперечається, зате є з ким.':
     'Зиновій каже, що рибу треба коптити. А я кажу: в’ялити на вітрі, і край. Сперечаємося щовечора. То й добре.'});
   if(z.offer)L.push({id:'petryk',label:'Про Петрика',text:'Він не боїться ні крабів, ні вітру. Боїться тільки туману, хоч і не зізнається. Батько його теж нічого не боявся. Рибалив, доки звичайний шторм не забрав його човен. Задовго до туману, хранителю. Ми тоді й навчилися жити самі.'});
@@ -6044,13 +6055,14 @@ function nhTick(){
 /* ---- кнопки в картках (сцена й список використовують ту саму картку) ---- */
 function nhHorpynaButtons(){
   return (nhOfferReady()?btn('Поговорити про стару хатину','nhOffer'):'')+
-    (nhPartyReady()?btn('Прийти на новосілля','nhParty'):'');
+    (nhPartyReady()?btn('Прийти на новосілля','nhParty'):'')+nhCraftButtons();
 }
 function nhZoneExtra(){
   const n=nhStage(),S=NH_STAGES[n];
   let h='';
   if(nh().offer&&S&&Object.keys(S.c).length)
     h+=`<p class="m">${S.t}: потрібно ${costTxt(S.c)} (маєш ${fmt(s.r.wood)} плавника${S.c.scrap?', '+fmt(s.r.scrap)+' брухту':''}).</p>`;
+  h+=nhOrderPanel();
   return h+(horpynaPresent()?`<div class="cards">${nhInlineCard('horpyna')}${nhInlineCard('petryk')}</div>`:'');
 }
 // Картки мешканців (Зиновій, Горпина, Петрик) поводяться однаково: фокус, Escape, діалог поверх картки.
@@ -6061,6 +6073,148 @@ function nhListButtons(){
   if(!s.f.looked)return '';
   return nh().offer?btn(LOCAL_ZONES.hut.entry,'zoneEnter','hut',{cls:'toggle'}):btn('Оглянути стару хатину','nhLook','',{cls:'toggle'});
 }
+/* Ремесло Горпини (P4.6.6b, #179; дизайн #175, рішення 16–21, 25).
+   Тема про плетіння → урок простої бойової сітки після першого ятера (один подарунок, рецепт) → необов'язкове
+   робоче місце біля хатини → партійні замовлення простих сіток. Чинна «Рибальська сітка» Мирона (net) не змінюється.
+   Стан: факти s.nh.lesson / s.nh.work (у nhSanitize) і одне замовлення s.nhOrder {left, ready, until}.
+   until>0 — уже оплачений виріб у роботі. Числа пробні до P4.10. */
+const SNARE_COST={wood:4};            // і власноруч (через чинний рецепт), і в замовленні — за кожен виріб
+const SNARE_ORDER_SECONDS=60,SNARE_ORDER_MAX=3;
+const NH_WORK_COST={wood:20,scrap:5};
+
+/* ---- предмет і рецепт: окремий ID, чинні пояс і рецепти ---- */
+IT.snare={n:'Проста сітка',ic:'#',use:'snare',d:'Лише в бою, з поясу: ціль до 3 клітинок 1 хід не зрушить з місця, але ухилятися може.'};
+ILD.snare='Кидаєш на ворога до 3 клітинок, на видноті: наступного ходу він не зрушить з місця. Ухилятися й діяти інакше може. Коштує 1 ОД, лише в бою й лише з поясу. Сітку сплела Горпина або ти сам за її наукою.';
+ICO.snare=['............','..b...b...b.','.bub.bub.bu.','..b...b...b.','.b.b.b.b.b..','b...b...b...','.b.b.b.b.b..','..b...b...b.','.bub.bub.bu.','..b...b...b.','..........e.','.........e..'];
+RC.push({id:'snare',src:'Горпина показала, як сплести просту сітку з плавника.',out:'snare',c:SNARE_COST,req:()=>!!nh().lesson,multi:1});
+
+/* ---- урок: після порятунку й першого ятера, один раз ---- */
+const nhLessonReady=()=>horpynaPresent()&&(s.b.traps||0)>=1&&!nh().lesson;
+function nhLesson(){
+  if(!nhLessonReady()||!nhCanTalk())return;
+  nh().lesson=1;
+  s.rcSeen=s.rcSeen||{};s.rcSeen.snare=1;
+  giveI('snare',1);
+  dlg({k:'story',title:'Урок плетіння',img:{t:'face',id:'horpyna'},
+    body:`<p>${P('Горпина')} кладе тобі на коліна моток мотузки з плавникового луб’я. ${Q('Ятір ти поставив, тепер і сітку зможеш. Дивись: петля, вузол, тягни до себе. Ще раз')}.</p>`+
+      `<p>Пальці плутаються, вузли лізуть криво. Горпина мовчки розв’язує твої й зав’язує свої, поки не виходить. ${Q('Ось. Рибу такою не втримаєш, а краба на хвилину заплутаєш. Цю бери собі, вона з першого уроку')}.</p>`+
+      `<p>${P('Петрик')} пробує натягти недоплетений край собі на голову. ${Q('Я морське чудовисько!')}</p>`,
+    gains:['Проста сітка ×1','Відкрито рецепт: Проста сітка (на верстаку в майстерні)']});
+  say('Горпина навчила плести просту сітку.','find');
+  save();
+}
+
+/* ---- робоче місце біля хатини: необов'язкове, після переселення ---- */
+const nhWorkReady=()=>horpynaPresent()&&nhSettled()&&!nh().work;
+function nhWorksite(){
+  if(!nhWorkReady()||!nhCardContext()||!localCanAct()||s.dlg.length)return false;
+  if(!afford(NH_WORK_COST)){say('Бракує матеріалів: '+nhCostPlain(NH_WORK_COST)+'.','info');return false}
+  pay(NH_WORK_COST);nh().work=1;localState('hut').worksite=1;
+  dlg({k:'story',title:'Місце для плетіння',img:{t:'face',id:'horpyna'},
+    body:`<p>Ти збиваєш раму з двох жердин і поперечки, прибиваєш кілки для мотків, ставиш низький ослінчик біля вікна. ${P('Горпина')} розкладає човники за розміром, а поплавці — в кошик.</p>`+
+      `<p>${Q('Тепер є де сісти з роботою. Треба тобі сіток — кажи, сплету, тільки плавник неси')}.</p>`+
+      (nh().lesson?'':`<p>${Q('А спершу сама тобі покажу, як їх плести. Без цього й замовляти не варто')}.</p>`),
+    gains:nh().lesson?['Горпина приймає замовлення на прості сітки']:[]});
+  say('Біля хатини з’явилося місце для плетіння.','build');
+  save();return true;
+}
+
+/* ---- замовлення: одна партія 1–3, один виріб за раз, оплата перед кожним ---- */
+const nhOrdersOpen=()=>horpynaPresent()&&!!nh().work&&!!nh().lesson;
+const nhOrderHere=()=>nhOrdersOpen()&&nhCardContext()&&localCanAct()&&!s.dlg.length;
+const nhOrderMissing=()=>Object.keys(SNARE_COST).filter(k=>reserveAvailable('snareOrder',k,s.r[k])<SNARE_COST[k]);
+// Після завантаження наступний виріб починається лише після першої дії гравця (як у замовленнях Зиновія).
+let nhOrderResume=false;
+const nhOrderCanStart=()=>!document.hidden&&!nhOrderResume;
+function loadNhOrder(){
+  const o=s.nhOrder;
+  nhOrderResume=!!o;
+  if(!o||typeof o!=='object'){s.nhOrder=null;return}
+  const until=Number.isFinite(o.until)&&o.until>0?o.until:0;
+  if(!Number.isInteger(o.left)||!Number.isInteger(o.ready)||o.left<0||o.ready<0||!(o.left||o.ready||until)||o.left+Number(!!until)>SNARE_ORDER_MAX){
+    // Зіпсований стан: оплачене й готове не губимо.
+    const ready=Number.isInteger(o.ready)&&o.ready>0?Math.min(o.ready,99):0;
+    s.nhOrder=ready||until?{left:0,ready,until}:null;return}
+  s.nhOrder={left:o.left,ready:o.ready,until};
+}
+function nhOrderTick(allowStart=true){
+  const o=s.nhOrder;if(!o)return false;
+  const now=Date.now();let changed=false;
+  if(o.until&&now>=o.until){o.until=0;o.ready++;changed=true}
+  if(!o.until&&o.left&&allowStart&&nhOrderCanStart()&&nhOrdersOpen()&&!nhOrderMissing().length){
+    pay(SNARE_COST);o.left--;o.until=now+SNARE_ORDER_SECONDS*1000;changed=true}
+  if(!o.left&&!o.until&&!o.ready){s.nhOrder=null;changed=true}
+  if(changed){dirty=1;save()}
+  return changed;
+}
+function nhOrderStart(count){
+  if(!nhOrderHere()||s.nhOrder||!['1','2','3'].includes(String(count)))return;
+  s.nhOrder={left:Number(count),ready:0,until:0};
+  if(!nhOrderTick()){dirty=1;save()}
+}
+// Скасування: оплачений незавершений виріб повертає матеріали повністю (без меж складу), неоплачені просто знімаються.
+function nhOrderCancel(){
+  const o=s.nhOrder;
+  if(!nhOrderHere()||!o||!(o.left||o.until))return;
+  if(o.until){for(const k in SNARE_COST)s.r[k]=(s.r[k]||0)+SNARE_COST[k];o.until=0;say('Горпина розпускає недоплетену сітку й віддає плавник.','info')}
+  o.left=0;
+  if(!o.ready)s.nhOrder=null;
+  dirty=1;save();
+}
+function nhOrderCollect(){
+  const o=s.nhOrder;
+  if(!nhOrderHere()||!o?.ready)return;
+  const n=o.ready;o.ready=0;
+  if(!o.left&&!o.until)s.nhOrder=null;
+  giveI('snare',n);say(`Забрано в Горпини: ${IT.snare.n} ×${n}.`,'find');
+  save();
+}
+function nhOrderStatus(o){
+  if(o.until)return 'Горпина плете сітку.';
+  if(!o.left)return o.ready?'Замовлення готове. Сітки чекають біля рами.':'';
+  if(!nhOrderCanStart())return 'Наступна сітка почнеться після повернення до гри.';
+  const m=nhOrderMissing();
+  return m.length?'Пауза: потрібно понад резерв — '+m.map(k=>RN[k].toLowerCase()).join(', ')+'.':'Наступна сітка чекає на початок.';
+}
+let nhOrderDraft=1;
+function nhOrderPanel(){
+  if(!horpynaPresent()||!nhSettled())return '';
+  if(!nh().work)return '';
+  if(!nh().lesson)return `<section id="nh-orders" tabindex="-1"><h2>Замовлення Горпині</h2><p class="m">${nhLessonReady()?'Спершу Горпина хоче показати, як плести просту сітку.':'Горпина покаже, як плести просту сітку, щойно стоятиме перший ятір.'}</p>${nhLessonReady()?btn('Навчитися плести сітку','nhLesson'):''}</section>`;
+  const fx=`<p class="m">Виріб · ${IT.snare.n}: ${itemShort('snare').toLowerCase()} — ціль до 3 клітинок 1 хід не рухається, ухилятися може · 1 ОД, з поясу.</p>`;
+  const o=s.nhOrder;
+  if(o)return `<section id="nh-orders" tabindex="-1"><h2>Замовлення Горпині</h2>${fx}
+    <p class="m">За сітку · ${costTxt(SNARE_COST)} · ${SNARE_ORDER_SECONDS} с; матеріали — перед початком кожної</p>
+    <p role="status">${V(()=>nhOrderStatus(o))}</p>
+    <p class="m">${o.until?'<span aria-label="Секунд до готовності">'+V(()=>Math.max(0,Math.ceil((o.until-Date.now())/1000)))+' с</span> · ':''}Готово: ${o.ready} · У роботі: ${o.until?1:0} · Ще не розпочато: ${o.left}</p>
+    <div class="act">${o.ready?btn('Забрати сітки','nhOrderCollect'):''}${o.left||o.until?btn(o.until?'Скасувати (недоплетена повернеться плавником)':'Скасувати решту','nhOrderCancel'):''}</div></section>`;
+  const n=nhOrderDraft,total={wood:SNARE_COST.wood*n};
+  return `<section id="nh-orders" tabindex="-1"><h2>Замовлення Горпині</h2>${fx}
+    <form class="nh-order-form">
+      <label>Сіток<select name="count">${[1,2,3].map(k=>`<option${k===n?' selected':''}>${k}</option>`).join('')}</select></label>
+      <p class="m">За сітку · ${costTxt(SNARE_COST)} · ${SNARE_ORDER_SECONDS} с. Разом до ${costTxt(total)} · ${n*SNARE_ORDER_SECONDS} с, якщо плавника вистачає на кожен початок</p>
+      <button type="submit">Доручити Горпині</button>
+    </form></section>`;
+}
+function readNhOrderForm(form){const n=Number(new FormData(form).get('count'));if(![1,2,3].includes(n))return false;nhOrderDraft=n;return true}
+function nhOrderView(){
+  if(!nhOrdersOpen()||!nhCardContext()||!localCanAct())return;
+  popB='';if(localCurrent()!=='hut')localEnter('hut');dirty=1;
+}
+
+/* ---- теми розмови й кнопки картки ---- */
+function nhWeaveTopic(){
+  const z=nh();
+  return {id:'weave',label:'Про плетіння',text:z.work&&z.lesson?'Рама стоїть, човники під рукою. Неси плавник — і буде тобі сітка, хоч на краба, хоч на щура.':
+    z.lesson?'Вузол у тебе вже тримає. Тільки не поспішай: поспіх у сітці — то дірка.':
+    (s.b.traps||0)>=1?'Ятір ти вже поставив, то й сітку подужаєш. Сідай, покажу простеньку — на краба вистачить.':
+    'Я плела сіті на весь хутір: ятері, волоки, сітки на перепелів. Поставиш перший ятір — покажу тобі просту сітку, щоб і в бійці була підмога.'};
+}
+function nhCraftButtons(){
+  return (nhLessonReady()?btn('Навчитися плести сітку','nhLesson'):'')+(nhOrdersOpen()?btn('Замовлення Горпині','nhOrderView'):'');
+}
+// Ті самі правила цілі, дальності й лінії видимості, що в чинної сітки; недійсна спроба нічого не витрачає.
+const snareOk=(c,u)=>!!u&&u.hp>0&&!isObj(u)&&!EN[u.t]?.ally&&dist(c.hx,c.hy,u.x,u.y)<=3&&los(c,c.hx,c.hy,u.x,u.y);
 /* ============ ЕТАП II: ПРИЧАЛ — ДОВІРА Й ПРОХАННЯ ============
    Перший перехід бродом приводить у селище, яке давно не вірить маяку. Довіра Причалу — словами:
    чужинець → гість → сусід → свій (ранги RANKS 2–5). Поки громада одна, цифр не показуємо.
@@ -7375,6 +7529,11 @@ function act0(a,i){
   case 'nhTalk':nhTalk(i);break;
   case 'nhAsk':nhAsk(i);break;
   case 'nhParty':nhParty();break;
+  case 'nhLesson':nhLesson();break;
+  case 'nhOrder':nhOrderStart(i);break;
+  case 'nhOrderCancel':nhOrderCancel();break;
+  case 'nhOrderCollect':nhOrderCollect();break;
+  case 'nhOrderView':nhOrderView();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;
   case 'martinLog':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLogTalk(i==='find');break;
@@ -7528,7 +7687,7 @@ function rcVisible(rc){if(rc.id==='rod')return false;
 const MLA_A={smith:0.15,gather:0.08,scrapw:0.15,fishing:0.2,blow:0.05,bld:1.5,floor:2,craft:1,wup:1.5,schooner:2,exp:0.8};
 let paidN=0;
 let actOk=1;
-function act(a,i){orderResumeRequired=false;s.lastAct=Date.now();const w=MLA_A[a],fx=SFXA[a];actOk=1;if(!w&&!fx){act0(a,i);return}const cd0=s.cd[a],p0=paidN,ap0=s.cb?s.cb.ap:null;act0(a,i);
+function act(a,i){orderResumeRequired=false;nhOrderResume=false;s.lastAct=Date.now();const w=MLA_A[a],fx=SFXA[a];actOk=1;if(!w&&!fx){act0(a,i);return}const cd0=s.cd[a],p0=paidN,ap0=s.cb?s.cb.ap:null;act0(a,i);
   actOk=s.cd[a]!==cd0||paidN!==p0||(s.cb&&ap0!==null&&s.cb.ap!==ap0)?1:0;if(actOk){if(w)mlaAdd(w);if(fx)sfx(fx)}}
 /* ============ RENDER ============ */
 function tabKeys(t){const k=[];
@@ -7965,7 +8124,7 @@ function rCombat(){const c=s.cb;setGrid(c);const u0=selU(),hv=heavyAP(),fl=AFL[c
     if(u&&EN[u.t].ally)return`<b>${u.nm||EN[u.t].n}</b><br>Здоров’я ${u.hp}/${u.max}. Б’ється на твоєму боці.`;
     if(u&&EN[u.t].struct)return`<b>${u.nm||EN[u.t].n}</b><br>Міцність ${u.hp}/${u.max}. ${EN[u.t].d}${st('mech')>=1?'<br>Стань поруч і натисни, щоб полагодити (2 ОД).':''}`;
     if(u){const T=EN[u.t];if(T.obj)return`<b>${T.n}</b><br>${T.d}`;const d=dist(c.hx,c.hy,u.x,u.y);
-      const sts=[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean);
+      const sts=[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean);
       return`<b>${T.n}</b><br>Здоров’я ${u.hp}/${u.max}, броня ${Math.max(0,uArm(u)-(u.armDown||0))}, ухилення ${evaOf(u)}%${u.el?`<br><b>Ветеран: ${ELITE[u.el].n}</b> (${ELITE[u.el].d})`:''}${u.role?`<br>${u.role==='thief'?(u.loot?'Несе награбоване!':'Лізе до складу по припаси.'):'Хоче ламати будівлі.'}`:''}${T.thorns?'<br>Колючий: удар упритул ранить і тебе.':''}${T.grip?'<br>Вчіплюється: поки тримає, ти не можеш відійти. Удар по ньому скидає хватку.':''}${T.burst?'<br>Помираючи, вибухає холодом.':''}${T.fly?', літає':''}${T.swim?', плаває':''}.<br>${intentTxt(u)}.<br>Відстань ${d}. ${inReach(u)?`Удар влучить на ${meleeCh(u)}%`:'Задалеко для удару'}${s.eq.ranged?(canShoot(u)?`, постріл — на ${shotCh(u)}%`:', пострілом не дістати'):''}.${sts.length?`<br>Стан: ${sts.join(', ')}.`:''}`}
     const cvx=shooters.length&&!solid(t)?coverAt(x,y):-2;
     return(TT[t]||TT['.'])+(c.fire&&c.fire.some(q=>q.x===x&&q.y===y)?'<br><b>Горить!</b> Хто стоїть тут наприкінці ходу ворогів, отримує 3 урону.':'')+(cvx===-1?'<br>Звідси тебе не побачить жоден стрілець: огляд закриває перешкода.':cvx===-3?'<br>Стрільці сюди не дістануть.':cvx>0?`<br>Укриття від стрільців: −${cvx}%.`:cvx===0?'<br>Тут ти відкритий для пострілу.':'')+(c.traps.some(q=>q.x===x&&q.y===y)?'<br>Тут твій капкан.':'')+(solid(t)?'':D[y][x]<=c.ap?`<br>Дійдеш за ${D[y][x]} ОД.`:'<br>Цього ходу не дійдеш.')};
@@ -7994,7 +8153,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   if(shooters.length&&!c.mode)for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const t=tileAt(c.a,x,y);if(solid(t)||unitAt(c,x,y)||(x===c.hx&&y===c.hy)||reachMap[y][x]>c.ap)continue;const cv=coverAt(x,y);
     if(cv===-1||cv>0)marks+=`<span class="gm" style="${PP(x+0.3,y-0.3)};width:${30/GW}%">${SH(cv===-1?'#7fe08c':cv>=40?'#f0b84a':'#e7d6a0')}</span>`}
   if(c.guard)marks+=`<span class="gm" style="${PP(c.hx-0.28,c.hy+0.25)};width:${42/GW}%">${SH('#7fb8e0')}</span>`;
-  for(const u of c.u){if(u.hp<=0||isObj(u)||u.hid||EN[u.t].ally)continue;const L=[];if(u.ward)L.push('stance');if(uStance(u))L.push('stance');if(u.stun)L.push('stun');if(u.bleed)L.push('bleed');if(u.burn)L.push('burn');if(u.pin)L.push('pin');if(u.weak)L.push('weak');if(u.wind)L.push('wind');if(u.aimed)L.push('aim');if(u.veil)L.push('veil');if(u.armDown)L.push('armd');
+  for(const u of c.u){if(u.hp<=0||isObj(u)||u.hid||EN[u.t].ally)continue;const L=[];if(u.ward)L.push('stance');if(uStance(u))L.push('stance');if(u.stun)L.push('stun');if(u.bleed)L.push('bleed');if(u.burn)L.push('burn');if(u.pin)L.push('pin');else if(u.snare>0)L.push('snare');if(u.weak)L.push('weak');if(u.wind)L.push('wind');if(u.aimed)L.push('aim');if(u.veil)L.push('veil');if(u.armDown)L.push('armd');
     if(L.length)marks+=`<span class="stis" style="left:${u.x/GW*100}%;top:${(u.y+.62)/GH*100}%;width:${100/GW}%">${L.slice(0,4).map(k=>`<img src="${stiURL(k)}" alt="">`).join('')}</span>`}
   const gst=`grid-template-columns:repeat(${GW},minmax(0,1fr))`,gw=Math.round(60*GW);
   let h=`<section><h2>Бій${c.round?` <span class="m">· хід ${c.round+1}</span>`:''}</h2><div class="tac${GW>11?' wide':''}"><div><div class="arf${arenaIn(c.a)?' in':''}" style="max-width:${gw+24}px"><div class="gwrap" id="gwrap">${arU?`<img class="arbg" src="${arU}" alt=""><div class="hlt" style="${PP(c.hx,c.hy)};width:${(arenaIn(c.a)||GR!=='y'?560:300)/GW}%"></div>`:''}<div class="grid${usePx?' px':''}${arU?' ar':''}" style="${gst}">${g}</div><svg class="gfx" viewBox="0 0 ${GW*10} ${GH*10}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${marks}<div class="fxl" id="fxl"></div>${c.over?`<div class="cbover ${c.over}"><b>${c.over==='lose'?'Тебе здолали':'Перемога'}</b></div>`:''}</div></div>
@@ -8007,7 +8166,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   ${c.win==='raid'?'<p class="m"><b>Оборона маяка.</b> Захисти склад і будівлі: злодії тягнуть припаси до води праворуч, руйнівники ламають будівлі. Поруч із пошкодженою будівлею її можна полагодити.</p>':''}
   ${c.u.some(u=>EN[u.t].ally&&u.hp>0)?`<p class="m">Союзники: ${c.u.filter(u=>EN[u.t].ally&&u.hp>0).map(u=>`${u.nm||EN[u.t].n.toLowerCase()} ${u.hp}/${u.max}`).join(', ')}.</p>`:''}
   <p class="m">${[c.hidden?'<b>Ти в тіні:</b> тебе не бачать, наступний удар критичний.':'',c.poison?`Отруєний: −2 здоров’я ще ${c.poison} х.`:'',c.smoke?'У диму: постріли ворогів мимо.':'',c.guard?`Захисна стійка: зблизька −${guardPct(1)}%, здалеку −${guardPct(0)}%.`:'',c.sand?'Засліплений: влучність −30%.':'',c.focus?`<b>Зосередження:</b> +${c.focus}% до наступного удару.`:'',gripU(c)?`<b>${EN[gripU(c).t].n} тримає тебе за ногу:</b> не відійдеш, доки не вдариш його.`:'',cv?`Укриття від цілі: її постріли −${cv}%.`:''].filter(Boolean).join(' ')||'Натисни на ворога, щоб вибрати ціль, і ще раз, щоб атакувати. На клітинку — щоб піти туди.'}</p>
-  <ul class="foes">${c.u.map((u,ix)=>u.hp>0&&!isObj(u)&&!EN[u.t].ally&&!u.hid?`<li class="${u===u0?'on':''}" ${TA(`<b>${EN[u.t].n}</b><br>${EN[u.t].d}`)}>${usePx?`<img class="fimg" src="${sprURL(u.t)}" alt="">`:''}<div>${btn(EN[u.t].n+(u.el?' ★':''),'c_sel',ix,{cls:u===u0?'on':''})}${u.el?`<span class="elchip">${ELITE[u.el].n}</span>`:''}${u.role?`<span class="habit">${u.role==='thief'?(u.loot?'несе здобич':'злодій'):'руйнівник'}</span>`:''}<span class="m">${u.hp}/${u.max}</span>${[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean).map(x=>`<span class="habit">${x}</span>`).join('')}<br><span class="m">${intentTxt(u)}</span></div></li>`:'').join('')}</ul>`;
+  <ul class="foes">${c.u.map((u,ix)=>u.hp>0&&!isObj(u)&&!EN[u.t].ally&&!u.hid?`<li class="${u===u0?'on':''}" ${TA(`<b>${EN[u.t].n}</b><br>${EN[u.t].d}`)}>${usePx?`<img class="fimg" src="${sprURL(u.t)}" alt="">`:''}<div>${btn(EN[u.t].n+(u.el?' ★':''),'c_sel',ix,{cls:u===u0?'on':''})}${u.el?`<span class="elchip">${ELITE[u.el].n}</span>`:''}${u.role?`<span class="habit">${u.role==='thief'?(u.loot?'несе здобич':'злодій'):'руйнівник'}</span>`:''}<span class="m">${u.hp}/${u.max}</span>${[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean).map(x=>`<span class="habit">${x}</span>`).join('')}<br><span class="m">${intentTxt(u)}</span></div></li>`:'').join('')}</ul>`;
   const trs=w=>w&&WT[w]?U([WT[w].tr,...WF[w].slice(0,wF(w)).map(f=>f.tr)].join(' ')):'';
   const tip=(n,ap,L,w)=>`<b>${n}</b>${ap?` <span class="tap">· ${ap} ОД</span>`:''}${L.filter(Boolean).map(x=>'<br>'+x).join('')}${w?`<span class="twhy">${w}</span>`:''}`;
   const d0=u0?dist(c.hx,c.hy,u0.x,u0.y):0,noT='Спершу обери ціль: натисни на ворога на полі.',noAP='Не вистачає очок дії.';
@@ -8031,6 +8190,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
       if(it.use==='heal'){a='c_item';m=c.ap<1?noAP:!healingUse(k)?'Зараз страва чи ліки не дадуть користі.':'';if(itemFx(k))L.push('<i>'+fxFitText('fight')+'</i>')}
       else if(it.use==='bomb'){a='c_bomb';ap=2;m=!u0?noT:c.ap<2?noAP:!canBomb(u0)?'Ціль задалеко (до 4 клітинок) або її не видно.':'';if(u0&&d0<=1)L.push('<b>Ціль поруч: вибух зачепить і тебе.</b>')}
       else if(it.use==='net'){a='c_net';m=!u0||isObj(u0)?noT:c.ap<1?noAP:d0>3||!los(c,c.hx,c.hy,u0.x,u0.y)?'Сітку кидають до 3 клітинок, у ціль на видноті.':''}
+      else if(it.use==='snare'){a='c_snare';m=!u0||isObj(u0)?noT:c.ap<1?noAP:!snareOk(c,u0)?'Сітку кидають до 3 клітинок, у ціль на видноті.':'';if(u0&&u0.pin>0)L.push('<i>Ціль уже притиснута міцніше: сітка не додасть ходів.</i>')}
       else if(it.use==='smoke'){a='c_smoke';m=c.ap<1?noAP:c.smoke?'Ти вже в диму.':''}
       else continue;
       gi+=ib(a,a==='c_item'?k:'',{ic:k,ok:!m,ap,cnt:n,lab:it.n,tip:tip(`${it.n} × ${n}`,ap,L,m)})}
@@ -9653,7 +9813,7 @@ const NH_WALL=['L','M','N','O'],NH_OLDWALL=['9','a','M','b'],NH_THATCH=['V','X',
 /* ---- хатина у дворі: 0 руїна … 4 житло; party — тепліше світло ----
    Мазанка в три чверті: фасад із дверима й вікном, затінена бічна стіна, чотирисхила стріха з навісом,
    призьба, комин. Малюємо в точній сітці (як мешканців), щоб стріха й побілка мали дрібну фактуру. */
-function nhHutDraw(st,party){
+function nhHutDraw(st,party,work){
   const b=npcBuf(34,46),fresh=st>=2,roofNew=st>=3,W=b.W;
   const set=(x,y,c)=>npcPut(b,x,y,c);
   const FW=fresh?['L','M','N','O','O']:['9','a','M','b','b'],SW=fresh?['L','L','M','N']:['8','9','a','M'];
@@ -9695,10 +9855,15 @@ function nhHutDraw(st,party){
   if(st>=4){for(let x=6;x<22;x++){set(x,56,'Y');set(x,57,'W')}set(7,58,'W');set(20,58,'W');
     npcLine(b,46,36,46,62,'X');npcLine(b,44,38,49,38,'X');for(let y=39;y<52;y+=2)npcLine(b,44,y,49,y+1,'N');
     for(const [x,top] of [[1,47],[3,50],[36,49]]){npcLine(b,x,59,x,top,'k');set(x,top,'i');set(x+1,top+1,'j');set(x-1,top+2,'i');set(x,top+4,'w')}}
+  // Місце для плетіння (#179): рама з недоплетеною сіткою біля бічної стіни, ослінчик, кошик поплавців.
+  if(work){npcLine(b,41,44,41,63,'X');npcLine(b,49,46,49,64,'W');npcLine(b,40,44,50,46,'Y');
+    for(let y=46;y<57;y++)for(let x=42;x<49;x++)if(((x+y)%3===0||(x-y+30)%3===0)&&y<52+((x*3)%4))set(x,y,'N');
+    for(let x=38;x<43;x++){set(x,61,'Y');set(x,62,'X')}set(38,63,'W');set(42,63,'W');
+    for(let x=44;x<48;x++){set(x,62,'X');set(x,63,'W')}set(45,61,'d');set(46,61,'e')}
   b.m=null;return b;
 }
 const nhHutArt=HI(nhHutDraw);
-const nhHutKey=()=>nhStage()+(nhPartyDone()?'p':'');
+const nhHutKey=()=>nhStage()+(nhPartyDone()?'p':'')+(nh().work?'w':'');
 
 /* ---- Горпина й Петрик: кадри з єдиного дизайну (03b-npc-art.js) ---- */
 function drawHorpyna(pose,frame){return npcSpriteHorpyna(pose,frame)}
@@ -9728,7 +9893,7 @@ function nhResidentHS(who,x,y,W,H,zone){
 }
 function nhYardHS(W,H){
   if(!s.f.looked)return '';
-  const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone()));
+  const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone(),!!nh().work));
   const enter=!!nh().offer;
   const smoke=nhStage()>=3?smkIn(22,0,34,46):'';
   let h=enter?ob('nh:hut','zoneEnter','hut',spec,NH_HUT_X,NH_HUT_Y,W,H,nhSettled()?'Хатина Горпини':'Стара хатина',
@@ -9825,6 +9990,28 @@ function nhSvolokArt(){
   pline(b,14,2,18,2,'V');pline(b,16,0,16,5,'V');
   prect(b,20,8,2,6,'G');hiRect(b,17,13,7,8,(i,j,x,y)=>Math.abs(Math.hypot(x-20.5,y-16)-2.6)<.8&&y>15?'G':'');
   return b;
+}
+// Місце для плетіння в хатині: до облаштування — сіті на кілках, після — рама, ослінчик, мотки й поплавці.
+function nhWorksiteArt(built){
+  const b=npcBuf(40,42),set=(x,y,c)=>npcPut(b,x,y,c),W=b.W,H=b.H;
+  // Кілки й мотки мотузки на стіні.
+  for(const x of[6,18,30,44]){set(x,6,'W');set(x+1,6,'X');set(x,7,'V')}
+  for(const [x,c] of [[5,'N'],[17,'M'],[29,'N']])npcEll(b,x+1.5,11,2.6,3.4,c==='N'?['L','M','N','O']:['L','M','N'],0);
+  if(!built){
+    // Сплутана стара сіть звисає з кілка.
+    for(let y=8;y<44;y++)for(let x=38;x<56;x++){const sag=8+(x-38)*(56-x)/9;if(y<sag||y>sag+30-(x-38)*.6)continue;if(((x+y)%4===0||(x-y+60)%4===0)&&hh2(x,y)>.2)set(x,y,'M')}
+    b.m=null;return b}
+  // Рама: дві жердини й поперечка; недоплетена сітка звисає з поперечки.
+  npcLine(b,34,4,34,61,'X');npcLine(b,35,4,35,61,'W');npcLine(b,57,4,57,61,'W');npcLine(b,58,4,58,61,'V');
+  for(let x=33;x<60;x++){set(x,6,'Y');set(x,7,'X')}
+  for(let y=8;y<44;y++)for(let x=36;x<57;x++){const bottom=40-Math.abs(x-46)*.5;if(y>bottom)continue;if((x+y)%4===0||(x-y+60)%4===0)set(x,y,y>bottom-3?'M':'N')}
+  for(let k=0;k<4;k++)set(40+k*4,44-Math.abs(40+k*4-46)*.5,'e');
+  // Ослінчик, кошик поплавців, човники.
+  for(let x=6;x<26;x++){set(x,50,'Y');set(x,51,'X')}for(const x of[8,23])for(let y=52;y<61;y++)set(x,y,'W');
+  for(let y=48;y<61;y++)for(let x=60;x<72&&x<W;x++){const nx=(x-65.5)/6,ny=(y-55)/7;if(nx*nx+ny*ny>1||y<50)continue;set(x,y,(x+y)%2?'X':'Y')}
+  for(const [x,y] of [[61,49],[64,48],[67,49],[69,50]])set(x,y,(x%2)?'d':'e');
+  for(const x of[11,17]){set(x,48,'Y');set(x+1,48,'Y');set(x+2,48,'e');set(x,49,'X')}
+  b.m=null;return b;
 }
 function nhCornerArt(){
   const b=pbuf(27,20);prect(b,0,14,27,3,'Y');prect(b,0,16,27,1,'W');prect(b,2,17,2,3,'W');prect(b,23,17,2,3,'W');
@@ -10702,6 +10889,14 @@ const QUESTS=[
   {id:'task.kitchen',cat:'task',t:()=>'Місце біля столу',final:()=>!!s.f.kitchenEquipped,parts:[{id:'p',obj:[
     {id:'q.kitchen',t:()=>'Облаштувати робоче місце Зиновія на кухні.',vis:()=>!!s.f.kitchenAdvice,done:()=>!!s.f.kitchenEquipped,need:'opt',
       hint:()=>s.f.kitchenEquipped?'':`Потрібно: ${costTxt(KITCHEN_SETUP_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,to:[{a:'kitchenSetup'},{a:'bpop',i:'cl:zinovii'}]}]}]},
+  // Ремесло Горпини (#179): урок простої сітки й необов'язкове місце для плетіння. Окрема факультативна задача,
+  // щоб не повертати «Новий дім» зі стану «очікує продовження».
+  {id:'task.weaving',cat:'task',t:()=>'Ремесло Горпини',final:()=>!!(nh().lesson&&nh().work),parts:[{id:'p',obj:[
+    {id:'q.weave.lesson',t:()=>'Навчитися в Горпини плести просту сітку.',vis:()=>!!nh().lesson||nhLessonReady(),done:()=>!!nh().lesson,need:'opt',
+      to:[{a:'bpop',i:'cl:horpyna'},{a:'nhLesson'}]},
+    {id:'q.weave.work',t:()=>'Облаштувати Горпині місце для плетіння біля хатини.',vis:()=>!!nh().work||nhWorkReady(),done:()=>!!nh().work,need:'opt',
+      hint:()=>nh().work?'':`Потрібно: ${costTxt(NH_WORK_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,
+      to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:worksite'}]}]}]},
   // Особиста історія Зиновія (#168). Етап I — один розділ; далі лінія «очікує продовження», не «завершено».
   // Перший запис — лише після справжньої зачіпки (zh.heard). Цілі необов'язкові: основний сюжет від них не залежить.
   {id:'personal.zinovii',cat:'personal',t:()=>'Дорога додому',final:()=>false,
@@ -11140,11 +11335,11 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
   if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[k])s.wf[k]=1}delete s.wup;
   if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);if(s.eq.ranged===undefined)s.eq.ranged='';
-  loadKitchenOrder();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
+  loadKitchenOrder();loadNhOrder();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
-  kitchenOrderTick(false);const quietDone=quietPotTick();
+  kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
   if(migratedFx||quietDone||migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
   }catch(e){s=fresh()}}
 
@@ -11178,12 +11373,17 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
   if(zinoviiToggle||zinoviiDialogue)focusZinoviiCard(popB===ZINOVII_CARD);
   if(nhToggle||nhDialogue)focusNhCard(nhToggle||nhDialogue,popB===(nhToggle||nhDialogue));
   if(el.dataset.a==='kitchenOrderView')document.getElementById('kitchen-orders')?.focus({preventScroll:true});
+  if(el.dataset.a==='nhOrderView')document.getElementById('nh-orders')?.focus({preventScroll:true});
   save()});
 document.addEventListener('change',e=>{
   const form=e.target.closest('.kitchen-order-form');
   if(form&&readKitchenOrderForm(form))render();
+  const nf=e.target.closest('.nh-order-form');
+  if(nf&&readNhOrderForm(nf))render();
 });
 document.addEventListener('submit',e=>{
+  const nf=e.target.closest('.nh-order-form');
+  if(nf){e.preventDefault();if(!readNhOrderForm(nf))return;act('nhOrder',String(nhOrderDraft));render();document.getElementById('nh-orders')?.focus({preventScroll:true});return}
   const form=e.target.closest('.kitchen-order-form');
   if(!form)return;
   e.preventDefault();
