@@ -1128,3 +1128,28 @@ body.th-home #main section.jr .npc{color:#7a2e5a}body.th-home #main section.jr .
 .kitchen-order-form p{flex-basis:100%;margin:2px 0}
 #kitchen-orders:focus-visible{outline:2px solid var(--lamp)}
 @media (prefers-reduced-motion:no-preference){.zinovii-frames.order{animation-duration:4.8s}}
+/* Журнал квестів і панель відстеження (#170) */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.qcats{flex-wrap:wrap}
+.qline h4{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qline .qname{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.qline.pinned{box-shadow:inset 3px 0 0 var(--lamp)}
+.qline .goals li.req.now{font-weight:600}
+.qline details summary,.qsum summary{cursor:pointer}
+.qarch{margin-top:10px}
+#qtrack:empty{display:none}
+.qtrack{margin:8px 0 0;border:1px solid var(--rule);border-radius:6px;padding:6px 8px;background:var(--bg);font-size:14px;max-width:100%;box-sizing:border-box}
+.qtrack .qhead{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.qtrack ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.qtrack li{display:grid;gap:2px;min-width:0}
+.qtrack .qname{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;overflow-wrap:anywhere}
+.qtrack .m{overflow-wrap:anywhere}
+.qtrack .req::before,.qline .goals li.req.now .box{border-color:var(--lamp)}
+.qtrack .req::before{content:'•';color:var(--lamp);margin-right:4px}
+@media (min-width:1260px){#qtrack{position:fixed;top:120px;left:calc(50% + 462px);width:min(210px,calc(50vw - 478px));z-index:5}.qtrack{margin:0}}
+/* Природна позначка цілі на чинній дії: маленька крапка, без знаків оклику. Заповнена — потрібне для проходження. */
+button[data-q]::after{content:'';display:inline-block;width:7px;height:7px;margin-left:6px;vertical-align:middle;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 1.5px var(--bg)}
+button[data-q="opt"]::after{width:5px;height:5px;background:transparent;border:1.5px solid var(--lamp)}
+.scn button.ob[data-q]::after,.mapw button.mk[data-q]::after,button.mk[data-q]::after{position:absolute;top:0;right:0;margin:0;z-index:2}
+/* Нове вже пульсує: тиху позначку не додаємо (без подвійного шуму), обов'язкову — лишаємо, щоб різниця не зникала. */
+button.nw[data-q="opt"]::after{display:none}

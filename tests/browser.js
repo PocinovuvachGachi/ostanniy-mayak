@@ -384,6 +384,85 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+  // Журнал квестів (#170): панель, категорії, deep-link, архів, reload, бій, позначка на дії, без перекриття.
+  for(const width of [390,1280]){
+    const p=await page(width,900,{hasTouch:width===390});
+    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.f.looked=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));questTick();while(s.dlg.length)act('dlgok');render();save()});
+    const panel=p.locator('#qtrack .qtrack');
+    A(await panel.count()===1&&(await panel.innerText()).includes('Жарина й берег')&&(await panel.innerText()).includes('вогнище'),'новий гравець: панель із початковою лінією · '+width);
+    const hearth=p.locator('#main [data-a="bld"][data-i="hearth"]');
+    A(await hearth.getAttribute('data-q')==='req'&&(await hearth.innerText()).includes('мета квесту')===false&&await hearth.locator('.sr').count()===1,'обов’язкова ціль — тиха позначка з текстом для читача екрана · '+width);
+    if(width===1280){const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#main').boundingBox()]);A(a&&b&&a.x>=b.x+b.width,'на ПК панель збоку, не перекриває основну колонку')}
+    else{const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#tabs').boundingBox()]);A(a&&b&&a.y>=b.y+b.height-1,'на телефоні блок під вкладками')}
+    await panel.locator('[data-a="qOpen"]').click();
+    A(await p.evaluate(()=>s.tab==='journal'&&s.jt==='goals'&&qjs().cat==='main')&&await p.locator('#q-main\\.ember').count()===1,'назва веде до запису в журналі · '+width);
+    A((await p.locator('#main').innerText()).includes('Квести')&&!(await p.locator('#main').innerText()).includes('Остап'),'вкладка «Квести» без майбутнього · '+width);
+    await panel.locator('[data-a="qPanel"]').click();
+    A((await panel.innerText()).trim()==='Квести · 1','згорнута панель — лише кількість · '+width);
+    await p.reload();await p.waitForTimeout(500);
+    A((await p.locator('#qtrack .qtrack').innerText()).trim()==='Квести · 1'&&await p.evaluate(()=>s.jt==='goals'),'reload зберігає згортання · '+width);
+    await p.locator('#qtrack [data-a="qPanel"]').click();
+    await p.evaluate(()=>{s.b.hearth=1;s.f.rodPlan=1;Object.assign(s.met,{yarema:1});questTick();render()});
+    await p.locator('#main [data-a="qCat"][data-i="task"]').click();
+    A((await p.locator('#main').innerText()).includes('Ящик Яреми'),'категорія «Завдання» · '+width);
+    await p.locator('#main [data-a="qPin"][data-i="task.crate"]').click();
+    A(await p.evaluate(()=>qjs().pin.length===2)&&(await p.locator('#qtrack').innerText()).includes('Ящик Яреми'),'закріплення з журналу · '+width);
+    await p.evaluate(()=>{s.f.crateDone=1;questTick();render()});
+    A(!(await p.locator('#qtrack').innerText()).includes('Ящик Яреми')&&(await p.locator('#main').innerText()).includes('Завершені (1)'),'завершене — в архіві, панель звільнена · '+width);
+    await p.locator('#main [data-a="qArch"][data-i="task"]').click();
+    A((await p.locator('#main').innerText()).includes('Ящик Яреми'),'архів розгорнуто · '+width);
+    await p.evaluate(()=>{startFight('rats','x');render()});
+    A(!await p.locator('#qtrack .qtrack').count(),'у бою панель прихована · '+width);
+    await p.evaluate(()=>{s.cb=null;render()});
+    A(await p.locator('#qtrack .qtrack').count()===1&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'після бою повертається, без прокрутки · '+width);
+    for(const t of ['story','pages','log']){await p.evaluate(x=>{s.jt=x;render()},t);A(await p.locator('#main section.jr').count()===1,'інші вкладки журналу працюють: '+t+' · '+width)}
+    await p.close();
+  }
+
+  // #170: природні позначки — сцена, NPC, мапа, локація, список; зникнення після зміни цілі; секрети без позначок.
+  for(const width of [390,1280]){
+    const p=await page(width,900,{hasTouch:width===390});
+    const q=sel=>p.evaluate(x=>{const e=document.querySelector(x);return e?e.dataset.q||'':null},sel);
+    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.tabs.shore=1;s.f.looked=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));questTick();while(s.dlg.length)act('dlgok');render()});
+    A(await q('#main [data-a="bld"][data-i="hearth"]')==='req','список дій: обов’язкова позначка · '+width);
+    await p.evaluate(()=>{act('bld','hearth');while(s.dlg.length)act('dlgok');questTick();render()});
+    A(!await q('#main [data-a="bld"][data-i="hearth"]'),'після виконання позначка зникає · '+width);
+    // Сцена берега: подія з людиною на уламку.
+    await p.evaluate(()=>{Object.assign(s.f,{rod:1,crab1:1,gullrack:1});s.floors.work=1;s.c.fish=3;s.shf='zinovii';s.hsU={...(s.hsU||{}),'shf:zinovii':1};s.tab='shore';questTick();while(s.dlg.length)act('dlgok');render()});
+    A(await p.evaluate(()=>{const e=document.querySelector('#stage [data-a="shfgo"][data-i="zinovii"]');return !!e&&(e.dataset.q==='req'&&!!e.querySelector('.qsr')||e.classList.contains('nw')&&!e.dataset.q)}),'гаряча точка сцени: позначка або чинна пульсація, без дублювання · '+width);
+    A(await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render();const e=document.querySelector('#stage [data-a="shfgo"][data-i="zinovii"]');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return r.width>0&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),'позначка не заважає натисканню · '+width);
+    await p.evaluate(()=>{act('shfgo','zinovii');while(s.dlg.length)act('dlgok');questTick();render()});
+    A(!await p.evaluate(()=>document.querySelector('#stage [data-q]')?.dataset.i==='zinovii'),'після порятунку позначки на події немає · '+width);
+    // NPC: доручення про робоче місце — тиха позначка на картці Зиновія.
+    await p.evaluate(()=>{s.tabs.tower=1;s.tabs.kitchen=1;s.f.kitchenPlan=1;s.f.kitchenAdvice=1;s.tab='home';questTick();render()});
+    A(await q('#stage [data-a="bpop"][data-i="cl:zinovii"]')==='opt','картка NPC: тиха позначка доручення · '+width);
+    // Секрет: двері штурмана без зачіпки не позначені.
+    A(!await p.evaluate(()=>[...document.querySelectorAll('[data-q]')].some(e=>/navigator|nav/.test(e.dataset.i||''))),'секретний відсік не позначено · '+width);
+    // Мапа й локація.
+    await p.evaluate(()=>{Object.assign(s.f,{fordDone:1,horpyna:1,drown1:1,tracks:1,rats:1,deckSeen:1,siege1:1,mlaNote:1,fordSeen:1,zinovii:1});s.localProgress={deck:{hatch:1,openHatch:1}};
+      s.floors.gallery=1;s.tabs.hero=1;s.tabs.map=1;s.disc.chaika=1;s.disc.village=1;s.tab='map';s.at='';questTick();while(s.dlg.length)act('dlgok');render()});
+    const mp=p.locator('#stage [data-a="bpop"][data-i="mp:chaika"]');
+    A(await mp.count()===1&&await q('#stage [data-a="bpop"][data-i="mp:chaika"]')==='req'&&await mp.locator('.qsr').count()===1,'графічна мапа: mp:chaika позначено як обов’язкове · '+width);
+    A(await mp.evaluate(e=>!e.classList.contains('nw')||getComputedStyle(e,'::after').display!=='none'),'пульсація нового місця не стирає обов’язкову позначку · '+width);
+    A(!await p.locator('#stage [data-i="mp:reef"]').count()&&!await p.evaluate(()=>[...document.querySelectorAll('#stage [data-q]')].some(e=>e.dataset.i==='mp:reef')),'невідкрите місце не з’являється й не позначається · '+width);
+    await p.evaluate(()=>{s.pages.push(2);s.met.hanna=1;s.r.herb=6;s.at='village';s.visited.village=1;questTick();while(s.dlg.length)act('dlgok');render()});
+    const hut=p.locator('#stage [data-a="bpop"][data-i="lc:hut"]');
+    A(await hut.count()===1&&await q('#stage [data-a="bpop"][data-i="lc:hut"]')==='req','сцена Причалу: картка хати Ганни позначена (трави) · '+width);
+    A(!await p.evaluate(()=>[...document.querySelectorAll('#stage [data-q]')].some(e=>e.dataset.i!=='lc:hut'&&/^lc:/.test(e.dataset.i))),'інші точки й NPC без цілі не позначені · '+width);
+    await p.evaluate(()=>{act('la','village.hut.give');while(s.dlg.length)act('dlgok');questTick();render()});
+    A(await p.evaluate(()=>!!s.f.herbsDone)&&!await q('#stage [data-a="bpop"][data-i="lc:hut"]'),'після виконання позначка з хати знімається · '+width);
+    await p.evaluate(()=>{s.at='';s.tab='map';render()});
+    A(!await q('#stage [data-a="bpop"][data-i="mp:chaika"]')&&!await q('#stage [data-a="bpop"][data-i="mp:village"]'),'виконані місця (сторінка «Чайки», люди Причалу) більше не позначені · '+width);
+    // Тиха позначка на новому (пульсуючому) місці не додає другого шуму.
+    await p.evaluate(()=>{s.met.myron=1;s.disc.bay=1;questTick();render()});
+    const bay=p.locator('#stage [data-a="bpop"][data-i="mp:bay"]');
+    A(await bay.count()===1&&await q('#stage [data-a="bpop"][data-i="mp:bay"]')==='req','затока: обов’язкові сіті позначено · '+width);
+    A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'без горизонтальної прокрутки · '+width);
+    await p.close();
+  }
+
   // Ранні інструменти: доступні на березі, не у майстерні.
   {
     const p = await page(390, 844);

@@ -259,6 +259,7 @@ for(const[n,g]of[['I',4],['II',9],['III',14],['IV',19],['V',24]]){const p=PROG[n
 console.log('\\nДовгі провали (орієнтир: ~10 хв у перші 3 год, ~20 хв далі; це підказка, не помилка):');for(const[a,b,g,l]of gaps)console.log('  ',a.toFixed(1),'→',b.toFixed(1),'хв (',g.toFixed(1),') до:',l);
 const bursts=[];for(let i=0;i<maj.length;i++){const w=maj.filter(e=>e.t>=maj[i].t&&e.t<maj[i].t+120);if(w.length>=6&&!bursts.some(b=>Math.abs(b[0]-maj[i].t)<120))bursts.push([maj[i].t,w.map(e=>e.label)])}
 console.log('\\nРивки (6+ відкриттів за 2 хв):');for(const[t,l]of bursts)console.log('  ',(t/60).toFixed(1),'хв:',l.join('; '));
+if(${!!process.env.QDUMP})console.log('QUESTS '+JSON.stringify(QUESTS.filter(qLineVis).map(q=>[q.id,qState(q),qCurrent(q).map(qText)])),JSON.stringify(qjs().pin));
 console.log('\\nДе застряг: розділів',s.chs.length,'вкладки',Object.keys(s.tabs).join(','),'поверхи',Object.keys(s.floors).filter(f=>s.floors[f]).join(','),'місця',Object.keys(s.disc).join(','));
 console.log('Ресурси:',RES.filter(k=>s.seen[k]).map(k=>k+' '+Math.floor(s.r[k])).join(', '));
 if(MARTIN)console.log('MARTIN '+JSON.stringify({route:MARTIN,audit,mat:mat(),foods:meals,buildings:s.b,shore:s.shf,light:s.eq.light,hp:s.h.hp,provisions:s.r.prov,counts:s.c,visits:s.visited,level:s.h.lvl}));
