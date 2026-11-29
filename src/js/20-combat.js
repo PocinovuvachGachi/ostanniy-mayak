@@ -295,9 +295,9 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
   if(u.hid){if(dist(u.x,u.y,c.hx,c.hy)<=2||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
   if(u.burn>0){u.burn--;u.hp-=3;cbLog(`${E(T.n)} горить: −3.`);fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.bleed>0){u.bleed--;const bd=u.bleedD||2;u.hp-=bd;cbLog(`${E(T.n)} стікає кров’ю: −${bd}.`);fxP({t:'txt',x:u.x,y:u.y,v:'−'+bd,k:'hit'},90);if(u.hp<=0){kill(u);return}}
-  if(u.stun){u.stun=0;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.acted=1;u.step++;cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
-  if(u.role&&roleAct(c,u)){u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.step++;return}
-  if(c.hidden){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);u.acted=1;if(u.pin>0)u.pin--;u.step++;return}
+  if(u.stun){u.stun=0;unitTurnDone(u);cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
+  if(u.role&&roleAct(c,u)){unitTurnDone(u);return}
+  if(c.hidden){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);unitTurnDone(u);return}
   const[k,v,nm,rg]=uIntent(u);
   const near=()=>dist(u.x,u.y,c.hx,c.hy)<=1;
   const hurtHero=(x0,ign)=>{let x=x0*(c.mult||1)*DIFF_DMG*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1);if(u.weak){x*=0.5;u.weak=0}if(c.guard)x*=1-guardPct(near())/100;x=fxShield(c,Math.max(1,Math.round(x)-(ign?0:armor())));s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);return x};
@@ -308,7 +308,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
     if(s.eq.weapon==='sabre'&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
     const x=hurtHero(dmg*(u.wind?2:1),ign);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
   const al=c.u.find(v=>EN[v.t].ally&&v.hp>0&&dist(v.x,v.y,u.x,u.y)<=1);
-  if(al&&['hit','cold','wrap','charge'].includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);u.acted=1;if(u.pin>0)u.pin--;u.step++;return}
+  if(al&&['hit','cold','wrap','charge'].includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
   if(STANCE[k]){}
   else if(k==='charge'){const d0=dist(u.x,u.y,c.hx,c.hy);if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;if(near()){const far=d0>=2;if(far)cbLog(`${E(T.n)} кидається стрибком!`);strike(v*(far?1.3:1))}else cbLog(`${E(T.n)} не дістає до тебе.`)}
   else if(k==='hook'){const d0=dist(u.x,u.y,c.hx,c.hy);if(d0>1&&d0<=rg&&los(c,u.x,u.y,c.hx,c.hy)){fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);const nx=u.x+sgn(c.hx-u.x),ny=u.y+sgn(c.hy-u.y);
@@ -335,7 +335,9 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
       if(c.smoke||Math.random()*100>=ch){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо${c.smoke?' крізь дим':''}.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.weak=0}
       else{const x=hurtHero(v*(s.eq.weapon==='oar'&&wF('oar')>=1?0.75:1),k==='bolt');cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${k==='bolt'?', крізь броню':''}${k==='spit'&&!s.h.ft.iron?'. Отрута!':''}.`);if(k==='spit'&&!s.h.ft.iron)c.poison=3}}}
   else if(k==='heal'){u.hp=Math.min(u.max,u.hp+v);fxP({t:'txt',x:u.x,y:u.y,v:'+'+v,k:'heal'},150);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, +${v} здоров’я.`)}
-  u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.step++}
+  unitTurnDone(u)}
+// Кінець дії ворога: усі гілки зменшують знерухомлення однаково — pin (рух і ухилення) і snare (лише рух).
+function unitTurnDone(u){u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.step++}
 function surv(){const c=s.cb;if(s.h.hp>0)return true;if(c&&s.h.ft.unbreak&&!c.unb){c.unb=1;s.h.hp=1;cbLog('Незламний: смертельний удар лишає тебе на ногах з 1 здоров’ям!');return true}return false}
 function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;for(const u of c.u){u.veil=0;u.ward=0}
   for(const u of c.u.slice()){if(u.hp<=0)continue;fxP({t:'turn',x:u.x,y:u.y},0);enemyAct(c,u);if(!surv()){cbEnd('lose');return}if(c.fxt)c.fxt+=90}

@@ -4470,9 +4470,9 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
   if(u.hid){if(dist(u.x,u.y,c.hx,c.hy)<=2||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
   if(u.burn>0){u.burn--;u.hp-=3;cbLog(`${E(T.n)} горить: −3.`);fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.bleed>0){u.bleed--;const bd=u.bleedD||2;u.hp-=bd;cbLog(`${E(T.n)} стікає кров’ю: −${bd}.`);fxP({t:'txt',x:u.x,y:u.y,v:'−'+bd,k:'hit'},90);if(u.hp<=0){kill(u);return}}
-  if(u.stun){u.stun=0;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.acted=1;u.step++;cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
-  if(u.role&&roleAct(c,u)){u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.step++;return}
-  if(c.hidden){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);u.acted=1;if(u.pin>0)u.pin--;u.step++;return}
+  if(u.stun){u.stun=0;unitTurnDone(u);cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
+  if(u.role&&roleAct(c,u)){unitTurnDone(u);return}
+  if(c.hidden){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);unitTurnDone(u);return}
   const[k,v,nm,rg]=uIntent(u);
   const near=()=>dist(u.x,u.y,c.hx,c.hy)<=1;
   const hurtHero=(x0,ign)=>{let x=x0*(c.mult||1)*DIFF_DMG*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1);if(u.weak){x*=0.5;u.weak=0}if(c.guard)x*=1-guardPct(near())/100;x=fxShield(c,Math.max(1,Math.round(x)-(ign?0:armor())));s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);return x};
@@ -4483,7 +4483,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
     if(s.eq.weapon==='sabre'&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
     const x=hurtHero(dmg*(u.wind?2:1),ign);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
   const al=c.u.find(v=>EN[v.t].ally&&v.hp>0&&dist(v.x,v.y,u.x,u.y)<=1);
-  if(al&&['hit','cold','wrap','charge'].includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);u.acted=1;if(u.pin>0)u.pin--;u.step++;return}
+  if(al&&['hit','cold','wrap','charge'].includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
   if(STANCE[k]){}
   else if(k==='charge'){const d0=dist(u.x,u.y,c.hx,c.hy);if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;if(near()){const far=d0>=2;if(far)cbLog(`${E(T.n)} кидається стрибком!`);strike(v*(far?1.3:1))}else cbLog(`${E(T.n)} не дістає до тебе.`)}
   else if(k==='hook'){const d0=dist(u.x,u.y,c.hx,c.hy);if(d0>1&&d0<=rg&&los(c,u.x,u.y,c.hx,c.hy)){fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);const nx=u.x+sgn(c.hx-u.x),ny=u.y+sgn(c.hy-u.y);
@@ -4510,7 +4510,9 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
       if(c.smoke||Math.random()*100>=ch){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо${c.smoke?' крізь дим':''}.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.weak=0}
       else{const x=hurtHero(v*(s.eq.weapon==='oar'&&wF('oar')>=1?0.75:1),k==='bolt');cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${k==='bolt'?', крізь броню':''}${k==='spit'&&!s.h.ft.iron?'. Отрута!':''}.`);if(k==='spit'&&!s.h.ft.iron)c.poison=3}}}
   else if(k==='heal'){u.hp=Math.min(u.max,u.hp+v);fxP({t:'txt',x:u.x,y:u.y,v:'+'+v,k:'heal'},150);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, +${v} здоров’я.`)}
-  u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.step++}
+  unitTurnDone(u)}
+// Кінець дії ворога: усі гілки зменшують знерухомлення однаково — pin (рух і ухилення) і snare (лише рух).
+function unitTurnDone(u){u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.step++}
 function surv(){const c=s.cb;if(s.h.hp>0)return true;if(c&&s.h.ft.unbreak&&!c.unb){c.unb=1;s.h.hp=1;cbLog('Незламний: смертельний удар лишає тебе на ногах з 1 здоров’ям!');return true}return false}
 function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;for(const u of c.u){u.veil=0;u.ward=0}
   for(const u of c.u.slice()){if(u.hp<=0)continue;fxP({t:'turn',x:u.x,y:u.y},0);enemyAct(c,u);if(!surv()){cbEnd('lose');return}if(c.fxt)c.fxt+=90}
@@ -5882,7 +5884,9 @@ LOCAL_ZONES.hut={tab:'home',at:'',parent:'',title:()=>nhSettled()?'Хатина 
     corner:{label:'Оглянути куточок Петрика',ready:nhSettled,x:78,y:48,artKey:()=>nhHorseGiven()?'h':'o',art:()=>nhCornerArt(),text:()=>nhCornerText()},
     worksite:{label:()=>nh().work?'Оглянути місце для плетіння':'Облаштувати місце для плетіння ('+nhCostPlain(NH_WORK_COST)+')',
       ready:()=>horpynaPresent()&&nhSettled(),ok:()=>!!nh().work||afford(NH_WORK_COST),stage:1,x:183,y:32,artKey:()=>nh().work?'w':'o',
-      art:()=>nhWorksiteArt(!!nh().work),run:p=>{if(!nh().work)nhWorksite()},
+      art:()=>nhWorksiteArt(!!nh().work),
+      // До облаштування — оплата й діалог; після — повторний огляд (без оплати).
+      run:p=>{if(!nh().work){nhWorksite();return}p.worksite=1;say(localObservation(localDef('hut').objects.worksite,p),'world');save()},
       text:()=>nh().work?'Рама з жердин, на ній недоплетена сітка. На кілках — мотки мотузки, у кошику — поплавці з кори. Човники Горпина розклала за розміром.':''},
     table:{label:'Оглянути стіл',ready:nhPartyDone,x:132,y:84,artKey:()=>'t',art:seen=>nhTableArt(false),
       text:'На столі — вишитий рушник, на ньому хлібина й миска з юшкою. Зиновій казав, що на новосілля хліб має лишитися до ранку.'}
@@ -6154,16 +6158,21 @@ function nhOrderStart(count){
 }
 // Скасування: оплачений незавершений виріб повертає матеріали повністю (без меж складу), неоплачені просто знімаються.
 function nhOrderCancel(){
+  if(!nhOrderHere())return;
+  // Спершу зараховуємо сітку, чий час уже минув (без старту наступної): готове не скасовуємо й не повертаємо.
+  nhOrderTick(false);
   const o=s.nhOrder;
-  if(!nhOrderHere()||!o||!(o.left||o.until))return;
+  if(!o||!(o.left||o.until))return;
   if(o.until){for(const k in SNARE_COST)s.r[k]=(s.r[k]||0)+SNARE_COST[k];o.until=0;say('Горпина розпускає недоплетену сітку й віддає плавник.','info')}
   o.left=0;
   if(!o.ready)s.nhOrder=null;
   dirty=1;save();
 }
 function nhOrderCollect(){
+  if(!nhOrderHere())return;
+  nhOrderTick(false);
   const o=s.nhOrder;
-  if(!nhOrderHere()||!o?.ready)return;
+  if(!o?.ready)return;
   const n=o.ready;o.ready=0;
   if(!o.left&&!o.until)s.nhOrder=null;
   giveI('snare',n);say(`Забрано в Горпини: ${IT.snare.n} ×${n}.`,'find');
@@ -6214,7 +6223,7 @@ function nhCraftButtons(){
   return (nhLessonReady()?btn('Навчитися плести сітку','nhLesson'):'')+(nhOrdersOpen()?btn('Замовлення Горпині','nhOrderView'):'');
 }
 // Ті самі правила цілі, дальності й лінії видимості, що в чинної сітки; недійсна спроба нічого не витрачає.
-const snareOk=(c,u)=>!!u&&u.hp>0&&!isObj(u)&&!EN[u.t]?.ally&&dist(c.hx,c.hy,u.x,u.y)<=3&&los(c,c.hx,c.hy,u.x,u.y);
+const snareOk=(c,u)=>!!u&&u.hp>0&&!u.hid&&!isObj(u)&&!EN[u.t]?.ally&&dist(c.hx,c.hy,u.x,u.y)<=3&&los(c,c.hx,c.hy,u.x,u.y);
 /* ============ ЕТАП II: ПРИЧАЛ — ДОВІРА Й ПРОХАННЯ ============
    Перший перехід бродом приводить у селище, яке давно не вірить маяку. Довіра Причалу — словами:
    чужинець → гість → сусід → свій (ранги RANKS 2–5). Поки громада одна, цифр не показуємо.
@@ -9929,7 +9938,7 @@ function nhInteriorDraw(st,party){
   if(st<1)for(let k=0;k<40;k++){const x=20+(k*53)%280,y=112+(k*17)%34;prect(b,x,y,3+(k%3),1,k%4?'W':'X');if(k%5===0)pset(b,x+1,y-1,'l')}
   // Рушник над вікном і сіті біля нього — після переселення.
   if(st>=4){prect(b,104,24,40,2,'u');for(let x=106;x<142;x+=4)pset(b,x,25,'i');prect(b,104,26,3,12,'u');prect(b,141,26,3,12,'u');
-    hiRect(b,182,30,24,40,(i,j,x,y)=>((Math.floor(x)+Math.floor(y))%4===0||(Math.floor(x)-Math.floor(y))%4===0)?'b':'');pline(b,182,30,206,30,'X');}
+    /* сіті біля вікна тепер малює об'єкт «місце для плетіння» (до й після облаштування) */}
   // Свято: гілочки калини на сволоку.
   if(party)for(const x of[56,150,212]){
     pline(b,x,12,x+3,24,'s');pline(b,x+1,12,x+7,20,'s');
@@ -9991,26 +10000,59 @@ function nhSvolokArt(){
   prect(b,20,8,2,6,'G');hiRect(b,17,13,7,8,(i,j,x,y)=>Math.abs(Math.hypot(x-20.5,y-16)-2.6)<.8&&y>15?'G':'');
   return b;
 }
-// Місце для плетіння в хатині: до облаштування — сіті на кілках, після — рама, ослінчик, мотки й поплавці.
+// Місце для плетіння в хатині (#179), 40×42 логічних = 60×63 точок; усе в межах буфера й hotspot.
+// До облаштування — стара сіть на двох кілках і бухта мотузки; після — рама з недоплетеною сіткою,
+// мотки на кілках, ослінчик і кошик поплавців. Кольори — рампи дерева й мотузки з NR, світло зліва.
+function nhSkein(b,x0,y0,h){
+  // Моток: кільце мотузки, перехоплене зверху, з видимими витками.
+  npcPut(b,x0+3,y0,'W');npcPut(b,x0+4,y0,'W');
+  for(let y=y0+1;y<y0+h;y++){const t=(y-y0)/h,w=Math.round(2+Math.sin(t*Math.PI)*2.2);
+    for(let x=x0+3.5-w;x<=x0+3.5+w;x++){const edge=x<=x0+3.5-w+.5||x>=x0+3.5+w-.5;
+      npcPut(b,x,y,edge?'X':((y*2+x)%5<1?'L':(y*2+x)%5<2?'M':(x<x0+3.5?'O':'N')))}}
+  for(let x=x0+1;x<x0+7;x++)npcPut(b,x,y0+2,'W');
+}
+function nhNetMesh(b,x0,x1,top,bottomAt,col='X',hi='e'){
+  // Ромбічна сіть: нитки через 6 точок (вічко видно), вузли світліші — читається на білій стіні.
+  for(let x=x0;x<=x1;x++){const yb=bottomAt(x);for(let y=top;y<=yb;y++){const u=((x+y)%6+6)%6,v=((x-y)%6+6)%6;
+    if(u===0&&v===0)npcPut(b,x,y,hi);else if(u===0||v===0)npcPut(b,x,y,col)}}
+}
 function nhWorksiteArt(built){
-  const b=npcBuf(40,42),set=(x,y,c)=>npcPut(b,x,y,c),W=b.W,H=b.H;
-  // Кілки й мотки мотузки на стіні.
-  for(const x of[6,18,30,44]){set(x,6,'W');set(x+1,6,'X');set(x,7,'V')}
-  for(const [x,c] of [[5,'N'],[17,'M'],[29,'N']])npcEll(b,x+1.5,11,2.6,3.4,c==='N'?['L','M','N','O']:['L','M','N'],0);
+  const b=npcBuf(40,42),set=(x,y,c)=>npcPut(b,x,y,c);
+  const peg=(x,y)=>{set(x,y,'V');set(x+1,y,'W');set(x+2,y,'X');set(x+1,y+1,'V')};
   if(!built){
-    // Сплутана стара сіть звисає з кілка.
-    for(let y=8;y<44;y++)for(let x=38;x<56;x++){const sag=8+(x-38)*(56-x)/9;if(y<sag||y>sag+30-(x-38)*.6)continue;if(((x+y)%4===0||(x-y+60)%4===0)&&hh2(x,y)>.2)set(x,y,'M')}
+    // Стара сіть провисає між двома кілками, бухта мотузки під нею.
+    peg(14,6);peg(44,6);
+    nhNetMesh(b,16,46,8,x=>8+Math.round(Math.sin((x-16)/30*Math.PI)*20)+((x*7)%5===0?3:0),'W','X');
+    for(let x=16;x<47;x++)set(x,8+Math.round(Math.sin((x-16)/30*Math.PI)*3),'X');
+    // Бухта мотузки висить на третьому кілку.
+    peg(29,36);
+    for(let r=0;r<3;r++)for(let a=0;a<48;a++){const ang=a/48*Math.PI*2,x=30.5+Math.cos(ang)*(7-r*1.6),y=48+Math.sin(ang)*(9-r*2);set(x,y,r%2?'W':'X')}
+    for(let y=57;y<62;y++)set(33+(y%2),y,'X');
     b.m=null;return b}
-  // Рама: дві жердини й поперечка; недоплетена сітка звисає з поперечки.
-  npcLine(b,34,4,34,61,'X');npcLine(b,35,4,35,61,'W');npcLine(b,57,4,57,61,'W');npcLine(b,58,4,58,61,'V');
-  for(let x=33;x<60;x++){set(x,6,'Y');set(x,7,'X')}
-  for(let y=8;y<44;y++)for(let x=36;x<57;x++){const bottom=40-Math.abs(x-46)*.5;if(y>bottom)continue;if((x+y)%4===0||(x-y+60)%4===0)set(x,y,y>bottom-3?'M':'N')}
-  for(let k=0;k<4;k++)set(40+k*4,44-Math.abs(40+k*4-46)*.5,'e');
-  // Ослінчик, кошик поплавців, човники.
-  for(let x=6;x<26;x++){set(x,50,'Y');set(x,51,'X')}for(const x of[8,23])for(let y=52;y<61;y++)set(x,y,'W');
-  for(let y=48;y<61;y++)for(let x=60;x<72&&x<W;x++){const nx=(x-65.5)/6,ny=(y-55)/7;if(nx*nx+ny*ny>1||y<50)continue;set(x,y,(x+y)%2?'X':'Y')}
-  for(const [x,y] of [[61,49],[64,48],[67,49],[69,50]])set(x,y,(x%2)?'d':'e');
-  for(const x of[11,17]){set(x,48,'Y');set(x+1,48,'Y');set(x+2,48,'e');set(x,49,'X')}
+  // Кілки з двома мотками мотузки ліворуч угорі.
+  peg(3,4);peg(12,4);nhSkein(b,2,6,15);nhSkein(b,11,6,13);
+  // Рама: стояки з об'ємом (світла грань ліворуч), поперечки, кілочки-кінці.
+  for(const x0 of[23,53]){for(let y=3;y<59;y++){set(x0,y,'Y');set(x0+1,y,'X');set(x0+2,y,'W')}}
+  for(let x=21;x<58;x++){set(x,4,'e');set(x,5,'Y');set(x,6,'X');set(x,7,'W')}set(20,5,'X');set(58,5,'W');
+  for(let x=26;x<53;x++){set(x,52,'Y');set(x,53,'W')}
+  // Верхня тятива з поплавцями й недоплетена сіть: ліва частина довша, права ще коротка.
+  for(let x=26;x<53;x++)set(x,9,'X');
+  nhNetMesh(b,26,52,10,x=>x<40?40-Math.round((x-26)*.15):Math.round(38-(x-40)*1.1));
+  for(const x of[28,34,40,46])for(const [dx,dy,c] of[[0,8,'d'],[1,8,'e'],[0,9,'c'],[1,9,'d']])set(x+dx,dy,c);
+  // Човник на нитці під недоплетеним краєм.
+  set(47,26,'X');set(47,27,'X');for(let y=28;y<34;y++){set(46,y,'e');set(47,y,y<30?'Y':'X')}set(46,34,'W');
+  // Настінна полиця внизу на кронштейнах: на ній стоїть рама, кошик і в'язка човників із котушками.
+  for(let x=0;x<60;x++){set(x,59,'e');set(x,60,'Y');set(x,61,'X');set(x,62,'W')}
+  for(const x of[4,52]){for(let k=0;k<4;k++)set(x+k,62-k<59?59:62,'W')}
+  for(const [x,c1,c2] of[[3,'O','M'],[9,'N','L']]){for(let y=51;y<59;y++)for(let dx=0;dx<5;dx++){set(x+dx,y,(y===51||y===58)?'X':(y+dx)%3===0?c2:c1)}}
+  for(let k=0;k<3;k++){for(let y=47;y<59;y++){set(15+k*2,y,k%2?'X':'Y')}set(15+k*2,46,'e')}
+  // Кошик поплавців перед рамою: плетіння, обідок, поплавці з кори й один фарбований.
+  for(let y=48;y<59;y++){const w=y<50?12:12-Math.round((y-50)*.4);for(let x=37-w;x<=37+w;x++){if(x<27)continue;
+    const edge=x===37-w||x===37+w;set(x,y,edge?'V':((x+Math.floor(y/2))%2?'X':'Y'))}}
+  for(let x=25;x<50;x++){set(x,47,'e');set(x,48,'d')}
+  // Поплавці: овальні шматки кори (світла грань ліворуч) і один фарбований — біло-червоний.
+  const flt=(x,y,a,b2,c3)=>{for(let dy=0;dy<4;dy++)for(let dx=0;dx<5;dx++){if((dy===0||dy===3)&&(dx===0||dx===4))continue;set(x+dx,y+dy,dy===3?c3:dx<2?a:b2)}};
+  flt(26,43,'e','d','c');flt(32,43,'d','c','W');flt(38,43,'u','i','t');flt(44,43,'e','d','c');
   b.m=null;return b;
 }
 function nhCornerArt(){
@@ -11360,6 +11402,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popB){
   popB='';render();if(zinovii)focusZinoviiCard(false);if(resident)focusNhCard(resident,false);
 }});
 if(typeof addEventListener==='function')addEventListener('resize',()=>{if(popB)placePop()});
+// Стан «Усі дії списком» на березі фіксуємо вже на кліку: подія toggle асинхронна, і перемальовування між кліком
+// та toggle могло знову згорнути список (плаваючий тест граблів у #180).
+document.addEventListener('click',e=>{const sm=e.target.closest?.('.shore-alist > summary');if(sm)shoreListOpen=sm.parentElement.open?0:1},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.isConnected&&d.classList.contains('shore-alist'))shoreListOpen=d.open?1:0;if(d&&d.classList&&d.classList.contains('ledg'))s.ldOpen=d.open?1:0;if(d&&d.classList&&d.classList.contains('sett'))ftOpen=d.open?1:0},true);
 document.addEventListener('click',e=>{if(lpF){lpF=0;e.preventDefault();e.stopImmediatePropagation();setTimeout(hideTip,2500)}},true);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return;

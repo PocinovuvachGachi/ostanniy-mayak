@@ -318,6 +318,9 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await ws.click();await drainDlg();
     A(await p.evaluate(w0=>nh().work&&Math.abs(w0[0]-20-s.r.wood)<1&&Math.abs(w0[1]-5-s.r.scrap)<1,w0),'місце облаштовано за 20+5 · '+width);
     A(await ws.locator('img').first().getAttribute('src')!==bgWs,'робоче місце видно в хатині · '+width);
+    const w2=await p.evaluate(()=>[s.r.wood,s.r.scrap]);
+    const wsList=p.locator('#main [data-a="zoneAct"][data-i="hut:worksite"]');await wsList.focus();await p.keyboard.press('Enter');
+    A(await p.evaluate(w2=>s.log[0]?.m.includes('Рама з жердин')&&s.r.scrap===w2[1]&&Math.abs(s.r.wood-w2[0])<1,w2),'повторний огляд місця з клавіатури: опис, без оплати · '+width);
     // Форма замовлення: клавіатура, статус, скасування з поверненням, отримання.
     const panel=p.locator('#nh-orders');await panel.waitFor();
     A(await noScroll(),'хатина з формою без горизонтальної прокрутки · '+width);

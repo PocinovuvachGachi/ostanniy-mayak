@@ -115,6 +115,31 @@ A(/data-a="c_snare"/.test(rCombat())&&rCombat().includes(IT.snare.n),'кнопк
 act('c_snare');A(rCombat().includes('заплутаний'),'окремий бойовий статус');
 s.cb=null;
 
+/* 3б. Рев'ю #180: тривалість у всіх гілках ходу ворога, приховані цілі. */
+// Гілка «герой схований»: ворог шукає — сітка відпрацьовує рівно 1 хід, pin — як раніше.
+c=fight();act('c_snare');c.u[1].pin=2;c.hidden=1;
+const hp0=[c.u[0].x,c.u[0].y];act('c_end');
+A(s.cb&&c.u[0].snare===0,'прихований герой: snare 1→0 за один справжній хід');
+A(c.u[0].x===hp0[0]&&c.u[0].y===hp0[1],'прихований герой: заплутаний не зрушив');
+A(c.u[1].pin===1,'прихований герой: pin зменшився на 1, як і раніше');
+c.hidden=0;c.u[0].x=6;c.u[0].y=3;act('c_end');
+A(c.u[0].x!==6||c.u[0].y!==3||dist(c.u[0].x,c.u[0].y,c.hx,c.hy)<=1,'наступного ходу після схованки ворог знову рухається');
+// Гілка «удар по союзнику поруч»: та сама тривалість.
+c=fight();c.u=c.u.slice(0,1);const r=c.u[0];r.hp=r.max=999;r.x=6;r.y=3;c.hx=3;c.hy=3;c.sel=0;act('c_snare');
+A(r.snare===1,'сітку кинуто на ворога біля ополченця');
+c.hx=0;c.hy=0;const mil=mkUnit('militia',7,3);mil.hp=mil.max=999;c.u.push(mil);
+const rp=[r.x,r.y],mhp=mil.hp;act('c_end');
+A(mil.hp<mhp,'ворог справді вдарив союзника (гілка al)');
+A(r.snare===0&&r.x===rp[0]&&r.y===rp[1],'гілка al: snare 1→0, ворог стоїть');
+mil.hp=0;r.x=6;r.y=3;act('c_end');A(r.x!==6||r.y!==3,'після гілки al ворог знову рухається');
+c=fight();c.u=c.u.slice(0,1);const r2=c.u[0];r2.hp=r2.max=999;r2.x=6;r2.y=3;r2.pin=2;c.hx=0;c.hy=0;
+const m2=mkUnit('militia',7,3);m2.hp=m2.max=999;c.u.push(m2);act('c_end');A(r2.pin===1,'гілка al: pin зменшився на 1, як і раніше');
+// Прихована ціль: навіть як запасний вибір selU — кидок не відбувається й нічого не витрачає.
+c=fight();c.u[1].hp=0;c.u[0].hid=1;c.sel=0;let hb=spend();act('c_snare');
+A(spend()===hb&&!c.u[0].snare,'прихована ціль: ОД і сітка не витрачені');
+A(!snareOk(c,c.u[0]),'snareOk відкидає приховану ціль');
+s.cb=null;
+
 /* 4. Робоче місце: після стадії 4, 20+5, без новосілля, одноразово. */
 setup();hut();
 A(!localDef('hut').objects.worksite.ready(localState('hut')),'до хатини робочого місця немає');
@@ -191,6 +216,23 @@ ready();s.f.kitchenEquipped=1;s.tabs.kitchen=1;s.rcp={ash:1};s.r.fish=50;s.r.woo
 s.kitchenOrder={id:'ash',left:1,ready:0,until:0,q:''};act('nhOrder','2');
 A(s.nhOrder&&s.kitchenOrder,'два замовлення незалежні');
 const ko=JSON.stringify(s.kitchenOrder);nhOrderCancel();A(JSON.stringify(s.kitchenOrder)===ko,'скасування в Горпини не чіпає Зиновія');
+
+/* 6б. Рев'ю #180: скасування й отримання на межі завершення, повторний огляд робочого місця. */
+ready();s.r.wood=100;act('nhOrder','2');const wB=s.r.wood;
+now=s.nhOrder.until;act('nhOrderCancel');
+A(s.nhOrder&&s.nhOrder.ready===1&&!s.nhOrder.left&&!s.nhOrder.until&&s.r.wood===wB,'точна межа: готову сітку збережено, повернення немає, решту скасовано');
+checks();A(s.r.wood===wB,'після скасування нічого не оплачено повторно');
+act('nhOrderCollect');A(s.inv.snare===1&&!s.nhOrder,'готову сітку забрано');
+ready();s.r.wood=100;act('nhOrder','1');const wC=s.r.wood;now=s.nhOrder.until+1;act('nhOrderCancel');
+A(s.nhOrder?.ready===1&&s.r.wood===wC,'після дедлайну без tick: скасування не повертає готового');
+ready();s.r.wood=100;act('nhOrder','2');now=s.nhOrder.until+5;act('nhOrderCollect');
+A(s.inv.snare===1&&s.nhOrder&&s.nhOrder.left===1&&!s.nhOrder.until&&s.r.wood===96,'отримання після дедлайну без tick: сітку видано, наступну не оплачено заднім числом');
+ready();s.r.wood=100;act('nhOrder','2');now=s.nhOrder.until-1;const wD=s.r.wood;act('nhOrderCancel');
+A(!s.nhOrder&&s.r.wood===wD+4,'за мить до кінця: недоплетена повертає 4 плавника');
+// Повторний огляд облаштованого місця: щоразу опис, без оплати.
+ready();s.log=[];const wE=[s.r.wood,s.r.scrap];act('zoneAct','hut:worksite');act('zoneAct','hut:worksite');
+A(s.log.filter(l=>/Рама з жердин/.test(l.m)).length>=1&&s.log[0].m.includes('Рама з жердин')&&s.r.wood===wE[0]&&s.r.scrap===wE[1],'огляд облаштованого місця показує опис і нічого не коштує');
+A(rLocalZone().includes('Оглянути місце для плетіння')&&rLocalZone().includes('Рама з жердин'),'опис є й у списку');
 
 /* 7. Журнал: окрема задача; «Новий дім» лишається у wait. */
 setup({settled:true,party:true});questTick();

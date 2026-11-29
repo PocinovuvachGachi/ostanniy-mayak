@@ -82,6 +82,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popB){
   popB='';render();if(zinovii)focusZinoviiCard(false);if(resident)focusNhCard(resident,false);
 }});
 if(typeof addEventListener==='function')addEventListener('resize',()=>{if(popB)placePop()});
+// Стан «Усі дії списком» на березі фіксуємо вже на кліку: подія toggle асинхронна, і перемальовування між кліком
+// та toggle могло знову згорнути список (плаваючий тест граблів у #180).
+document.addEventListener('click',e=>{const sm=e.target.closest?.('.shore-alist > summary');if(sm)shoreListOpen=sm.parentElement.open?0:1},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.isConnected&&d.classList.contains('shore-alist'))shoreListOpen=d.open?1:0;if(d&&d.classList&&d.classList.contains('ledg'))s.ldOpen=d.open?1:0;if(d&&d.classList&&d.classList.contains('sett'))ftOpen=d.open?1:0},true);
 document.addEventListener('click',e=>{if(lpF){lpF=0;e.preventDefault();e.stopImmediatePropagation();setTimeout(hideTip,2500)}},true);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return;

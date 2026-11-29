@@ -79,16 +79,21 @@ function nhOrderStart(count){
 }
 // Скасування: оплачений незавершений виріб повертає матеріали повністю (без меж складу), неоплачені просто знімаються.
 function nhOrderCancel(){
+  if(!nhOrderHere())return;
+  // Спершу зараховуємо сітку, чий час уже минув (без старту наступної): готове не скасовуємо й не повертаємо.
+  nhOrderTick(false);
   const o=s.nhOrder;
-  if(!nhOrderHere()||!o||!(o.left||o.until))return;
+  if(!o||!(o.left||o.until))return;
   if(o.until){for(const k in SNARE_COST)s.r[k]=(s.r[k]||0)+SNARE_COST[k];o.until=0;say('Горпина розпускає недоплетену сітку й віддає плавник.','info')}
   o.left=0;
   if(!o.ready)s.nhOrder=null;
   dirty=1;save();
 }
 function nhOrderCollect(){
+  if(!nhOrderHere())return;
+  nhOrderTick(false);
   const o=s.nhOrder;
-  if(!nhOrderHere()||!o?.ready)return;
+  if(!o?.ready)return;
   const n=o.ready;o.ready=0;
   if(!o.left&&!o.until)s.nhOrder=null;
   giveI('snare',n);say(`Забрано в Горпини: ${IT.snare.n} ×${n}.`,'find');
@@ -139,4 +144,4 @@ function nhCraftButtons(){
   return (nhLessonReady()?btn('Навчитися плести сітку','nhLesson'):'')+(nhOrdersOpen()?btn('Замовлення Горпині','nhOrderView'):'');
 }
 // Ті самі правила цілі, дальності й лінії видимості, що в чинної сітки; недійсна спроба нічого не витрачає.
-const snareOk=(c,u)=>!!u&&u.hp>0&&!isObj(u)&&!EN[u.t]?.ally&&dist(c.hx,c.hy,u.x,u.y)<=3&&los(c,c.hx,c.hy,u.x,u.y);
+const snareOk=(c,u)=>!!u&&u.hp>0&&!u.hid&&!isObj(u)&&!EN[u.t]?.ally&&dist(c.hx,c.hy,u.x,u.y)<=3&&los(c,c.hx,c.hy,u.x,u.y);

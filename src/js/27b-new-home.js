@@ -88,7 +88,9 @@ LOCAL_ZONES.hut={tab:'home',at:'',parent:'',title:()=>nhSettled()?'Хатина 
     corner:{label:'Оглянути куточок Петрика',ready:nhSettled,x:78,y:48,artKey:()=>nhHorseGiven()?'h':'o',art:()=>nhCornerArt(),text:()=>nhCornerText()},
     worksite:{label:()=>nh().work?'Оглянути місце для плетіння':'Облаштувати місце для плетіння ('+nhCostPlain(NH_WORK_COST)+')',
       ready:()=>horpynaPresent()&&nhSettled(),ok:()=>!!nh().work||afford(NH_WORK_COST),stage:1,x:183,y:32,artKey:()=>nh().work?'w':'o',
-      art:()=>nhWorksiteArt(!!nh().work),run:p=>{if(!nh().work)nhWorksite()},
+      art:()=>nhWorksiteArt(!!nh().work),
+      // До облаштування — оплата й діалог; після — повторний огляд (без оплати).
+      run:p=>{if(!nh().work){nhWorksite();return}p.worksite=1;say(localObservation(localDef('hut').objects.worksite,p),'world');save()},
       text:()=>nh().work?'Рама з жердин, на ній недоплетена сітка. На кілках — мотки мотузки, у кошику — поплавці з кори. Човники Горпина розклала за розміром.':''},
     table:{label:'Оглянути стіл',ready:nhPartyDone,x:132,y:84,artKey:()=>'t',art:seen=>nhTableArt(false),
       text:'На столі — вишитий рушник, на ньому хлібина й миска з юшкою. Зиновій казав, що на новосілля хліб має лишитися до ранку.'}
