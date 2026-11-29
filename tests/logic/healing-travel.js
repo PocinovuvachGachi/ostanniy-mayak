@@ -19,7 +19,7 @@ for(const id of ['rats','gulls','poolcrab']){
 }
 A(fishUsed>0&&s.r.prov===12,'серія боїв витрачає їжу, а провізія лишається для виходу');
 giveI('dried');act('use','dried');
-quickFight('gulls','bench');drain();A(s.h.buf.full===1,'швидкий бій не застосовує і не списує ситість');recover();
+quickFight('gulls','bench');drain();A(s.h.fx.ap1.left===1,'швидкий бій не застосовує і не списує бадьорість');recover();
 s.f.fordDone=1;s.f.boat=1;s.tabs.map=1;s.disc.spit=1;
 act('go','spit');drain();A(s.at==='spit'&&s.r.prov===10,'вартість справжнього морського виходу збережено');
 act('la','spit.shallows.fight');A(s.cb?.enc==='spit','бій на локації починається зі збереженим HP');

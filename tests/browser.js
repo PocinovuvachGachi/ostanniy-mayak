@@ -291,6 +291,64 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+  // Тихий жар: урок клавіатурою, великий і малий казани паралельно, ситість у картці героя.
+  for(const width of [390,1280]){
+    const p=await page(width,900,{hasTouch:width===390});
+    await p.emulateMedia({reducedMotion:width===390?'reduce':'no-preference'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();popB='';s.f.looked=1;s.f.zinovii=1;s.f.people=1;s.mst.zinovii=1;
+      s.b.hearth=1;s.r.fish=40;s.r.wood=60;s.r.scrap=30;s.c.cook=3;s.rcp={ash:1,soup:1};s.f.kitchenEquipped=1;
+      Object.assign(s.tabs,{tower:1,kitchen:1,shore:1,chron:1,hero:1});s.tab='tower';s.tt='kitchen';s.nv.bag=1;
+      s.f.tracks=1;s.f.barrel=1;s.lastNov=-100;s.dbgPh=GR='d';
+      s.bts=Object.fromEntries(CH.flatMap(ch=>ch.beats.map(beat=>[beat[0],1])));s.chs=CH.map(ch=>ch.id);
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));
+      s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));
+      quietPlanTick();render();save();
+    });
+    const lesson=p.locator('#main [data-a="quietLesson"][data-i="soup"]');
+    A(await lesson.count()===1,'урок тихого жару в кухні · '+width);
+    await lesson.focus();await p.keyboard.press('Enter');
+    await p.locator('#mg').waitFor();
+    for(let n=0;n<3;n++){await p.keyboard.press('Space');await p.waitForTimeout(120)}
+    for(let n=0;n<40&&await p.locator('#mg').count();n++){
+      const h=await p.evaluate(()=>parseFloat(document.querySelector('#mg .mgcp')?.style.getPropertyValue('--h')||'0'));
+      if(h<0.62)await p.keyboard.press('Space');
+      await p.waitForTimeout(300);
+    }
+    await p.locator('#mg').waitFor({state:'detached',timeout:5000}).catch(()=>{});
+    A(await p.evaluate(()=>quietKnown('soup')&&s.inv.soup_t===1&&s.r.fish===37),'урок пройдено з клавіатури без ліміту часу · '+width);
+    await p.locator('#dlg [data-a="dlgok"]').first().click();
+    const pot=p.locator('#stage .scn [data-k="kt:pot"]');
+    await pot.click();
+    const start=p.locator('#popl [data-a="quietCook"][data-i="soup"]');
+    A(await start.count()===1,'на великому казані є тихий жар · '+width);
+    await start.click();
+    A(await p.locator('#popl .quiet-pot [role="status"]').innerText().then(t=>t.includes('на тихому жару'))
+      &&await p.locator('#popl [data-a="cook"]').first().isDisabled(),'стан казана видно, мінігра чекає · '+width);
+    await p.locator('#popl [data-a="bpop"][data-i=""]').click();
+    const pane=p.locator('#kitchen-orders');
+    await pane.getByLabel('Страва').selectOption('soup');
+    await pane.getByLabel('Якість').focus();
+    await pane.getByLabel('Якість').selectOption('t');
+    A(await pane.getByLabel('Якість').evaluate(e=>e===document.activeElement)
+      &&(await pane.innerText()).includes('До 36 HP за 120 с поза боєм')&&(await pane.innerText()).includes('45 с, якщо'),'смачне замовлення: ефект і номінальний час · '+width);
+    await pane.getByRole('button',{name:'Доручити Зиновію'}).click();
+    A(await p.evaluate(()=>s.kitchenOrder?.q==='t'&&!!s.kitchenOrder.until&&!!s.quietPot),'обидва казани працюють одночасно · '+width);
+    await p.evaluate(()=>{s.quietPot.until=Date.now()-1;s.kitchenOrder.until=Date.now()-1;});
+    await p.waitForTimeout(1500);
+    A(await p.evaluate(()=>!s.quietPot&&s.inv.soup_t===2&&s.kitchenOrder.ready===1),'готове: торба й стіл · '+width);
+    await p.evaluate(()=>{giveI('pie');s.h.hp=5;s.tab='hero';s.ht='gear';render()});
+    await p.waitForTimeout(200);
+    await p.evaluate(()=>{act('use','pie');render()});
+    await p.waitForTimeout(200);
+    const sat=p.locator('#main .satiety');
+    A(await sat.count()===1&&(await sat.innerText()).includes('Ситість: 3 з')&&(await sat.innerText()).includes('Бадьорість'),'картка героя: ситість і бонус · '+width);
+    await sat.locator('[data-a="fxDropAsk"]').focus();await p.keyboard.press('Enter');
+    await p.locator('#dlg [data-a="fxDrop"]').click();
+    A(await p.evaluate(()=>!s.h.fx.ap1&&document.documentElement.scrollWidth<=innerWidth),'відмова з підтвердженням, без горизонтальної прокрутки · '+width);
+    await p.close();
+  }
+
   // Ранні інструменти: доступні на березі, не у майстерні.
   {
     const p = await page(390, 844);

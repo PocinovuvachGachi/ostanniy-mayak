@@ -22,14 +22,14 @@ act('use','soup');A(s.inv.soup===1&&activeRegen().left===120,'оновлення
 act('use','soupherb');A(!has('soupherb')&&activeRegen().left===180&&activeRegen().rate===.2,'однакова швидкість бере довший профіль');
 act('use','musselsoup');A(has('musselsoup')&&activeRegen().left===180,'повільніша юшка не перезаписує швидшу');
 act('use','soup_t');A(!has('soup_t')&&activeRegen().left===120&&activeRegen().rate===.3,'швидша юшка замінює профіль цілком');
-act('use','pie');A(s.h.hp===maxHP()&&s.h.buf.full===3&&activeRegen().left===120,'миттєва їжа, ситість і регенерація працюють одночасно');
+act('use','pie');A(s.h.hp===maxHP()&&s.h.fx.ap1.left===3&&s.h.fx.ap1.w===3&&activeRegen().left===120,'миттєва їжа, бадьорість і регенерація працюють одночасно');
 act('use','pie');A(s.inv.pie===1,'при повних HP і ситості порцію збережено');
 produce(10);A(activeRegen().left===110,'за повного HP час і бюджет витрачаються');
 startFight('rats','x');const left=activeRegen().left;
-A(s.cb.ap===maxAP()+1&&s.h.buf.full===2,'на початку тактичного бою одна витрата ситості');
+A(s.cb.ap===maxAP()+1&&s.h.fx.ap1.left===2,'на початку тактичного бою одна витрата бадьорості');
 const before=s.h.hp;produce(30);act('eat');act('eatp');act('use','soup');act('c_item','soup');
 A(s.h.hp===before&&activeRegen().left===left&&s.inv.soup===1,'в бою пауза й заборона сирої їжі та юшки');
-const ap=s.cb.ap;act('c_item','pie');A(s.h.buf.full===3&&s.cb.ap===ap-1&&!has('pie'),'за 1 ОД можна підготувати наступні бої при повному HP');
+const ap=s.cb.ap;act('c_item','pie');A(s.h.fx.ap1.left===2&&s.cb.ap===ap&&has('pie'),'у бою бонус не додається: за повного HP пиріг не витрачається');
 save();now+=60000;load();A(s.cb&&activeRegen().left===left&&s.h.hp===before,'збережений бій не дає офлайн-регенерації');
 s.cb=null;produce(150);A(!activeRegen()&&s.h.hp===maxHP(),'кінцева тривалість і обмеження максимумом');
 
@@ -44,7 +44,7 @@ now+=200000;load();A(s.h.hp===maxHP()&&!activeRegen(),'пропуск термі
 
 reset(4);s.b.hearth=2;s.h.buf={warm:now+120000,full:12};giveI('soup');s.belt=['soup','bandage'];s.rcp={soup:1};save();
 const old=JSON.parse(raw);delete old.healingV;raw=JSON.stringify(old);now+=20000;load();
-A(s.h.hp===4&&almost(activeRegen().rate,.18)&&activeRegen().left===100&&!s.h.buf.warm&&s.h.buf.full===12,'міграція лише залишку тепла, без ретроактивного HP чи обрізання ситості');
+A(s.h.hp===4&&almost(activeRegen().rate,.18)&&activeRegen().left===100&&!s.h.buf.warm&&!('full' in s.h.buf)&&s.h.fx.ap1.left===12&&s.h.fx.ap1.w===3,'міграція лише залишку тепла, без ретроактивного HP; ситість стає бадьорістю без обрізання');
 A(has('soup')&&rcpKnown('soup')&&!s.belt.includes('soup')&&s.belt.includes('bandage'),'міграція зберігає їжу й рецепт та звільняє рівно один слот');
 load();A(s.h.hp===4&&activeRegen().left===100,'міграція збережена одразу');
 reset(4);s.b.hearth=2;giveI('zbyten');act('use','zbyten');s.b.hearth=6;

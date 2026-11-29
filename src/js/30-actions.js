@@ -134,6 +134,12 @@ function act0(a,i){
     else{s.bog=0;s.bogFail=(s.bogFail||0)+1;s.h.hp=Math.max(1,s.h.hp-4);say('Нога провалюється в чорну воду. Ти ледве вибираєшся назад на край болота: −4 здоров’я.')}}break;
   case 'unequip':s.eq[i]='';s.h.hp=Math.min(s.h.hp,maxHP());break;
   case 'use':useHealingItem(i);break;
+  case 'useConfirm':useConfirm(i);break;
+  case 'fxDropAsk':fxDropAsk(i);break;
+  case 'fxDrop':fxDrop(i);break;
+  case 'quietLesson':quietLesson(i);break;
+  case 'quietCook':quietCook(i);break;
+  case 'quietCancel':quietCancel();break;
   case 'eatfull':eatFull();break;
   case 'fishRecipe':learnFishRecipe(i);break;
   case 'kitchenSetupTalk':kitchenSetupTalk();break;
