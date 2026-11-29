@@ -63,8 +63,9 @@ function shoreFindTick(){
   if(source==='pool'&&pending.cycle!==tideCyc())return;
   const id=Object.keys(cfg.items).find(k=>!s.odd[k]);
   if(!id||!cfg.ready(id))return;
+  // «Вогник дому» множить лише базовий шанс; крок невдач, межа max і її лічильник — без змін.
   const base=cfg.items[id],misses=s.shoreFindMiss[source]||0;
-  if(Math.random()<Math.min(cfg.max,base+misses*cfg.step)){
+  if(Math.random()<Math.min(cfg.max,base*shoreFindMult()+misses*cfg.step)){
     s.shoreFindMiss[source]=0;
     odd(id);if(source==='pool')markPoolFind();else save();
   }else s.shoreFindMiss[source]=Math.min(misses+1,Math.ceil((cfg.max-base)/cfg.step));

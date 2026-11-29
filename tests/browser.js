@@ -204,6 +204,86 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+  // P4.6.6a (#177): «Новий дім» — хатина у дворі за стадіями, Горпина й Петрик, сцена хатини, новосілля, журнал.
+  for(const width of [390,1280]){
+    const mobile=width===390,p=await page(width,900,{hasTouch:mobile});
+    await p.emulateMedia({reducedMotion:mobile?'reduce':'no-preference'});
+    await p.evaluate(()=>{
+      s=fresh();popB='';s.tab='home';s.f.looked=1;s.b.hearth=1;s.on.hearth=false;s.r.wood=200;s.r.scrap=60;s.lastAct=Date.now();
+      Object.assign(s.f,{gullrack:1,rod:1,deckSeen:1,barrel:1,zinovii:1,rats:1,tracks:1,drown1:1,horpyna:1,bpTraps:1,people:1});
+      s.mst={horpyna:1};Object.assign(s.tabs,{shore:1,tower:1,chron:1,journal:1,hero:1});s.lastNov=s.play;
+      s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));
+      s.bts=Object.fromEntries(CH.flatMap(ch=>ch.beats.map(beat=>[beat[0],1])));s.chs=CH.map(ch=>ch.id);
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(id=>[id,1]));s.tutPending=[];s.dbgPh=GR='d';
+      questTick();render();save();
+    });
+    const scene=p.locator('#stage .scn');
+    const hut=scene.locator('[data-k="nh:hut"]'),hor=scene.locator('[data-k="cl:horpyna"]'),pet=scene.locator('[data-k="cl:petryk"]');
+    const pop=p.locator('#popl .nh-pop'),dlgOk=p.locator('#dlg .dlgbg:not(.fo) [data-a="dlgok"]');
+    const centers=async keys=>scene.evaluate((el,keys)=>keys.every(k=>{const t=el.querySelector('[data-k="'+k+'"]');if(!t)return false;
+      t.scrollIntoView({block:'center'});const r=t.getBoundingClientRect();return t.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}),keys);
+    const noOverlap=async()=>scene.evaluate(el=>{const mine=[...el.querySelectorAll('button.ob')].filter(b=>/^nh:|cl:horpyna|cl:petryk/.test(b.dataset.k));
+      return [...el.querySelectorAll('button.ob')].every(b=>mine.includes(b)||mine.every(m=>{const a=m.getBoundingClientRect(),c=b.getBoundingClientRect();
+        return Math.min(a.right,c.right)-Math.max(a.left,c.left)<=1||Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)<=1}))});
+    const noScroll=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    A(await hut.getAttribute('data-a')==='nhLook'&&await centers(['nh:hut','cl:horpyna','cl:petryk','tower','hearth','toshore','cl:zinovii']),'хатина й мешканці у дворі, центри доступні · '+width);
+    A(await noOverlap(),'хатина й мешканці не перекривають інших точок · '+width);
+    await hut.click();
+    A(await p.evaluate(()=>nh().look&&s.log[0].m.startsWith(NH_LOOK)),'ранній огляд зі сцени · '+width);
+    // Картка Горпини: клавіатура, фокус, пропозиція.
+    await hor.focus();await p.keyboard.press('Enter');
+    A(await pop.count()===1&&await pop.locator('.bpx').evaluate(e=>e===document.activeElement)&&await hor.getAttribute('aria-expanded')==='true','картка Горпини з клавіатури · '+width);
+    A(await p.locator('#main .nh-card [data-a="nhOffer"]').count()===1&&await pop.locator('[data-a="nhOffer"]').count()===1,'паритет картки в сцені й у списку · '+width);
+    await pop.locator('[data-a="nhOffer"]').click();await dlgOk.waitFor();
+    A(await pop.evaluate(el=>el.inert),'картка не перехоплює діалогу · '+width);
+    await dlgOk.click();
+    A(await p.evaluate(()=>nh().offer)&&await pop.locator('.bpx').evaluate(e=>e===document.activeElement),'пропозиція прийнята, фокус у картці · '+width);
+    await p.keyboard.press('Escape');
+    A(!await pop.count()&&await hor.evaluate(e=>e===document.activeElement),'Escape повертає фокус до Горпини · '+width);
+    await pet.click();
+    A(await p.locator('#popl .nh-pop[data-card="cl:petryk"]').count()===1,'окрема картка Петрика · '+width);
+    await p.locator('#popl .nh-pop .bpx').click();
+    A(await pet.evaluate(e=>e===document.activeElement),'закриття картки повертає фокус до Петрика · '+width);
+    A(await p.locator('#main .alist [data-a="zoneEnter"][data-i="hut"]').count()===1,'вхід до хатини є й у списку дій · '+width);
+    // Хатина: сцена, список, клавіатура, стадії.
+    A(await hut.getAttribute('data-a')==='zoneEnter','після пропозиції до хатини можна зайти · '+width);
+    await hut.click();
+    await p.locator('#stage .scn[data-scn="zone-hut"]').waitFor();
+    const zone=p.locator('#stage .scn[data-scn="zone-hut"]');
+    A(await zone.locator('[data-k="zone:hut:clear"]').count()===1&&await p.locator('#main [data-a="zoneAct"][data-i="hut:clear"]').count()===1,'розчищення у сцені й у списку · '+width);
+    A(await zone.locator('[data-k="cl:horpyna"]').count()===1&&await p.locator('#main .nh-card').count()===2,'мешканці в хатині й у списку · '+width);
+    A(await noScroll(),'хатина без горизонтальної прокрутки · '+width);
+    const bg0=await zone.locator('[data-sk="bg"] img').getAttribute('src');
+    const clear=p.locator('#main [data-a="zoneAct"][data-i="hut:clear"]');
+    await clear.focus();await p.keyboard.press('Enter');await dlgOk.click();
+    A(await p.evaluate(()=>nhStage()===1)&&await zone.locator('[data-sk="bg"] img').getAttribute('src')!==bg0,'клавіатура: розчищення змінює інтер’єр · '+width);
+    A(await zone.locator('[data-k="zone:hut:walls"]').count()===1&&await zone.locator('[data-k="zone:hut:notches"]').count()===1,'з’являються наступна стадія й зарубки · '+width);
+    await p.evaluate(()=>{s.r.wood=10;render()});
+    A(await zone.locator('[data-k="zone:hut:walls"]').evaluate(e=>e.classList.contains('no'))&&await p.locator('#main [data-a="zoneAct"][data-i="hut:walls"]').evaluate(e=>e.disabled||e.getAttribute('aria-disabled')==='true'||e.classList.contains('no')),'брак матеріалів видно в сцені й у списку · '+width);
+    await p.evaluate(()=>{s.r.wood=200;render()});
+    for(const k of ['walls','roof','settle']){await zone.locator('[data-k="zone:hut:'+k+'"]').click();await dlgOk.click()}
+    A(await p.evaluate(()=>nhSettled()&&Math.abs(s.r.wood-100)<1&&s.r.scrap===30),'усі стадії з точною оплатою · '+width);
+    await p.reload();await zone.waitFor();
+    A(await p.evaluate(()=>nhStage()===4&&localCurrent()==='hut')&&await zone.locator('[data-k="zone:hut:corner"]').count()===1,'після reload хатина облаштована · '+width);
+    await zone.locator('[data-k="zone:hut:party"]').click();
+    let partyGains='';
+    for(let k=0;k<5&&await p.evaluate(()=>s.dlg.length);k++){
+      await dlgOk.waitFor();
+      if((await p.locator('#dlg h2').innerText())==='Новосілля')partyGains=await p.locator('#dlg .gains').innerText();
+      await dlgOk.click();await p.waitForTimeout(250);
+    }
+    A(partyGains.includes('досвіду')&&partyGains.includes('Вогник дому'),'новосілля з досвідом і талісманом · '+width);
+    A(await zone.locator('[data-k="zone:hut:table"]').count()===1&&await zone.locator('.nh-warm.party').count()>=1,'тепле світло й новий стіл після свята · '+width);
+    await zone.locator('[data-k="zone:back:hut"]').click();
+    A(await hut.count()===1&&await scene.locator('[data-k="cl:horpyna"]').count()===1&&await noOverlap(),'родина біля своєї хатини · '+width);
+    A(await noScroll(),'двір без горизонтальної прокрутки · '+width);
+    await p.locator('#tabs [data-a="tab"][data-i="journal"]').click();
+    await p.locator('#main [data-a="qCat"][data-i="personal"]').click();
+    A((await p.locator('#main').innerText()).includes('Новий дім'),'лінія «Новий дім» у журналі · '+width);
+    A(await noScroll(),'журнал без горизонтальної прокрутки · '+width);
+    await p.close();
+  }
+
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});

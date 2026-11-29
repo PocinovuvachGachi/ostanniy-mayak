@@ -35,7 +35,7 @@ function rakeSandRoll(kind,first){
   if(!finds.length)return scrap();
   const [id,source]=finds[rnd(finds.length)];
   // Додатковий пошук використовує базовий шанс знахідки, без бонусу за невдачі ручного джерела.
-  return Math.random()<SHORE_FINDS[source].items[id]?{...scrap(),odd:id}:scrap();
+  return Math.random()<SHORE_FINDS[source].items[id]*shoreFindMult()?{...scrap(),odd:id}:scrap();
 }
 function rakeSandTick(dt,anotherEvent=false){
   // Пропускаємо довгі кроки годинника після сну або фонової вкладки.

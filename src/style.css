@@ -1153,3 +1153,25 @@ button[data-q="opt"]::after{width:5px;height:5px;background:transparent;border:1
 .scn button.ob[data-q]::after,.mapw button.mk[data-q]::after,button.mk[data-q]::after{position:absolute;top:0;right:0;margin:0;z-index:2}
 /* Нове вже пульсує: тиху позначку не додаємо (без подвійного шуму), обов'язкову — лишаємо, щоб різниця не зникала. */
 button.nw[data-q="opt"]::after{display:none}
+
+/* «Новий дім»: Горпина й Петрик у дворі та в хатині (P4.6.6a). */
+.ob.nh-resident .obi{opacity:0}
+.nh-frames{position:absolute;pointer-events:none;image-rendering:pixelated;background-size:400% 100%;background-repeat:no-repeat;background-position:0 0}
+.nh-resident:hover .obw,.nh-resident:focus-visible .obw{transform:none}
+@media (prefers-reduced-motion:no-preference){
+  .nh-frames.horpyna{animation:nh-weave 6s steps(1,end) infinite}
+  .nh-frames.horpyna.work{animation:zinovii-gesture 9s steps(1,end) infinite}
+  .nh-frames.petryk{animation:zinovii-gesture 7s steps(1,end) infinite}
+  .nh-frames.petryk.play{animation:nh-weave 3.2s steps(1,end) infinite}
+  .nh-resident:hover .nh-frames,.nh-resident:focus-visible .nh-frames,.nh-resident.sel .nh-frames{animation:none;background-position:100% 0}
+}
+@keyframes nh-weave{
+  0%,100%{background-position:0 0}
+  25%{background-position:33.3333% 0}
+  50%{background-position:66.6667% 0}
+  75%{background-position:33.3333% 0}
+}
+.nh-warm{position:absolute;pointer-events:none;z-index:4;background:radial-gradient(closest-side,rgba(255,166,64,.22),rgba(255,166,64,0));mix-blend-mode:screen}
+.nh-warm.party{background:radial-gradient(closest-side,rgba(255,200,110,.34),rgba(255,166,64,0))}
+@media (prefers-reduced-motion:no-preference){.nh-warm{animation:nh-flicker 4s ease-in-out infinite}}
+@keyframes nh-flicker{0%,100%{opacity:.85}50%{opacity:1}}

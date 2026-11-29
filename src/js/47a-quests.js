@@ -102,7 +102,19 @@ const QUESTS=[
         to:[{a:'bpop',i:'cl:zinovii'},{a:'zhDiary'}]},
       {id:'q.zh.dinner',t:()=>'Повечеряти із Зиновієм.',vis:()=>zhBoatGiven()&&!!zh().lights,done:()=>!!zh().dinner,need:'opt',
         hint:()=>zh().dinner?'':s.tabs.kitchen?'Зиновій чекає на кухні.':'Зиновій хоче накрити стіл, коли буде де варити як слід.',
-        to:[{a:'tt',i:'kitchen'},{a:'bpop',i:'cl:zinovii'},{a:'zhDinner'}]}]}]}
+        to:[{a:'tt',i:'kitchen'},{a:'bpop',i:'cl:zinovii'},{a:'zhDinner'}]}]}]},
+  // «Новий дім» Горпини й Петрика (#177, P4.6.6a). Перший запис — лише після пропозиції Горпини (nh.offer):
+  // ранній огляд хатини сам по собі історії не відкриває. Після новосілля — «очікує продовження», не «завершено».
+  {id:'personal.horpyna',cat:'personal',t:()=>'Новий дім',final:()=>false,
+    d:()=>nh().party?'Горпина й Петрик живуть у своїй хатині біля маяка. Двері в них не зачиняються.':
+      nhSettled()?'Горпина й Петрик переселилися до відновленої хатини.':
+      'Горпина хоче відновити стару хатину біля маяка, щоб у них із Петриком знову був свій дім.',
+    parts:[{id:'one',t:()=>'Хатина біля маяка',obj:[
+      ...NH_STAGES.map((S,n)=>({id:'q.nh.'+S.id,t:()=>S.q,vis:()=>!!nh().offer&&nhStage()>=n,done:()=>nhStage()>n,need:'opt',
+        hint:()=>nhStage()>n||!Object.keys(S.c).length?'':`Потрібно: ${costTxt(S.c)} (маєш ${fmt(s.r.wood)} плавника${S.c.scrap?', '+fmt(s.r.scrap)+' брухту':''}).`,
+        to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:'+S.id}]})),
+      {id:'q.nh.party',t:()=>'Прийти на новосілля.',vis:nhSettled,done:()=>!!nh().party,need:'opt',
+        to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:party'},{a:'bpop',i:'cl:horpyna'},{a:'nhParty'}]}]}]}
 ];
 const QBY=Object.fromEntries(QUESTS.map(q=>[q.id,q]));
 const qObjs=q=>q.parts.flatMap(p=>p.obj);

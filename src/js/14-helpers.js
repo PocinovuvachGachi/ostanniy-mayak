@@ -118,7 +118,7 @@ function flow(dt,dry){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r
   const E=id=>eff(id,fed),idle=Math.max(0,freeW());
   d.wood+=((L.hearth?0.15:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()+0.1*idle*fed)*dt;
   d.scrap+=potRate(fed)*dt;
-  d.fish+=E('traps')*0.25*wolf()*dt;
+  d.fish+=E('traps')*trapsRate()*dt;
   d.herb+=E('garden')*0.12*dt;
   d.sand+=E('sandpit')*0.3*(s.rs.a_shark?1.25:1)*dt;
   if(s.floors.study)d.lore+=loreRate()*dt;
@@ -160,7 +160,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   if(s.tabs.hero&&!s.h.bg&&(s.nv||{}).grow)offerBg();
   // Спершу сюжетно потрібні відкриття, далі знайомство з системами.
   novTick(true);shoreTick();dryTick();shfTick();beamTick();folkTick();wolfTick();kitTick();rsiegeTick();curTick();stage3Tick();
-  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();quietPlanTick();quietPotTick();fxTidy();zhTick();questTick();
+  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
   if(!s.tabs.chron&&s.chs.length&&!s.cb&&!(s.dlg||[]).some(d=>d.chap)&&novCan())unlock('chron');
   raidCheck();tutTick();shoreFindTick();
   const newHook=hookWaterTick(shoreDt);

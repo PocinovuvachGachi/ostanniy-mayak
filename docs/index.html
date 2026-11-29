@@ -1167,6 +1167,28 @@ button[data-q="opt"]::after{width:5px;height:5px;background:transparent;border:1
 .scn button.ob[data-q]::after,.mapw button.mk[data-q]::after,button.mk[data-q]::after{position:absolute;top:0;right:0;margin:0;z-index:2}
 /* Нове вже пульсує: тиху позначку не додаємо (без подвійного шуму), обов'язкову — лишаємо, щоб різниця не зникала. */
 button.nw[data-q="opt"]::after{display:none}
+
+/* «Новий дім»: Горпина й Петрик у дворі та в хатині (P4.6.6a). */
+.ob.nh-resident .obi{opacity:0}
+.nh-frames{position:absolute;pointer-events:none;image-rendering:pixelated;background-size:400% 100%;background-repeat:no-repeat;background-position:0 0}
+.nh-resident:hover .obw,.nh-resident:focus-visible .obw{transform:none}
+@media (prefers-reduced-motion:no-preference){
+  .nh-frames.horpyna{animation:nh-weave 6s steps(1,end) infinite}
+  .nh-frames.horpyna.work{animation:zinovii-gesture 9s steps(1,end) infinite}
+  .nh-frames.petryk{animation:zinovii-gesture 7s steps(1,end) infinite}
+  .nh-frames.petryk.play{animation:nh-weave 3.2s steps(1,end) infinite}
+  .nh-resident:hover .nh-frames,.nh-resident:focus-visible .nh-frames,.nh-resident.sel .nh-frames{animation:none;background-position:100% 0}
+}
+@keyframes nh-weave{
+  0%,100%{background-position:0 0}
+  25%{background-position:33.3333% 0}
+  50%{background-position:66.6667% 0}
+  75%{background-position:33.3333% 0}
+}
+.nh-warm{position:absolute;pointer-events:none;z-index:4;background:radial-gradient(closest-side,rgba(255,166,64,.22),rgba(255,166,64,0));mix-blend-mode:screen}
+.nh-warm.party{background:radial-gradient(closest-side,rgba(255,200,110,.34),rgba(255,166,64,0))}
+@media (prefers-reduced-motion:no-preference){.nh-warm{animation:nh-flicker 4s ease-in-out infinite}}
+@keyframes nh-flicker{0%,100%{opacity:.85}50%{opacity:1}}
 </style>
 </head>
 <body>
@@ -2252,12 +2274,371 @@ const FP={
     draw(b,G){pline(b,G.cx+1,G.ey-3,G.cx+4,G.ey+3,'+')}},
 };
 const P3=HI(portrait3);
-function faceBuf(id,graded){const b=P3(FP[id]||FP.ostap);if(!graded)b.ng=1;return b}
+// Мешканці маяка з єдиним художнім дизайном (03b-npc-art.js) малюються власним растром.
+function faceBuf(id,graded){const b=typeof NPC_FACE!=='undefined'&&NPC_FACE[id]?NPC_FACE[id]():P3(FP[id]||FP.ostap);if(!graded)b.ng=1;return b}
 for(const id in FP)FACES[id]=()=>faceBuf(id,0);
 const faceSceneURL=id=>pxURL('fs3:'+id,()=>faceBuf(id,1));
 /* мініатюра 16×16: кожен піксель — найчастіший колір у квадраті 2×2 */
 const faceMiniURL=id=>pxURL('fm3:'+id,()=>{const f=faceBuf(id,1),o=PK;PK=SK;const b=pbuf(16,16);PK=o;for(let y=0;y<16;y++)for(let x=0;x<16;x++){const c={};for(const[dx,dy]of[[0,0],[1,0],[0,1],[1,1]]){const v=pget(f,2*x+dx,2*y+dy);c[v]=(c[v]||0)+1}
     pset(b,x,y,Object.keys(c).sort((a,q)=>c[q]-c[a])[0])}return b});
+/* Єдиний художній дизайн мешканців маяка: Зиновій, Горпина, Петрик (P4.6.6a, рев'ю #178).
+   Портрет і спрайти кожного персонажа малюються з одного «паспорта» NPC_REF: ті самі кольори одягу, головний убір,
+   зачіска, вуса, статура. Малюємо в точній сітці буфера (1 точка = 1 піксель екрана при k=1,5), а не в логічних
+   пікселях: так обличчя й руки не «стрибають» нерівними 1/2-точковими блоками. Світло зліва згори, темний контур.
+   Інші NPC лишаються на конструкторі portrait3. */
+const NPC_REF={
+  zinovii:{age:'близько 50',build:'кремезний, широкі плечі, круглий живіт',head:'світла в’язана шапка з підгорнутим краєм',
+    hair:'темні скроні, довгі темні вуса підковою, щетина',clothes:'біла сорочка з червоною вишивкою на комірі, закочені рукави; сірий полотняний фартух із нагрудником і шлейками; темні штани, чоботи',
+    face:'добродушний, примружені очі, рум’янець'},
+  horpyna:{age:'за тридцять',build:'струнка, рівна постава',head:'зелена хустка в білий горошок, зав’язана ззаду на потилиці; з-під хустки — темно-русе волосся',
+    hair:'темно-русе',clothes:'біла сорочка з червоною вишивкою на рукавах і комірі; коричневий кептар; темно-червона спідниця; світлий фартух із червоною смугою',
+    face:'уважний погляд, рішучі брови, ледь помітна усмішка'},
+  petryk:{age:'8–9 років',build:'тонкий, великувата голова, коротка шия, вузькі плечі, довгі ноги',head:'без шапки, світло-русий чуб стирчить',
+    hair:'світло-русе, скуйовджене',clothes:'біла сорочка навипуск із червоним поясом, сині закасані штани, босий',
+    face:'круглі щоки, кирпатий ніс, великі очі, ластовиння, жвава усмішка'}};
+// Рампи кольорів (від тіні до світла) — ключі PAL.
+const NR={skin:['#',':','n',';','m','!'],linen:['M','N','O','O'],cream:['L','M','N','O'],grey:['D','E','F','G','H'],
+  brownV:['V','W','X','Y'],green:['s','Z','k','r','l'],red:['V','t','v','w'],blue:['P','Q','R','S'],hairD:['x','V','8','9'],hairL:['W','X','d','e','Y'],hairM:['V','c','d','e']};
+
+/* ---- інструменти в точній сітці ---- */
+function npcBuf(w,h){const o=PK;PK=SK;const b=pbuf(w,h);PK=o;b.m=new Uint8Array(b.W*b.H);return b}
+function npcPut(b,x,y,c){x=Math.round(x);y=Math.round(y);if(c==='.'||x<0||y<0||x>=b.W||y>=b.H)return;b.p[y*b.W+x]=c;b.m[y*b.W+x]=1}
+// Рампа з порядковим дизерингом лише на шві між тонами.
+function npcRamp(R,v,x,y){const n=R.length-1,t=Math.max(0,Math.min(1,v))*n,k=Math.min(n-1,Math.floor(t)),f=Math.max(0,Math.min(1,(t-k-.5)*6+.5));return f>bay(x&3,y&3)?R[k+1]:R[k]}
+// Освітлення зліва згори для точки на «кулі»/«циліндрі».
+const npcLit=(nx,ny)=>{const nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));return Math.max(0,Math.min(1,.18+.9*(-.55*nx-.45*ny+.7*nz)))};
+function npcEll(b,cx,cy,rx,ry,R,bias=0,skip){for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){
+  const nx=(x+.5-cx)/rx,ny=(y+.5-cy)/ry;if(nx*nx+ny*ny>1||(skip&&skip(x,y)))continue;npcPut(b,x,y,npcRamp(R,npcLit(nx*.9,ny*.9)+bias,x,y))}}
+function npcPoly(b,pts,fn){let y0=1e9,y1=-1e9;for(const p of pts){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  for(let y=Math.floor(y0);y<=Math.ceil(y1);y++){const xs=[];for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];
+      if((a[1]<=y+.5&&c[1]>y+.5)||(c[1]<=y+.5&&a[1]>y+.5))xs.push(a[0]+(y+.5-a[1])*(c[0]-a[0])/(c[1]-a[1]))}
+    xs.sort((p,q)=>p-q);for(let k=0;k+1<xs.length;k+=2)for(let x=Math.round(xs[k]);x<Math.round(xs[k+1]);x++){const c=fn(x,y);if(c)npcPut(b,x,y,c)}}}
+// Циліндрична тінь для одягу: v від положення між лівим і правим краєм.
+const npcCyl=(R,x,x0,x1,y,bias=0)=>npcRamp(R,.85-.75*(x-x0)/Math.max(1,x1-x0)+bias,x,y);
+// Малюнок рядками; '.' — прозоро. Мапа замінює умовні літери на ключі PAL.
+function npcStamp(b,x0,y0,rows,map={}){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){let c=r[i];if(c==='.'||c===' ')continue;if(map[c])c=map[c];npcPut(b,x0+i,y0+j,c)}})}
+function npcLine(b,x0,y0,x1,y1,c){const n=Math.max(1,Math.round(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));for(let i=0;i<=n;i++)npcPut(b,x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,typeof c==='function'?c(i,n):c)}
+// Темний контур навколо силуету (лише по сторонах, без кутів — м'якший піксель).
+function npcOutline(b,c='x',limit){const m=b.m.slice(),W=b.W,H=b.H;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(m[y*W+x])continue;
+  if(limit&&!limit(x,y))continue;
+  const n=(xx,yy)=>xx>=0&&yy>=0&&xx<W&&yy<H&&m[yy*W+xx];if(n(x+1,y)||n(x-1,y)||n(x,y+1)||n(x,y-1))b.p[y*W+x]=c}}
+function npcMirrorX(b){const W=b.W,H=b.H;for(let y=0;y<H;y++){const row=b.p.slice(y*W,y*W+W).reverse(),mr=b.m.slice(y*W,y*W+W).reverse();for(let x=0;x<W;x++){b.p[y*W+x]=row[x];b.m[y*W+x]=mr[x]}}return b}
+
+/* ---- тло портрета: ті самі дошки, що й у portrait3 ---- */
+function npcPortraitBg(b){const BG=['x','V','W'];for(let y=0;y<b.H;y++)for(let x=0;x<b.W;x++){const lx=Math.floor(x/1.5),ly=Math.floor(y/1.5),pl=lx%5;b.p[y*b.W+x]=pl===4?BG[0]:pl===0&&lx<14&&ly<24?BG[2]:BG[1]}}
+function npcPortraitDone(b){npcOutline(b,'x');b.m=null;return b}
+
+// Голова: овал зі світлом зліва згори; jaw звужує підборіддя, cheek додає повноти щокам (дитина).
+function npcHead(b,cx,cy,rx,ry,jaw=.3,cheek=0,bias=0){
+  for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx-2);x<=Math.ceil(cx+rx+2);x++){
+    const t=(y+.5-cy)/ry,w=rx*(t>0?1-jaw*t*t+cheek*Math.sin(Math.min(1,t*1.6)*Math.PI)*.12:1),nx=(x+.5-cx)/w;
+    if(nx*nx+t*t>1)continue;npcPut(b,x,y,npcRamp(NR.skin,npcLit(nx*.85,t*.75)+bias,x,y))}}
+
+/* ---- Зиновій: портрет ---- */
+function npcFaceZinovii(){
+  const b=npcBuf(32,32);npcPortraitBg(b);
+  // Плечі й сорочка; фартух-нагрудник зі шлейками; вишитий комір.
+  npcPoly(b,[[1,48],[3,40],[9,35],[18,33],[30,33],[39,35],[45,40],[47,48]],(x,y)=>npcCyl(NR.linen,x,2,46,y,.1));
+  npcPoly(b,[[15,39],[33,39],[34,48],[14,48]],(x,y)=>npcCyl(NR.grey,x,14,34,y,.05));
+  for(const [a,c] of [[[11,35],[16,39]],[[37,35],[32,39]]])for(let k=0;k<3;k++)npcLine(b,a[0]+k,a[1],c[0]+k,c[1],k===0?'E':'F');
+  npcPoly(b,[[19,33],[29,33],[24,39]],(x,y)=>npcRamp(NR.skin,.3+(24-x)*.02,x,y));
+  npcLine(b,18,33,24,39,(i)=>i%2?'i':'j');npcLine(b,30,33,24,39,(i)=>i%2?'j':'i');
+  for(const x of[21,27])npcPut(b,x,45,'D');npcLine(b,15,39,33,39,'E');
+  // Коротка міцна шия в тіні під підборіддям.
+  for(let y=28;y<35;y++)for(let x=19;x<30;x++)npcPut(b,x,y,npcRamp(NR.skin,.28-(y-28)*.02+(24-x)*.02,x,y));
+  npcHead(b,24,21,10.4,11.6,.3);
+  npcEll(b,13.4,22,1.9,2.8,NR.skin,-.05);npcEll(b,34.6,22,1.9,2.8,NR.skin,-.25);npcPut(b,13,22,':');npcPut(b,35,22,'#');
+  for(let x=17;x<32;x++)npcPut(b,x,33,(x>19&&x<29)?':':'.');
+  // Скроні з темним волоссям.
+  for(const [x0,x1] of [[13,16],[32,35]])for(let y=16;y<21;y++)for(let x=x0;x<x1;x++)if((x+y)%3||y<19)npcPut(b,x,y,y<18?'8':'V');
+  // В'язана шапка: купол із рубчиком і підгорнутий край.
+  for(let y=4;y<16;y++)for(let x=11;x<38;x++){const nx=(x+.5-24)/12.2,ny=(y+.5-15.5)/10.5;if(nx*nx+ny*ny>1)continue;
+    npcPut(b,x,y,npcRamp(NR.cream,npcLit(nx*.85,ny*.85)+(x%3===0?-.16:0),x,y))}
+  for(let y=14;y<18;y++)for(let x=11;x<38;x++){if(y===17&&(x<12||x>36))continue;npcPut(b,x,y,npcRamp(NR.cream,.72-(x-11)/40-(y===17?.3:0)+((x+y)%3===0?-.1:0),x,y))}
+  npcLine(b,12,14,36,14,'M');
+  // Обличчя: брови, примружені добрі очі, широкий ніс, рум'янець, вуса підковою, щетина.
+  npcStamp(b,14,18,[
+    '..bBBB.......BBBb',
+    '.b...............b',
+    '...KKKK.....KKKK',
+    '...:cx:.....:xc:',
+    '....nn.......nn',
+    '.ww............ww',
+    '........m!n:',
+    '.......:#n#:',
+    '.....mMMMMMMMm',
+    '...mMggMMMMMMMMm',
+    '...MMm.#####.mMM',
+    '...MMm..lll..mMM',
+    '....Mm.T.T.T.mM',
+    '....M...T.T...M',
+    '.....m..T.T..m'],{B:'V',b:'8',K:'x',M:'x',m:'8',g:'9',T:':',l:'m'});
+  npcPut(b,25,20,':');npcPut(b,25,21,':');npcPut(b,23,21,'m');
+  return npcPortraitDone(b);
+}
+
+/* ---- Горпина: портрет ---- */
+function npcFaceHorpyna(){
+  const b=npcBuf(32,32);npcPortraitBg(b);
+  // Сорочка з вишивкою на плечах, коричневий кептар, червоне намисто.
+  npcPoly(b,[[3,48],[5,40],[11,35],[19,33],[29,33],[37,35],[43,40],[45,48]],(x,y)=>npcCyl(NR.linen,x,4,44,y,.12));
+  for(const [x0,y0] of [[8,39],[36,39]])for(let k=0;k<6;k++)npcPut(b,x0+(k%3)+(x0>20?0:0),y0+Math.floor(k/3)*2,(k%2)?'i':'j');
+  npcPoly(b,[[3,48],[5,41],[10,37],[15,36],[18,48]],(x,y)=>npcRamp(NR.brownV,.75-(x-3)/30,x,y));
+  npcPoly(b,[[45,48],[43,41],[38,37],[33,36],[30,48]],(x,y)=>npcRamp(NR.brownV,.45-(x-30)/40,x,y));
+  npcLine(b,15,36,18,48,'Y');npcLine(b,33,36,30,48,'X');
+  for(let y=28;y<36;y++)for(let x=20;x<28;x++)npcPut(b,x,y,npcRamp(NR.skin,.36-(y-28)*.02+(24-x)*.02,x,y));
+  for(let x=19;x<30;x++)npcPut(b,x,35+(Math.abs(x-24.5)<3?1:0),(x%2)?'j':'i');
+  npcLine(b,20,33,28,33,':');
+  // Кінці хустки ззаду, за шиєю.
+  npcPoly(b,[[29,26],[33,27],[35,35],[31,34]],(x,y)=>npcRamp(NR.green,.35-(y-26)*.02,x,y));
+  // Овальне обличчя.
+  npcHead(b,24,21.5,8.9,10.6,.38,0,.06);
+  npcEll(b,15,23,1.6,2.4,NR.skin,-.05);
+  // Хустка: накриває голову, обрамлює обличчя, біля скронь видно волосся.
+  for(let y=5;y<27;y++)for(let x=11;x<38;x++){const nx=(x+.5-24)/12.3,ny=(y+.5-17)/12.4;if(nx*nx+ny*ny>1)continue;
+    const face=((x+.5-24)/8.4)**2+((y+.5-22.5)/9.6)**2<1&&y>14;if(face)continue;
+    const dot=((x*5+y*3)%11===0)&&y<24;npcPut(b,x,y,dot?'O':npcRamp(NR.green,npcLit(nx*.8,ny*.8),x,y))}
+  for(let x=16;x<33;x++){const y=Math.round(14.5+Math.abs(x-24)*.18);npcPut(b,x,y,'r')}
+  npcStamp(b,16,15,['..WXdXW....WdXW','.W.........W..W']);
+  // Обличчя: рішучі брови, уважні очі, прямий ніс, ледь помітна усмішка.
+  npcStamp(b,16,18,[
+    '..cWWc...cWWc',
+    '',
+    '..KKK.....KKK',
+    '.;uxc.....uxc:',
+    '..nn......nn',
+    '.w....m.....w',
+    '......n',
+    '.....:n#',
+    '.........',
+    '.....::#:',
+    '......;;',
+    '',
+    '.......'],{K:'x',L:'#',W:'V'});
+  return npcPortraitDone(b);
+}
+
+/* ---- Петрик: портрет 8–9 років ---- */
+function npcFacePetryk(){
+  const b=npcBuf(32,32);npcPortraitBg(b);
+  // Вузькі плечі, сорочка навипуск із вишитим коміром.
+  npcPoly(b,[[7,48],[9,41],[14,37],[21,35.5],[27,35.5],[34,37],[39,41],[41,48]],(x,y)=>npcCyl(NR.linen,x,8,40,y,.12));
+  // Тонка коротка шия.
+  for(let y=31;y<37;y++)for(let x=21;x<28;x++)npcPut(b,x,y,npcRamp(NR.skin,.42-(y-31)*.02+(24-x)*.02,x,y));
+  npcLine(b,24,37,24,42,'M');for(let x=20;x<29;x++)npcPut(b,x,36+(Math.abs(x-24)<2?1:0),(x%2)?'j':'i');npcPut(b,23,39,'j');npcPut(b,25,41,'i');
+  // Кругле обличчя з повними щоками й маленьким підборіддям.
+  npcHead(b,24,22.5,9.6,10,.5,1,.1);
+  npcEll(b,14.2,24,1.7,2.4,NR.skin,0);npcEll(b,33.8,24,1.7,2.4,NR.skin,-.25);npcPut(b,34,24,'#');
+  // Скуйовджений світло-русий чуб: чубчик на лобі, вихри догори.
+  for(let y=7;y<20;y++)for(let x=12;x<37;x++){const nx=(x+.5-24)/11.6,ny=(y+.5-19)/11;if(nx*nx+ny*ny>1)continue;
+    const fringe=y>=15&&!(y-15<(1+((x*7)%5))*.8);if(fringe)continue;
+    npcPut(b,x,y,npcRamp(NR.hairL,npcLit(nx*.8,ny*.8)+((x+(y>>1))%3===0?-.15:0),x,y))}
+  for(const [x,y,h] of [[16,7,2],[21,5,3],[26,6,2],[31,8,2],[13,11,2],[35,12,2]])for(let k=0;k<h;k++)npcPut(b,x+(k%2),y+k,k?'e':'d');
+  for(const x of[13,14,34,35])for(let y=17;y<21;y++)if((x+y)%2)npcPut(b,x,y,'d');
+  // Великі очі нижче середини, підняті брови, кирпатий ніс, ластовиння, жвава усмішка.
+  npcStamp(b,19,19,[
+    'dXd....dXd',
+    '',
+    'xxx....xxx',
+    'uxc....uxc',
+    'xxc....xxc',
+    '.n......n',
+    '',
+    '....nm',
+    '....:#',
+    '',
+    '..x....x',
+    '...xxxx',
+    '....;;'],{X:'e'});
+  for(const [x,y,c] of [[16,25,'w'],[17,25,'w'],[31,25,'w'],[32,25,'w'],[18,26,'n'],[20,25,'n'],[28,25,'n'],[30,26,'n']])npcPut(b,x,y,c);
+  return npcPortraitDone(b);
+}
+const NPC_FACE={zinovii:npcFaceZinovii,horpyna:npcFaceHorpyna,petryk:npcFacePetryk};
+
+/* ================= СПРАЙТИ (сцени): та сама палітра й деталі, що в портретах =================
+   Кадри: 0 — спокій, 1–2 — рух у занятті, 3 — погляд на хранителя (наведення, фокус, вибір). */
+// Товста кінцівка з циліндричною тінню (світло зліва).
+function npcLimb(b,x0,y0,x1,y1,w,R,bias=0){const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)*2));for(let i=0;i<=n;i++){const cx=x0+(x1-x0)*i/n,cy=y0+(y1-y0)*i/n;
+  for(let y=Math.floor(cy-w/2);y<=Math.ceil(cy+w/2);y++)for(let x=Math.floor(cx-w/2);x<=Math.ceil(cx+w/2);x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(d>w/2)continue;npcPut(b,x,y,npcRamp(R,.75-(x+.5-cx)/w*.9+bias,x,y))}}}
+const npcHand=(b,x,y)=>{npcPut(b,x,y,'m');npcPut(b,x+1,y,';');npcPut(b,x,y+1,';');npcPut(b,x+1,y+1,'n')};
+function npcShadow(b,cx,y,rx){for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++)for(const dy of[0,1]){const d=((x+.5-cx)/rx)**2+(dy*.9)**2;if(d<=1&&!b.m[(y+dy)*b.W+x])b.p[(y+dy)*b.W+x]='D'}}
+// post — реквізит поверх контуру (сіть, пара): тонкі предмети не обводимо, щоб не ставали шаховими.
+function npcSpriteDone(b,shadow,post){npcOutline(b,'x');if(shadow)npcShadow(b,...shadow);if(post)post();b.m=null;return b}
+
+/* ---- голови в сцені (маленькі, з тими самими рисами) ---- */
+function npcHeadZinovii(b,hx,hy,look){
+  npcHead(b,hx,hy,6.2,7,.22,0,.05);
+  npcPut(b,hx-7,hy+1,'n');npcPut(b,hx+6,hy+1,':');npcPut(b,hx-7,hy+2,':');
+  for(let y=Math.floor(hy-10);y<hy-1;y++)for(let x=Math.floor(hx-7.5);x<hx+7.5;x++){const nx=(x+.5-hx)/7.4,ny=(y+.5-hy+1.5)/7.8;if(nx*nx+ny*ny>1)continue;npcPut(b,x,y,npcRamp(NR.cream,npcLit(nx*.8,ny*.8)+(x%3===0?-.15:0),x,y))}
+  for(let x=Math.floor(hx-7.5);x<hx+7.5;x++){npcPut(b,x,hy-4,npcRamp(NR.cream,.7-(x-hx+7)/16,x,hy-4));npcPut(b,x,hy-3,npcRamp(NR.cream,.62-(x-hx+7)/16,x,hy-3));npcPut(b,x,hy-2,npcRamp(NR.cream,.4-(x-hx+7)/18,x,hy-2))}
+  npcPut(b,hx-6,hy-1,'V');npcPut(b,hx+5,hy-1,'V');npcPut(b,hx-6,hy,'V');npcPut(b,hx+5,hy,'V');
+  const P=(pts,c)=>pts.forEach(([x,y])=>npcPut(b,hx+x,hy+y,c));
+  P([[-4,-1],[-3,-1],[1,-1],[2,-1]],'V');                       // брови
+  if(look)P([[-3,0],[2,0]],'x'),P([[-4,0],[1,0]],'u');else P([[-4,0],[-3,0],[1,0],[2,0]],'x'); // очі: примружені / дивляться
+  P([[-5,2],[3,2]],'w');P([[-1,1],[-1,2]],';');P([[0,1],[0,2]],':');
+  P([[-3,3],[-2,3],[-1,3],[0,3],[1,3],[2,3]],'8');P([[-2,3],[-1,3]],'9');  // вуса підковою
+  P([[-4,4],[-3,4],[2,4],[3,4],[-4,5],[3,5]],'8');P([[-4,6],[3,6]],'V');
+  P(look?[[-1,4],[0,4]]:[[-1,4]],look?'#':'n');P([[-2,6],[0,6]],':');            // губа, щетина
+}
+function npcHeadHorpyna(b,hx,hy,look){
+  // Кінці хустки за шиєю (справа), обличчя, хустка в горошок із вузлом ззаду.
+  npcPoly(b,[[hx+3,hy+3],[hx+6,hy+3],[hx+7,hy+9],[hx+4,hy+8]],(x,y)=>npcRamp(NR.green,.3,x,y));
+  npcHead(b,hx,hy+.5,4.6,5.6,.38,0,.08);
+  for(let y=Math.floor(hy-7);y<hy+4;y++)for(let x=Math.floor(hx-6.5);x<hx+7;x++){const nx=(x+.5-hx)/6.3,ny=(y+.5-hy+1)/6.6;if(nx*nx+ny*ny>1)continue;
+    const face=((x+.5-hx)/4.3)**2+((y+.5-hy-1.2)/5)**2<1&&y>=hy-2;if(face)continue;
+    npcPut(b,x,y,(x*5+y*3)%9===0&&y<hy+2?'O':npcRamp(NR.green,npcLit(nx*.8,ny*.8),x,y))}
+  npcPut(b,hx+6,hy-1,'Z');npcPut(b,hx+7,hy,'k');npcPut(b,hx+7,hy-1,'Z');
+  npcStamp(b,hx-3,hy-2,look?[
+    '.d...d',
+    'cc...cc',
+    'xc...xc',
+    'w..;..w',
+    '...n',
+    '..:##',
+    '...;'
+  ]:[
+    '.d...d',
+    'cc...cc',
+    'xx...xx',
+    'w..;..w',
+    '...n',
+    '..:#:',
+    ''],{});
+}
+function npcHeadPetryk(b,hx,hy,look,up){
+  // Дитяча голова: кругле лице з повними щоками, маленьке підборіддя; чуб стирчить.
+  npcHead(b,hx,hy,3.9,4.3,.5,1,.14);
+  npcPut(b,hx-4,hy+.5,'n');npcPut(b,hx+4,hy+.5,':');
+  for(let y=Math.floor(hy-6);y<hy-1;y++)for(let x=Math.floor(hx-5);x<hx+5;x++){const nx=(x+.5-hx)/4.8,ny=(y+.5-hy+.6)/5.2;if(nx*nx+ny*ny>1)continue;
+    if(y>=hy-2&&((x*3)%4===1))continue;npcPut(b,x,y,npcRamp(NR.hairL,npcLit(nx*.8,ny*.8)+((x+y)%3===0?-.14:0),x,y))}
+  for(const [x,y] of [[-3,-6],[-1,-7],[1,-6],[4,-4],[-5,-3]])npcPut(b,hx+x,hy+y,'d');
+  const P=(pts,c)=>pts.forEach(([x,y])=>npcPut(b,hx+x,hy+y+(up?-0:0),c));
+  P([[-3,-2],[1,-2]],'d');P([[-2,-2],[2,-2]],'e');                 // підняті брови
+  P([[-2,0],[1,0]],'x');P(look?[[-2,-1],[1,-1]]:[],'x');P(look?[[-3,0],[2,0]]:[],'u');
+  P([[-3,1],[2,1]],'w');P([[0,1]],'n');P([[-3,2],[2,2]],'n');
+  if(look)P([[-1,2],[1,2]],':'),P([[0,3]],'x');else P([[0,3]],'#');
+}
+/* ---- Зиновій: 30×36 (45×54 точок) ---- */
+function npcSpriteZinovii(pose,frame){
+  const b=npcBuf(30,36),look=frame===3,hx=21,hy=13;
+  // Чоботи й темні штани.
+  for(const x0 of[14,24]){for(let y=46;y<52;y++)for(let x=x0;x<x0+7;x++)npcPut(b,x,y,y===46?'8':x===x0?'9':'x');}
+  for(let y=38;y<47;y++)for(let x=14;x<31;x++)if(!(x>=21&&x<=23&&y>41))npcPut(b,x,y,npcCyl(NR.brownV,x,14,31,y,-.1));
+  // Тулуб: біла сорочка, круглий живіт.
+  npcEll(b,22,30,11.5,10.5,NR.linen,.05);
+  // Фартух: нагрудник і поли, шлейки на плечах.
+  npcPoly(b,[[15,25],[29,25],[32,42],[12,42]],(x,y)=>npcCyl(NR.grey,x,12,32,y,.05));
+  npcLine(b,15,25,13,20,'E');npcLine(b,16,25,14,20,'F');npcLine(b,29,25,30,20,'E');npcLine(b,28,25,29,20,'F');
+  npcLine(b,12,35,31,35,'E');npcPut(b,20,38,'D');npcPut(b,24,38,'D');
+  // Комір із вишивкою під підборіддям.
+  for(let x=17;x<26;x++)npcPut(b,x,19,(x%2)?'i':'j');
+  // Руки за позою: закочені рукави (біле) і передпліччя (шкіра).
+  const arm=(sx,sy,ex,ey,hx2,hy2)=>{npcLimb(b,sx,sy,ex,ey,4.4,NR.linen);npcLimb(b,ex,ey,hx2,hy2,3.4,NR.skin,.05);npcHand(b,hx2-1,hy2-1)};
+  if(pose==='rest'){
+    // Гріє руки об кухоль біля грудей; кухоль трохи підіймається.
+    const my=[30,29,28,30][frame];
+    arm(12,22,10,29,17,my+1);arm(32,22,34,29,27,my+1);
+    for(let y=my-3;y<my+3;y++)for(let x=19;x<26;x++)npcPut(b,x,y,x===19?'Y':x>24?'W':'X');for(let x=19;x<26;x++)npcPut(b,x,my-3,'e');
+    npcPut(b,26,my-1,'W');npcPut(b,26,my,'W');if(frame===2){npcPut(b,21,my-5,'6');npcPut(b,23,my-6,'6')}
+  }else if(pose==='smoke'){
+    // Перебирає тріски для коптильні: оберемок у лівій руці, права підкладає.
+    arm(12,22,10,30,15,34);
+    for(let k=0;k<5;k++)npcLine(b,10+k,30+k%2,19+k,35+k%2,k%2?'X':'Y');
+    const rx=[34,36,33,34][frame],ry=[31,28,33,31][frame];arm(32,22,35,27,rx,ry);
+    npcLine(b,rx-1,ry-3,rx+2,ry+2,'Y');
+  }else if(pose==='kitchen'){
+    // Витирає руки рушником.
+    const t=[0,1,2,0][frame];
+    arm(12,22,11,29,19+t,33);arm(32,22,33,29,25+t,33);
+    for(let y=31;y<37;y++)for(let x=18+t;x<27+t;x++)npcPut(b,x,y,y===31?'u':(x+y)%5===0?'i':'O');
+  }else{
+    // Помішує ополоником у малому казані праворуч.
+    const lx=[38,40,41,38][frame],ly=[34,33,35,34][frame];
+    arm(12,22,11,30,16,34);arm(32,22,35,28,lx-4,ly-6);
+    npcLine(b,lx-4,ly-7,lx+1,ly+5,'d');npcLine(b,lx-3,ly-7,lx+2,ly+5,'e');npcPut(b,lx+2,ly+6,'8');
+  }
+  npcHeadZinovii(b,hx,hy,look);
+  return npcSpriteDone(b,[22,52,12]);
+}
+
+/* ---- Горпина: 22×32 (33×48 точок) ---- */
+function npcSpriteHorpyna(pose,frame){
+  const b=npcBuf(22,32),look=frame===3,hx=16,hy=9;let weave=null;
+  // Темно-червона спідниця до кісточок, світлий фартух із червоною смугою, чоботи.
+  npcPoly(b,[[9,27],[23,27],[26,45],[6,45]],(x,y)=>npcCyl(['V','t','t','v'],x,6,26,y,.1));
+  npcPoly(b,[[11,27],[21,27],[22,42],[10,42]],(x,y)=>npcCyl(NR.cream,x,10,22,y,.15));
+  for(let x=10;x<23;x++){npcPut(b,x,40,'v');npcPut(b,x,41,(x%2)?'j':'t')}
+  for(const x0 of[10,18])for(let x=x0;x<x0+5;x++){npcPut(b,x,45,'V');npcPut(b,x,46,'x')}
+  // Сорочка й кептар.
+  npcPoly(b,[[10,16],[22,16],[24,28],[8,28]],(x,y)=>npcCyl(NR.linen,x,8,24,y,.15));
+  npcPoly(b,[[9,16],[13,16],[13,28],[8,28]],(x,y)=>npcRamp(NR.brownV,.7,x,y));
+  npcPoly(b,[[19,16],[23,16],[24,28],[19,28]],(x,y)=>npcRamp(NR.brownV,.35,x,y));
+  npcLine(b,13,16,13,27,'Y');npcLine(b,19,16,19,27,'W');
+  for(let x=13;x<20;x++)npcPut(b,x,16,(x%2)?'j':'i');for(const y of[19,21])npcPut(b,16,y,'i');
+  const sleeve=(sx,sy,ex,ey,px,py)=>{npcLimb(b,sx,sy,ex,ey,3.4,NR.linen,.1);for(let k=0;k<2;k++)npcPut(b,ex-1+k,ey,'j');npcLimb(b,ex,ey+1,px,py,2.6,NR.skin,.08);npcHand(b,px-1,py-1)};
+  if(pose==='weave'){
+    // Тримає сіть лівою рукою, правою веде човник — сіть провисає до колін.
+    const sx=[24,26,27,25][frame],sy=[28,27,29,28][frame];
+    sleeve(10,18,8,24,11,30);sleeve(22,18,24,23,sx,sy);
+    npcLine(b,sx+1,sy-3,sx+1,sy+2,'Y');npcPut(b,sx+1,sy-4,'X');
+    weave=()=>{for(let y=29;y<42;y++)for(let x=10;x<sx+1;x++){const sag=29+(x-10)*(sx-x)/14;if(y<sag||y>sag+9)continue;
+      const u=x+y,v=x-y;if(((u%4)+4)%4===0||((v%4)+4)%4===0)b.p[y*b.W+x]=y>sag+6?'L':'M'}
+      npcLine(b,11,30,sx,sy,'N');for(let x=12;x<sx;x+=4)b.p[(30+Math.round((x-11)*(sy-30)/Math.max(1,sx-11)))*b.W+x]='X'};
+  }else if(pose==='work'){
+    // Несе під правою рукою оберемок дощок — збоку, лице й постать відкриті.
+    const lift=[0,1,1,0][frame];
+    for(let k=0;k<3;k++)npcLine(b,22+k,13-lift,29+k,43-lift,k===0?'Y':k===1?'X':'W');
+    npcLine(b,21,13-lift,26,13-lift,'e');
+    sleeve(22,18,25,24,25,28-lift);sleeve(10,18,8,25,11,31);
+  }else{
+    // Стоїть, склавши руки на фартусі.
+    const d=[0,0,1,0][frame];
+    sleeve(10,18,9,24,14,28+d);sleeve(22,18,23,24,18,28+d);
+  }
+  npcHeadHorpyna(b,hx,hy,look);
+  return npcSpriteDone(b,[16,46,10],weave);
+}
+
+/* ---- Петрик: 16×24 (24×36 точок), 8–9 років ---- */
+function npcSpritePetryk(pose,frame){
+  const b=npcBuf(16,24),look=frame===3;
+  if(pose==='play'){
+    // Присів навпочіпки й пускає кораблик із тріски по піску — кораблик біля рук, лице відкрите.
+    const hx=10,hy=13,bx=[13,15,17,15][frame];
+    npcLimb(b,8,27,7,31,3,NR.blue);npcLimb(b,12,27,14,31,3,NR.blue,-.2);
+    npcLimb(b,7,31,9,33,2.4,NR.skin);npcLimb(b,14,31,16,33,2.4,NR.skin);
+    npcPoly(b,[[6,17],[15,17],[16,28],[5,28]],(x,y)=>npcCyl(NR.linen,x,5,16,y,.12));for(let x=6;x<16;x++)npcPut(b,x,25,(x%2)?'t':'v');
+    for(let x=8;x<14;x++)npcPut(b,x,17,(x%2)?'j':'i');
+    npcLimb(b,14,19,bx,30,2.4,NR.linen,.1);npcHand(b,bx,30);npcLimb(b,7,19,6,26,2.4,NR.linen,.15);npcHand(b,6,26);
+    // Кораблик: корпус, щогла, вітрило.
+    for(let x=bx-1;x<bx+6;x++){npcPut(b,x,33,'X');npcPut(b,x,34,'W')}npcPut(b,bx+6,33,'W');npcLine(b,bx+2,33,bx+2,27,'V');npcPoly(b,[[bx+3,27],[bx+6,32],[bx+3,32]],()=>'O');
+    npcHeadPetryk(b,hx,hy,look,false);
+    return npcSpriteDone(b,[11,34,8]);
+  }
+  const hx=12,hy=8,step=pose==='stand'&&frame===2?1:0;
+  npcLimb(b,11,12,12,14,2.4,NR.skin,-.05);
+  // Босі ноги, закасані сині штани, сорочка навипуск із червоним поясом.
+  npcLimb(b,10,24,10-step,31,3,NR.blue);npcLimb(b,14,24,14,31,3,NR.blue,-.2);
+  for(const [x,y] of[[9-step,32],[13,32]]){npcPut(b,x,y,';');npcPut(b,x+1,y,'n');npcPut(b,x,y+1,'m');npcPut(b,x+1,y+1,'n');npcPut(b,x+2,y+1,':')}
+  npcPoly(b,[[8,14],[16,14],[18,26],[6,26]],(x,y)=>npcCyl(NR.linen,x,6,18,y,.12));
+  for(let x=7;x<18;x++){npcPut(b,x,22,(x%2)?'t':'v');}npcPut(b,16,23,'t');npcPut(b,17,24,'v');
+  for(let x=9;x<15;x++)npcPut(b,x,14,(x%2)?'j':'i');npcPut(b,12,15,'i');
+  if(pose==='carry'){
+    // Несе кошик із дрібними знахідками на згині руки.
+    npcLimb(b,8,15,6,21,2.4,NR.linen,.15);npcHand(b,6,21);
+    npcLimb(b,16,15,18,20,2.4,NR.linen,.05);npcLimb(b,18,20,15,22,2.2,NR.skin);
+    const by=[21,20,21,21][frame];
+    npcPoly(b,[[13,by],[22,by],[21,by+5],[14,by+5]],(x,y)=>(x+y)%2?'X':'Y');npcLine(b,13,by,22,by,'e');
+    npcPut(b,16,by-1,'u');npcPut(b,18,by-1,'6');npcPut(b,20,by-1,'H');
+  }else{
+    // Стоїть біля матері: одна рука за спиною, другою показує знахідку (кадр 1).
+    npcLimb(b,8,15,6,21,2.4,NR.linen,.15);npcHand(b,5,21);
+    const up=frame===1;npcLimb(b,16,15,up?19:18,up?11:21,2.4,NR.linen,.05);npcHand(b,up?19:17,up?10:21);
+    if(up){npcPut(b,20,9,'u');npcPut(b,21,9,'6');npcPut(b,20,8,'6')}
+  }
+  npcHeadPetryk(b,hx,hy,look,frame===1);
+  return npcSpriteDone(b,[12,34,7]);
+}
 /* ============ ЮНІТИ У 24 PX (#44) ============
    Вороги, союзники й герой будуються з деталей одним «конструктором»: людина, звір, птах, гад.
    Світло всюди одне — згори зліва: кожна деталь затінюється за своєю формою (куля, циліндр),
@@ -2579,7 +2960,7 @@ function itemShort(id){const it=IT[id];if(!it)return'';
   if(WT[id]){const r=it.slot==='ranged';return`${r?'Дальня':'Ближня'}: урон ${it.dmg+2*wF(id)+((s.wfb||{})[id]||0)}${r?`, дальність ${it.rng}`:`, ${it.wap||2} ОД`}, вага ${it.wt||0}`}
   if(it.slot==='armor')return`Броня ${it.arm}${it.hp?`, +${it.hp} здоров’я`:''}${it.ap?`, ${it.ap} ОД`:''}, вага ${it.wt||0}`;
   if(it.slot==='light')return`Світло в руці${it.per?`, +${it.per} Пильність`:''}`;
-  if(it.slot==='charm')return[it.per?`+${it.per} Пильність`:'',it.hp?`+${it.hp} здоров’я`:'',it.ap?`+${it.ap} ОД`:''].filter(Boolean).join(', ');
+  if(it.slot==='charm')return[it.per?`+${it.per} Пильність`:'',it.hp?`+${it.hp} здоров’я`:'',it.ap?`+${it.ap} ОД`:'',it.rareFind?`рідкісні знахідки на березі +${Math.round((it.rareFind-1)*100)}% від звичайного шансу`:''].filter(Boolean).join(', ');
   if(healingItem(id))return foodEffectsText(it);if(it.use==='net')return'Знерухомлює ворога';if(it.use==='smoke')return'Ховає від пострілів';if(it.use==='bomb')return`${it.v} урону по площі`;
   return U(it.d).split('. ')[0].replace(/\.$/,'')}
 const TA=x=>`data-tip="${String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}"`;
@@ -2671,7 +3052,7 @@ const DIS={knife:{iron:1,scrap:1},jacket:{wood:3,tar:1},sabre:{iron:4},pistol:{i
 const BD=[
   {id:'pot',n:'Пастка в прибої',d:()=>'+0,15 брухту/с за рівень. Хвилі самі заносять у неї цвяхи й скоби.',base:{wood:14},mult:1.5,show:()=>!!s.b.pot||s.f.wreck&&(noGap()||!!s.bdSeen?.boom||!!s.bdSeen?.pot)},
   {id:'boom',n:'Загорожа для плавника',d:()=>`+${fr(0.3*(s.rs.currents?2:1)*wolf())} плавника/с за рівень`,base:{wood:24},mult:1.5,show:()=>!!(s.f.hook||s.floors.work)},
-  {id:'traps',n:'Ятері',d:()=>`+${fr(0.25*wolf())} риби/с за рівень`,base:{wood:18,scrap:12},mult:1.5,show:()=>s.f.bpTraps},
+  {id:'traps',n:'Ятері',d:()=>`+${fr(trapsRate())} риби/с за рівень`,base:{wood:18,scrap:12},mult:1.5,show:()=>s.f.bpTraps},
   {id:'smoke',n:'Коптильня',conv:1,d:()=>'Риба 0,2 і плавник 0,1 → провізія 0,1 щосекунди за рівень. Провізія лікує й потрібна для виходу в море.',base:{wood:20,scrap:8},mult:1.5,show:()=>s.f.rod&&(noGap()||!!s.f.zinovii||!!s.mst.zinovii||!!s.b.smoke||!!(s.bdSeen||{}).smoke)},
   {id:'forge',n:'Кузня',conv:1,d:()=>'Брухт 0,3 і жар 3 → залізо 0,15 щосекунди за рівень.',base:{wood:30,scrap:18},mult:1.6,show:()=>s.floors.work&&!!s.f.craft1},
   {id:'kiln',n:'Смоловарня',conv:1,d:()=>'Плавник 0,3 і жар 2 → смола 0,1 щосекунди за рівень.',base:{wood:34,iron:5},mult:1.6,show:()=>s.floors.gallery},
@@ -3523,7 +3904,7 @@ function fresh(){return{qj:questFresh(true),
   f:{},fishSpecies:{},hookWater:{gathers:0,pulls:0,wait:0,pending:null},rakeSand:{actions:0,searched:0,lastId:0,wait:0,dry:null,wet:null,wetDeferred:false},shfCyc:null,shfDeferred:{},musselCyc:null,c:{gather:0,fish:0,wins:0},cd:{},b:{},floors:{},rs:{},
   h:{lvl:1,xp:0,hp:25,pts:0,sp:0,fp:0,a:{str:2,dex:2,con:2,per:2,int:2},k:{melee:0,mech:0,stealth:0,speech:0,craft:0},ft:{}},
   eq:{weapon:'',ranged:'',armor:'',light:'',charm:''},inv:{},
-  pages:[],books:[],odd:{},oddRead:{},oddFate:{},zh:{},shoreFindMiss:{},poolFindCyc:null,localZone:'',localProgress:{},met:{},seenE:{},kills:{},disc:{},done:{},visited:{},wrong:{},
+  pages:[],books:[],odd:{},oddRead:{},oddFate:{},zh:{},nh:{},shoreFindMiss:{},poolFindCyc:null,localZone:'',localProgress:{},met:{},seenE:{},kills:{},disc:{},done:{},visited:{},wrong:{},
   chs:[],chv:2,bts:{},seenK:{},seenI:{},chSeen:0,at:'',cb:null,bell:[],bellFail:0,scans:0,jt:'goals',
   chest:[0,0,0],chestFail:0,stones:[0,1,3],stoneFail:0,mirrors:{A:'/',B:'/',C:'\\',D:'\\'},
   log:[{m:'Темрява. У долонях тліє жарина з великого вогню маяка.',t:'story'}],ts:Date.now(),t:0
@@ -3650,7 +4031,7 @@ function flow(dt,dry){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r
   const E=id=>eff(id,fed),idle=Math.max(0,freeW());
   d.wood+=((L.hearth?0.15:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()+0.1*idle*fed)*dt;
   d.scrap+=potRate(fed)*dt;
-  d.fish+=E('traps')*0.25*wolf()*dt;
+  d.fish+=E('traps')*trapsRate()*dt;
   d.herb+=E('garden')*0.12*dt;
   d.sand+=E('sandpit')*0.3*(s.rs.a_shark?1.25:1)*dt;
   if(s.floors.study)d.lore+=loreRate()*dt;
@@ -3692,7 +4073,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   if(s.tabs.hero&&!s.h.bg&&(s.nv||{}).grow)offerBg();
   // Спершу сюжетно потрібні відкриття, далі знайомство з системами.
   novTick(true);shoreTick();dryTick();shfTick();beamTick();folkTick();wolfTick();kitTick();rsiegeTick();curTick();stage3Tick();
-  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();quietPlanTick();quietPotTick();fxTidy();zhTick();questTick();
+  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
   if(!s.tabs.chron&&s.chs.length&&!s.cb&&!(s.dlg||[]).some(d=>d.chap)&&novCan())unlock('chron');
   raidCheck();tutTick();shoreFindTick();
   const newHook=hookWaterTick(shoreDt);
@@ -4408,7 +4789,7 @@ function rakeSandRoll(kind,first){
   if(!finds.length)return scrap();
   const [id,source]=finds[rnd(finds.length)];
   // Додатковий пошук використовує базовий шанс знахідки, без бонусу за невдачі ручного джерела.
-  return Math.random()<SHORE_FINDS[source].items[id]?{...scrap(),odd:id}:scrap();
+  return Math.random()<SHORE_FINDS[source].items[id]*shoreFindMult()?{...scrap(),odd:id}:scrap();
 }
 function rakeSandTick(dt,anotherEvent=false){
   // Пропускаємо довгі кроки годинника після сну або фонової вкладки.
@@ -4698,8 +5079,9 @@ function shoreFindTick(){
   if(source==='pool'&&pending.cycle!==tideCyc())return;
   const id=Object.keys(cfg.items).find(k=>!s.odd[k]);
   if(!id||!cfg.ready(id))return;
+  // «Вогник дому» множить лише базовий шанс; крок невдач, межа max і її лічильник — без змін.
   const base=cfg.items[id],misses=s.shoreFindMiss[source]||0;
-  if(Math.random()<Math.min(cfg.max,base+misses*cfg.step)){
+  if(Math.random()<Math.min(cfg.max,base*shoreFindMult()+misses*cfg.step)){
     s.shoreFindMiss[source]=0;
     odd(id);if(source==='pool')markPoolFind();else save();
   }else s.shoreFindMiss[source]=Math.min(misses+1,Math.ceil((cfg.max-base)/cfg.step));
@@ -4918,7 +5300,7 @@ function rLocalZone(){
   const desc=typeof z.desc==='function'?z.desc():z.desc;
   let h='<section><h2>'+z.title()+'</h2><p>'+desc+'</p><div class="act">'+btn(localBackLabel(z),'zoneBack',id,{cls:'toggle'})+'</div>';
   for(const [k,o] of Object.entries(z.objects||{})){
-    const action=!o.ready||o.ready(p)?btn(localLabel(o,p),'zoneAct',id+':'+k):'';
+    const action=!o.ready||o.ready(p)?btn(localLabel(o,p),'zoneAct',id+':'+k,o.ok?{ok:()=>o.ok(p)}:{}):'';
     const observation=p[k]&&o.text&&(!o.obsReady||o.obsReady(p))?'<p class="m">'+localObservation(o,p)+'</p>':'';
     if(action||observation)h+='<div class="tdet">'+action+observation+'</div>';
   }
@@ -5405,6 +5787,280 @@ function sealArt(b,gift){polyFill(b,[[1,21],[4,16],[26,15],[29,21]],(x,y)=>pset(
     const top=y<(x>18?7.4+Math.max(0,22-x)*.6:11.4);if(top)return'7';if(y>15.2||(x>18&&y>9.8+Math.max(0,x-24)*.3))return'4';return hh2(i,j)<.1?'4':'6'});
   for(const[a,c]of[[[25,13],[28,11]],[[25,15],[28,16]]])pline(b,a[0],a[1],c[0],c[1],'4');prect(b,11,16,3,1,'4');pset(b,1,10,'7');pset(b,1,8,'7');
   if(gift){prect(b,3,15,3,2,'O');pset(b,4,15,'u')}}
+/* «Новий дім» — Горпина, Петрик і стара хатина помічника хранителя (P4.6.6a, #177; дизайн #175).
+   Стан — лише одноразові факти s.nh: look (ранній огляд), offer (пропозиція Горпини), stage (0–4, завершені стадії),
+   call (тиха звістка про новосілля), party (новосілля), charm (талісман видано). Огляди в хатині — s.localProgress.hut.
+   Без лічильників, таймерів, шкал довіри, голоду чи догляду. Подальші розділи (II–V) не закладено й не показано. */
+const NH_XP=50;                                   // пробне число до P4.10 (рішення 40)
+const NH_TRAPS=1.1;                               // +10% ятерів після стадії 4, пробне (рішення 23)
+const NH_FIND=1.05;                               // «Вогник дому»: ×1,05 до базового шансу (рішення 24)
+// Ціни стадій — рішення 22 (пробні до P4.10). Розчищення безкоштовне.
+const NH_STAGES=[
+  {id:'clear',c:{},t:'Розчистити хатину',q:'Розчистити стару хатину.'},
+  {id:'walls',c:{wood:40},t:'Полатати стіни, двері й вікна',q:'Полатати стіни, двері й вікна.'},
+  {id:'roof',c:{wood:40,scrap:20},t:'Перекрити дах і скласти піч',q:'Перекрити дах і скласти піч.'},
+  {id:'settle',c:{wood:20,scrap:10},t:'Облаштувати хатину для родини',q:'Облаштувати хатину, щоб Горпина з Петриком могли переселитися.'}];
+const nh=()=>s.nh&&typeof s.nh==='object'&&!Array.isArray(s.nh)?s.nh:(s.nh={});
+const NH_KEYS=['look','offer','call','party','charm'];
+function nhSanitize(){
+  const z=nh(),out={};
+  for(const k of NH_KEYS)if(z[k])out[k]=1;
+  const st=Math.max(0,Math.min(4,Math.floor(+z.stage||0)));
+  if(out.offer&&st)out.stage=st;
+  if(out.party&&out.stage!==4)delete out.party;
+  if(out.call&&out.stage!==4)delete out.call;
+  s.nh=out;
+}
+const horpynaPresent=()=>!!(s.f.horpyna||s.mst?.horpyna);
+const nhStage=()=>nh().stage||0;
+const nhSettled=()=>nhStage()>=4;
+const nhPartyDone=()=>!!nh().party;
+const nhHut=()=>s.localProgress?.hut||{};
+const nhCostPlain=c=>Object.keys(c).map(k=>c[k]+' '+({wood:'плавника',scrap:'брухту'}[k]||RN[k])).join(', ');
+// Єдине джерело коефіцієнта ятерів: виробництво (онлайн і офлайн через flow) та описи.
+const trapsRate=()=>0.25*wolf()*(nhSettled()?NH_TRAPS:1);
+// Чинний слот оберега: множник лише до базового шансу рідкісних берегових знахідок (SHORE_FINDS).
+const shoreFindMult=()=>{const id=s.eq?.charm;return id&&IT[id]?.rareFind?IT[id].rareFind:1};
+
+/* ---- талісман «Вогник дому»: чинний слот оберега, +1 здоров’я, шанс рідкісних знахідок ---- */
+IT.homelight={n:'Вогник дому',ic:'*~',slot:'charm',hp:1,rareFind:NH_FIND,
+  d:'Плетений талісман зі шматочком морського скла. Подарунок Горпини й Петрика. +1 здоров’я. Поки споряджений, рідкісні знахідки на березі трапляються на 5% частіше від звичайного.'};
+ICO.homelight=['............','.....dd.....','....d..d....','....d..d....','.....dd.....','....cdc.....','...cdUdc....','...dUTUd....','...cdUdc....','....cdc.....','.....c......','............'];
+ILD.homelight=IT.homelight.d;
+
+/* ---- портрет Петрика: той самий конструктор, що й у інших мешканців ---- */
+FACES.petryk=()=>faceBuf('petryk',0);
+
+/* ---- хатина в дворі: ранній огляд, далі — вхід до локальної сцени ---- */
+const NH_LOOK='Неподалік маяка стоїть стара хатина. Стріха провалилася, вікно забите навхрест, а на призьбі виросла трава. Колись тут жили.';
+function nhLook(){
+  if(!s.f.looked||s.tab!=='home'||localCurrent()||!localCanAct())return;
+  const first=!nh().look;nh().look=1;
+  say(NH_LOOK+(horpynaPresent()&&!nh().offer?' Горпина теж туди поглядає.':''),'world');
+  if(first)save();
+}
+
+/* ---- локальна сцена хатини: стадії й короткі огляди ---- */
+const nhStageReady=n=>()=>!!nh().offer&&nhStage()===n;
+const nhStageObj=(n,x,y,art)=>({label:()=>NH_STAGES[n].t+(Object.keys(NH_STAGES[n].c).length?' ('+nhCostPlain(NH_STAGES[n].c)+')':''),
+  ready:nhStageReady(n),ok:()=>afford(NH_STAGES[n].c),x,y,art,run:()=>nhBuild(n),stage:1});
+LOCAL_ZONES.hut={tab:'home',at:'',parent:'',title:()=>nhSettled()?'Хатина Горпини':'Стара хатина',
+  entry:'Зайти до хатини',ready:()=>!!(s.f.looked&&nh().offer),backLabel:'До двору',exitY:30,
+  exitArt:()=>nhDoorExitArt(),
+  desc:()=>nhPartyDone()?'У хатині тепло й світло. Пахне глиною, сіттю й пирогом із рибою. Тут знову живуть.':
+    nhSettled()?'Біла піч, лава попід стіною, сіті біля вікна. Хата ще пахне свіжою глиною.':
+    nhStage()>=3?'Над головою знову дах. У печі тріщить вогонь, і стіни поволі сохнуть.':
+    nhStage()>=2?'Шпари в стінах закладено, нові двері рипнули й зачинилися. Тільки крізь дах іще видно небо.':
+    nhStage()>=1?'Сміття винесено. Стіни ще світять шпарами, і крізь дах видно небо.':
+    'Під ногами — трухляві дошки, листя й уламки стріхи. Крізь діру в даху видно небо.',
+  background:()=>nhInteriorBg(),bgKey:()=>nhHutKey(),scenery:p=>nhInteriorScenery(p),
+  extra:()=>nhZoneExtra(),
+  objects:{
+    clear:nhStageObj(0,114,84,()=>nhRubbleArt()),
+    walls:nhStageObj(1,108,30,()=>nhWindowArt(0,true)),
+    roof:nhStageObj(2,228,22,()=>nhStoveArt(0,true)),
+    settle:nhStageObj(3,138,92,()=>nhSettleArt()),
+    party:{label:'Сісти до святкового столу',stage:1,ready:()=>nhSettled()&&!nhPartyDone(),x:132,y:84,art:()=>nhTableArt(true),run:()=>nhParty()},
+    notches:{label:'Оглянути одвірок',ready:()=>nhStage()>=1,x:65,y:36,artKey:()=>nhSettled()?'s':'o',art:seen=>nhNotchesArt(seen),
+      text:()=>'На одвірку — зарубки, одна над одною. Біля кожної по крапці: одна, дві, три. Так позначали дітей, щоб не плутати, хто вже вищий. Найнижча зарубка — '+(nhSettled()?'свіжа, Петрикова.':'нижча за Петрика.')},
+    window:{label:'Оглянути вікно',ready:()=>nhStage()!==1,x:108,y:30,artKey:()=>nhStage()>=2?'n':'o',art:seen=>nhWindowArt(nhStage()>=2?1:0,false),
+      text:()=>nhStage()>=2?'Нова рама, а скло — старе: його знайшли в скрині, загорнуте в полотно. Звідси видно маяк.':'Вікно забите дошками навхрест. Крізь шпари свистить вітер.'},
+    mysnyk:{label:'Оглянути мисник',ready:()=>nhStage()>=1,x:152,y:30,art:seen=>nhMysnykArt(seen),
+      text:'На миснику — глиняні миски з вицвілими калиновими гронами. Кожну мили сотні разів, аж стерлася полива на краях. Жодна не розбита.'},
+    stove:{label:'Оглянути піч',ready:()=>nhStage()!==2||!nh().offer,x:228,y:22,artKey:()=>(nhStage()>=3?'n':'o')+(nhPartyDone()?'p':''),art:seen=>nhStoveArt(nhStage()>=3?1:0,false),
+      text:()=>nhPartyDone()?'Піч тепла. На припічку сохнуть Петрикові черевики, а в челюсті стоїть горщик.':
+        nhStage()>=3?'Горпина обмазала піч свіжою глиною й побілила. На комині вона пальцем вивела маленьку квітку.':
+        'Піч потріскалася, комин обвалився всередину. На припічку — глиняний горщик без ручки.'},
+    svolok:{label:'Оглянути сволок',ready:()=>nhStage()>=3,x:190,y:4,art:seen=>nhSvolokArt(seen),
+      text:'На сволоку вирізано сонечко й хрестик: так колись благословляли дім. Поруч — залізний гак, на якому вішали колиску. Горпина довго на нього дивиться.'},
+    corner:{label:'Оглянути куточок Петрика',ready:nhSettled,x:78,y:48,artKey:()=>nhHorseGiven()?'h':'o',art:()=>nhCornerArt(),text:()=>nhCornerText()},
+    table:{label:'Оглянути стіл',ready:nhPartyDone,x:132,y:84,artKey:()=>'t',art:seen=>nhTableArt(false),
+      text:'На столі — вишитий рушник, на ньому хлібина й миска з юшкою. Зиновій казав, що на новосілля хліб має лишитися до ранку.'}
+  }};
+const NH_STAGE_KEYS=['clear','walls','roof','settle'];
+
+/* ---- стадії: одноразова дія, чинна оплата, жодної втрати при браку ---- */
+function nhBuild(n){
+  const S=NH_STAGES[n];
+  if(!S||!nh().offer||nhStage()!==n)return false;
+  if(!afford(S.c)){say('Бракує матеріалів: '+nhCostPlain(S.c)+'.','info');return false}
+  pay(S.c);nh().stage=n+1;localState('hut')[S.id]=1;
+  const story=NH_STAGE_STORY[n]();
+  dlg({k:'story',title:story.title,img:{t:'face',id:story.face||'horpyna'},body:story.body,gains:story.gains||[]});
+  say(story.log,'build');
+  save();return true;
+}
+const NH_STAGE_STORY=[
+  ()=>({title:'Розчищення',log:'Хатину розчищено.',
+    body:`<p>${P('Горпина')} підтикає спідницю й першою береться за трухляві дошки. Ви виносите їх оберемками, а з ними — листя, мох і пташине гніздо, давно покинуте.</p>`+
+      `<p>${P('Петрик')} вимітає кутки віником із ковили. Під лавою, у попелі, він знаходить глиняного свищика-пташку, дмухає — і хата вперше за багато років озивається тоненьким свистом. ${Q('Мамо, тут жив хлопчик! Точно капітан')}.</p>`+
+      `<p>Горпина проводить долонею по одвірку. ${Q('Тут міряли дітей. Ну, нічого. Стіни стоять — значить, хата жива')}.</p>`}),
+  ()=>({title:'Стіни, двері й вікно',log:'Стіни, двері й вікно полатано.',
+    body:`<p>Ти тешеш дошки, а ${P('Горпина')} конопатить шпари мохом і глиною, ще й підказує, де краще класти. ${Q('Не туди, хранителю. Вітер у нас із моря, звідти й затикай')}.</p>`+
+      `<p>${P('Петрик')} подає цвяхи по одному й щоразу питає, чи цей найкращий. У старій скрині під лавою знаходиться загорнуте в полотно скло — якраз на вікно.</p>`+
+      `<p>Нові двері стають на завіси. ${Q('Тепер вітер стукає, а не заходить')}, — каже Горпина й уперше за день сідає.</p>`}),
+  ()=>({title:'Дах і піч',log:'Дах перекрито, піч складено.',
+    body:`<p>Поки ти кладеш на крокви нові латі й прибиваєш їх цвяхами з брухту, ${P('Горпина')} обмазує піч глиною й перекладає комин. Руки в неї по лікті сірі. ${Q('Піч — то серце хати. Без неї тут лише стіни')}.</p>`+
+      `<p>Увечері в печі вперше горить вогонь. Дим іде в комин, а не в хату. ${P('Петрик')} сидить на припічку й розповідає, що в печі живе маленький вогняний кіт і муркоче, коли тепло.</p>`}),
+  ()=>({title:'Свій дім',log:'Горпина й Петрик переселилися до хатини.',
+    body:`<p>Лава попід стіною, стіл, скриня з облізлою калиною на віку. ${P('Горпина')} розвішує біля вікна сіті й ставить поруч човник для плетіння. ${Q('Ось тут мені світла досить')}.</p>`+
+      `<p>${P('Петрик')} облаштовує свій куточок: поличка над лавою, на ній мушля, гладенький камінець, перо чайки й свищик-пташка.${nhHorseGiven()?' Посередині — дерев’яний коник, мордою до моря.':''}</p>`+
+      `<p>Перед сном Горпина ставить сина до одвірка й робить ножем нову зарубку, найнижчу. ${Q('Ну от. Тепер і ми тут записані')}.</p>`,
+    gains:['Горпина й Петрик тепер живуть у хатині','Ятері ловлять на 10% більше риби']})
+];
+
+/* ---- коник: чинний подарунок, лише узгоджений зі станом житла ---- */
+const nhHorseGiven=()=>!!(s.odd.woodhorse&&s.oddFate.woodhorse);
+if(OD.woodhorse?.gift){
+  Object.defineProperty(OD.woodhorse.gift,'record',{configurable:true,enumerable:true,
+    get(){return nhSettled()?'Коник лишився в Петрика. Тепер він стоїть на поличці в його куточку, мордою до моря.':
+      'Коник лишився в Петрика. Поки нема свого кута, Петрик носить його за пазухою.'}});
+  OD.woodhorse.gift.react=()=>dlg({k:'story',title:'Коник для Петрика',img:{t:'icon',id:ODI.woodhorse},
+    body:'<p>Петрик оглядає сколоте вухо й усміхається. «То від вітру. Він дуже швидкий». '+
+      (nhSettled()?'Він ставить коника на поличку у своєму куточку, мордою до моря.</p>':'Він ховає коника за пазуху й двічі перевіряє, чи не випав.</p>')});
+}
+
+/* ---- куточок Петрика: лише атмосферні речі, без нової колекції й бонусів ---- */
+function nhCornerText(){
+  return 'На поличці над лавою — мушля, гладенький камінець, перо чайки й глиняний свищик-пташка.'+
+    (nhHorseGiven()?' Посередині стоїть дерев’яний коник, мордою до моря.':'')+
+    ' Петрик каже, що мушля з корабля морського царя, а камінець — драконове яйце, тільки ще не вилупилося.';
+}
+
+/* ---- розмови: постійні теми за чинним станом, без лічильників ---- */
+const NH_CARDS={horpyna:'cl:horpyna',petryk:'cl:petryk'};
+const nhCardContext=()=>horpynaPresent()&&s.tab==='home'&&!!s.f.looked&&!s.at&&(!localCurrent()||localCurrent()==='hut');
+const nhCardId=id=>Object.values(NH_CARDS).includes(id);
+const nhCanTalk=()=>nhCardContext()&&localCanAct()&&!s.dlg.length;
+const nhMyron=()=>s.f.reunion||(s.c.myron||0)>0?'met':s.f.signal?'signal':'';
+const nhOfferReady=()=>horpynaPresent()&&!nh().offer;
+function nhOffer(){
+  if(!nhOfferReady()||!nhCanTalk())return;
+  const seen=!!nh().look;nh().offer=1;nh().look=1;
+  dlg({k:'story',title:'Стара хатина',img:{t:'face',id:'horpyna'},
+    body:`<p>${seen?`Ти згадуєш про стару хатину біля маяка. ${P('Горпина')} киває: ${Q('Бачила. Стріха пропала, а стіни ще тримаються')}.`:
+      `${P('Горпина')} кивком показує на стару хатину біля маяка. ${Q('Бачив її? Стріха пропала, а стіни ще тримаються')}.`}</p>`+
+      `<p>${Q('Ми з Петриком у тебе під ногами вже скільки. Я так не звикла, хранителю: на хуторі в мене все було своє, і сіті, і піч. Давай відновимо ту хату. Я сама візьмуся, ти лише допоможи з деревом і залізом')}.</p>`+
+      `<p>${P('Петрик')} уже біля дверей маяка: ${Q('Мамо, а там є горище? А можна я буду на горищі?')}</p>`,
+    btns:[['Відновимо разом','dlgok']]});
+  save();
+}
+function nhGreeting(){
+  if(nhPartyDone())return 'Заходь, хранителю. Тепер у нас є де сісти.';
+  if(nhSettled())return 'А, хранителю. Двері в нас не зачиняються, заходь.';
+  if(nh().offer)return 'Ну що, хранителю, беремося далі?';
+  return 'Хранителю.';
+}
+function nhTopicsHorpyna(){
+  const z=nh(),m=nhMyron(),L=[];
+  L.push({id:'hutor',label:'Про хутір',text:'Над нашою затокою стояло шість хат. Сіті сохли на тинах, восени коптили рибу на всю зиму. Тепер там попіл. Не хочу про це довго, хранителю.'+
+    (m==='met'?' Мирон каже, що колись відбудуємо. Може, й так.':'')});
+  L.push({id:'zinovii',label:'Про Зиновія',text:z.party?'Зиновій каже, що пиріг треба солити дужче. А я кажу — менше. Хай собі сперечається, зате є з ким.':
+    'Зиновій каже, що рибу треба коптити. А я кажу: в’ялити на вітрі, і край. Сперечаємося щовечора. То й добре.'});
+  if(z.offer)L.push({id:'petryk',label:'Про Петрика',text:'Він не боїться ні крабів, ні вітру. Боїться тільки туману, хоч і не зізнається. Батько його теж нічого не боявся. Рибалив, доки звичайний шторм не забрав його човен. Задовго до туману, хранителю. Ми тоді й навчилися жити самі.'});
+  if(z.stage>=2)L.push({id:'brother',label:m?'Про Мирона':'Про брата',text:m==='met'?'Мирон кличе нас до себе на Причал. А я кажу: ми тут удома. Хай краще він до нас ходить, бродом недалеко.':
+    m==='signal'?'Він живий, хранителю. Мирон завжди так махав ліхтарем: три рази, пауза, ще три. Я мушу його побачити.':
+    'Брат мій допомагав мені з малим, коли я лишилася сама. Учив Петрика в’язати вузли. Він рибалив далеко звідси. Не знаю, що з ним. Не питай поки.'});
+  if(z.stage>=1&&!z.party)L.push({id:'hut',label:'Про хатину',text:z.stage>=4?'Тепер є куди повернутися ввечері. Я вже й забула, як воно.':
+    z.stage>=3?'Піч тягне добре. Ще трохи облаштуємо — і переберемося.':
+    z.stage>=2?'Стіни тримають. Тепер би дах, а то дощ — і все наше старання намокне.':
+    'Хата добра, будували на віки. Тільки її давно ніхто не грів.'});
+  if(z.party)L.push({id:'home',label:'Про дім',text:'Учора Петрик заснув, щойно ліг. Уперше відтоді, як ми пливли на світло. Дякую тобі, хранителю. Не кажи нічого, просто знай.'});
+  return L;
+}
+function nhTopicsPetryk(){
+  const z=nh(),L=[];
+  L.push({id:'finds',label:'Про знахідки',text:z.stage>=1?'Я знайшов свищика! Він свистить, як чайка. Мама каже, тут жили діти. Я думаю, що вони були капітанами. Або піратами, тільки добрими.':
+    'Я знаходжу в калюжах усяке. Одна мушля — з корабля морського царя, я точно знаю. Він її загубив, коли тікав від шторму.'});
+  L.push({id:'fog',label:'Про туман',text:'Я туману не боюся. Просто як він густий, я тримаюся за мамину спідницю. Щоб вона не боялася.'});
+  if(s.f.seal)L.push({id:'seal',label:'Про Бурштина',text:'Бурштин розумний. Він знає, коли вода спаде, раніше за всіх. І він мене впізнає, правда-правда.'});
+  if(nhHorseGiven())L.push({id:'horse',label:'Про коника',text:nhSettled()?'Коник живе на поличці. Звідти видно море, йому подобається.':'Коник спить у мене за пазухою. Йому там тепло, а то в маяку протяги.'});
+  if(z.stage>=1)L.push({id:'notch',label:'Про зарубки',text:nhSettled()?'Мама зробила мені зарубку на одвірку! Я поки найнижчий. Але я росту швидко, ось побачиш.':'На одвірку є зарубки, як у нас удома були. Я теж хочу. Мама каже: як буде наша хата.'});
+  if(z.party)L.push({id:'keeper',label:'Про маяк',text:'Як виросту, буду хранителем. Або капітаном. Або і тим, і тим: удень плавати, а ввечері світити.'});
+  return L;
+}
+function nhGreetingPetryk(){
+  if(nhPartyDone())return 'Хранителю! Ти бачив мою поличку? Я її сам прибив. Ну, майже сам.';
+  if(nhSettled())return 'Хранителю, у нас тепер своя хата!';
+  if(nh().offer)return 'Хранителю, а коли буде горище?';
+  return 'Хранителю, а ти знаєш, що в калюжах живуть зірки?';
+}
+const NH_NPC={
+  horpyna:{n:'Горпина',face:'horpyna',topics:nhTopicsHorpyna,greet:nhGreeting},
+  petryk:{n:'Петрик',face:'petryk',topics:nhTopicsPetryk,greet:nhGreetingPetryk}};
+function nhMenu(who){
+  const N=NH_NPC[who];
+  return {k:'story',nhConversation:'menu',nhWho:who,title:'Розмова: '+N.n,img:{t:'face',id:N.face},
+    body:`<p>${P(N.n)} ${who==='petryk'?'підбігає ближче.':'відкладає роботу.'} ${Q(N.greet())}</p>`,
+    btns:[...N.topics().map(t=>[t.label,'nhAsk',who+':'+t.id]),['Закінчити розмову','dlgok']]};
+}
+function nhTalk(who){
+  if(!NH_NPC[who]||!nhCanTalk())return;
+  dlg(nhMenu(who));save();
+}
+function nhAsk(key){
+  const d=s.dlg[0],[who,id]=String(key||'').split(':');
+  if(!NH_NPC[who]||!nhCardContext()||s.cb||s.raid||MG||s.bellHold||!d?.nhConversation||d.nhWho!==who)return;
+  if(!d.btns?.some(b=>b[1]==='nhAsk'&&b[2]===key))return;
+  if(id==='back'&&d.nhConversation!=='menu')s.dlg[0]=nhMenu(who);
+  else{
+    if(d.nhConversation!=='menu')return;
+    const topic=NH_NPC[who].topics().find(t=>t.id===id);if(!topic)return;
+    s.dlg[0]={k:'story',nhConversation:topic.id,nhWho:who,title:topic.label,img:{t:'face',id:NH_NPC[who].face},
+      body:`<p>${Q(topic.text)}</p>`,btns:[['Ще запитання','nhAsk',who+':back'],['Закінчити розмову','dlgok']]};
+  }
+  dirty=1;save();
+}
+
+/* ---- новосілля: одноразово, без оплати, часу доби й побічних механік ---- */
+const nhPartyReady=()=>horpynaPresent()&&nhSettled()&&!nhPartyDone();
+function nhParty(){
+  if(!nhPartyReady()||!nhCardContext()||!localCanAct()||s.dlg.length)return;
+  const z=nh();z.party=1;z.call=1;
+  const gained=Math.round(xpGain(NH_XP)),gift=!z.charm;
+  xp(NH_XP);
+  if(gift){z.charm=1;giveI('homelight',1)}
+  const m=nhMyron(),zin=zinoviiPresent();
+  dlg({k:'story',title:'Новосілля',img:{t:'face',id:'horpyna'},
+    body:(zin?`<p>${P('Зиновій')} приносить казан юшки й пиріг із рибою, ще теплий. ${Q('На новосілля хліб має лишитися до ранку')}, — каже він і ставить хлібину на вишитий рушник.</p>`:'')+
+      `<p>${P('Горпина')} садить тебе на покуті, на почесне місце. ${Q('Ти перший гість у цій хаті, хранителю. Так і буде')}.</p>`+
+      `<p>${P('Петрик')} тягне тебе до свого куточка й розповідає про кожну річ на поличці: де знайшов, хто там жив і чому камінець — насправді драконове яйце.</p>`+
+      `<p>Пізно ввечері Горпина довго дивиться на вогонь. ${Q('На хуторі в нас теж так сиділи. Я думала, що дому більше не буде. А він ось')}.`+
+      (m==='met'?` ${Q('Мирон обіцяв прийти бродом, подивитися')}.`:m==='signal'?` ${Q('Шкода, Мирона тут нема. Але він бачить наше світло')}.`:'')+
+      ` ${Q('Дякую тобі')}.</p>`+
+      (gift?`<p>Петрик кладе тобі на долоню плетений шнурок, а в ньому — шматочок зеленого морського скла. ${Q('Мама плела, а скло я вибирав')}. Горпина всміхається: ${Q('Вогник дому. Щоб завжди знаходив дорогу назад')}.</p>`:'')+
+      (zin?`<p>Наостанок Зиновій і Горпина таки сперечаються, чи пиріг треба було солити дужче.</p>`:''),
+    gains:[`+${gained} досвіду`,...(gift?[IT.homelight.n]:[])]});
+  say(`Новосілля в хатині Горпини. +${gained} досвіду.`,'story');
+  save();
+}
+// Тиха звістка про новосілля: одна, тип 'quest' (не відкладає берегові знахідки), без діалогу, що перериває гру.
+function nhTick(){
+  const z=nh();
+  if(z.call||!nhPartyReady()||s.cb||s.raid||MG)return;
+  z.call=1;say('Горпина кличе на новосілля. Зиновій уже несе казан до хатини.','quest');dirty=1;save();
+}
+
+/* ---- кнопки в картках (сцена й список використовують ту саму картку) ---- */
+function nhHorpynaButtons(){
+  return (nhOfferReady()?btn('Поговорити про стару хатину','nhOffer'):'')+
+    (nhPartyReady()?btn('Прийти на новосілля','nhParty'):'');
+}
+function nhZoneExtra(){
+  const n=nhStage(),S=NH_STAGES[n];
+  let h='';
+  if(nh().offer&&S&&Object.keys(S.c).length)
+    h+=`<p class="m">${S.t}: потрібно ${costTxt(S.c)} (маєш ${fmt(s.r.wood)} плавника${S.c.scrap?', '+fmt(s.r.scrap)+' брухту':''}).</p>`;
+  return h+(horpynaPresent()?`<div class="cards">${nhInlineCard('horpyna')}${nhInlineCard('petryk')}</div>`:'');
+}
+// Картки мешканців (Зиновій, Горпина, Петрик) поводяться однаково: фокус, Escape, діалог поверх картки.
+const residentCard=id=>id===ZINOVII_CARD||nhCardId(id);
+const residentCanAct=id=>id===ZINOVII_CARD?zinoviiCardContext()&&localCanAct():nhCardContext()&&localCanAct();
+// Паритет зі сценою двору: той самий огляд або вхід у списку дій.
+function nhListButtons(){
+  if(!s.f.looked)return '';
+  return nh().offer?btn(LOCAL_ZONES.hut.entry,'zoneEnter','hut',{cls:'toggle'}):btn('Оглянути стару хатину','nhLook','',{cls:'toggle'});
+}
 /* ============ ЕТАП II: ПРИЧАЛ — ДОВІРА Й ПРОХАННЯ ============
    Перший перехід бродом приводить у селище, яке давно не вірить маяку. Довіра Причалу — словами:
    чужинець → гість → сусід → свій (ранги RANKS 2–5). Поки громада одна, цифр не показуємо.
@@ -6635,7 +7291,7 @@ function act0(a,i){
   if(a==='dlgok'){const d=(s.dlg||[]).shift();readOddDocument(d?.odd);if(d?.winchTalk)confirmWinchTalk();dirty=1;return}
   if(a==='bellOpen'){s.bellHold=0;dirty=1;return}
   if(a==='bellDefer'){s.bellHold=1;dirty=1;return}
-  if(a==='bpop'){if(i===ZINOVII_CARD&&popB!==i&&(!zinoviiCardContext()||!localCanAct()))return;popB=popB===i?'':(i||'');if(popB==='cl:shelf')shelfSelected='';dirty=1;return}
+  if(a==='bpop'){if(i===ZINOVII_CARD&&popB!==i&&(!zinoviiCardContext()||!localCanAct()))return;if(nhCardId(i)&&popB!==i&&(!nhCardContext()||!localCanAct()))return;popB=popB===i?'':(i||'');if(popB==='cl:shelf')shelfSelected='';dirty=1;return}
   if(a==='hsgo'||a==='hsbd'){hlT=(a==='hsbd'?'bd-':'sec-')+i;dirty=1;return}
   if(a==='novgo'){(s.dlg||[]).shift();if(!s.cb&&s.tabs.hero){s.localZone='';s.tab='hero';s.ht=i}dirty=1;return}
   if(a==='dlggo'){(s.dlg||[]).shift();if(!s.cb&&s.tabs[i]){s.localZone='';s.tab=i}dirty=1;return}
@@ -6714,6 +7370,11 @@ function act0(a,i){
   case 'zhDiary':zhDiaryTalk();break;
   case 'zhDinner':zhDinner();break;
   case 'zhGive':zhGive(i);break;
+  case 'nhLook':nhLook();break;
+  case 'nhOffer':nhOffer();break;
+  case 'nhTalk':nhTalk(i);break;
+  case 'nhAsk':nhAsk(i);break;
+  case 'nhParty':nhParty();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;
   case 'martinLog':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLogTalk(i==='find');break;
@@ -6993,7 +7654,7 @@ function rPeople(){const cap=2*(s.b.house||0),pop=s.pop||0,ms=Object.keys(MST).f
   let h=`<section><h2>Люди маяка</h2><p>Поселенців <b>${pop}</b> з ${cap} місць у хатах; вільних рук ${V(()=>Math.max(0,freeW()))}. Майстрів: ${ms.length}. Усі разом їдять ${fr(0.02*people())} провізії/с.</p>`;
   h+=`<p class="m">${VH(()=>s.r.prov<1&&people()?'<b class="foe">Комора порожня: люди голодні й працюють гірше.</b> ':'')}${pop<cap?(s.r.prov>=5?`Наступний поселенець прийде за ${V(()=>s.popT?Math.max(0,Math.ceil((s.popT-Date.now())/1000)):60)} с.`:'Поселенці не прийдуть, поки в коморі немає 5 провізії.'):'Щоб прийшли нові поселенці, збудуй ще хату.'} Вільні поселенці збирають плавник.</p>`;
   const cards=zinoviiPresent()&&!s.mst.zinovii?['zinovii',...ms]:ms;
-  if(cards.length)h+=`<div class="cards">${cards.map(m=>m==='zinovii'?zinoviiInlineCard():`<div class="card pcard">${pimg(faceURL(m),48,48,'',MST[m].n)}<div><b class="npc">${MST[m].n}</b><span class="role">${MST[m].role}</span><span class="m">${MST[m].d}</span></div></div>`).join('')}</div>`;
+  if(cards.length)h+=`<div class="cards">${cards.map(m=>m==='zinovii'?zinoviiInlineCard():m==='horpyna'?nhInlineCard('horpyna')+nhInlineCard('petryk'):`<div class="card pcard">${pimg(faceURL(m),48,48,'',MST[m].n)}<div><b class="npc">${MST[m].n}</b><span class="role">${MST[m].role}</span><span class="m">${MST[m].d}</span></div></div>`).join('')}</div>`;
   return h+`</section>`}
 const scnD=()=>`--d:-${((Date.now()/1000)%30).toFixed(2)}s;--d2:-${((Date.now()/1000)%180).toFixed(2)}s`;
 function homeScene(){return`<div class="scn yd" data-scn="yd" style="${scnD()}"><span data-sk="bg" data-sig="bg" class="scbg">${VH(yardBgImg)}</span>${homeHS()}</div>`}
@@ -7006,7 +7667,7 @@ function rHome(){let h=`<div>`;
   if(s.f.looked&&s.seen.wood){const n=s.b.hearth||0;
     al+=`<div class="act">${btn(`${n?'Підкинути дров':'Скласти вогнище'} (${costTxt(bCost(HEARTH))})`,'bld','hearth',{ok:()=>afford(bCost(HEARTH)),cls:n?'':'main'})}${n?btn(s.on.hearth===false?'Розпалити':'Пригасити','tog','hearth',{cls:'toggle'}):''}</div>`;
     if(n)h+=`<p class="m">Вогнище, рівень ${n}: дає +${2*n} жару/с і спалює ${fr(0.12*n)} плавника/с. Без плавника ледь тліє.</p><p class="m">${V(()=>reserveText('hearth'))}</p>${reserveButton('hearth')}`}
-  if(s.tabs.tower)al+=btn('Нагору, до поверхів','tab','tower',{cls:'toggle'});if(s.tabs.shore)al+=btn('До берега','tab','shore',{cls:'toggle'});
+  if(s.tabs.tower)al+=btn('Нагору, до поверхів','tab','tower',{cls:'toggle'});if(s.tabs.shore)al+=btn('До берега','tab','shore',{cls:'toggle'});al+=nhListButtons();
   h+=`<details class="alist"><summary>Усі дії списком</summary><div>${al}</div></details></section>`;
   const earlyFood=earlyCookingHTML();if(earlyFood)h+='<section>'+earlyFood+'</section>';
   if(thrOn())h+=rDefense();
@@ -7442,12 +8103,13 @@ function restoreTideFocus(el,root){
 function render(){
   localSanitize();
   if(popB===ZINOVII_CARD&&(!zinoviiCardContext()||s.cb||s.raid))popB='';
+  if(nhCardId(popB)&&(!nhCardContext()||s.cb||s.raid))popB='';
   tideRenderTime=Date.now();
   const tide=tideViewKey(),view=s.tab+'|'+(s.tab==='map'?s.at:'')+'|';
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn'].includes(action)||action?.startsWith('zone')||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn','nhLook'].includes(action)||action?.startsWith('zone')||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   const el=keepFocus?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
   paintedTide=tide;
   try{renderView();restoreTideFocus(el,root)}finally{tideRenderTime=null;paintingTide=false}
@@ -7891,6 +8553,7 @@ function yardLights(){const fire=[],win=[];if(!s.f.looked)return{fire,win};const
   for(const id in BANC){const lv=s.b[id]||0,B=BD.find(x=>x.id===id);if(!lv||!B||!B.show()||(s.dmgB||{})[id]||s.on[id]===false)continue;const g=stageOf(lv),strong=['forge','steel','glass','kiln','render'].includes(id);
     if(!strong&&!['smoke','apoth','house'].includes(id))continue;win.push({x:BANC[id][0],y:BANC[id][1]-8-4*g,r:(strong?18:12)+5*g,e:.8,c:strong?FIRE:WARM,a:strong?.8:.55})}
   for(let i=0;i<Math.min(4,s.b.house||0);i++)win.push({x:HOUSES[i][0]+5,y:HOUSES[i][1]-10,r:13,e:.8,c:WARM,a:.55});
+  if(nhSettled())win.push({x:NH_HUT_X+9,y:NH_HUT_Y+30,r:nhPartyDone()?17:12,e:.8,c:WARM,a:nhPartyDone()?.8:.55});
   return{fire,win}}
 function lightLayers(W,H,L){let h='';const sig=a=>a.map(o=>[o.x,o.y,o.r,o.a||1].join(',')).join(';');
   if(L.win.length){const k='w'+W+':'+sig(L.win);h+=`<img class="lt" data-sk="ltw" data-sig="${hsh(k)}" src="${lightURL(k,L.win,W,H)}" alt="" aria-hidden="true">`}
@@ -7931,6 +8594,7 @@ function bpopHTML(){const id=popB;if(!id)return'';let nm,lvl,d,btns='',extra='';
   if(id==='cl:shelf')return shelfPopHTML();
   if(id==='cl:wolf')return wolfPopHTML();
   if(id===ZINOVII_CARD)return zinoviiPopHTML();
+  if(nhCardId(id))return nhPopHTML(id);
   if(id.startsWith('kt:'))return kitPopHTML(id);
   if(id.startsWith('hr:'))return heroPopHTML(id);
   if(id.startsWith('fk:')||id.startsWith('tr:'))return villagePopHTML(id);
@@ -7949,7 +8613,7 @@ function placePop(){try{let L=document.getElementById('popl');if(!popB||s.cb){if
   if(!L){L=document.createElement('div');L.id='popl';document.body.appendChild(L)}
   const el=document.querySelector(popB==='hearth'?'.scn [data-k="hearth"]':/^(fl|wk|st|mp|hr|fk|tr|lc|sh|cl|kt):/.test(popB)?`#stage .scn [data-k="${popB}"]`:`.scn [data-k="b:${popB}"],.scn [data-k^="b:${popB}"]`);if(!el){L.innerHTML='';return}
   const html=bpopHTML(),sg=hsh(html);if(L.dataset.sig!==sg){L.innerHTML=html;L.dataset.sig=sg}const c=L.firstElementChild;if(!c)return;
-  if(popB===ZINOVII_CARD)c.inert=!localCanAct();
+  if(residentCard(popB))c.inert=!localCanAct();
   if(innerWidth<=560||(window.matchMedia&&matchMedia('(max-width:560px)').matches)){c.classList.add('sheet');return}c.classList.remove('sheet');
   const r=el.getBoundingClientRect(),cw=c.offsetWidth,ch=c.offsetHeight;let x=r.left+r.width/2+scrollX-cw/2;x=Math.max(8,Math.min(x,document.documentElement.clientWidth-cw-8));
   let y=r.top+scrollY-ch-8;if(r.top-ch-8<80)y=r.bottom+scrollY+8;c.style.left=x+'px';c.style.top=y+'px'}catch(e){}}
@@ -7982,7 +8646,7 @@ function homeHS(){const W=YW,H=YH;let h='';const st=yardSt2();
     const fl=lit?innerAt(10,-22,18,27,hw,hh,'flm'+(n>=4?' big':''),`background-image:url(${flameURL()})`):'';
     h+=ob('hearth','bpop','hearth',sp,hx,hy,W,H,'Вогнище',`<b>Вогнище, рівень ${n}</b><br>Натисни, щоб підкинути дров чи пригасити.`,{inner:fl+(earlyPotVisible()?innerAt(8,-19,16,14,hw,hh,'early-pot',`background-image:url(${pxURL('early-pot',pot3)})`):'')+(upT.hearth&&Date.now()-upT.hearth<1600?`<i class="upfx" aria-hidden="true"><b>Рівень ${n}</b></i>`:''),cls:popB==='hearth'?'sel':''})}
   if(s.tabs.shore)h+=ob('toshore','tab','shore',obURL('sign3',signObj3),196,196,W,H,'До берега','<b>Стежка до берега</b><br>Плавник, уламки й риба.',{pulse:1});
-  return h+zinoviiYardHS(buildings,W,H)}
+  return h+zinoviiYardHS(buildings,W,H)+nhYardHS(W,H)}
 function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22)+mlaLayer(6,62)+fxCanvas('sh',W,H);
   h+=ob('home','tab','home',obURL('door3',doorObj3),6,51,W,H,'До маяка','<b>Двері маяка</b><br>Назад, до вогнища.');
   if(s.f.hook){
@@ -8012,7 +8676,7 @@ function patchStage(html){const st=$('stage');if(!st)return;if(!st.querySelector
     const om={};for(const c of[...old.children])if(c.dataset&&c.dataset.sk)om[c.dataset.sk]=c;const used=new Set();
     for(const c of[...nw.children]){const k=c.dataset&&c.dataset.sk,o=k&&om[k];
       if(o&&o.dataset.sig===c.dataset.sig){if(k==='bg'){const nh=c.querySelector('[data-h]'),oh=o.querySelector('[data-h]');if(nh&&oh)oh.dataset.h=nh.dataset.h}used.add(o)}
-      else if(o&&(c.classList.contains('hook-water')||k===ZINOVII_CARD)){
+      else if(o&&(c.classList.contains('hook-water')||residentCard(k))){
         for(const attr of c.attributes)if(o.getAttribute(attr.name)!==attr.value)o.setAttribute(attr.name,attr.value);
         if(o.innerHTML!==c.innerHTML)o.innerHTML=c.innerHTML;
         used.add(o);
@@ -8028,7 +8692,7 @@ const MATK=(k,a)=>{k=k||'';if(a==='blow'||a==='smith'||a==='smithhot'||k==='hear
   if(a==='fishing'||a==='flotmg'||a==='flot')return{k:'splash',n:12};if(a==='gather')return{k:'splash',n:6};if(a==='scrapw')return{k:'chip',n:12,also:'dust'};
   if(a==='bld'||a==='floor'||a==='flu')return{k:'dust',n:16};if(k.startsWith('b:')||k.startsWith('fl:'))return{k:'dust',n:5};return{k:'dust',n:4}};
 function gatherFx(el){if(!actOk)return;el.style.setProperty('--p',pOf('gather').toFixed(3));if(RM())return;const log=el.querySelector('.dlw');if(!log||!log.animate)return;for(const a of log.getAnimations())a.cancel();log.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate(-30%,-75%) rotate(-8deg)',opacity:1,offset:.17},{transform:'translate(-58%,-130%) rotate(-13deg)',opacity:0,offset:.34},{transform:'translate(48%,42%) rotate(7deg)',opacity:0,offset:.35},{transform:'translate(12%,9%) rotate(2deg)',opacity:.9,offset:.77},{transform:'translate(0,0) rotate(0)',opacity:1}],{duration:900,easing:'ease-in-out'});}
-function pressFx(el,e){try{if(el.dataset.sk===ZINOVII_CARD||['hookWater','rakeSand'].includes(el.dataset.a)||!el.classList.contains('ob')&&!el.classList.contains('hs'))return;const gather=el.dataset.a==='gather';if(gather)gatherFx(el);else{el.classList.remove('press');void el.offsetWidth;el.classList.add('press');setTimeout(()=>el.classList.remove('press'),180)}
+function pressFx(el,e){try{if(residentCard(el.dataset.sk)||['hookWater','rakeSand'].includes(el.dataset.a)||!el.classList.contains('ob')&&!el.classList.contains('hs'))return;const gather=el.dataset.a==='gather';if(gather)gatherFx(el);else{el.classList.remove('press');void el.offsetWidth;el.classList.add('press');setTimeout(()=>el.classList.remove('press'),180)}
   if(!actOk||RM()||!FX.cv)return;const scn=el.closest('.scn');if(!scn)return;const r=scn.getBoundingClientRect(),b=(gather?el.querySelector('.dlw')||el:el).getBoundingClientRect(),cx=!gather&&e&&e.clientX?e.clientX:b.left+b.width/2,cy=!gather&&e&&e.clientY?e.clientY:b.top+b.height/2,
     W=FX.W/SK,H=FX.H/SK,x=(cx-r.left)/r.width*W,y=(cy-r.top)/r.height*H,m=MATK(el.dataset.k,el.dataset.a);fxBurst(FX.sc,x,y,m.k,m.n);if(m.also)fxBurst(FX.sc,x,y,m.also,6);if(m.fl)fxFlash(FX.sc,x,y)}catch(er){}}
 
@@ -8440,7 +9104,8 @@ function localZoneScene(){
   const id=localCurrent(),z=localDef(id);
   if(!z)return '';
   const W=LZW,H=LZH,p=localState(id);
-  let h='<span data-sk="bg" data-sig="bg" class="scbg">'+VH(()=>pimg(pxURL('zone:bg:'+id,()=>HI(z.background)()),960,450,'scene',z.title()))+'</span>';
+  const bk=z.bgKey?':'+z.bgKey():'';
+  let h='<span data-sk="bg" data-sig="bg'+bk+'" class="scbg">'+VH(()=>pimg(pxURL('zone:bg:'+id+bk,()=>HI(z.background)()),960,450,'scene',z.title()))+'</span>';
   h+=z.scenery?.(p)||'';
   h+=ob('zone:back:'+id,'zoneBack',id,obURL('zone:exit:'+id,()=>HI(z.exitArt||localExitArt)()),26,z.exitY??96,W,H,localBackLabel(z),'<b>Вихід</b>');
   for(const [k,o] of Object.entries(z.objects||{})){
@@ -8448,7 +9113,7 @@ function localZoneScene(){
     const seen=!!p[k],key=o.artKey?.(p)??Number(seen);
     const art=obURL('zone:obj:'+id+':'+k+':'+key,()=>HI(o.art)(seen,p)),label=localLabel(o,p);
     const tip='<b>'+label+'</b>'+(seen&&o.text?'<br>'+localObservation(o,p):'');
-    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip);
+    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0}:{});
   }
   h+=localEntryHS(W,H);
   const light=z.lit?' data-light="'+holdLight()+'"':'';
@@ -8975,6 +9640,253 @@ function shoreMusselHS(W,H){
     ${img('mussel-hand',pxURL('mussel-hand',musselHandArt),-4,-9,17,14)}
     ${img('mussel-lift',icoURL('mussel'),7,-1,10,10)}
   </div>`;
+}
+/* «Новий дім» (P4.6.6a): хатина у дворі за стадіями, її інтер'єр, Горпина й Петрик. Той самий піксель, палітра й світло зліва-згори,
+   що в дворі, камбузі й портретах. Логіка й тексти — 27b-new-home.js. */
+const NH_HUT_X=95,NH_HUT_Y=94;                    // вільна ділянка між маяком і кузнею (перевірено на повному дворі)
+const HOR_W=22,HOR_H=32,PET_W=16,PET_H=24;
+// До переселення родина живе в маяку, а вдень Горпина латає сіті посеред двору; після — біля своєї хатини.
+const NH_YARD_POS={horpyna:[[288,176],[132,118]],petryk:[[313,184],[300,184]]};
+const NH_ZONE_POS={horpyna:[202,78],petryk:[84,92]};
+const NH_WALL=['L','M','N','O'],NH_OLDWALL=['9','a','M','b'],NH_THATCH=['V','X','Y','e'],NH_OLDTHATCH=['8','W','L','X'];
+
+/* ---- хатина у дворі: 0 руїна … 4 житло; party — тепліше світло ----
+   Мазанка в три чверті: фасад із дверима й вікном, затінена бічна стіна, чотирисхила стріха з навісом,
+   призьба, комин. Малюємо в точній сітці (як мешканців), щоб стріха й побілка мали дрібну фактуру. */
+function nhHutDraw(st,party){
+  const b=npcBuf(34,46),fresh=st>=2,roofNew=st>=3,W=b.W;
+  const set=(x,y,c)=>npcPut(b,x,y,c);
+  const FW=fresh?['L','M','N','O','O']:['9','a','M','b','b'],SW=fresh?['L','L','M','N']:['8','9','a','M'];
+  // Призьба (глиняний виступ) з підведеною смугою, фасад і бічна стіна.
+  npcPoly(b,[[2,58],[39,58],[49,61],[49,65],[39,64],[2,64]],(x,y)=>y<59||(x>39&&y<60+(x-39)*.3)?(fresh?'Y':'a'):x>39?(fresh?'W':'9'):(fresh?(y>61?'W':'X'):'9'));
+  npcPoly(b,[[3,30],[39,30],[39,59],[3,59]],(x,y)=>{
+    if(!fresh&&((x>27&&x<35&&y>33&&y<40)||(x>5&&x<10&&y>50)))return (x+(y>>1))%3?'X':'V';  // осипана глина, видно тин
+    const v=.82-(x-3)/70-(y-30)/120+(hh2(x>>1,y>>1)-.5)*.12;return npcRamp(FW,v,x,y)});
+  npcPoly(b,[[39,30],[49,35],[49,62],[39,59]],(x,y)=>npcRamp(SW,.4-(x-39)/40+(hh2(x,y>>1)-.5)*.1,x,y));
+  // Тінь від навісу стріхи.
+  for(let x=3;x<49;x++)for(let k=0;k<3;k++){const y=(x<39?31:31+Math.round((x-39)*.5))+k;if(b.m[y*W+x])npcPut(b,x,y,k<2?(fresh?'L':'8'):(fresh?'M':'9'))}
+  // Вікно: забите навхрест або нова рама з синіми лиштвами; після переселення світиться.
+  if(st<2){for(let y=40;y<51;y++)for(let x=8;x<19;x++)set(x,y,'x');npcLine(b,8,40,18,50,'X');npcLine(b,8,41,17,50,'W');npcLine(b,18,40,8,50,'Y');npcLine(b,18,41,9,50,'X');}
+  else{for(let y=39;y<52;y++)for(let x=7;x<20;x++)set(x,y,(x===7||x===19||y===39||y===51)?'R':'S');
+    for(let y=41;y<50;y++)for(let x=9;x<18;x++)set(x,y,st>=4?(party?(y<44?'h':'I'):(y<44?'I':'J')):(y<45?'Q':'P'));
+    for(let y=41;y<50;y++)set(13,y,'W');for(let x=9;x<18;x++)set(x,45,'W');if(st<4){set(10,42,'T');set(15,42,'T')}
+    for(let x=6;x<21;x++)set(x,52,'Y')}
+  // Двері: проломлені або нові дощані з клямкою.
+  if(st<2){for(let y=41;y<59;y++)for(let x=25;x<34;x++)set(x,y,'x');npcPoly(b,[[25,41],[30,43],[30,58],[25,58]],(x,y)=>(x+y)%3?'V':'W')}
+  else{for(let y=40;y<59;y++)for(let x=25;x<34;x++)set(x,y,x===25?'Y':x===33?'V':(x-25)%3===0?'W':'X');for(let x=24;x<35;x++)set(x,39,'Y');set(31,49,'g');set(31,50,'e');
+    if(party)for(const [x,y] of [[27,41],[28,40],[30,40],[31,41],[29,40]])set(x,y,(x+y)%2?'i':'k')}
+  // Стріха: передній схил і бічний гребінь, шари соломи, товстий звис.
+  const R=roofNew?['W','X','Y','e','b']:['V','W','L','X','M'];
+  const thatch=(x,y,v)=>{const band=(y%5===0)?-.3:0,straw=hh2(x,y>>2)<.22?-.25:hh2(x+7,y>>2)>.85?.18:0;return npcRamp(R,v+band+straw,x,y)};
+  npcPoly(b,[[-1,33],[41,33],[35,7],[11,7]],(x,y)=>{
+    // Діри в старій стрісі: рвані краї, крізь них — темні крокви.
+    const hole=(cx,cy,rx,ry)=>((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2+(hh2(x,y)-.5)*.5<1;
+    if(!roofNew&&(hole(20,17,6,4.5)||hole(32,24,3,3)))return (Math.abs((x-y*.6)%7)<1.2||Math.abs((x+y*.5)%9)<1)?'W':'x';
+    return thatch(x,y,.82-(y-7)/60-(x>30?.1:0))});
+  npcPoly(b,[[35,7],[41,33],[51,37],[44,11]],(x,y)=>thatch(x,y,.35-(x-38)/50));
+  for(let x=-1;x<42;x++){set(x,33,roofNew?'W':'V');set(x,34,roofNew?'V':'x')}npcLine(b,41,33,51,37,roofNew?'W':'V');npcLine(b,41,34,51,38,'V');
+  for(let x=11;x<36;x++)set(x,7,roofNew?'Y':'L');
+  if(!roofNew)for(const [x,y] of [[2,35],[12,36],[37,35],[20,36]]){set(x,y,'L');set(x,y+1,'X')}  // звисає стара солома
+  // Комин.
+  if(roofNew){for(let y=0;y<10;y++)for(let x=31;x<36;x++)set(x,y,x===31?'O':x===35?'M':'N');for(let x=30;x<37;x++)set(x,0,'M')}
+  else{for(let y=5;y<9;y++)for(let x=31;x<35;x++)set(x,y,(x+y)%2?'a':'9')}
+  // До розчищення: бур'ян на призьбі, після переселення: лава, сіті на жердині, мальви.
+  if(st<1)for(const x of[4,9,14,21,36,44]){npcLine(b,x,64,x-1,59,'k');set(x+1,62,'r');set(x-1,60,'l')}
+  if(st>=4){for(let x=6;x<22;x++){set(x,56,'Y');set(x,57,'W')}set(7,58,'W');set(20,58,'W');
+    npcLine(b,46,36,46,62,'X');npcLine(b,44,38,49,38,'X');for(let y=39;y<52;y+=2)npcLine(b,44,y,49,y+1,'N');
+    for(const [x,top] of [[1,47],[3,50],[36,49]]){npcLine(b,x,59,x,top,'k');set(x,top,'i');set(x+1,top+1,'j');set(x-1,top+2,'i');set(x,top+4,'w')}}
+  b.m=null;return b;
+}
+const nhHutArt=HI(nhHutDraw);
+const nhHutKey=()=>nhStage()+(nhPartyDone()?'p':'');
+
+/* ---- Горпина й Петрик: кадри з єдиного дизайну (03b-npc-art.js) ---- */
+function drawHorpyna(pose,frame){return npcSpriteHorpyna(pose,frame)}
+const horpynaFrame=HI(drawHorpyna);
+const horpynaStrip=HI(pose=>{const b=pbuf(HOR_W*4,HOR_H);for(let n=0;n<4;n++)blitTo(b,drawHorpyna(pose,n),n*HOR_W,0);return b});
+
+function drawPetryk(pose,frame){return npcSpritePetryk(pose,frame)}
+const petrykFrame=HI(drawPetryk);
+const petrykStrip=HI(pose=>{const b=pbuf(PET_W*4,PET_H);for(let n=0;n<4;n++)blitTo(b,drawPetryk(pose,n),n*PET_W,0);return b});
+
+const NH_ACTIVITY={
+  horpyna:{weave:'Горпина латає сіть, човник так і ходить.',work:'Горпина несе дошки до хатини.',stand:'Горпина поправляє хустку.'},
+  petryk:{stand:'Петрик тримається біля матері й роздивляється все навколо.',play:'Петрик пускає по піску корабель із тріски.',carry:'Петрик несе кошик із дрібними знахідками.'}};
+function nhPose(who,zone){
+  const st=nhStage();
+  if(who==='horpyna')return zone?(st>=4?'weave':'work'):'weave';
+  if(zone)return st>=4?'play':'carry';
+  return st>=4?'play':'stand';
+}
+function nhResidentHS(who,x,y,W,H,zone){
+  const pose=nhPose(who,zone),id=NH_CARDS[who],w=who==='horpyna'?HOR_W:PET_W,h=who==='horpyna'?HOR_H:PET_H;
+  const spec=obURL('nh:'+who+':'+pose,()=>(who==='horpyna'?horpynaFrame:petrykFrame)(pose,0));
+  const strip=pxURL('nh-frames:'+who+':'+pose,()=>(who==='horpyna'?horpynaStrip:petrykStrip)(pose));
+  return ob(id,'bpop',id,spec,x,y,W,H,NH_NPC[who].n,`<b>${NH_NPC[who].n}</b><br>${NH_ACTIVITY[who][pose]}`,{
+    dialog:popB===id,cls:'nh-resident'+(popB===id?' sel':''),
+    inner:innerAt(0,0,w,h,w,h,'nh-frames '+who+' '+pose,`background-image:url(${strip})`)});
+}
+function nhYardHS(W,H){
+  if(!s.f.looked)return '';
+  const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone()));
+  const enter=!!nh().offer;
+  const smoke=nhStage()>=3?smkIn(22,0,34,46):'';
+  let h=enter?ob('nh:hut','zoneEnter','hut',spec,NH_HUT_X,NH_HUT_Y,W,H,nhSettled()?'Хатина Горпини':'Стара хатина',
+      `<b>${nhSettled()?'Хатина Горпини':'Стара хатина'}</b><br>${nhSettled()?'Тут тепер живуть Горпина й Петрик.':'Зайти й подивитися, що вже зроблено.'}`,{inner:smoke})
+    :ob('nh:hut','nhLook','',spec,NH_HUT_X,NH_HUT_Y,W,H,'Оглянути стару хатину',`<b>Стара хатина</b>${nh().look?'<br>'+NH_LOOK:''}`,{inner:smoke});
+  if(horpynaPresent()){
+    const i=nhSettled()?1:0;
+    h+=nhResidentHS('horpyna',...NH_YARD_POS.horpyna[i],W,H,false)+nhResidentHS('petryk',...NH_YARD_POS.petryk[i],W,H,false);
+  }
+  return h;
+}
+
+/* ---- інтер'єр хатини (LZW×LZH): двері ліворуч, вікно, мисник, піч праворуч ---- */
+function nhInteriorDraw(st,party){
+  const b=pbuf(LZW,LZH,'0'),wall=st>=2?NH_WALL:NH_OLDWALL;
+  // Задня стіна-мазанка, світло від вікна й печі.
+  hiRect(b,0,0,LZW,112,(i,j,x,y)=>{
+    const win=Math.max(0,1-Math.hypot(x-124,y-48)/(st>=2?110:70)),stove=st>=3?Math.max(0,1-Math.hypot(x-262,y-90)/90)*(party?.5:.3):0;
+    let v=.36+win*.42+stove-(y<14?.2:0)+(hh2(i>>2,j>>2)-.5)*.1;
+    if(st<2&&((x>36&&x<52&&y>60&&y<82)||(x>186&&x<206&&y>22&&y<50)))return (Math.floor(x/2)+Math.floor(y/2))%3?'W':'V';
+    if(party)v+=.06;
+    return wall[Math.max(0,Math.min(3,Math.floor(v*4)))]});
+  // Глиняна долівка.
+  hiRect(b,0,112,LZW,38,(i,j,x,y)=>{const v=.45+(y-112)/90+(hh2(i>>2,j>>1)-.5)*.14+(party?.05:0);return ['8','L','M','9'][Math.max(0,Math.min(3,Math.floor(v*4)))]});
+  pline(b,0,112,LZW,112,'L');prect(b,0,108,LZW,4,st>=2?'M':'a');prect(b,0,108,LZW,1,st>=2?'N':'b');
+  // Стеля: дошки й сволок; до перекриття — діра в небо.
+  prect(b,0,0,LZW,6,'V');for(let x=0;x<LZW;x+=18)pline(b,x,0,x,5,'W');
+  prect(b,0,6,LZW,6,'X');prect(b,0,6,LZW,1,'Y');prect(b,0,11,LZW,1,'W');
+  if(st<3){polyFill(b,[[150,0],[236,0],[228,10],[160,11]],(x,y)=>pset(b,x,y,y<4?'B':y<8?'C':'R'));for(const x of[168,190,212])pline(b,x,0,x+2,11,'V');pset(b,180,3,'u');pset(b,205,2,'6')}
+  // Лава попід задньою стіною.
+  prect(b,74,96,74,4,'X');prect(b,74,96,74,1,'Y');for(const x of[78,110,142])prect(b,x,100,3,8,'W');
+  // Сміття й листя до розчищення.
+  if(st<1)for(let k=0;k<40;k++){const x=20+(k*53)%280,y=112+(k*17)%34;prect(b,x,y,3+(k%3),1,k%4?'W':'X');if(k%5===0)pset(b,x+1,y-1,'l')}
+  // Рушник над вікном і сіті біля нього — після переселення.
+  if(st>=4){prect(b,104,24,40,2,'u');for(let x=106;x<142;x+=4)pset(b,x,25,'i');prect(b,104,26,3,12,'u');prect(b,141,26,3,12,'u');
+    hiRect(b,182,30,24,40,(i,j,x,y)=>((Math.floor(x)+Math.floor(y))%4===0||(Math.floor(x)-Math.floor(y))%4===0)?'b':'');pline(b,182,30,206,30,'X');}
+  // Свято: гілочки калини на сволоку.
+  if(party)for(const x of[56,150,212]){
+    pline(b,x,12,x+3,24,'s');pline(b,x+1,12,x+7,20,'s');
+    for(const[dx,dy]of[[0,13],[4,15],[6,19],[2,22],[8,18]])hiRect(b,x+dx-1,dy,4,3,(i,j,px,py)=>((px-x-dx-1)**2+(py-dy-1.5)**2<1.6)?(py<dy+1.2?'l':'k'):'');
+    for(const[dx,dy]of[[3,25],[4,24],[5,25],[4,26],[9,22],[10,21],[9,23],[1,26]])pset(b,x+dx,dy,(dx+dy)%2?'i':'j')}
+  return b;
+}
+const nhInteriorBg=()=>nhInteriorDraw(nhStage(),nhPartyDone());
+const nhBgKey=()=>nhHutKey();
+
+function nhDoorExitArt(){
+  const st=nhStage(),b=pbuf(36,80);
+  prect(b,0,0,36,80,'W');prect(b,0,0,3,80,'X');prect(b,33,0,3,80,'V');prect(b,0,0,36,3,'X');
+  prect(b,4,4,28,76,st>=2?'X':'x');
+  if(st>=2){for(const x of[11,18,25])pline(b,x,4,x,79,'W');prect(b,4,4,28,1,'Y');prect(b,26,40,3,3,'g')}
+  else{polyFill(b,[[4,4],[18,8],[18,79],[4,79]],(x,y)=>pset(b,x,y,(x+y)%5?'V':'W'));for(let y=10;y<78;y+=9)pset(b,22+(y%3),y,'6')}
+  return b;
+}
+function nhNotchesArt(){
+  const b=pbuf(10,70);prect(b,2,0,6,70,'X');prect(b,2,0,1,70,'Y');prect(b,7,0,1,70,'V');
+  for(const[y,d]of[[22,1],[30,2],[36,1],[44,3],[50,2]])  {pline(b,2,y,6,y,'V');for(let k=0;k<d;k++)pset(b,4+k,y+2,'W')}
+  if(nhSettled()){pline(b,2,58,6,58,'b');pset(b,4,60,'W')}
+  return b;
+}
+function nhWindowArt(state,hl){
+  const b=pbuf(40,40);prect(b,0,0,40,40,'W');prect(b,0,0,40,2,'X');prect(b,2,2,36,34,state?'S':'x');
+  if(state){hiRect(b,2,2,36,34,(i,j,x,y)=>y<14?'R':y<26?'S':'T');prect(b,19,2,2,34,'W');prect(b,2,18,36,2,'W');pset(b,6,6,'U');pset(b,25,6,'U');prect(b,0,36,40,4,'Y')}
+  else{pline(b,2,2,37,35,'X');pline(b,37,2,2,35,'X');pline(b,2,3,36,35,'Y');prect(b,0,36,40,4,'W');for(const[x,y]of[[8,10],[30,26]])pset(b,x,y,'6')}
+  return b;
+}
+function nhMysnykArt(){
+  const b=pbuf(28,44);prect(b,0,0,28,44,'.');prect(b,0,0,2,44,'X');prect(b,26,0,2,44,'X');
+  for(const y of[12,26,40]){prect(b,0,y,28,3,'Y');prect(b,0,y+2,28,1,'W')}
+  // Глиняні миски з поливою й калиновим розписом; світло зліва.
+  for(const[x,y]of[[3,3],[11,4],[19,3],[4,17],[13,18],[20,17]]){
+    hiRect(b,x,y,7,9,(i,j,px,py)=>{const d=((px-x-3.5)/3.5)**2+((py-y-6)/4)**2;if(d>1||py<=y+2)return'';return d>.7?'c':py<y+4?'O':(px-x)<3?'e':'d'});
+    pset(b,x+3,y+6,'i');pset(b,x+2,y+7,'j');pset(b,x+4,y+7,'k')}
+  prect(b,6,31,16,9,'d');prect(b,6,31,16,1,'e');pset(b,13,35,'i');
+  return b;
+}
+function nhStoveArt(state,hl){
+  const b=pbuf(84,88),R=state?NH_WALL:NH_OLDWALL;
+  // Комин угору, сама піч, припічок і чело.
+  prect(b,50,0,18,30,R[1]);prect(b,50,0,3,30,R[3]);prect(b,65,0,3,30,R[0]);prect(b,49,0,1,30,'L');prect(b,68,0,1,30,'L');for(let y=6;y<30;y+=7)pline(b,51,y,66,y,R[0]);
+  if(!state){polyFill(b,[[50,6],[58,0],[68,0],[68,12]],(x,y)=>pset(b,x,y,'.'));pset(b,56,14,'W');pset(b,61,20,'X')}
+  hiRect(b,0,26,84,62,(i,j,x,y)=>{const v=.82-(x)/160-(y-26)/200+(hh2(i>>1,j>>1)-.5)*.1;if(!state&&((Math.abs(x-30)<1&&y>40&&y<70)||(Math.abs(x-60+(y-30)*.2)<.8&&y>30&&y<60)))return'L';return R[Math.max(0,Math.min(3,Math.floor(v*4)))]});
+  prect(b,0,26,84,2,R[3]);prect(b,0,60,84,3,R[0]);prect(b,0,60,84,1,R[3]);
+  prect(b,12,34,30,22,'x');polyFill(b,[[12,40],[18,34],[36,34],[42,40],[42,56],[12,56]],(x,y)=>pset(b,x,y,state?'V':'x'));
+  if(state){prect(b,18,48,18,8,'K');prect(b,20,50,14,5,'J');prect(b,24,52,6,3,'I');
+    pline(b,56,34,60,30,'i');pset(b,58,32,'j');pset(b,60,34,'k')}
+  else{prect(b,20,49,10,7,'W');prect(b,22,47,6,2,'d');pset(b,24,46,'c')}
+  if(nhPartyDone()){prect(b,52,52,10,8,'d');prect(b,52,52,10,1,'e');prect(b,64,54,8,6,'c')}
+  return b;
+}
+function nhSvolokArt(){
+  const b=pbuf(24,24);prect(b,0,0,24,8,'X');prect(b,0,0,24,1,'Y');prect(b,0,7,24,1,'W');
+  hiRect(b,3,1,6,6,(i,j,x,y)=>Math.hypot(x-6,y-4)<2.6?(Math.hypot(x-6,y-4)<1.2?'Y':'V'):'');for(const[dx,dy]of[[0,-3],[0,3],[-3,0],[3,0]])pset(b,6+dx,4+dy,'V');
+  pline(b,14,2,18,2,'V');pline(b,16,0,16,5,'V');
+  prect(b,20,8,2,6,'G');hiRect(b,17,13,7,8,(i,j,x,y)=>Math.abs(Math.hypot(x-20.5,y-16)-2.6)<.8&&y>15?'G':'');
+  return b;
+}
+function nhCornerArt(){
+  const b=pbuf(27,20);prect(b,0,14,27,3,'Y');prect(b,0,16,27,1,'W');prect(b,2,17,2,3,'W');prect(b,23,17,2,3,'W');
+  // Перо чайки за мушлею, мушля, камінець-«драконове яйце», коник (якщо подарований), свищик-пташка.
+  pline(b,4,13,6,3,'u');pline(b,5,13,7,4,'6');
+  hiRect(b,0,8,7,6,(i,j,x,y)=>((x-3.5)/3.4)**2+((y-11.5)/2.6)**2<=1?(y<11?'u':'6'):'');
+  hiRect(b,7,10,4,4,(i,j,x,y)=>((x-9)/2)**2+((y-12)/2)**2<=1?(x<9?'H':'G'):'');
+  if(nhHorseGiven())pblit(b,ICO.o_horse.slice(1,11).map(r=>r.slice(1,10)),11,4);
+  prect(b,21,10,5,4,'w');prect(b,21,10,5,1,'j');pset(b,25,9,'w');pset(b,22,12,'x');
+  return b;
+}
+function nhRubbleArt(){
+  const b=pbuf(84,44);
+  hiRect(b,0,10,84,34,(i,j,x,y)=>{const top=26-Math.sin(x/84*Math.PI)*16+(hh2(i>>2,0)-.5)*4;if(y<top)return'';const v=hh2(i>>1,j>>1);return v<.25?'W':v<.5?'X':v<.75?'L':'M'});
+  ppoly(b,[[4,20],[78,8],[80,13],[6,25]],'W');pline(b,5,20,78,9,'Y');
+  for(const[x,y]of[[20,30],[44,22],[60,30]])pline(b,x,y,x+6,y-2,'X');
+  pset(b,38,30,'l');pset(b,52,26,'k');pset(b,30,24,'l');
+  return b;
+}
+function nhSettleArt(){
+  const b=pbuf(60,30);
+  for(let k=0;k<5;k++){prect(b,2+k*2,20-k*3,46,3,k%2?'X':'Y');prect(b,2+k*2,22-k*3,46,1,'W')}
+  hiRect(b,46,8,14,18,(i,j,x,y)=>((x-53)/7)**2+((y-18)/9)**2<=1?((Math.floor(x)+Math.floor(y))%3?'M':'N'):'');
+  return b;
+}
+function nhTableArt(festive){
+  const b=pbuf(66,34);prect(b,2,8,62,4,'Y');prect(b,2,11,62,1,'W');prect(b,6,12,3,22,'W');prect(b,57,12,3,22,'W');
+  prect(b,18,6,30,3,'u');for(let x=20;x<46;x+=4)pset(b,x,7,'i');prect(b,18,9,3,6,'u');prect(b,45,9,3,6,'u');
+  hiRect(b,24,0,12,7,(i,j,x,y)=>((x-30)/6)**2+((y-6)/5.5)**2<=1?(y<3?'e':'d'):'');
+  // Після новосілля на столі лишаються хлібина й свічка.
+  prect(b,52,1,2,6,'O');pset(b,52,0,'I');pset(b,53,0,'h');
+  if(festive){hiRect(b,38,2,10,5,(i,j,x,y)=>((x-43)/5)**2+((y-5)/2.5)**2<=1?(y<4?'g':'f'):'');prect(b,8,4,7,4,'N');prect(b,9,3,5,1,'R');pset(b,52,4,'I');prect(b,52,5,1,3,'O')}
+  return b;
+}
+
+/* ---- живі шари інтер'єру: мешканці, тепле світло печі після складання ---- */
+function nhInteriorScenery(){
+  let h='';
+  if(horpynaPresent())h+=nhResidentHS('horpyna',...NH_ZONE_POS.horpyna,LZW,LZH,true)+nhResidentHS('petryk',...NH_ZONE_POS.petryk,LZW,LZH,true);
+  if(nhStage()>=3)h+=`<i class="nh-warm${nhPartyDone()?' party':''}" data-sk="nh-warm" data-sig="${nhHutKey()}" style="${PCT(176,30,144,112,LZW,LZH)}" aria-hidden="true"></i>`;
+  if(nhSettled())h+=`<i class="nh-warm lamp${nhPartyDone()?' party':''}" data-sk="nh-lamp" data-sig="${nhHutKey()}" style="${PCT(140,48,120,80,LZW,LZH)}" aria-hidden="true"></i>`;
+  return h;
+}
+
+/* ---- картки Горпини й Петрика: та сама будова, що й у Зиновія ---- */
+function nhCardBody(who){
+  const N=NH_NPC[who];
+  const desc=who==='horpyna'?(nhSettled()?'Плете сіті й ятері. Тепер живе з Петриком у своїй хатині біля маяка.':'Плете сіті й ятері. Поки що вони з Петриком живуть у маяку.'):
+    (nhSettled()?'Горпинин син. Має в хатині власний куточок із дивовижами.':'Горпинин син. Нишпорить по калюжах і приносить дивовижі.');
+  const role=who==='horpyna'?MST.horpyna.role:'малий шукач дивовиж';
+  const talk=btn('Поговорити','nhTalk',who)+(who==='horpyna'?nhHorpynaButtons():'');
+  return `<div class="pcard zinovii-profile">${pimg(faceURL(N.face),48,48,'','')}<div><span class="role">${role}</span><span class="m">${desc}</span></div></div>`+
+    zinoviiTopicGroup('Розмова',talk);
+}
+function nhPopHTML(id){
+  const who=id===NH_CARDS.petryk?'petryk':'horpyna',n=NH_NPC[who].n;
+  return `<div class="bpop zinovii-pop nh-pop" data-card="${id}" role="dialog" aria-label="${n}"><div class="bph"><b>${n}</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити картку: ${n}">✕</button></div>${nhCardBody(who)}</div>`;
+}
+const nhInlineCard=who=>`<div class="card zinovii-card nh-card"><b class="npc">${NH_NPC[who].n}</b>${nhCardBody(who)}</div>`;
+function focusNhCard(id,open){
+  if(!nhCardContext()||!localCanAct())return;
+  document.querySelector(open?'#popl .nh-pop .bpx':`#stage [data-sk="${id}"]`)?.focus({preventScroll:true});
 }
 /* Сухий пісок нижче плавника, вологий — за уламком біля крайки води. */
 const RAKE_POS={dry:[56,98],wet:[263,82]};
@@ -9557,40 +10469,8 @@ function focusZinoviiCard(open){
   document.querySelector(open?'#popl .zinovii-pop .bpx':'#stage [data-sk="cl:zinovii"]')?.focus({preventScroll:true});
 }
 
-function drawZinovii(pose,frame){
-  const b=pbuf(ZIN_W,ZIN_H),work=pose!=='rest',look=frame===3,lean=work&&frame===2?1:0;
-  const x=look?-1:0,head=1+lean;
-  // Черевики, важкий фартух та смуги підгорнутих рукавів.
-  hiRect(b,3,32,24,4,(i,j,px,py)=>((px-15)/12)**2+((py-34)/2)**2<1?'D':'');
-  prect(b,9,25,5,8,'2');prect(b,17,25,5,8,'1');
-  prect(b,9,28,1,4,'4');prect(b,17,27,2,4,'3');
-  prect(b,8,32,7,2,'x');prect(b,17,32,7,2,'x');prect(b,9,32,3,1,'W');prect(b,18,32,3,1,'W');
-  polyFill(b,[[7,13],[12,11],[18,12],[22,14],[24,21],[21,26],[8,26],[5,19]],(i,j)=>pset(b,i,j,i<11?'4':i<19?'3':'2'));
-  polyFill(b,[[12,13],[19,14],[21,19],[22,28],[12,30],[9,27],[10,21]],(i,j)=>pset(b,i,j,i<13?'N':i<19?'M':'L'));
-  pline(b,10,21,20,21,'W');pline(b,12,22,12,27,'O');prect(b,15,23,4,3,'L');prect(b,15,23,4,1,'N');
-  // Світла шапка, вуса і ніс, повернутий до співрозмовника в останньому кадрі.
-  prect(b,12+x,10+head,6,4,'n');prect(b,12+x,11+head,4,1,'m');
-  polyFill(b,[[9+x,5+head],[12+x,3+head],[19+x,4+head],[21+x,8+head],[19+x,11+head],[15+x,13+head],[10+x,10+head]],(i,j)=>pset(b,i,j,i<13+x?'n':'m'));
-  polyFill(b,[[8+x,5+head],[9+x,2+head],[13+x,head],[19+x,2+head],[22+x,6+head],[9+x,7+head]],(i,j)=>pset(b,i,j,j<3+head?'O':i<13+x?'N':'M'));
-  pline(b,9+x,6+head,21+x,6+head,'L');pset(b,10+x,4+head,'O');pset(b,13+x,3+head,'O');
-  pset(b,look?14:18+x,8+head,'x');pset(b,look?16:21+x,9+head,'!');pline(b,14+x,10+head,20+x,10+head,'9');
-  pset(b,15+x,11+head,'W');pset(b,19+x,11+head,'W');
-
-  const handY=look?21:pose==='rest'?[22,18,15][frame]:[22,20,18][frame];
-  const handX=look?20:pose==='order'?[23,25,24][frame]:pose==='kitchen'?[23,26,25][frame]:23;
-  pline(b,8,16,7,20,'4');pline(b,7,20,11,23,'5');prect(b,10,22,3,2,'m');
-  pline(b,21,16,22,20,'3');pline(b,22,20,handX-1,handY,'5');prect(b,handX-1,handY,3,2,'m');
-  if(pose==='rest'){
-    prect(b,handX+1,handY-3,4,4,'d');prect(b,handX+1,handY-3,4,1,'Y');pset(b,handX+5,handY-2,'X');
-  }else if(pose==='smoke'){
-    pline(b,handX+1,handY-2,handX+4,handY+3,'X');pline(b,handX+2,handY-3,handX+5,handY+2,'Y');
-  }else if(pose==='order'){
-    pline(b,handX,handY,29,handY-6,'Y');pset(b,29,handY-7,'O');
-  }else{
-    polyFill(b,[[handX-2,handY-2],[handX+2,handY-1],[handX+3,handY+4],[handX-1,handY+3]],(i,j)=>pset(b,i,j,i<handX?'O':'N'));
-  }
-  return b;
-}
+// Кадри Зиновія — єдиний дизайн із портретом (03b-npc-art.js).
+function drawZinovii(pose,frame){return npcSpriteZinovii(pose,frame)}
 const zinoviiFrame=HI(drawZinovii);
 const zinoviiStrip=HI(pose=>{
   const b=pbuf(ZIN_W*4,ZIN_H);
@@ -9845,7 +10725,19 @@ const QUESTS=[
         to:[{a:'bpop',i:'cl:zinovii'},{a:'zhDiary'}]},
       {id:'q.zh.dinner',t:()=>'Повечеряти із Зиновієм.',vis:()=>zhBoatGiven()&&!!zh().lights,done:()=>!!zh().dinner,need:'opt',
         hint:()=>zh().dinner?'':s.tabs.kitchen?'Зиновій чекає на кухні.':'Зиновій хоче накрити стіл, коли буде де варити як слід.',
-        to:[{a:'tt',i:'kitchen'},{a:'bpop',i:'cl:zinovii'},{a:'zhDinner'}]}]}]}
+        to:[{a:'tt',i:'kitchen'},{a:'bpop',i:'cl:zinovii'},{a:'zhDinner'}]}]}]},
+  // «Новий дім» Горпини й Петрика (#177, P4.6.6a). Перший запис — лише після пропозиції Горпини (nh.offer):
+  // ранній огляд хатини сам по собі історії не відкриває. Після новосілля — «очікує продовження», не «завершено».
+  {id:'personal.horpyna',cat:'personal',t:()=>'Новий дім',final:()=>false,
+    d:()=>nh().party?'Горпина й Петрик живуть у своїй хатині біля маяка. Двері в них не зачиняються.':
+      nhSettled()?'Горпина й Петрик переселилися до відновленої хатини.':
+      'Горпина хоче відновити стару хатину біля маяка, щоб у них із Петриком знову був свій дім.',
+    parts:[{id:'one',t:()=>'Хатина біля маяка',obj:[
+      ...NH_STAGES.map((S,n)=>({id:'q.nh.'+S.id,t:()=>S.q,vis:()=>!!nh().offer&&nhStage()>=n,done:()=>nhStage()>n,need:'opt',
+        hint:()=>nhStage()>n||!Object.keys(S.c).length?'':`Потрібно: ${costTxt(S.c)} (маєш ${fmt(s.r.wood)} плавника${S.c.scrap?', '+fmt(s.r.scrap)+' брухту':''}).`,
+        to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:'+S.id}]})),
+      {id:'q.nh.party',t:()=>'Прийти на новосілля.',vis:nhSettled,done:()=>!!nh().party,need:'opt',
+        to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:party'},{a:'bpop',i:'cl:horpyna'},{a:'nhParty'}]}]}]}
 ];
 const QBY=Object.fromEntries(QUESTS.map(q=>[q.id,q]));
 const qObjs=q=>q.parts.flatMap(p=>p.obj);
@@ -10196,6 +11088,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   s=f;if(s.cb&&!s.cb.u)s.cb=null;
   const migratedHold=migrateMartinHold();
   zhSanitize();
+  nhSanitize();
   localSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
@@ -10265,22 +11158,25 @@ document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;co
   if(!el.closest('button')){showTip(el,e.clientX,e.clientY);setTimeout(hideTip,4000);return}
   clearTimeout(lpT);lpF=0;const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{lpF=1;showTip(el,x,y)},450)});
 document.addEventListener('pointerup',()=>clearTimeout(lpT));
-document.addEventListener('click',e=>{if(popB&&!e.target.closest('.bpop,[data-a="bpop"]')&&!((popB==='cl:shelf'||popB===ZINOVII_CARD)&&e.target.closest('#dlg'))){popB='';dirty=1;if(!e.target.closest('[data-a]'))render()}},true);
+document.addEventListener('click',e=>{if(popB&&!e.target.closest('.bpop,[data-a="bpop"]')&&!((popB==='cl:shelf'||residentCard(popB))&&e.target.closest('#dlg'))){popB='';dirty=1;if(!e.target.closest('[data-a]'))render()}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popB){
-  const zinovii=popB===ZINOVII_CARD;
-  if(zinovii&&!localCanAct())return;
-  popB='';render();if(zinovii)focusZinoviiCard(false);
+  const zinovii=popB===ZINOVII_CARD,resident=nhCardId(popB)?popB:'';
+  if((zinovii||resident)&&!localCanAct())return;
+  popB='';render();if(zinovii)focusZinoviiCard(false);if(resident)focusNhCard(resident,false);
 }});
 if(typeof addEventListener==='function')addEventListener('resize',()=>{if(popB)placePop()});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.isConnected&&d.classList.contains('shore-alist'))shoreListOpen=d.open?1:0;if(d&&d.classList&&d.classList.contains('ledg'))s.ldOpen=d.open?1:0;if(d&&d.classList&&d.classList.contains('sett'))ftOpen=d.open?1:0},true);
 document.addEventListener('click',e=>{if(lpF){lpF=0;e.preventDefault();e.stopImmediatePropagation();setTimeout(hideTip,2500)}},true);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return;
   if(el.dataset.a!=='bpop'&&el.dataset.cd&&onCd(el.dataset.cd)&&(el.classList.contains('ob')||el.classList.contains('hs'))){nope(el);return}
-  const zinoviiToggle=el.dataset.a==='bpop'&&(el.dataset.i===ZINOVII_CARD||el.closest('.zinovii-pop')&&!el.dataset.i);
+  const zinoviiToggle=el.dataset.a==='bpop'&&(el.dataset.i===ZINOVII_CARD||el.closest('.zinovii-pop:not(.nh-pop)')&&!el.dataset.i);
   const zinoviiDialogue=popB===ZINOVII_CARD&&el.closest('#dlg');
+  const nhToggle=el.dataset.a==='bpop'&&(nhCardId(el.dataset.i)?el.dataset.i:el.closest('.nh-pop')&&!el.dataset.i?el.closest('.nh-pop').dataset.card:'');
+  const nhDialogue=nhCardId(popB)&&el.closest('#dlg')?popB:'';
   const isHs=el.classList.contains('hs')||el.classList.contains('ob'),r0=isHs?Object.assign({},s.r):null;if(isHs){s.hsU=s.hsU||{};if(!s.hsU[el.dataset.k]){s.hsU[el.dataset.k]=1;el.classList.remove('pulse')}}
   act(el.dataset.a,el.dataset.i);if(isHs)hsPop(el,e,r0);if(isHs&&el.dataset.a==='gather'){if(dirty)render();const now=document.querySelector('.scn [data-sk="gather"]');if(now)pressFx(now,e)}else{if(isHs)pressFx(el,e);if(dirty)render()}
   if(zinoviiToggle||zinoviiDialogue)focusZinoviiCard(popB===ZINOVII_CARD);
+  if(nhToggle||nhDialogue)focusNhCard(nhToggle||nhDialogue,popB===(nhToggle||nhDialogue));
   if(el.dataset.a==='kitchenOrderView')document.getElementById('kitchen-orders')?.focus({preventScroll:true});
   save()});
 document.addEventListener('change',e=>{
