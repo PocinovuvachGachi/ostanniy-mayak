@@ -40,7 +40,6 @@ ICO.homelight=['............','.....dd.....','....d..d....','....d..d....','....
 ILD.homelight=IT.homelight.d;
 
 /* ---- портрет Петрика: той самий конструктор, що й у інших мешканців ---- */
-FP.petryk={hair:'brown',hairS:'messy',coat:'linen',collar:'emb',rx:6,ry:7.2,cy:14.4,eyes:'big',iris:'c',mouth:'smile',blush:1};
 FACES.petryk=()=>faceBuf('petryk',0);
 
 /* ---- хатина в дворі: ранній огляд, далі — вхід до локальної сцени ---- */

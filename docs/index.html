@@ -2274,12 +2274,371 @@ const FP={
     draw(b,G){pline(b,G.cx+1,G.ey-3,G.cx+4,G.ey+3,'+')}},
 };
 const P3=HI(portrait3);
-function faceBuf(id,graded){const b=P3(FP[id]||FP.ostap);if(!graded)b.ng=1;return b}
+// Мешканці маяка з єдиним художнім дизайном (03b-npc-art.js) малюються власним растром.
+function faceBuf(id,graded){const b=typeof NPC_FACE!=='undefined'&&NPC_FACE[id]?NPC_FACE[id]():P3(FP[id]||FP.ostap);if(!graded)b.ng=1;return b}
 for(const id in FP)FACES[id]=()=>faceBuf(id,0);
 const faceSceneURL=id=>pxURL('fs3:'+id,()=>faceBuf(id,1));
 /* мініатюра 16×16: кожен піксель — найчастіший колір у квадраті 2×2 */
 const faceMiniURL=id=>pxURL('fm3:'+id,()=>{const f=faceBuf(id,1),o=PK;PK=SK;const b=pbuf(16,16);PK=o;for(let y=0;y<16;y++)for(let x=0;x<16;x++){const c={};for(const[dx,dy]of[[0,0],[1,0],[0,1],[1,1]]){const v=pget(f,2*x+dx,2*y+dy);c[v]=(c[v]||0)+1}
     pset(b,x,y,Object.keys(c).sort((a,q)=>c[q]-c[a])[0])}return b});
+/* Єдиний художній дизайн мешканців маяка: Зиновій, Горпина, Петрик (P4.6.6a, рев'ю #178).
+   Портрет і спрайти кожного персонажа малюються з одного «паспорта» NPC_REF: ті самі кольори одягу, головний убір,
+   зачіска, вуса, статура. Малюємо в точній сітці буфера (1 точка = 1 піксель екрана при k=1,5), а не в логічних
+   пікселях: так обличчя й руки не «стрибають» нерівними 1/2-точковими блоками. Світло зліва згори, темний контур.
+   Інші NPC лишаються на конструкторі portrait3. */
+const NPC_REF={
+  zinovii:{age:'близько 50',build:'кремезний, широкі плечі, круглий живіт',head:'світла в’язана шапка з підгорнутим краєм',
+    hair:'темні скроні, довгі темні вуса підковою, щетина',clothes:'біла сорочка з червоною вишивкою на комірі, закочені рукави; сірий полотняний фартух із нагрудником і шлейками; темні штани, чоботи',
+    face:'добродушний, примружені очі, рум’янець'},
+  horpyna:{age:'за тридцять',build:'струнка, рівна постава',head:'зелена хустка в білий горошок, зав’язана ззаду на потилиці; з-під хустки — темно-русе волосся',
+    hair:'темно-русе',clothes:'біла сорочка з червоною вишивкою на рукавах і комірі; коричневий кептар; темно-червона спідниця; світлий фартух із червоною смугою',
+    face:'уважний погляд, рішучі брови, ледь помітна усмішка'},
+  petryk:{age:'8–9 років',build:'тонкий, великувата голова, коротка шия, вузькі плечі, довгі ноги',head:'без шапки, світло-русий чуб стирчить',
+    hair:'світло-русе, скуйовджене',clothes:'біла сорочка навипуск із червоним поясом, сині закасані штани, босий',
+    face:'круглі щоки, кирпатий ніс, великі очі, ластовиння, жвава усмішка'}};
+// Рампи кольорів (від тіні до світла) — ключі PAL.
+const NR={skin:['#',':','n',';','m','!'],linen:['M','N','O','O'],cream:['L','M','N','O'],grey:['D','E','F','G','H'],
+  brownV:['V','W','X','Y'],green:['s','Z','k','r','l'],red:['V','t','v','w'],blue:['P','Q','R','S'],hairD:['x','V','8','9'],hairL:['W','X','d','e','Y'],hairM:['V','c','d','e']};
+
+/* ---- інструменти в точній сітці ---- */
+function npcBuf(w,h){const o=PK;PK=SK;const b=pbuf(w,h);PK=o;b.m=new Uint8Array(b.W*b.H);return b}
+function npcPut(b,x,y,c){x=Math.round(x);y=Math.round(y);if(c==='.'||x<0||y<0||x>=b.W||y>=b.H)return;b.p[y*b.W+x]=c;b.m[y*b.W+x]=1}
+// Рампа з порядковим дизерингом лише на шві між тонами.
+function npcRamp(R,v,x,y){const n=R.length-1,t=Math.max(0,Math.min(1,v))*n,k=Math.min(n-1,Math.floor(t)),f=Math.max(0,Math.min(1,(t-k-.5)*6+.5));return f>bay(x&3,y&3)?R[k+1]:R[k]}
+// Освітлення зліва згори для точки на «кулі»/«циліндрі».
+const npcLit=(nx,ny)=>{const nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));return Math.max(0,Math.min(1,.18+.9*(-.55*nx-.45*ny+.7*nz)))};
+function npcEll(b,cx,cy,rx,ry,R,bias=0,skip){for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){
+  const nx=(x+.5-cx)/rx,ny=(y+.5-cy)/ry;if(nx*nx+ny*ny>1||(skip&&skip(x,y)))continue;npcPut(b,x,y,npcRamp(R,npcLit(nx*.9,ny*.9)+bias,x,y))}}
+function npcPoly(b,pts,fn){let y0=1e9,y1=-1e9;for(const p of pts){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  for(let y=Math.floor(y0);y<=Math.ceil(y1);y++){const xs=[];for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];
+      if((a[1]<=y+.5&&c[1]>y+.5)||(c[1]<=y+.5&&a[1]>y+.5))xs.push(a[0]+(y+.5-a[1])*(c[0]-a[0])/(c[1]-a[1]))}
+    xs.sort((p,q)=>p-q);for(let k=0;k+1<xs.length;k+=2)for(let x=Math.round(xs[k]);x<Math.round(xs[k+1]);x++){const c=fn(x,y);if(c)npcPut(b,x,y,c)}}}
+// Циліндрична тінь для одягу: v від положення між лівим і правим краєм.
+const npcCyl=(R,x,x0,x1,y,bias=0)=>npcRamp(R,.85-.75*(x-x0)/Math.max(1,x1-x0)+bias,x,y);
+// Малюнок рядками; '.' — прозоро. Мапа замінює умовні літери на ключі PAL.
+function npcStamp(b,x0,y0,rows,map={}){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){let c=r[i];if(c==='.'||c===' ')continue;if(map[c])c=map[c];npcPut(b,x0+i,y0+j,c)}})}
+function npcLine(b,x0,y0,x1,y1,c){const n=Math.max(1,Math.round(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));for(let i=0;i<=n;i++)npcPut(b,x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,typeof c==='function'?c(i,n):c)}
+// Темний контур навколо силуету (лише по сторонах, без кутів — м'якший піксель).
+function npcOutline(b,c='x',limit){const m=b.m.slice(),W=b.W,H=b.H;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(m[y*W+x])continue;
+  if(limit&&!limit(x,y))continue;
+  const n=(xx,yy)=>xx>=0&&yy>=0&&xx<W&&yy<H&&m[yy*W+xx];if(n(x+1,y)||n(x-1,y)||n(x,y+1)||n(x,y-1))b.p[y*W+x]=c}}
+function npcMirrorX(b){const W=b.W,H=b.H;for(let y=0;y<H;y++){const row=b.p.slice(y*W,y*W+W).reverse(),mr=b.m.slice(y*W,y*W+W).reverse();for(let x=0;x<W;x++){b.p[y*W+x]=row[x];b.m[y*W+x]=mr[x]}}return b}
+
+/* ---- тло портрета: ті самі дошки, що й у portrait3 ---- */
+function npcPortraitBg(b){const BG=['x','V','W'];for(let y=0;y<b.H;y++)for(let x=0;x<b.W;x++){const lx=Math.floor(x/1.5),ly=Math.floor(y/1.5),pl=lx%5;b.p[y*b.W+x]=pl===4?BG[0]:pl===0&&lx<14&&ly<24?BG[2]:BG[1]}}
+function npcPortraitDone(b){npcOutline(b,'x');b.m=null;return b}
+
+// Голова: овал зі світлом зліва згори; jaw звужує підборіддя, cheek додає повноти щокам (дитина).
+function npcHead(b,cx,cy,rx,ry,jaw=.3,cheek=0,bias=0){
+  for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx-2);x<=Math.ceil(cx+rx+2);x++){
+    const t=(y+.5-cy)/ry,w=rx*(t>0?1-jaw*t*t+cheek*Math.sin(Math.min(1,t*1.6)*Math.PI)*.12:1),nx=(x+.5-cx)/w;
+    if(nx*nx+t*t>1)continue;npcPut(b,x,y,npcRamp(NR.skin,npcLit(nx*.85,t*.75)+bias,x,y))}}
+
+/* ---- Зиновій: портрет ---- */
+function npcFaceZinovii(){
+  const b=npcBuf(32,32);npcPortraitBg(b);
+  // Плечі й сорочка; фартух-нагрудник зі шлейками; вишитий комір.
+  npcPoly(b,[[1,48],[3,40],[9,35],[18,33],[30,33],[39,35],[45,40],[47,48]],(x,y)=>npcCyl(NR.linen,x,2,46,y,.1));
+  npcPoly(b,[[15,39],[33,39],[34,48],[14,48]],(x,y)=>npcCyl(NR.grey,x,14,34,y,.05));
+  for(const [a,c] of [[[11,35],[16,39]],[[37,35],[32,39]]])for(let k=0;k<3;k++)npcLine(b,a[0]+k,a[1],c[0]+k,c[1],k===0?'E':'F');
+  npcPoly(b,[[19,33],[29,33],[24,39]],(x,y)=>npcRamp(NR.skin,.3+(24-x)*.02,x,y));
+  npcLine(b,18,33,24,39,(i)=>i%2?'i':'j');npcLine(b,30,33,24,39,(i)=>i%2?'j':'i');
+  for(const x of[21,27])npcPut(b,x,45,'D');npcLine(b,15,39,33,39,'E');
+  // Коротка міцна шия в тіні під підборіддям.
+  for(let y=28;y<35;y++)for(let x=19;x<30;x++)npcPut(b,x,y,npcRamp(NR.skin,.28-(y-28)*.02+(24-x)*.02,x,y));
+  npcHead(b,24,21,10.4,11.6,.3);
+  npcEll(b,13.4,22,1.9,2.8,NR.skin,-.05);npcEll(b,34.6,22,1.9,2.8,NR.skin,-.25);npcPut(b,13,22,':');npcPut(b,35,22,'#');
+  for(let x=17;x<32;x++)npcPut(b,x,33,(x>19&&x<29)?':':'.');
+  // Скроні з темним волоссям.
+  for(const [x0,x1] of [[13,16],[32,35]])for(let y=16;y<21;y++)for(let x=x0;x<x1;x++)if((x+y)%3||y<19)npcPut(b,x,y,y<18?'8':'V');
+  // В'язана шапка: купол із рубчиком і підгорнутий край.
+  for(let y=4;y<16;y++)for(let x=11;x<38;x++){const nx=(x+.5-24)/12.2,ny=(y+.5-15.5)/10.5;if(nx*nx+ny*ny>1)continue;
+    npcPut(b,x,y,npcRamp(NR.cream,npcLit(nx*.85,ny*.85)+(x%3===0?-.16:0),x,y))}
+  for(let y=14;y<18;y++)for(let x=11;x<38;x++){if(y===17&&(x<12||x>36))continue;npcPut(b,x,y,npcRamp(NR.cream,.72-(x-11)/40-(y===17?.3:0)+((x+y)%3===0?-.1:0),x,y))}
+  npcLine(b,12,14,36,14,'M');
+  // Обличчя: брови, примружені добрі очі, широкий ніс, рум'янець, вуса підковою, щетина.
+  npcStamp(b,14,18,[
+    '..bBBB.......BBBb',
+    '.b...............b',
+    '...KKKK.....KKKK',
+    '...:cx:.....:xc:',
+    '....nn.......nn',
+    '.ww............ww',
+    '........m!n:',
+    '.......:#n#:',
+    '.....mMMMMMMMm',
+    '...mMggMMMMMMMMm',
+    '...MMm.#####.mMM',
+    '...MMm..lll..mMM',
+    '....Mm.T.T.T.mM',
+    '....M...T.T...M',
+    '.....m..T.T..m'],{B:'V',b:'8',K:'x',M:'x',m:'8',g:'9',T:':',l:'m'});
+  npcPut(b,25,20,':');npcPut(b,25,21,':');npcPut(b,23,21,'m');
+  return npcPortraitDone(b);
+}
+
+/* ---- Горпина: портрет ---- */
+function npcFaceHorpyna(){
+  const b=npcBuf(32,32);npcPortraitBg(b);
+  // Сорочка з вишивкою на плечах, коричневий кептар, червоне намисто.
+  npcPoly(b,[[3,48],[5,40],[11,35],[19,33],[29,33],[37,35],[43,40],[45,48]],(x,y)=>npcCyl(NR.linen,x,4,44,y,.12));
+  for(const [x0,y0] of [[8,39],[36,39]])for(let k=0;k<6;k++)npcPut(b,x0+(k%3)+(x0>20?0:0),y0+Math.floor(k/3)*2,(k%2)?'i':'j');
+  npcPoly(b,[[3,48],[5,41],[10,37],[15,36],[18,48]],(x,y)=>npcRamp(NR.brownV,.75-(x-3)/30,x,y));
+  npcPoly(b,[[45,48],[43,41],[38,37],[33,36],[30,48]],(x,y)=>npcRamp(NR.brownV,.45-(x-30)/40,x,y));
+  npcLine(b,15,36,18,48,'Y');npcLine(b,33,36,30,48,'X');
+  for(let y=28;y<36;y++)for(let x=20;x<28;x++)npcPut(b,x,y,npcRamp(NR.skin,.36-(y-28)*.02+(24-x)*.02,x,y));
+  for(let x=19;x<30;x++)npcPut(b,x,35+(Math.abs(x-24.5)<3?1:0),(x%2)?'j':'i');
+  npcLine(b,20,33,28,33,':');
+  // Кінці хустки ззаду, за шиєю.
+  npcPoly(b,[[29,26],[33,27],[35,35],[31,34]],(x,y)=>npcRamp(NR.green,.35-(y-26)*.02,x,y));
+  // Овальне обличчя.
+  npcHead(b,24,21.5,8.9,10.6,.38,0,.06);
+  npcEll(b,15,23,1.6,2.4,NR.skin,-.05);
+  // Хустка: накриває голову, обрамлює обличчя, біля скронь видно волосся.
+  for(let y=5;y<27;y++)for(let x=11;x<38;x++){const nx=(x+.5-24)/12.3,ny=(y+.5-17)/12.4;if(nx*nx+ny*ny>1)continue;
+    const face=((x+.5-24)/8.4)**2+((y+.5-22.5)/9.6)**2<1&&y>14;if(face)continue;
+    const dot=((x*5+y*3)%11===0)&&y<24;npcPut(b,x,y,dot?'O':npcRamp(NR.green,npcLit(nx*.8,ny*.8),x,y))}
+  for(let x=16;x<33;x++){const y=Math.round(14.5+Math.abs(x-24)*.18);npcPut(b,x,y,'r')}
+  npcStamp(b,16,15,['..WXdXW....WdXW','.W.........W..W']);
+  // Обличчя: рішучі брови, уважні очі, прямий ніс, ледь помітна усмішка.
+  npcStamp(b,16,18,[
+    '..cWWc...cWWc',
+    '',
+    '..KKK.....KKK',
+    '.;uxc.....uxc:',
+    '..nn......nn',
+    '.w....m.....w',
+    '......n',
+    '.....:n#',
+    '.........',
+    '.....::#:',
+    '......;;',
+    '',
+    '.......'],{K:'x',L:'#',W:'V'});
+  return npcPortraitDone(b);
+}
+
+/* ---- Петрик: портрет 8–9 років ---- */
+function npcFacePetryk(){
+  const b=npcBuf(32,32);npcPortraitBg(b);
+  // Вузькі плечі, сорочка навипуск із вишитим коміром.
+  npcPoly(b,[[7,48],[9,41],[14,37],[21,35.5],[27,35.5],[34,37],[39,41],[41,48]],(x,y)=>npcCyl(NR.linen,x,8,40,y,.12));
+  // Тонка коротка шия.
+  for(let y=31;y<37;y++)for(let x=21;x<28;x++)npcPut(b,x,y,npcRamp(NR.skin,.42-(y-31)*.02+(24-x)*.02,x,y));
+  npcLine(b,24,37,24,42,'M');for(let x=20;x<29;x++)npcPut(b,x,36+(Math.abs(x-24)<2?1:0),(x%2)?'j':'i');npcPut(b,23,39,'j');npcPut(b,25,41,'i');
+  // Кругле обличчя з повними щоками й маленьким підборіддям.
+  npcHead(b,24,22.5,9.6,10,.5,1,.1);
+  npcEll(b,14.2,24,1.7,2.4,NR.skin,0);npcEll(b,33.8,24,1.7,2.4,NR.skin,-.25);npcPut(b,34,24,'#');
+  // Скуйовджений світло-русий чуб: чубчик на лобі, вихри догори.
+  for(let y=7;y<20;y++)for(let x=12;x<37;x++){const nx=(x+.5-24)/11.6,ny=(y+.5-19)/11;if(nx*nx+ny*ny>1)continue;
+    const fringe=y>=15&&!(y-15<(1+((x*7)%5))*.8);if(fringe)continue;
+    npcPut(b,x,y,npcRamp(NR.hairL,npcLit(nx*.8,ny*.8)+((x+(y>>1))%3===0?-.15:0),x,y))}
+  for(const [x,y,h] of [[16,7,2],[21,5,3],[26,6,2],[31,8,2],[13,11,2],[35,12,2]])for(let k=0;k<h;k++)npcPut(b,x+(k%2),y+k,k?'e':'d');
+  for(const x of[13,14,34,35])for(let y=17;y<21;y++)if((x+y)%2)npcPut(b,x,y,'d');
+  // Великі очі нижче середини, підняті брови, кирпатий ніс, ластовиння, жвава усмішка.
+  npcStamp(b,19,19,[
+    'dXd....dXd',
+    '',
+    'xxx....xxx',
+    'uxc....uxc',
+    'xxc....xxc',
+    '.n......n',
+    '',
+    '....nm',
+    '....:#',
+    '',
+    '..x....x',
+    '...xxxx',
+    '....;;'],{X:'e'});
+  for(const [x,y,c] of [[16,25,'w'],[17,25,'w'],[31,25,'w'],[32,25,'w'],[18,26,'n'],[20,25,'n'],[28,25,'n'],[30,26,'n']])npcPut(b,x,y,c);
+  return npcPortraitDone(b);
+}
+const NPC_FACE={zinovii:npcFaceZinovii,horpyna:npcFaceHorpyna,petryk:npcFacePetryk};
+
+/* ================= СПРАЙТИ (сцени): та сама палітра й деталі, що в портретах =================
+   Кадри: 0 — спокій, 1–2 — рух у занятті, 3 — погляд на хранителя (наведення, фокус, вибір). */
+// Товста кінцівка з циліндричною тінню (світло зліва).
+function npcLimb(b,x0,y0,x1,y1,w,R,bias=0){const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)*2));for(let i=0;i<=n;i++){const cx=x0+(x1-x0)*i/n,cy=y0+(y1-y0)*i/n;
+  for(let y=Math.floor(cy-w/2);y<=Math.ceil(cy+w/2);y++)for(let x=Math.floor(cx-w/2);x<=Math.ceil(cx+w/2);x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(d>w/2)continue;npcPut(b,x,y,npcRamp(R,.75-(x+.5-cx)/w*.9+bias,x,y))}}}
+const npcHand=(b,x,y)=>{npcPut(b,x,y,'m');npcPut(b,x+1,y,';');npcPut(b,x,y+1,';');npcPut(b,x+1,y+1,'n')};
+function npcShadow(b,cx,y,rx){for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++)for(const dy of[0,1]){const d=((x+.5-cx)/rx)**2+(dy*.9)**2;if(d<=1&&!b.m[(y+dy)*b.W+x])b.p[(y+dy)*b.W+x]='D'}}
+// post — реквізит поверх контуру (сіть, пара): тонкі предмети не обводимо, щоб не ставали шаховими.
+function npcSpriteDone(b,shadow,post){npcOutline(b,'x');if(shadow)npcShadow(b,...shadow);if(post)post();b.m=null;return b}
+
+/* ---- голови в сцені (маленькі, з тими самими рисами) ---- */
+function npcHeadZinovii(b,hx,hy,look){
+  npcHead(b,hx,hy,6.2,7,.22,0,.05);
+  npcPut(b,hx-7,hy+1,'n');npcPut(b,hx+6,hy+1,':');npcPut(b,hx-7,hy+2,':');
+  for(let y=Math.floor(hy-10);y<hy-1;y++)for(let x=Math.floor(hx-7.5);x<hx+7.5;x++){const nx=(x+.5-hx)/7.4,ny=(y+.5-hy+1.5)/7.8;if(nx*nx+ny*ny>1)continue;npcPut(b,x,y,npcRamp(NR.cream,npcLit(nx*.8,ny*.8)+(x%3===0?-.15:0),x,y))}
+  for(let x=Math.floor(hx-7.5);x<hx+7.5;x++){npcPut(b,x,hy-4,npcRamp(NR.cream,.7-(x-hx+7)/16,x,hy-4));npcPut(b,x,hy-3,npcRamp(NR.cream,.62-(x-hx+7)/16,x,hy-3));npcPut(b,x,hy-2,npcRamp(NR.cream,.4-(x-hx+7)/18,x,hy-2))}
+  npcPut(b,hx-6,hy-1,'V');npcPut(b,hx+5,hy-1,'V');npcPut(b,hx-6,hy,'V');npcPut(b,hx+5,hy,'V');
+  const P=(pts,c)=>pts.forEach(([x,y])=>npcPut(b,hx+x,hy+y,c));
+  P([[-4,-1],[-3,-1],[1,-1],[2,-1]],'V');                       // брови
+  if(look)P([[-3,0],[2,0]],'x'),P([[-4,0],[1,0]],'u');else P([[-4,0],[-3,0],[1,0],[2,0]],'x'); // очі: примружені / дивляться
+  P([[-5,2],[3,2]],'w');P([[-1,1],[-1,2]],';');P([[0,1],[0,2]],':');
+  P([[-3,3],[-2,3],[-1,3],[0,3],[1,3],[2,3]],'8');P([[-2,3],[-1,3]],'9');  // вуса підковою
+  P([[-4,4],[-3,4],[2,4],[3,4],[-4,5],[3,5]],'8');P([[-4,6],[3,6]],'V');
+  P(look?[[-1,4],[0,4]]:[[-1,4]],look?'#':'n');P([[-2,6],[0,6]],':');            // губа, щетина
+}
+function npcHeadHorpyna(b,hx,hy,look){
+  // Кінці хустки за шиєю (справа), обличчя, хустка в горошок із вузлом ззаду.
+  npcPoly(b,[[hx+3,hy+3],[hx+6,hy+3],[hx+7,hy+9],[hx+4,hy+8]],(x,y)=>npcRamp(NR.green,.3,x,y));
+  npcHead(b,hx,hy+.5,4.6,5.6,.38,0,.08);
+  for(let y=Math.floor(hy-7);y<hy+4;y++)for(let x=Math.floor(hx-6.5);x<hx+7;x++){const nx=(x+.5-hx)/6.3,ny=(y+.5-hy+1)/6.6;if(nx*nx+ny*ny>1)continue;
+    const face=((x+.5-hx)/4.3)**2+((y+.5-hy-1.2)/5)**2<1&&y>=hy-2;if(face)continue;
+    npcPut(b,x,y,(x*5+y*3)%9===0&&y<hy+2?'O':npcRamp(NR.green,npcLit(nx*.8,ny*.8),x,y))}
+  npcPut(b,hx+6,hy-1,'Z');npcPut(b,hx+7,hy,'k');npcPut(b,hx+7,hy-1,'Z');
+  npcStamp(b,hx-3,hy-2,look?[
+    '.d...d',
+    'cc...cc',
+    'xc...xc',
+    'w..;..w',
+    '...n',
+    '..:##',
+    '...;'
+  ]:[
+    '.d...d',
+    'cc...cc',
+    'xx...xx',
+    'w..;..w',
+    '...n',
+    '..:#:',
+    ''],{});
+}
+function npcHeadPetryk(b,hx,hy,look,up){
+  // Дитяча голова: кругле лице з повними щоками, маленьке підборіддя; чуб стирчить.
+  npcHead(b,hx,hy,3.9,4.3,.5,1,.14);
+  npcPut(b,hx-4,hy+.5,'n');npcPut(b,hx+4,hy+.5,':');
+  for(let y=Math.floor(hy-6);y<hy-1;y++)for(let x=Math.floor(hx-5);x<hx+5;x++){const nx=(x+.5-hx)/4.8,ny=(y+.5-hy+.6)/5.2;if(nx*nx+ny*ny>1)continue;
+    if(y>=hy-2&&((x*3)%4===1))continue;npcPut(b,x,y,npcRamp(NR.hairL,npcLit(nx*.8,ny*.8)+((x+y)%3===0?-.14:0),x,y))}
+  for(const [x,y] of [[-3,-6],[-1,-7],[1,-6],[4,-4],[-5,-3]])npcPut(b,hx+x,hy+y,'d');
+  const P=(pts,c)=>pts.forEach(([x,y])=>npcPut(b,hx+x,hy+y+(up?-0:0),c));
+  P([[-3,-2],[1,-2]],'d');P([[-2,-2],[2,-2]],'e');                 // підняті брови
+  P([[-2,0],[1,0]],'x');P(look?[[-2,-1],[1,-1]]:[],'x');P(look?[[-3,0],[2,0]]:[],'u');
+  P([[-3,1],[2,1]],'w');P([[0,1]],'n');P([[-3,2],[2,2]],'n');
+  if(look)P([[-1,2],[1,2]],':'),P([[0,3]],'x');else P([[0,3]],'#');
+}
+/* ---- Зиновій: 30×36 (45×54 точок) ---- */
+function npcSpriteZinovii(pose,frame){
+  const b=npcBuf(30,36),look=frame===3,hx=21,hy=13;
+  // Чоботи й темні штани.
+  for(const x0 of[14,24]){for(let y=46;y<52;y++)for(let x=x0;x<x0+7;x++)npcPut(b,x,y,y===46?'8':x===x0?'9':'x');}
+  for(let y=38;y<47;y++)for(let x=14;x<31;x++)if(!(x>=21&&x<=23&&y>41))npcPut(b,x,y,npcCyl(NR.brownV,x,14,31,y,-.1));
+  // Тулуб: біла сорочка, круглий живіт.
+  npcEll(b,22,30,11.5,10.5,NR.linen,.05);
+  // Фартух: нагрудник і поли, шлейки на плечах.
+  npcPoly(b,[[15,25],[29,25],[32,42],[12,42]],(x,y)=>npcCyl(NR.grey,x,12,32,y,.05));
+  npcLine(b,15,25,13,20,'E');npcLine(b,16,25,14,20,'F');npcLine(b,29,25,30,20,'E');npcLine(b,28,25,29,20,'F');
+  npcLine(b,12,35,31,35,'E');npcPut(b,20,38,'D');npcPut(b,24,38,'D');
+  // Комір із вишивкою під підборіддям.
+  for(let x=17;x<26;x++)npcPut(b,x,19,(x%2)?'i':'j');
+  // Руки за позою: закочені рукави (біле) і передпліччя (шкіра).
+  const arm=(sx,sy,ex,ey,hx2,hy2)=>{npcLimb(b,sx,sy,ex,ey,4.4,NR.linen);npcLimb(b,ex,ey,hx2,hy2,3.4,NR.skin,.05);npcHand(b,hx2-1,hy2-1)};
+  if(pose==='rest'){
+    // Гріє руки об кухоль біля грудей; кухоль трохи підіймається.
+    const my=[30,29,28,30][frame];
+    arm(12,22,10,29,17,my+1);arm(32,22,34,29,27,my+1);
+    for(let y=my-3;y<my+3;y++)for(let x=19;x<26;x++)npcPut(b,x,y,x===19?'Y':x>24?'W':'X');for(let x=19;x<26;x++)npcPut(b,x,my-3,'e');
+    npcPut(b,26,my-1,'W');npcPut(b,26,my,'W');if(frame===2){npcPut(b,21,my-5,'6');npcPut(b,23,my-6,'6')}
+  }else if(pose==='smoke'){
+    // Перебирає тріски для коптильні: оберемок у лівій руці, права підкладає.
+    arm(12,22,10,30,15,34);
+    for(let k=0;k<5;k++)npcLine(b,10+k,30+k%2,19+k,35+k%2,k%2?'X':'Y');
+    const rx=[34,36,33,34][frame],ry=[31,28,33,31][frame];arm(32,22,35,27,rx,ry);
+    npcLine(b,rx-1,ry-3,rx+2,ry+2,'Y');
+  }else if(pose==='kitchen'){
+    // Витирає руки рушником.
+    const t=[0,1,2,0][frame];
+    arm(12,22,11,29,19+t,33);arm(32,22,33,29,25+t,33);
+    for(let y=31;y<37;y++)for(let x=18+t;x<27+t;x++)npcPut(b,x,y,y===31?'u':(x+y)%5===0?'i':'O');
+  }else{
+    // Помішує ополоником у малому казані праворуч.
+    const lx=[38,40,41,38][frame],ly=[34,33,35,34][frame];
+    arm(12,22,11,30,16,34);arm(32,22,35,28,lx-4,ly-6);
+    npcLine(b,lx-4,ly-7,lx+1,ly+5,'d');npcLine(b,lx-3,ly-7,lx+2,ly+5,'e');npcPut(b,lx+2,ly+6,'8');
+  }
+  npcHeadZinovii(b,hx,hy,look);
+  return npcSpriteDone(b,[22,52,12]);
+}
+
+/* ---- Горпина: 22×32 (33×48 точок) ---- */
+function npcSpriteHorpyna(pose,frame){
+  const b=npcBuf(22,32),look=frame===3,hx=16,hy=9;let weave=null;
+  // Темно-червона спідниця до кісточок, світлий фартух із червоною смугою, чоботи.
+  npcPoly(b,[[9,27],[23,27],[26,45],[6,45]],(x,y)=>npcCyl(['V','t','t','v'],x,6,26,y,.1));
+  npcPoly(b,[[11,27],[21,27],[22,42],[10,42]],(x,y)=>npcCyl(NR.cream,x,10,22,y,.15));
+  for(let x=10;x<23;x++){npcPut(b,x,40,'v');npcPut(b,x,41,(x%2)?'j':'t')}
+  for(const x0 of[10,18])for(let x=x0;x<x0+5;x++){npcPut(b,x,45,'V');npcPut(b,x,46,'x')}
+  // Сорочка й кептар.
+  npcPoly(b,[[10,16],[22,16],[24,28],[8,28]],(x,y)=>npcCyl(NR.linen,x,8,24,y,.15));
+  npcPoly(b,[[9,16],[13,16],[13,28],[8,28]],(x,y)=>npcRamp(NR.brownV,.7,x,y));
+  npcPoly(b,[[19,16],[23,16],[24,28],[19,28]],(x,y)=>npcRamp(NR.brownV,.35,x,y));
+  npcLine(b,13,16,13,27,'Y');npcLine(b,19,16,19,27,'W');
+  for(let x=13;x<20;x++)npcPut(b,x,16,(x%2)?'j':'i');for(const y of[19,21])npcPut(b,16,y,'i');
+  const sleeve=(sx,sy,ex,ey,px,py)=>{npcLimb(b,sx,sy,ex,ey,3.4,NR.linen,.1);for(let k=0;k<2;k++)npcPut(b,ex-1+k,ey,'j');npcLimb(b,ex,ey+1,px,py,2.6,NR.skin,.08);npcHand(b,px-1,py-1)};
+  if(pose==='weave'){
+    // Тримає сіть лівою рукою, правою веде човник — сіть провисає до колін.
+    const sx=[24,26,27,25][frame],sy=[28,27,29,28][frame];
+    sleeve(10,18,8,24,11,30);sleeve(22,18,24,23,sx,sy);
+    npcLine(b,sx+1,sy-3,sx+1,sy+2,'Y');npcPut(b,sx+1,sy-4,'X');
+    weave=()=>{for(let y=29;y<42;y++)for(let x=10;x<sx+1;x++){const sag=29+(x-10)*(sx-x)/14;if(y<sag||y>sag+9)continue;
+      const u=x+y,v=x-y;if(((u%4)+4)%4===0||((v%4)+4)%4===0)b.p[y*b.W+x]=y>sag+6?'L':'M'}
+      npcLine(b,11,30,sx,sy,'N');for(let x=12;x<sx;x+=4)b.p[(30+Math.round((x-11)*(sy-30)/Math.max(1,sx-11)))*b.W+x]='X'};
+  }else if(pose==='work'){
+    // Несе під правою рукою оберемок дощок — збоку, лице й постать відкриті.
+    const lift=[0,1,1,0][frame];
+    for(let k=0;k<3;k++)npcLine(b,22+k,13-lift,29+k,43-lift,k===0?'Y':k===1?'X':'W');
+    npcLine(b,21,13-lift,26,13-lift,'e');
+    sleeve(22,18,25,24,25,28-lift);sleeve(10,18,8,25,11,31);
+  }else{
+    // Стоїть, склавши руки на фартусі.
+    const d=[0,0,1,0][frame];
+    sleeve(10,18,9,24,14,28+d);sleeve(22,18,23,24,18,28+d);
+  }
+  npcHeadHorpyna(b,hx,hy,look);
+  return npcSpriteDone(b,[16,46,10],weave);
+}
+
+/* ---- Петрик: 16×24 (24×36 точок), 8–9 років ---- */
+function npcSpritePetryk(pose,frame){
+  const b=npcBuf(16,24),look=frame===3;
+  if(pose==='play'){
+    // Присів навпочіпки й пускає кораблик із тріски по піску — кораблик біля рук, лице відкрите.
+    const hx=10,hy=13,bx=[13,15,17,15][frame];
+    npcLimb(b,8,27,7,31,3,NR.blue);npcLimb(b,12,27,14,31,3,NR.blue,-.2);
+    npcLimb(b,7,31,9,33,2.4,NR.skin);npcLimb(b,14,31,16,33,2.4,NR.skin);
+    npcPoly(b,[[6,17],[15,17],[16,28],[5,28]],(x,y)=>npcCyl(NR.linen,x,5,16,y,.12));for(let x=6;x<16;x++)npcPut(b,x,25,(x%2)?'t':'v');
+    for(let x=8;x<14;x++)npcPut(b,x,17,(x%2)?'j':'i');
+    npcLimb(b,14,19,bx,30,2.4,NR.linen,.1);npcHand(b,bx,30);npcLimb(b,7,19,6,26,2.4,NR.linen,.15);npcHand(b,6,26);
+    // Кораблик: корпус, щогла, вітрило.
+    for(let x=bx-1;x<bx+6;x++){npcPut(b,x,33,'X');npcPut(b,x,34,'W')}npcPut(b,bx+6,33,'W');npcLine(b,bx+2,33,bx+2,27,'V');npcPoly(b,[[bx+3,27],[bx+6,32],[bx+3,32]],()=>'O');
+    npcHeadPetryk(b,hx,hy,look,false);
+    return npcSpriteDone(b,[11,34,8]);
+  }
+  const hx=12,hy=8,step=pose==='stand'&&frame===2?1:0;
+  npcLimb(b,11,12,12,14,2.4,NR.skin,-.05);
+  // Босі ноги, закасані сині штани, сорочка навипуск із червоним поясом.
+  npcLimb(b,10,24,10-step,31,3,NR.blue);npcLimb(b,14,24,14,31,3,NR.blue,-.2);
+  for(const [x,y] of[[9-step,32],[13,32]]){npcPut(b,x,y,';');npcPut(b,x+1,y,'n');npcPut(b,x,y+1,'m');npcPut(b,x+1,y+1,'n');npcPut(b,x+2,y+1,':')}
+  npcPoly(b,[[8,14],[16,14],[18,26],[6,26]],(x,y)=>npcCyl(NR.linen,x,6,18,y,.12));
+  for(let x=7;x<18;x++){npcPut(b,x,22,(x%2)?'t':'v');}npcPut(b,16,23,'t');npcPut(b,17,24,'v');
+  for(let x=9;x<15;x++)npcPut(b,x,14,(x%2)?'j':'i');npcPut(b,12,15,'i');
+  if(pose==='carry'){
+    // Несе кошик із дрібними знахідками на згині руки.
+    npcLimb(b,8,15,6,21,2.4,NR.linen,.15);npcHand(b,6,21);
+    npcLimb(b,16,15,18,20,2.4,NR.linen,.05);npcLimb(b,18,20,15,22,2.2,NR.skin);
+    const by=[21,20,21,21][frame];
+    npcPoly(b,[[13,by],[22,by],[21,by+5],[14,by+5]],(x,y)=>(x+y)%2?'X':'Y');npcLine(b,13,by,22,by,'e');
+    npcPut(b,16,by-1,'u');npcPut(b,18,by-1,'6');npcPut(b,20,by-1,'H');
+  }else{
+    // Стоїть біля матері: одна рука за спиною, другою показує знахідку (кадр 1).
+    npcLimb(b,8,15,6,21,2.4,NR.linen,.15);npcHand(b,5,21);
+    const up=frame===1;npcLimb(b,16,15,up?19:18,up?11:21,2.4,NR.linen,.05);npcHand(b,up?19:17,up?10:21);
+    if(up){npcPut(b,20,9,'u');npcPut(b,21,9,'6');npcPut(b,20,8,'6')}
+  }
+  npcHeadPetryk(b,hx,hy,look,frame===1);
+  return npcSpriteDone(b,[12,34,7]);
+}
 /* ============ ЮНІТИ У 24 PX (#44) ============
    Вороги, союзники й герой будуються з деталей одним «конструктором»: людина, звір, птах, гад.
    Світло всюди одне — згори зліва: кожна деталь затінюється за своєю формою (куля, циліндр),
@@ -5470,7 +5829,6 @@ ICO.homelight=['............','.....dd.....','....d..d....','....d..d....','....
 ILD.homelight=IT.homelight.d;
 
 /* ---- портрет Петрика: той самий конструктор, що й у інших мешканців ---- */
-FP.petryk={hair:'brown',hairS:'messy',coat:'linen',collar:'emb',rx:6,ry:7.2,cy:14.4,eyes:'big',iris:'c',mouth:'smile',blush:1};
 FACES.petryk=()=>faceBuf('petryk',0);
 
 /* ---- хатина в дворі: ранній огляд, далі — вхід до локальної сцени ---- */
@@ -8195,7 +8553,7 @@ function yardLights(){const fire=[],win=[];if(!s.f.looked)return{fire,win};const
   for(const id in BANC){const lv=s.b[id]||0,B=BD.find(x=>x.id===id);if(!lv||!B||!B.show()||(s.dmgB||{})[id]||s.on[id]===false)continue;const g=stageOf(lv),strong=['forge','steel','glass','kiln','render'].includes(id);
     if(!strong&&!['smoke','apoth','house'].includes(id))continue;win.push({x:BANC[id][0],y:BANC[id][1]-8-4*g,r:(strong?18:12)+5*g,e:.8,c:strong?FIRE:WARM,a:strong?.8:.55})}
   for(let i=0;i<Math.min(4,s.b.house||0);i++)win.push({x:HOUSES[i][0]+5,y:HOUSES[i][1]-10,r:13,e:.8,c:WARM,a:.55});
-  if(nhSettled())win.push({x:NH_HUT_X+10,y:NH_HUT_Y+26,r:nhPartyDone()?17:12,e:.8,c:WARM,a:nhPartyDone()?.8:.55});
+  if(nhSettled())win.push({x:NH_HUT_X+9,y:NH_HUT_Y+30,r:nhPartyDone()?17:12,e:.8,c:WARM,a:nhPartyDone()?.8:.55});
   return{fire,win}}
 function lightLayers(W,H,L){let h='';const sig=a=>a.map(o=>[o.x,o.y,o.r,o.a||1].join(',')).join(';');
   if(L.win.length){const k='w'+W+':'+sig(L.win);h+=`<img class="lt" data-sk="ltw" data-sig="${hsh(k)}" src="${lightURL(k,L.win,W,H)}" alt="" aria-hidden="true">`}
@@ -9285,110 +9643,69 @@ function shoreMusselHS(W,H){
 }
 /* «Новий дім» (P4.6.6a): хатина у дворі за стадіями, її інтер'єр, Горпина й Петрик. Той самий піксель, палітра й світло зліва-згори,
    що в дворі, камбузі й портретах. Логіка й тексти — 27b-new-home.js. */
-const NH_HUT_X=95,NH_HUT_Y=102;                    // вільна ділянка між маяком і кузнею (перевірено на повному дворі)
-const HOR_W=22,HOR_H=32,PET_W=14,PET_H=22;
+const NH_HUT_X=95,NH_HUT_Y=94;                    // вільна ділянка між маяком і кузнею (перевірено на повному дворі)
+const HOR_W=22,HOR_H=32,PET_W=16,PET_H=24;
 // До переселення родина живе в маяку, а вдень Горпина латає сіті посеред двору; після — біля своєї хатини.
-const NH_YARD_POS={horpyna:[[288,176],[132,118]],petryk:[[313,186],[300,186]]};
+const NH_YARD_POS={horpyna:[[288,176],[132,118]],petryk:[[313,184],[300,184]]};
 const NH_ZONE_POS={horpyna:[202,78],petryk:[84,92]};
 const NH_WALL=['L','M','N','O'],NH_OLDWALL=['9','a','M','b'],NH_THATCH=['V','X','Y','e'],NH_OLDTHATCH=['8','W','L','X'];
 
-/* ---- хатина у дворі: 0 руїна … 4 житло; party — тепліше світло ---- */
+/* ---- хатина у дворі: 0 руїна … 4 житло; party — тепліше світло ----
+   Мазанка в три чверті: фасад із дверима й вікном, затінена бічна стіна, чотирисхила стріха з навісом,
+   призьба, комин. Малюємо в точній сітці (як мешканців), щоб стріха й побілка мали дрібну фактуру. */
 function nhHutDraw(st,party){
-  const b=pbuf(34,38),fresh=st>=2,roofNew=st>=3;
-  const W=fresh?NH_WALL:NH_OLDWALL;
-  // Призьба й тінь.
-  prect(b,2,34,30,3,fresh?'M':'L');prect(b,2,34,30,1,fresh?'N':'M');prect(b,1,37,32,1,'x');
-  // Стіни: мазанка, світло зліва.
-  hiRect(b,3,19,28,16,(i,j,x,y)=>{
-    if(!fresh&&((x>21&&x<27&&y>21&&y<27)||(x>4&&x<8&&y>28)))return (Math.floor(x)+Math.floor(y))%3?'X':'W';
-    const v=.75-(x-3)/60-(y-19)/80+(hh2(i>>1,j>>1)-.5)*.12;return W[Math.max(0,Math.min(3,Math.floor(v*4)))]});
-  prect(b,3,19,1,16,W[3]);prect(b,30,19,1,16,W[0]);prect(b,3,34,28,1,W[0]);
-  // Вікно.
-  if(st<2){prect(b,7,23,7,6,'x');pline(b,7,23,13,28,'W');pline(b,13,23,7,28,'X');prect(b,6,22,9,1,'W')}
-  else{prect(b,7,23,7,6,'W');prect(b,8,24,5,4,st>=4?(party?'I':'J'):'S');if(st<4)pset(b,8,24,'U');prect(b,10,24,1,4,'W');prect(b,8,25,5,1,'W');prect(b,6,29,9,1,'X')}
-  // Двері.
-  if(st<2){prect(b,19,24,7,10,'x');polyFill(b,[[19,24],[23,23],[23,34],[19,34]],(x,y)=>pset(b,x,y,(x+y)%4?'V':'W'))}
-  else{prect(b,19,24,7,10,'X');prect(b,19,24,7,1,'Y');pline(b,22,24,22,33,'W');pset(b,24,29,'g');if(st>=4)pset(b,20,26,party?'I':'Y')}
-  // Стріха: чотирисхила, стара з дірами або нова золотава.
-  const R=roofNew?NH_THATCH:NH_OLDTHATCH;
-  hiRect(b,0,6,34,14,(i,j,x,y)=>{
-    const ins=(19.5-y)*1.05;if(x<ins-1||x>33-ins+1||y>19.5)return;
-    if(!roofNew&&((x>12&&x<20&&y>8&&y<15)||(x>24&&x<28&&y>12&&y<17)))return Math.floor(x)%3===0?'V':'x';
-    const streak=hh2(i,Math.floor(j/5))<.18;const v=.8-(y-6)/22-(x>17?.18:0)+(streak?-.25:0);
-    return R[Math.max(0,Math.min(3,Math.floor(v*4)))]});
-  pline(b,1,19,33,19,roofNew?'X':'V');pline(b,0,20,34,20,roofNew?'W':'8');
+  const b=npcBuf(34,46),fresh=st>=2,roofNew=st>=3,W=b.W;
+  const set=(x,y,c)=>npcPut(b,x,y,c);
+  const FW=fresh?['L','M','N','O','O']:['9','a','M','b','b'],SW=fresh?['L','L','M','N']:['8','9','a','M'];
+  // Призьба (глиняний виступ) з підведеною смугою, фасад і бічна стіна.
+  npcPoly(b,[[2,58],[39,58],[49,61],[49,65],[39,64],[2,64]],(x,y)=>y<59||(x>39&&y<60+(x-39)*.3)?(fresh?'Y':'a'):x>39?(fresh?'W':'9'):(fresh?(y>61?'W':'X'):'9'));
+  npcPoly(b,[[3,30],[39,30],[39,59],[3,59]],(x,y)=>{
+    if(!fresh&&((x>27&&x<35&&y>33&&y<40)||(x>5&&x<10&&y>50)))return (x+(y>>1))%3?'X':'V';  // осипана глина, видно тин
+    const v=.82-(x-3)/70-(y-30)/120+(hh2(x>>1,y>>1)-.5)*.12;return npcRamp(FW,v,x,y)});
+  npcPoly(b,[[39,30],[49,35],[49,62],[39,59]],(x,y)=>npcRamp(SW,.4-(x-39)/40+(hh2(x,y>>1)-.5)*.1,x,y));
+  // Тінь від навісу стріхи.
+  for(let x=3;x<49;x++)for(let k=0;k<3;k++){const y=(x<39?31:31+Math.round((x-39)*.5))+k;if(b.m[y*W+x])npcPut(b,x,y,k<2?(fresh?'L':'8'):(fresh?'M':'9'))}
+  // Вікно: забите навхрест або нова рама з синіми лиштвами; після переселення світиться.
+  if(st<2){for(let y=40;y<51;y++)for(let x=8;x<19;x++)set(x,y,'x');npcLine(b,8,40,18,50,'X');npcLine(b,8,41,17,50,'W');npcLine(b,18,40,8,50,'Y');npcLine(b,18,41,9,50,'X');}
+  else{for(let y=39;y<52;y++)for(let x=7;x<20;x++)set(x,y,(x===7||x===19||y===39||y===51)?'R':'S');
+    for(let y=41;y<50;y++)for(let x=9;x<18;x++)set(x,y,st>=4?(party?(y<44?'h':'I'):(y<44?'I':'J')):(y<45?'Q':'P'));
+    for(let y=41;y<50;y++)set(13,y,'W');for(let x=9;x<18;x++)set(x,45,'W');if(st<4){set(10,42,'T');set(15,42,'T')}
+    for(let x=6;x<21;x++)set(x,52,'Y')}
+  // Двері: проломлені або нові дощані з клямкою.
+  if(st<2){for(let y=41;y<59;y++)for(let x=25;x<34;x++)set(x,y,'x');npcPoly(b,[[25,41],[30,43],[30,58],[25,58]],(x,y)=>(x+y)%3?'V':'W')}
+  else{for(let y=40;y<59;y++)for(let x=25;x<34;x++)set(x,y,x===25?'Y':x===33?'V':(x-25)%3===0?'W':'X');for(let x=24;x<35;x++)set(x,39,'Y');set(31,49,'g');set(31,50,'e');
+    if(party)for(const [x,y] of [[27,41],[28,40],[30,40],[31,41],[29,40]])set(x,y,(x+y)%2?'i':'k')}
+  // Стріха: передній схил і бічний гребінь, шари соломи, товстий звис.
+  const R=roofNew?['W','X','Y','e','b']:['V','W','L','X','M'];
+  const thatch=(x,y,v)=>{const band=(y%5===0)?-.3:0,straw=hh2(x,y>>2)<.22?-.25:hh2(x+7,y>>2)>.85?.18:0;return npcRamp(R,v+band+straw,x,y)};
+  npcPoly(b,[[-1,33],[41,33],[35,7],[11,7]],(x,y)=>{
+    // Діри в старій стрісі: рвані краї, крізь них — темні крокви.
+    const hole=(cx,cy,rx,ry)=>((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2+(hh2(x,y)-.5)*.5<1;
+    if(!roofNew&&(hole(20,17,6,4.5)||hole(32,24,3,3)))return (Math.abs((x-y*.6)%7)<1.2||Math.abs((x+y*.5)%9)<1)?'W':'x';
+    return thatch(x,y,.82-(y-7)/60-(x>30?.1:0))});
+  npcPoly(b,[[35,7],[41,33],[51,37],[44,11]],(x,y)=>thatch(x,y,.35-(x-38)/50));
+  for(let x=-1;x<42;x++){set(x,33,roofNew?'W':'V');set(x,34,roofNew?'V':'x')}npcLine(b,41,33,51,37,roofNew?'W':'V');npcLine(b,41,34,51,38,'V');
+  for(let x=11;x<36;x++)set(x,7,roofNew?'Y':'L');
+  if(!roofNew)for(const [x,y] of [[2,35],[12,36],[37,35],[20,36]]){set(x,y,'L');set(x,y+1,'X')}  // звисає стара солома
   // Комин.
-  if(roofNew){prect(b,23,2,4,7,'N');prect(b,23,2,1,7,'O');prect(b,22,1,6,1,'M')}
-  else{prect(b,23,6,4,3,'a');pset(b,25,5,'9')}
-  // Трава на призьбі до розчищення.
-  if(st<1)for(const x of [4,9,15,27,30]){pline(b,x,34,x-1,31,'k');pset(b,x+1,33,'r')}
-  // Після переселення: сіті на жердині й лава біля стіни.
-  if(st>=4){prect(b,31,22,1,13,'W');pline(b,31,22,33,22,'X');for(let y=23;y<31;y+=2)pline(b,32,y,33,y+1,'b');prect(b,13,31,5,2,'X');prect(b,13,31,5,1,'Y')}
-  return b;
+  if(roofNew){for(let y=0;y<10;y++)for(let x=31;x<36;x++)set(x,y,x===31?'O':x===35?'M':'N');for(let x=30;x<37;x++)set(x,0,'M')}
+  else{for(let y=5;y<9;y++)for(let x=31;x<35;x++)set(x,y,(x+y)%2?'a':'9')}
+  // До розчищення: бур'ян на призьбі, після переселення: лава, сіті на жердині, мальви.
+  if(st<1)for(const x of[4,9,14,21,36,44]){npcLine(b,x,64,x-1,59,'k');set(x+1,62,'r');set(x-1,60,'l')}
+  if(st>=4){for(let x=6;x<22;x++){set(x,56,'Y');set(x,57,'W')}set(7,58,'W');set(20,58,'W');
+    npcLine(b,46,36,46,62,'X');npcLine(b,44,38,49,38,'X');for(let y=39;y<52;y+=2)npcLine(b,44,y,49,y+1,'N');
+    for(const [x,top] of [[1,47],[3,50],[36,49]]){npcLine(b,x,59,x,top,'k');set(x,top,'i');set(x+1,top+1,'j');set(x-1,top+2,'i');set(x,top+4,'w')}}
+  b.m=null;return b;
 }
 const nhHutArt=HI(nhHutDraw);
 const nhHutKey=()=>nhStage()+(nhPartyDone()?'p':'');
 
-/* ---- Горпина: хустка, кожушок, сіть у руках; 4 кадри як у Зиновія ---- */
-function drawHorpyna(pose,frame){
-  const b=pbuf(HOR_W,HOR_H),look=frame===3,work=pose==='work',hx=look?-1:0;
-  hiRect(b,2,29,18,3,(i,j,x,y)=>((x-11)/9)**2+((y-30.5)/1.5)**2<1?'D':'');
-  // Спідниця й фартух.
-  polyFill(b,[[5,18],[17,18],[19,30],[3,30]],(x,y)=>pset(b,x,y,x<8?'s':x<15?'Z':'k'));
-  polyFill(b,[[8,19],[14,19],[15,29],[7,29]],(x,y)=>pset(b,x,y,x<10?'M':'N'));
-  for(const x of[8,11,14])pset(b,x,29,'i');pset(b,10,27,'t');pset(b,12,27,'t');
-  prect(b,6,30,3,1,'x');prect(b,13,30,3,1,'x');
-  // Кожушок і вишита сорочка.
-  polyFill(b,[[5,10],[9,9],[13,9],[17,10],[18,18],[4,18]],(x,y)=>pset(b,x,y,x<7?'E':x<15?'F':'D'));
-  prect(b,9,10,4,7,'O');pline(b,10,10,10,16,'t');pline(b,12,10,12,16,'i');prect(b,9,10,4,1,'j');
-  // Голова, хустка з горошком.
-  prect(b,8+hx,4,6,5,'m');prect(b,8+hx,7,6,2,'n');pset(b,9+hx,5,'x');pset(b,12+hx,5,'x');pset(b,10+hx,7,'#');pset(b,11+hx,7,'#');
-  polyFill(b,[[7+hx,5],[8+hx,1],[11+hx,0],[14+hx,1],[15+hx,5],[14+hx,3],[8+hx,3]],(x,y)=>pset(b,x,y,x<10+hx?'Z':'k'));
-  pset(b,9+hx,1,'O');pset(b,12+hx,2,'O');pset(b,14+hx,4,'O');prect(b,14+hx,8,3,2,'Z');pset(b,16+hx,10,'k');
-  // Руки: плетіння (човник ходить), робота (дошка на плечі) або спокій.
-  if(work){
-    pline(b,0,8,21,6,'Y');pline(b,0,9,21,7,'X');
-    pline(b,5,11,4,9,'E');prect(b,3,8,2,2,'m');pline(b,17,11,18,8,'D');prect(b,17,7,2,2,'m');
-  }else if(pose==='weave'){
-    // Сіть звисає між руками до колін; права рука з човником ходить туди-сюди.
-    const sx=[14,15,16,15][frame];
-    hiRect(b,4,15,15,12,(i,j,x,y)=>{const sag=15+(x-4)*(sx+1-x)/6;if(x<5||x>sx+2||y<sag-4||y>sag+3)return'';
-      const u=Math.floor(x*1.5+y*1.5),v=Math.floor(x*1.5-y*1.5);return (u%3===0||v%3===0)?(y<sag?'N':'b'):''});
-    pline(b,5,13,6,15,'E');prect(b,5,15,2,2,'m');pline(b,17,12,sx+1,15,'D');prect(b,sx,15,2,2,'m');
-    prect(b,sx+1,13,1,4,'Y');pset(b,sx+1,12,'X');
-  }else{
-    pline(b,5,11,6,16,'E');prect(b,6,16,2,2,'m');pline(b,17,11,16,16,'D');prect(b,15,16,2,2,'m');
-  }
-  return b;
-}
+/* ---- Горпина й Петрик: кадри з єдиного дизайну (03b-npc-art.js) ---- */
+function drawHorpyna(pose,frame){return npcSpriteHorpyna(pose,frame)}
 const horpynaFrame=HI(drawHorpyna);
 const horpynaStrip=HI(pose=>{const b=pbuf(HOR_W*4,HOR_H);for(let n=0;n<4;n++)blitTo(b,drawHorpyna(pose,n),n*HOR_W,0);return b});
 
-/* ---- Петрик: вихрастий, у полотняній сорочці, без шапки; роздивляється, грається або носить дрібноту ---- */
-function drawPetryk(pose,frame){
-  const b=pbuf(PET_W,PET_H),look=frame===3,hop=pose==='play'&&frame===2?1:0,hx=look?1:0;
-  hiRect(b,1,20,12,2,(i,j,x,y)=>((x-7)/6)**2+((y-21)/1)**2<1?'D':'');
-  // Штани, ноги.
-  prect(b,4,14-hop,3,6,'R');prect(b,8,14-hop,3,6,'Q');prect(b,4,19-hop,3,1,'m');prect(b,8,19-hop,3,1,'n');
-  // Сорочка з вишитим коміром, підперезана.
-  polyFill(b,[[3,7],[11,7],[12,15],[2,15]],(x,y)=>pset(b,x,y,x<5?'O':x<10?'N':'M'));
-  pline(b,5,7,9,7,'j');pset(b,7,8,'i');prect(b,2,13,10,1,'t');
-  // Голова й вихор.
-  prect(b,4+hx,1,6,6,'m');prect(b,4+hx,5,6,2,'n');pset(b,5+hx,3,'x');pset(b,8+hx,3,'x');pset(b,6+hx,5,'#');pset(b,9+hx,4,'j');
-  polyFill(b,[[3+hx,3],[4+hx,0],[8+hx,-1],[11+hx,1],[10+hx,3],[7+hx,1],[5+hx,2]],(x,y)=>pset(b,x,y,x<7+hx?'d':'c'));pset(b,9+hx,0,'d');
-  if(pose==='play'){
-    // Тримає над головою дерев’яний корабель-тріску.
-    const ty=[4,3,2,3][frame];pline(b,2,8,1,ty+1,'N');pline(b,12,8,13,ty+1,'M');
-    prect(b,0,ty-1,14,2,'X');prect(b,0,ty-1,14,1,'Y');pline(b,7,ty-1,7,ty-5,'W');polyFill(b,[[8,ty-5],[11,ty-2],[8,ty-2]],(x,y)=>pset(b,x,y,'u'));
-  }else if(pose==='carry'){
-    prect(b,8,9,5,4,'X');prect(b,8,9,5,1,'Y');pset(b,10,8,'u');pset(b,9,8,'6');pline(b,3,8,4,12,'N');
-  }else{
-    // Тримається за мамину спідницю або показує знахідку.
-    pline(b,3,8,2,12,'N');pset(b,2,13,'m');pline(b,11,8,12,11-(frame===1?2:0),'M');pset(b,12,12-(frame===1?2:0),'m');
-    if(frame===1)pset(b,13,8,'u');
-  }
-  return b;
-}
+function drawPetryk(pose,frame){return npcSpritePetryk(pose,frame)}
 const petrykFrame=HI(drawPetryk);
 const petrykStrip=HI(pose=>{const b=pbuf(PET_W*4,PET_H);for(let n=0;n<4;n++)blitTo(b,drawPetryk(pose,n),n*PET_W,0);return b});
 
@@ -9413,7 +9730,7 @@ function nhYardHS(W,H){
   if(!s.f.looked)return '';
   const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone()));
   const enter=!!nh().offer;
-  const smoke=nhStage()>=3?smkIn(24,1,34,38):'';
+  const smoke=nhStage()>=3?smkIn(22,0,34,46):'';
   let h=enter?ob('nh:hut','zoneEnter','hut',spec,NH_HUT_X,NH_HUT_Y,W,H,nhSettled()?'Хатина Горпини':'Стара хатина',
       `<b>${nhSettled()?'Хатина Горпини':'Стара хатина'}</b><br>${nhSettled()?'Тут тепер живуть Горпина й Петрик.':'Зайти й подивитися, що вже зроблено.'}`,{inner:smoke})
     :ob('nh:hut','nhLook','',spec,NH_HUT_X,NH_HUT_Y,W,H,'Оглянути стару хатину',`<b>Стара хатина</b>${nh().look?'<br>'+NH_LOOK:''}`,{inner:smoke});
@@ -10152,40 +10469,8 @@ function focusZinoviiCard(open){
   document.querySelector(open?'#popl .zinovii-pop .bpx':'#stage [data-sk="cl:zinovii"]')?.focus({preventScroll:true});
 }
 
-function drawZinovii(pose,frame){
-  const b=pbuf(ZIN_W,ZIN_H),work=pose!=='rest',look=frame===3,lean=work&&frame===2?1:0;
-  const x=look?-1:0,head=1+lean;
-  // Черевики, важкий фартух та смуги підгорнутих рукавів.
-  hiRect(b,3,32,24,4,(i,j,px,py)=>((px-15)/12)**2+((py-34)/2)**2<1?'D':'');
-  prect(b,9,25,5,8,'2');prect(b,17,25,5,8,'1');
-  prect(b,9,28,1,4,'4');prect(b,17,27,2,4,'3');
-  prect(b,8,32,7,2,'x');prect(b,17,32,7,2,'x');prect(b,9,32,3,1,'W');prect(b,18,32,3,1,'W');
-  polyFill(b,[[7,13],[12,11],[18,12],[22,14],[24,21],[21,26],[8,26],[5,19]],(i,j)=>pset(b,i,j,i<11?'4':i<19?'3':'2'));
-  polyFill(b,[[12,13],[19,14],[21,19],[22,28],[12,30],[9,27],[10,21]],(i,j)=>pset(b,i,j,i<13?'N':i<19?'M':'L'));
-  pline(b,10,21,20,21,'W');pline(b,12,22,12,27,'O');prect(b,15,23,4,3,'L');prect(b,15,23,4,1,'N');
-  // Світла шапка, вуса і ніс, повернутий до співрозмовника в останньому кадрі.
-  prect(b,12+x,10+head,6,4,'n');prect(b,12+x,11+head,4,1,'m');
-  polyFill(b,[[9+x,5+head],[12+x,3+head],[19+x,4+head],[21+x,8+head],[19+x,11+head],[15+x,13+head],[10+x,10+head]],(i,j)=>pset(b,i,j,i<13+x?'n':'m'));
-  polyFill(b,[[8+x,5+head],[9+x,2+head],[13+x,head],[19+x,2+head],[22+x,6+head],[9+x,7+head]],(i,j)=>pset(b,i,j,j<3+head?'O':i<13+x?'N':'M'));
-  pline(b,9+x,6+head,21+x,6+head,'L');pset(b,10+x,4+head,'O');pset(b,13+x,3+head,'O');
-  pset(b,look?14:18+x,8+head,'x');pset(b,look?16:21+x,9+head,'!');pline(b,14+x,10+head,20+x,10+head,'9');
-  pset(b,15+x,11+head,'W');pset(b,19+x,11+head,'W');
-
-  const handY=look?21:pose==='rest'?[22,18,15][frame]:[22,20,18][frame];
-  const handX=look?20:pose==='order'?[23,25,24][frame]:pose==='kitchen'?[23,26,25][frame]:23;
-  pline(b,8,16,7,20,'4');pline(b,7,20,11,23,'5');prect(b,10,22,3,2,'m');
-  pline(b,21,16,22,20,'3');pline(b,22,20,handX-1,handY,'5');prect(b,handX-1,handY,3,2,'m');
-  if(pose==='rest'){
-    prect(b,handX+1,handY-3,4,4,'d');prect(b,handX+1,handY-3,4,1,'Y');pset(b,handX+5,handY-2,'X');
-  }else if(pose==='smoke'){
-    pline(b,handX+1,handY-2,handX+4,handY+3,'X');pline(b,handX+2,handY-3,handX+5,handY+2,'Y');
-  }else if(pose==='order'){
-    pline(b,handX,handY,29,handY-6,'Y');pset(b,29,handY-7,'O');
-  }else{
-    polyFill(b,[[handX-2,handY-2],[handX+2,handY-1],[handX+3,handY+4],[handX-1,handY+3]],(i,j)=>pset(b,i,j,i<handX?'O':'N'));
-  }
-  return b;
-}
+// Кадри Зиновія — єдиний дизайн із портретом (03b-npc-art.js).
+function drawZinovii(pose,frame){return npcSpriteZinovii(pose,frame)}
 const zinoviiFrame=HI(drawZinovii);
 const zinoviiStrip=HI(pose=>{
   const b=pbuf(ZIN_W*4,ZIN_H);

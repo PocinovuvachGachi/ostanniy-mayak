@@ -1,109 +1,68 @@
 /* «Новий дім» (P4.6.6a): хатина у дворі за стадіями, її інтер'єр, Горпина й Петрик. Той самий піксель, палітра й світло зліва-згори,
    що в дворі, камбузі й портретах. Логіка й тексти — 27b-new-home.js. */
-const NH_HUT_X=95,NH_HUT_Y=102;                    // вільна ділянка між маяком і кузнею (перевірено на повному дворі)
-const HOR_W=22,HOR_H=32,PET_W=14,PET_H=22;
+const NH_HUT_X=95,NH_HUT_Y=94;                    // вільна ділянка між маяком і кузнею (перевірено на повному дворі)
+const HOR_W=22,HOR_H=32,PET_W=16,PET_H=24;
 // До переселення родина живе в маяку, а вдень Горпина латає сіті посеред двору; після — біля своєї хатини.
-const NH_YARD_POS={horpyna:[[288,176],[132,118]],petryk:[[313,186],[300,186]]};
+const NH_YARD_POS={horpyna:[[288,176],[132,118]],petryk:[[313,184],[300,184]]};
 const NH_ZONE_POS={horpyna:[202,78],petryk:[84,92]};
 const NH_WALL=['L','M','N','O'],NH_OLDWALL=['9','a','M','b'],NH_THATCH=['V','X','Y','e'],NH_OLDTHATCH=['8','W','L','X'];
 
-/* ---- хатина у дворі: 0 руїна … 4 житло; party — тепліше світло ---- */
+/* ---- хатина у дворі: 0 руїна … 4 житло; party — тепліше світло ----
+   Мазанка в три чверті: фасад із дверима й вікном, затінена бічна стіна, чотирисхила стріха з навісом,
+   призьба, комин. Малюємо в точній сітці (як мешканців), щоб стріха й побілка мали дрібну фактуру. */
 function nhHutDraw(st,party){
-  const b=pbuf(34,38),fresh=st>=2,roofNew=st>=3;
-  const W=fresh?NH_WALL:NH_OLDWALL;
-  // Призьба й тінь.
-  prect(b,2,34,30,3,fresh?'M':'L');prect(b,2,34,30,1,fresh?'N':'M');prect(b,1,37,32,1,'x');
-  // Стіни: мазанка, світло зліва.
-  hiRect(b,3,19,28,16,(i,j,x,y)=>{
-    if(!fresh&&((x>21&&x<27&&y>21&&y<27)||(x>4&&x<8&&y>28)))return (Math.floor(x)+Math.floor(y))%3?'X':'W';
-    const v=.75-(x-3)/60-(y-19)/80+(hh2(i>>1,j>>1)-.5)*.12;return W[Math.max(0,Math.min(3,Math.floor(v*4)))]});
-  prect(b,3,19,1,16,W[3]);prect(b,30,19,1,16,W[0]);prect(b,3,34,28,1,W[0]);
-  // Вікно.
-  if(st<2){prect(b,7,23,7,6,'x');pline(b,7,23,13,28,'W');pline(b,13,23,7,28,'X');prect(b,6,22,9,1,'W')}
-  else{prect(b,7,23,7,6,'W');prect(b,8,24,5,4,st>=4?(party?'I':'J'):'S');if(st<4)pset(b,8,24,'U');prect(b,10,24,1,4,'W');prect(b,8,25,5,1,'W');prect(b,6,29,9,1,'X')}
-  // Двері.
-  if(st<2){prect(b,19,24,7,10,'x');polyFill(b,[[19,24],[23,23],[23,34],[19,34]],(x,y)=>pset(b,x,y,(x+y)%4?'V':'W'))}
-  else{prect(b,19,24,7,10,'X');prect(b,19,24,7,1,'Y');pline(b,22,24,22,33,'W');pset(b,24,29,'g');if(st>=4)pset(b,20,26,party?'I':'Y')}
-  // Стріха: чотирисхила, стара з дірами або нова золотава.
-  const R=roofNew?NH_THATCH:NH_OLDTHATCH;
-  hiRect(b,0,6,34,14,(i,j,x,y)=>{
-    const ins=(19.5-y)*1.05;if(x<ins-1||x>33-ins+1||y>19.5)return;
-    if(!roofNew&&((x>12&&x<20&&y>8&&y<15)||(x>24&&x<28&&y>12&&y<17)))return Math.floor(x)%3===0?'V':'x';
-    const streak=hh2(i,Math.floor(j/5))<.18;const v=.8-(y-6)/22-(x>17?.18:0)+(streak?-.25:0);
-    return R[Math.max(0,Math.min(3,Math.floor(v*4)))]});
-  pline(b,1,19,33,19,roofNew?'X':'V');pline(b,0,20,34,20,roofNew?'W':'8');
+  const b=npcBuf(34,46),fresh=st>=2,roofNew=st>=3,W=b.W;
+  const set=(x,y,c)=>npcPut(b,x,y,c);
+  const FW=fresh?['L','M','N','O','O']:['9','a','M','b','b'],SW=fresh?['L','L','M','N']:['8','9','a','M'];
+  // Призьба (глиняний виступ) з підведеною смугою, фасад і бічна стіна.
+  npcPoly(b,[[2,58],[39,58],[49,61],[49,65],[39,64],[2,64]],(x,y)=>y<59||(x>39&&y<60+(x-39)*.3)?(fresh?'Y':'a'):x>39?(fresh?'W':'9'):(fresh?(y>61?'W':'X'):'9'));
+  npcPoly(b,[[3,30],[39,30],[39,59],[3,59]],(x,y)=>{
+    if(!fresh&&((x>27&&x<35&&y>33&&y<40)||(x>5&&x<10&&y>50)))return (x+(y>>1))%3?'X':'V';  // осипана глина, видно тин
+    const v=.82-(x-3)/70-(y-30)/120+(hh2(x>>1,y>>1)-.5)*.12;return npcRamp(FW,v,x,y)});
+  npcPoly(b,[[39,30],[49,35],[49,62],[39,59]],(x,y)=>npcRamp(SW,.4-(x-39)/40+(hh2(x,y>>1)-.5)*.1,x,y));
+  // Тінь від навісу стріхи.
+  for(let x=3;x<49;x++)for(let k=0;k<3;k++){const y=(x<39?31:31+Math.round((x-39)*.5))+k;if(b.m[y*W+x])npcPut(b,x,y,k<2?(fresh?'L':'8'):(fresh?'M':'9'))}
+  // Вікно: забите навхрест або нова рама з синіми лиштвами; після переселення світиться.
+  if(st<2){for(let y=40;y<51;y++)for(let x=8;x<19;x++)set(x,y,'x');npcLine(b,8,40,18,50,'X');npcLine(b,8,41,17,50,'W');npcLine(b,18,40,8,50,'Y');npcLine(b,18,41,9,50,'X');}
+  else{for(let y=39;y<52;y++)for(let x=7;x<20;x++)set(x,y,(x===7||x===19||y===39||y===51)?'R':'S');
+    for(let y=41;y<50;y++)for(let x=9;x<18;x++)set(x,y,st>=4?(party?(y<44?'h':'I'):(y<44?'I':'J')):(y<45?'Q':'P'));
+    for(let y=41;y<50;y++)set(13,y,'W');for(let x=9;x<18;x++)set(x,45,'W');if(st<4){set(10,42,'T');set(15,42,'T')}
+    for(let x=6;x<21;x++)set(x,52,'Y')}
+  // Двері: проломлені або нові дощані з клямкою.
+  if(st<2){for(let y=41;y<59;y++)for(let x=25;x<34;x++)set(x,y,'x');npcPoly(b,[[25,41],[30,43],[30,58],[25,58]],(x,y)=>(x+y)%3?'V':'W')}
+  else{for(let y=40;y<59;y++)for(let x=25;x<34;x++)set(x,y,x===25?'Y':x===33?'V':(x-25)%3===0?'W':'X');for(let x=24;x<35;x++)set(x,39,'Y');set(31,49,'g');set(31,50,'e');
+    if(party)for(const [x,y] of [[27,41],[28,40],[30,40],[31,41],[29,40]])set(x,y,(x+y)%2?'i':'k')}
+  // Стріха: передній схил і бічний гребінь, шари соломи, товстий звис.
+  const R=roofNew?['W','X','Y','e','b']:['V','W','L','X','M'];
+  const thatch=(x,y,v)=>{const band=(y%5===0)?-.3:0,straw=hh2(x,y>>2)<.22?-.25:hh2(x+7,y>>2)>.85?.18:0;return npcRamp(R,v+band+straw,x,y)};
+  npcPoly(b,[[-1,33],[41,33],[35,7],[11,7]],(x,y)=>{
+    // Діри в старій стрісі: рвані краї, крізь них — темні крокви.
+    const hole=(cx,cy,rx,ry)=>((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2+(hh2(x,y)-.5)*.5<1;
+    if(!roofNew&&(hole(20,17,6,4.5)||hole(32,24,3,3)))return (Math.abs((x-y*.6)%7)<1.2||Math.abs((x+y*.5)%9)<1)?'W':'x';
+    return thatch(x,y,.82-(y-7)/60-(x>30?.1:0))});
+  npcPoly(b,[[35,7],[41,33],[51,37],[44,11]],(x,y)=>thatch(x,y,.35-(x-38)/50));
+  for(let x=-1;x<42;x++){set(x,33,roofNew?'W':'V');set(x,34,roofNew?'V':'x')}npcLine(b,41,33,51,37,roofNew?'W':'V');npcLine(b,41,34,51,38,'V');
+  for(let x=11;x<36;x++)set(x,7,roofNew?'Y':'L');
+  if(!roofNew)for(const [x,y] of [[2,35],[12,36],[37,35],[20,36]]){set(x,y,'L');set(x,y+1,'X')}  // звисає стара солома
   // Комин.
-  if(roofNew){prect(b,23,2,4,7,'N');prect(b,23,2,1,7,'O');prect(b,22,1,6,1,'M')}
-  else{prect(b,23,6,4,3,'a');pset(b,25,5,'9')}
-  // Трава на призьбі до розчищення.
-  if(st<1)for(const x of [4,9,15,27,30]){pline(b,x,34,x-1,31,'k');pset(b,x+1,33,'r')}
-  // Після переселення: сіті на жердині й лава біля стіни.
-  if(st>=4){prect(b,31,22,1,13,'W');pline(b,31,22,33,22,'X');for(let y=23;y<31;y+=2)pline(b,32,y,33,y+1,'b');prect(b,13,31,5,2,'X');prect(b,13,31,5,1,'Y')}
-  return b;
+  if(roofNew){for(let y=0;y<10;y++)for(let x=31;x<36;x++)set(x,y,x===31?'O':x===35?'M':'N');for(let x=30;x<37;x++)set(x,0,'M')}
+  else{for(let y=5;y<9;y++)for(let x=31;x<35;x++)set(x,y,(x+y)%2?'a':'9')}
+  // До розчищення: бур'ян на призьбі, після переселення: лава, сіті на жердині, мальви.
+  if(st<1)for(const x of[4,9,14,21,36,44]){npcLine(b,x,64,x-1,59,'k');set(x+1,62,'r');set(x-1,60,'l')}
+  if(st>=4){for(let x=6;x<22;x++){set(x,56,'Y');set(x,57,'W')}set(7,58,'W');set(20,58,'W');
+    npcLine(b,46,36,46,62,'X');npcLine(b,44,38,49,38,'X');for(let y=39;y<52;y+=2)npcLine(b,44,y,49,y+1,'N');
+    for(const [x,top] of [[1,47],[3,50],[36,49]]){npcLine(b,x,59,x,top,'k');set(x,top,'i');set(x+1,top+1,'j');set(x-1,top+2,'i');set(x,top+4,'w')}}
+  b.m=null;return b;
 }
 const nhHutArt=HI(nhHutDraw);
 const nhHutKey=()=>nhStage()+(nhPartyDone()?'p':'');
 
-/* ---- Горпина: хустка, кожушок, сіть у руках; 4 кадри як у Зиновія ---- */
-function drawHorpyna(pose,frame){
-  const b=pbuf(HOR_W,HOR_H),look=frame===3,work=pose==='work',hx=look?-1:0;
-  hiRect(b,2,29,18,3,(i,j,x,y)=>((x-11)/9)**2+((y-30.5)/1.5)**2<1?'D':'');
-  // Спідниця й фартух.
-  polyFill(b,[[5,18],[17,18],[19,30],[3,30]],(x,y)=>pset(b,x,y,x<8?'s':x<15?'Z':'k'));
-  polyFill(b,[[8,19],[14,19],[15,29],[7,29]],(x,y)=>pset(b,x,y,x<10?'M':'N'));
-  for(const x of[8,11,14])pset(b,x,29,'i');pset(b,10,27,'t');pset(b,12,27,'t');
-  prect(b,6,30,3,1,'x');prect(b,13,30,3,1,'x');
-  // Кожушок і вишита сорочка.
-  polyFill(b,[[5,10],[9,9],[13,9],[17,10],[18,18],[4,18]],(x,y)=>pset(b,x,y,x<7?'E':x<15?'F':'D'));
-  prect(b,9,10,4,7,'O');pline(b,10,10,10,16,'t');pline(b,12,10,12,16,'i');prect(b,9,10,4,1,'j');
-  // Голова, хустка з горошком.
-  prect(b,8+hx,4,6,5,'m');prect(b,8+hx,7,6,2,'n');pset(b,9+hx,5,'x');pset(b,12+hx,5,'x');pset(b,10+hx,7,'#');pset(b,11+hx,7,'#');
-  polyFill(b,[[7+hx,5],[8+hx,1],[11+hx,0],[14+hx,1],[15+hx,5],[14+hx,3],[8+hx,3]],(x,y)=>pset(b,x,y,x<10+hx?'Z':'k'));
-  pset(b,9+hx,1,'O');pset(b,12+hx,2,'O');pset(b,14+hx,4,'O');prect(b,14+hx,8,3,2,'Z');pset(b,16+hx,10,'k');
-  // Руки: плетіння (човник ходить), робота (дошка на плечі) або спокій.
-  if(work){
-    pline(b,0,8,21,6,'Y');pline(b,0,9,21,7,'X');
-    pline(b,5,11,4,9,'E');prect(b,3,8,2,2,'m');pline(b,17,11,18,8,'D');prect(b,17,7,2,2,'m');
-  }else if(pose==='weave'){
-    // Сіть звисає між руками до колін; права рука з човником ходить туди-сюди.
-    const sx=[14,15,16,15][frame];
-    hiRect(b,4,15,15,12,(i,j,x,y)=>{const sag=15+(x-4)*(sx+1-x)/6;if(x<5||x>sx+2||y<sag-4||y>sag+3)return'';
-      const u=Math.floor(x*1.5+y*1.5),v=Math.floor(x*1.5-y*1.5);return (u%3===0||v%3===0)?(y<sag?'N':'b'):''});
-    pline(b,5,13,6,15,'E');prect(b,5,15,2,2,'m');pline(b,17,12,sx+1,15,'D');prect(b,sx,15,2,2,'m');
-    prect(b,sx+1,13,1,4,'Y');pset(b,sx+1,12,'X');
-  }else{
-    pline(b,5,11,6,16,'E');prect(b,6,16,2,2,'m');pline(b,17,11,16,16,'D');prect(b,15,16,2,2,'m');
-  }
-  return b;
-}
+/* ---- Горпина й Петрик: кадри з єдиного дизайну (03b-npc-art.js) ---- */
+function drawHorpyna(pose,frame){return npcSpriteHorpyna(pose,frame)}
 const horpynaFrame=HI(drawHorpyna);
 const horpynaStrip=HI(pose=>{const b=pbuf(HOR_W*4,HOR_H);for(let n=0;n<4;n++)blitTo(b,drawHorpyna(pose,n),n*HOR_W,0);return b});
 
-/* ---- Петрик: вихрастий, у полотняній сорочці, без шапки; роздивляється, грається або носить дрібноту ---- */
-function drawPetryk(pose,frame){
-  const b=pbuf(PET_W,PET_H),look=frame===3,hop=pose==='play'&&frame===2?1:0,hx=look?1:0;
-  hiRect(b,1,20,12,2,(i,j,x,y)=>((x-7)/6)**2+((y-21)/1)**2<1?'D':'');
-  // Штани, ноги.
-  prect(b,4,14-hop,3,6,'R');prect(b,8,14-hop,3,6,'Q');prect(b,4,19-hop,3,1,'m');prect(b,8,19-hop,3,1,'n');
-  // Сорочка з вишитим коміром, підперезана.
-  polyFill(b,[[3,7],[11,7],[12,15],[2,15]],(x,y)=>pset(b,x,y,x<5?'O':x<10?'N':'M'));
-  pline(b,5,7,9,7,'j');pset(b,7,8,'i');prect(b,2,13,10,1,'t');
-  // Голова й вихор.
-  prect(b,4+hx,1,6,6,'m');prect(b,4+hx,5,6,2,'n');pset(b,5+hx,3,'x');pset(b,8+hx,3,'x');pset(b,6+hx,5,'#');pset(b,9+hx,4,'j');
-  polyFill(b,[[3+hx,3],[4+hx,0],[8+hx,-1],[11+hx,1],[10+hx,3],[7+hx,1],[5+hx,2]],(x,y)=>pset(b,x,y,x<7+hx?'d':'c'));pset(b,9+hx,0,'d');
-  if(pose==='play'){
-    // Тримає над головою дерев’яний корабель-тріску.
-    const ty=[4,3,2,3][frame];pline(b,2,8,1,ty+1,'N');pline(b,12,8,13,ty+1,'M');
-    prect(b,0,ty-1,14,2,'X');prect(b,0,ty-1,14,1,'Y');pline(b,7,ty-1,7,ty-5,'W');polyFill(b,[[8,ty-5],[11,ty-2],[8,ty-2]],(x,y)=>pset(b,x,y,'u'));
-  }else if(pose==='carry'){
-    prect(b,8,9,5,4,'X');prect(b,8,9,5,1,'Y');pset(b,10,8,'u');pset(b,9,8,'6');pline(b,3,8,4,12,'N');
-  }else{
-    // Тримається за мамину спідницю або показує знахідку.
-    pline(b,3,8,2,12,'N');pset(b,2,13,'m');pline(b,11,8,12,11-(frame===1?2:0),'M');pset(b,12,12-(frame===1?2:0),'m');
-    if(frame===1)pset(b,13,8,'u');
-  }
-  return b;
-}
+function drawPetryk(pose,frame){return npcSpritePetryk(pose,frame)}
 const petrykFrame=HI(drawPetryk);
 const petrykStrip=HI(pose=>{const b=pbuf(PET_W*4,PET_H);for(let n=0;n<4;n++)blitTo(b,drawPetryk(pose,n),n*PET_W,0);return b});
 
@@ -128,7 +87,7 @@ function nhYardHS(W,H){
   if(!s.f.looked)return '';
   const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone()));
   const enter=!!nh().offer;
-  const smoke=nhStage()>=3?smkIn(24,1,34,38):'';
+  const smoke=nhStage()>=3?smkIn(22,0,34,46):'';
   let h=enter?ob('nh:hut','zoneEnter','hut',spec,NH_HUT_X,NH_HUT_Y,W,H,nhSettled()?'Хатина Горпини':'Стара хатина',
       `<b>${nhSettled()?'Хатина Горпини':'Стара хатина'}</b><br>${nhSettled()?'Тут тепер живуть Горпина й Петрик.':'Зайти й подивитися, що вже зроблено.'}`,{inner:smoke})
     :ob('nh:hut','nhLook','',spec,NH_HUT_X,NH_HUT_Y,W,H,'Оглянути стару хатину',`<b>Стара хатина</b>${nh().look?'<br>'+NH_LOOK:''}`,{inner:smoke});

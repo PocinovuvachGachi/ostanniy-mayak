@@ -127,7 +127,8 @@ const FP={
     draw(b,G){pline(b,G.cx+1,G.ey-3,G.cx+4,G.ey+3,'+')}},
 };
 const P3=HI(portrait3);
-function faceBuf(id,graded){const b=P3(FP[id]||FP.ostap);if(!graded)b.ng=1;return b}
+// Мешканці маяка з єдиним художнім дизайном (03b-npc-art.js) малюються власним растром.
+function faceBuf(id,graded){const b=typeof NPC_FACE!=='undefined'&&NPC_FACE[id]?NPC_FACE[id]():P3(FP[id]||FP.ostap);if(!graded)b.ng=1;return b}
 for(const id in FP)FACES[id]=()=>faceBuf(id,0);
 const faceSceneURL=id=>pxURL('fs3:'+id,()=>faceBuf(id,1));
 /* мініатюра 16×16: кожен піксель — найчастіший колір у квадраті 2×2 */

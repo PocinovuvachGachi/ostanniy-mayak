@@ -43,7 +43,7 @@ function yardLights(){const fire=[],win=[];if(!s.f.looked)return{fire,win};const
   for(const id in BANC){const lv=s.b[id]||0,B=BD.find(x=>x.id===id);if(!lv||!B||!B.show()||(s.dmgB||{})[id]||s.on[id]===false)continue;const g=stageOf(lv),strong=['forge','steel','glass','kiln','render'].includes(id);
     if(!strong&&!['smoke','apoth','house'].includes(id))continue;win.push({x:BANC[id][0],y:BANC[id][1]-8-4*g,r:(strong?18:12)+5*g,e:.8,c:strong?FIRE:WARM,a:strong?.8:.55})}
   for(let i=0;i<Math.min(4,s.b.house||0);i++)win.push({x:HOUSES[i][0]+5,y:HOUSES[i][1]-10,r:13,e:.8,c:WARM,a:.55});
-  if(nhSettled())win.push({x:NH_HUT_X+10,y:NH_HUT_Y+26,r:nhPartyDone()?17:12,e:.8,c:WARM,a:nhPartyDone()?.8:.55});
+  if(nhSettled())win.push({x:NH_HUT_X+9,y:NH_HUT_Y+30,r:nhPartyDone()?17:12,e:.8,c:WARM,a:nhPartyDone()?.8:.55});
   return{fire,win}}
 function lightLayers(W,H,L){let h='';const sig=a=>a.map(o=>[o.x,o.y,o.r,o.a||1].join(',')).join(';');
   if(L.win.length){const k='w'+W+':'+sig(L.win);h+=`<img class="lt" data-sk="ltw" data-sig="${hsh(k)}" src="${lightURL(k,L.win,W,H)}" alt="" aria-hidden="true">`}
