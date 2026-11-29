@@ -100,5 +100,5 @@ function cookbookHTML(){
         <p class="m"><b>${t?'Звичайна':'Результат'}:</b> ${dishResultLine(D,false)}</p>
         ${t?`<p class="m"><b>Смачна:</b> ${dishResultLine(D,true)}${s.tabs.kitchen?'':' (з’явиться разом із кухнею)'}</p>`:''}
         <p class="m"><b>Способи:</b> ${dishMethods(D).join(', ')}</p></div>`}).join('')}</div>`;
-  }).join('')+'<p class="hint">Готувати можна лише на кухні. Ситість займають тільки бонуси страв.</p>';
+  }).join('')+'<p class="hint">Книга лише для читання: готують біля вогнища або на кухні. Ситість займають тільки бонуси страв.</p>';
 }

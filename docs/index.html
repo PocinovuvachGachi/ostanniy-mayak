@@ -1142,6 +1142,30 @@ body.th-home #main section.jr .npc{color:#7a2e5a}body.th-home #main section.jr .
 .kitchen-order-form p{flex-basis:100%;margin:2px 0}
 #kitchen-orders:focus-visible{outline:2px solid var(--lamp)}
 @media (prefers-reduced-motion:no-preference){.zinovii-frames.order{animation-duration:4.8s}}
+/* Журнал квестів і панель відстеження (#170) */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.qcats{flex-wrap:wrap}
+.qline h4{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qline .qname{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.qline.pinned{box-shadow:inset 3px 0 0 var(--lamp)}
+.qline .goals li.req.now{font-weight:600}
+.qline details summary,.qsum summary{cursor:pointer}
+.qarch{margin-top:10px}
+#qtrack:empty{display:none}
+.qtrack{margin:8px 0 0;border:1px solid var(--rule);border-radius:6px;padding:6px 8px;background:var(--bg);font-size:14px;max-width:100%;box-sizing:border-box}
+.qtrack .qhead{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.qtrack ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.qtrack li{display:grid;gap:2px;min-width:0}
+.qtrack .qname{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;overflow-wrap:anywhere}
+.qtrack .m{overflow-wrap:anywhere}
+.qtrack .req::before,.qline .goals li.req.now .box{border-color:var(--lamp)}
+.qtrack .req::before{content:'•';color:var(--lamp);margin-right:4px}
+@media (min-width:1260px){#qtrack{position:fixed;top:120px;left:calc(50% + 462px);width:min(210px,calc(50vw - 478px));z-index:5}.qtrack{margin:0}}
+/* Природна позначка цілі на чинній дії: лише форма й межа, без знаків оклику. */
+[data-q]{position:relative}
+[data-q] .qmk{position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 1.5px var(--bg)}
+[data-q="opt"] .qmk{width:5px;height:5px;background:transparent;border:1.5px solid var(--lamp)}
+.t-quest{color:var(--lamp)}#toast .tst.t-quest{--tc:#c9a0e0}#main section.jr .logl .tag.t-quest{color:#5a2f7a}
 </style>
 </head>
 <body>
@@ -1151,6 +1175,7 @@ body.th-home #main section.jr .npc{color:#7a2e5a}body.th-home #main section.jr .
   <div id="top"></div>
   <div id="bell" aria-live="polite"></div>
   <nav id="tabs" aria-label="Розділи гри"></nav>
+  <div id="qtrack"></div>
   <div id="stage"></div>
   <main id="main"></main>
   <div id="foot"></div>
@@ -3490,7 +3515,7 @@ const TABS=[['home','Вогнище'],['shore','Берег'],['tower','Маяк'
 const SUBT={kitchen:'Кухня',work:'Майстерня',study:'Кабінет'};
 
 /* ============ STATE ============ */
-function fresh(){return{
+function fresh(){return{qj:questFresh(true),
   kitchenOrder:null,healingV:1,winchMigrationV:1,potTransfer:{grantedLevels:0,legacyCrew:0,inheritedDamage:{}},portableWinch:{discussed:0,restored:0,mountedAt:null},r:Object.fromEntries(RES.map(k=>[k,0])),play:0,tideEpoch:null,reserveFree:{},novUsed:{},novLast:'',tutSeen:{},tutPending:[],eraT:[0],nv:{},nvU:{},mom:[{t:0,k:'start',n:'Пробудження',d:'Ти прокидаєшся в темряві з єдиною жариною в долонях.',img:null,mj:1,e:0}],on:{},fac:{rot:0,cape:0,sails:0,silent:-50},req:{},reqT:{},threat:0,def:{},dmgB:{},glSeen:{},fu:{},exp:[],beam:0,wf:{},mst:{},pop:0,popT:0,wk:{},bog:0,bogFail:0,ht:'gear',sig:0,pack:[],belt:[],wm:{},wup:{},dlg:[],raid:0,raidT:0,
   tot:{ember:0,wood:0,scrap:0,fish:0},
   seen:{ember:1},tabs:{home:1},tab:'home',newTab:{},
@@ -3551,7 +3576,7 @@ function odd(id,pre,{popup=true}={}){
 function reveal(id,quiet=false){if(!s.disc[id]){s.disc[id]=1;dirty=1;const L=LOC[id];mom('disc',L.n,L.d,{t:'scene',id:id==='bay'?'bayHigh':id});if(!quiet)dlg({k:'world',title:`Нове місце: ${L.n}`,img:{t:'scene',id:id==='bay'?'bayHigh':id},body:`<p>${L.d}</p>`,gains:['Нове місце на мапі.',L.sea?'Туди можна дістатися лише човном, і вихід у море коштує провізію.':'',L.dark?'Там темно: візьми в руку ліхтар.':''].filter(Boolean)})}}
 function boat(){s.f.boat=1;reveal('reef')}
 function logOf(x){return typeof x==='string'?{m:x,t:'info'}:x}
-const TAGN={plan:'креслення',find:'знахідка',fight:'бій',story:'сюжет',lvl:'зростання',world:'світ',info:'подія'};
+const TAGN={plan:'креслення',find:'знахідка',fight:'бій',story:'сюжет',lvl:'зростання',world:'світ',info:'подія',quest:'квест'};
 
 /* hero */
 function eqv(p){let v=0;for(const sl in s.eq){const id=s.eq[sl];if(id&&IT[id]&&IT[id][p])v+=IT[id][p]}return v}
@@ -3664,7 +3689,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   if(s.tabs.hero&&!s.h.bg&&(s.nv||{}).grow)offerBg();
   // Спершу сюжетно потрібні відкриття, далі знайомство з системами.
   novTick(true);shoreTick();dryTick();shfTick();beamTick();folkTick();wolfTick();kitTick();rsiegeTick();curTick();stage3Tick();
-  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();quietPlanTick();quietPotTick();fxTidy();
+  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();quietPlanTick();quietPotTick();fxTidy();questTick();
   if(!s.tabs.chron&&s.chs.length&&!s.cb&&!(s.dlg||[]).some(d=>d.chap)&&novCan())unlock('chron');
   raidCheck();tutTick();shoreFindTick();
   const newHook=hookWaterTick(shoreDt);
@@ -5984,7 +6009,7 @@ function cookbookHTML(){
         <p class="m"><b>${t?'Звичайна':'Результат'}:</b> ${dishResultLine(D,false)}</p>
         ${t?`<p class="m"><b>Смачна:</b> ${dishResultLine(D,true)}${s.tabs.kitchen?'':' (з’явиться разом із кухнею)'}</p>`:''}
         <p class="m"><b>Способи:</b> ${dishMethods(D).join(', ')}</p></div>`}).join('')}</div>`;
-  }).join('')+'<p class="hint">Готувати можна лише на кухні. Ситість займають тільки бонуси страв.</p>';
+  }).join('')+'<p class="hint">Книга лише для читання: готують біля вогнища або на кухні. Ситість займають тільки бонуси страв.</p>';
 }
 /* Облаштування кухні й одне разове замовлення. Рецепти та інвентар спільні з ручним готуванням. */
 const KITCHEN_SETUP_COST={wood:24,scrap:8}, KITCHEN_ORDER_SECONDS=30, KITCHEN_ORDER_MAX=3;
@@ -6403,6 +6428,13 @@ function act0(a,i){
   case 'tab':popB='';if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
   case 'chok':s.chSeen=s.chs.length;break;
   case 'jt':s.jt=i;break;
+  case 'qPin':questPin(i);break;
+  case 'qUnpin':questUnpin(i);break;
+  case 'qOpen':questOpen(i);break;
+  case 'qCat':questCat(i);break;
+  case 'qToggle':questToggle(i);break;
+  case 'qArch':questArch(i);break;
+  case 'qPanel':questPanel();break;
   case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти в нижній залі маяка. Сходи вгору тонуть у темряві, крізь щілину дверей чути море. Жарині потрібне паливо. Відкрито: Берег.','story')}break;
   case 'blow':if(!s.b.hearth&&!onCd('blow')){setCd('blow',2);add('ember',3);s.c.blow=(s.c.blow||0)+1;tutOffer('ember')}break;
   case 'hook':if(shoreHookReady()&&afford(HOOKC)){pay(HOOKC);F.hook=1;novUse('tool:hook');tutOffer('hook');dlg({k:'find',title:'Багор',img:{t:'ob',k:'hook3',f:'hookObj3'},body:'<p>Ти прив’язуєш до довгої жердини зігнутий цвях із уламків. Тепер плавник, що пропливає за кілька кроків від берега, теж твій.</p>'})}break;
@@ -6609,7 +6641,7 @@ function tabKeys(t){const k=[];
   else if(t==='shore'){if(s.flot)k.push('fl:'+s.flot.until);if(s.ship)k.push('sh:'+s.ship.until)}
   else if(t==='tower'){for(const id in FLU){const nx=FLU[id][fuL(id)];if(floorBuilt(id)&&nx&&nx.req())k.push('u:'+id+fuL(id))}if(s.lost)k.push('lost:'+s.lost.until)}
   else if(t==='trade'){for(const it of SHOP)if(!it.show||it.show())k.push('t:'+it.id)}
-  else if(t==='journal'){k.push('ch:'+s.chs.length,'bt:'+Object.keys(s.bts||{}).length,'pg:'+s.pages.length,'od:'+Object.keys(s.odd).length,'sq:'+SQ.filter(q=>q[1]()).length,'sqd:'+SQ.filter(q=>q[1]()&&q[2]()).length,'met:'+Object.keys(s.met).length)}
+  else if(t==='journal'){k.push('ch:'+s.chs.length,'bt:'+Object.keys(s.bts||{}).length,'pg:'+s.pages.length,'od:'+Object.keys(s.odd).length,...questKeys(),'met:'+Object.keys(s.met).length)}
   return k}
 function isNew(t){if(s.newTab[t])return true;if(t==='hero')return s.h.pts+s.h.sp>0||(s.h.fp>0&&FT.some(featOk));const sk=(s.seenK||{})[t]||{};return tabKeys(t).some(k=>!sk[k])}
 function markSeen(t,pre){s.seenK=s.seenK||{};const sk=s.seenK[t]=s.seenK[t]||{};for(const k of tabKeys(t))if(!pre||k.indexOf(pre)===0)sk[k]=1}
@@ -6649,6 +6681,7 @@ function btn(label,a,i='',o={}){let at='',cls=o.cls||'',ok=o.ok;
   if(o.cd){const k=o.cd,f=ok;ok=()=>!onCd(k)&&(typeof f==='function'?f():f!==false);cls+=' cd';at+=` data-cd="${k}" data-cs="${o.cs}"`}
   if(typeof ok==='function'){at+=` data-ok="${D(ok)}"`;if(!ok())at+=' disabled'}else if(ok===false)at+=' disabled';
   if(o.lab)at+=` aria-label="${o.lab}"`;
+  if(o.exp!=null)at+=` aria-expanded="${o.exp?'true':'false'}"`;
   return `<button type="button" class="${cls.trim()}" data-a="${a}" data-i="${i}"${at}>${label}</button>`}
 function V(fn){return `<span data-v="${D(fn)}">${fn()}</span>`}
 function VH(fn){return `<span data-h="${D(fn)}">${fn()}</span>`}
@@ -6988,15 +7021,12 @@ function rTradeList(){let h=`<section class="spot">${pimg(faceURL('yarema'),64,6
 
 function ago(at){if(!at)return'';const m=Math.floor((Date.now()-at)/60000);return m<1?'щойно':m<60?`${m} хв тому`:`${Math.floor(m/60)} год тому`}
 function rJournal(){const documents=oddDocumentIds(),kills=Object.values(s.kills).reduce((a,b)=>a+b,0);
-  const sub=[['goals','Цілі',1],['story','Сюжет',s.chs.length||Object.keys(s.bts||{}).length],['pages','Записи Остапа',s.pages.length],['chars','Персонажі',Object.keys(s.met).length],['foes','Бестіарій',Object.keys(s.seenE).filter(k=>EN[k]&&!EN[k].obj&&!EN[k].ally).length],['documents','Прочитані документи',documents.length],['cook','Кулінарна книга',Object.keys(s.rcp||{}).length],['gloss','Словник',Object.keys(s.glSeen||{}).length],['log','Події',1],['help','Довідник',tutIds().length]].filter(x=>x[2]);
+  const sub=[['goals','Квести',1],['story','Сюжет',s.chs.length||Object.keys(s.bts||{}).length],['pages','Записи Остапа',s.pages.length],['chars','Персонажі',Object.keys(s.met).length],['foes','Бестіарій',Object.keys(s.seenE).filter(k=>EN[k]&&!EN[k].obj&&!EN[k].ally).length],['documents','Прочитані документи',documents.length],['cook','Кулінарна книга',Object.keys(s.rcp||{}).length],['gloss','Словник',Object.keys(s.glSeen||{}).length],['log','Події',1],['help','Довідник',tutIds().length]].filter(x=>x[2]);
   if(!sub.some(x=>x[0]===s.jt))s.jt='goals';
   let h=`<section class="jr"><div class="jhead"><div><h2>Журнал хранителя</h2><span class="hand">Записано рукою того, хто береже вогонь</span></div>
   <div class="chips"><span class="chip">розділів пройдено <b>${s.chs.length}</b></span><span class="chip">записок <b>${s.pages.length}</b></span><span class="chip">перемог <b>${kills}</b></span></div></div>
   <div class="bm" role="tablist">${sub.map(x=>btn(x[1],'jt',x[0],{cls:s.jt===x[0]?'on':''})).join('')}</div>`;
-  if(s.jt==='goals'){const gs=GO.filter(g=>g[1]());const cur=gs.find(g=>!g[2]());
-    h+=`<ul class="goals">${gs.map(g=>{const dn=g[2]();return`<li class="${dn?'off':g===cur?'now':''}"><span class="box" aria-hidden="true">${dn?'✓':''}</span><span>${g[0]()}${g===cur?' <span class="stt on">зараз</span>':''}</span></li>`}).join('')}</ul>`;
-    const sq=SQ.filter(q=>q[1]());
-    if(sq.length)h+=`<p class="jh">Доручення й таємниці</p><div class="cards">${sq.map(q=>{const dn=q[2]();return`<div class="card${dn?' done':''}"><h4>${q[0]}<span class="stt ${dn?'dn':'on'}">${dn?'виконано':'триває'}</span></h4><span class="m">${dn?'Справу зроблено.':q[3]()}</span></div>`}).join('')}</div>`}
+  if(s.jt==='goals')h+=questsHTML();
   if(s.jt==='story'){const st0=CH.map((c,ix)=>ix).filter(chStarted);
     h+=`<ol class="tl">${st0.map(ix=>{const c=CH[ix],dn=chDone(ix),bd=c.beats.filter(b=>s.bts[b[0]]),left=c.beats.length-bd.length;
       return`<li class="${dn?'':'new'}"><span class="dot">${ix+1}</span><b>${chName(c)}</b> <span class="stt ${dn?'dn':'on'}">${dn?'завершено':'триває'}</span><br><span class="m">${c.d}</span>${bd.length?`<ul class="beats">${bd.map(b=>`<li><b>${b[1]}.</b> ${b[3]}</li>`).join('')}</ul>`:''}${left?`<span class="m">Історія триває…</span>`:''}</li>`}).join('')}</ol>`;
@@ -7202,13 +7232,14 @@ function renderView(){B={};bn=0;
   hideTip();const mn=$('main');const vw0=s.cb?'cb':s.tab+'|'+(s.tab==='map'?s.at:'')+'|'+(s.tab==='hero'?s.ht:s.tab==='tower'?s.tt||'':'')+localViewSuffix(),same0=vw0===lastView&&!s.cb,xs=same0?xSnap(mn):null,as0=same0?aSnap(mn):null;let tlx=null;try{const q=same0&&mn.querySelector('.chr-tl');if(q)tlx=q.scrollLeft>=q.scrollWidth-q.clientWidth-4?-1:q.scrollLeft}catch(e){}patchStage(s.cb?'':localCurrent()?localZoneScene():s.tab==='home'?homeScene():s.tab==='shore'?shoreScene():s.tab==='tower'?({work:workScene,kitchen:kitchenScene,study:studyScene}[ttCur()]||towerScene)():s.tab==='work'?workScene():s.tab==='study'?studyScene():s.tab==='map'?(s.at?locScene():mapScene()):s.tab==='hero'?heroScene():s.tab==='folk'?folkScene():s.tab==='trade'?tradeScene():'');zoomRun();mn.innerHTML=h;if(tlx!==null){try{const q=mn.querySelector('.chr-tl');if(q)q.scrollLeft=tlx<0?q.scrollWidth:tlx}catch(e){}}glossify(mn);rDlg();if(xs)xFade(mn,xs,1);if(as0)aMark(mn,as0);
   const view=s.cb?'cb':s.tab+'|'+(s.tab==='map'?s.at:'')+'|'+(s.tab==='hero'?s.ht:s.tab==='tower'?s.tt||'':'')+localViewSuffix();const prevView=lastView;if(view!==lastView&&mn.classList&&!RM()){for(const e of[mn,$('stage')]){if(!e||!e.classList)continue;e.classList.remove('tin');void e.offsetWidth;e.classList.add('tin')}}lastView=view;
   placePop();
+  try{const qt=$('qtrack'),qh=questPanelHTML();if(qt&&qh!==lastQT){qt.innerHTML=qh;lastQT=qh}questMarks(mn)}catch(e){}
   if(hlT){const tg=hlT;hlT=null;try{const el=document.getElementById(tg);if(el){el.scrollIntoView({block:'center',behavior:RM()?'auto':'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}catch(e){}}
   if(!s.cb&&s.tab==='chron'&&view!==prevView){try{const tl=mn.querySelector('.chr-tl');if(tl)tl.scrollLeft=tl.scrollWidth}catch(e){}}
   if(view==='cb'&&prevView!=='cb'&&s.cb&&!RM()){const ci=$('cbin');if(ci&&ci.classList){const fo=s.cb.u.filter(u=>!isObj(u)).map(u=>EN[u.t].n);ci.innerHTML=`<div><b>${s.cb.title||'Бій'}</b><span>${[...new Set(fo)].join(' · ')}</span></div>`;ci.classList.remove('go');void ci.offsetWidth;ci.classList.add('go')}}
   if(s.cb&&s.cb.fx&&s.cb.fx.length){const f=s.cb.fx;s.cb.fx=[];s.cb.fxt=0;try{playFx(f)}catch(e){}}
   $('foot').innerHTML=resetAsk?`Стерти весь прогрес і почати з самого початку? ${btn('Так, стерти','resetYes')}${btn('Скасувати','resetNo')}`:`${tutIds().length?btn('Довідник','tutList','',{cls:'toggle'}):''}<details class="sett"${ftOpen?' open':''}><summary>Налаштування</summary><div class="setb">${btn(s.quickMG?'Доступність: без міні-ігор — так':'Доступність: без міні-ігор — ні','qmg','',{cls:'toggle'})}${Object.keys(MGH).filter(t=>(s.mgUn||{})[t]&&mgCan(t)).map(t=>btn(`${{flot:'Знахідки в прибої',forge:'Кування'}[t]}: ${(s.mgHab||{})[t]?'звично':'власноруч'}`,'mghab',t,{cls:'toggle'})).join('')}${btn('Почати спочатку','reset')}</div></details><span class="m">Гра зберігається автоматично.</span>`;
   dirty=0;refresh()}
-let ftOpen=0,shoreListOpen=0;
+let ftOpen=0,shoreListOpen=0,lastQT=null;
 function refresh(){
   document.querySelectorAll('[data-ok]').forEach(el=>{const f=B[el.dataset.ok];if(f){const d=!f();if(el.disabled!==d)el.disabled=d}});
   document.querySelectorAll('[data-v]').forEach(el=>{const f=B[el.dataset.v];if(f){const t=String(f());if(el.textContent!==t)el.textContent=t}});
@@ -7232,7 +7263,7 @@ function rDlg(){const q=s.dlg||[];if(!q.length)s.bellHold=0;const d=s.bellHold&&
 let lastToast='';
 /* Сповіщення — темні плашки внизу: звичайні тримаються 11 с, історія — 18 с, знахідки — 14 с, рівень — доки не закриєш ✕.
    Не більше трьох одразу; повтори зливаються в «×N»; смужка зліва й значок — за типом, тонка риска внизу — скільки лишилось. */
-const TOAST_MS=11000,TOAST_PIN=new Set(['lvl']),TOAST_LONG={story:18000,find:14000};const toastMs=t=>TOAST_LONG[t]||TOAST_MS;
+const TOAST_MS=11000,TOAST_PIN=new Set(['lvl']),TOAST_LONG={story:18000,find:14000,quest:14000};const toastMs=t=>TOAST_LONG[t]||TOAST_MS;
 function toastList(now){const pin=s.log.filter(x=>x&&x.at&&TOAST_PIN.has(x.t)&&!x.cl).slice(0,1),reg=s.log.filter(x=>x&&x.at&&!x.cl&&now-x.at<toastMs(x.t)&&!pin.includes(x));
   const seen=new Set();return pin.concat(reg).sort((p,q)=>q.at-p.at).filter(x=>{const k=x.t+'|'+x.m;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3).reverse()}
 function rToast(){const now=Date.now(),L=toastList(now),el=$('toast');const key=L.map(x=>x.at+':'+(x.n||1)).join();if(key===lastToast)return;lastToast=key;
@@ -9280,6 +9311,223 @@ function rcDlg(L){const one=L.length===1,r0=L[0],sh=rc=>rc.tool?rc.d:itemShort(r
     :L.map(rc=>`<div class="rcn">${pimg(rcURL(rc),36,36,'')}<div><b>${rcName(rc)}</b> <span class="m">· ${sh(rc)}</span><br><span class="src">${rc.src||''}</span><br><span class="ccs">${costChips(rcCost(rc),rc.it)}</span></div></div>`).join('');
   dlg({k:'find',title:one?`Новий рецепт: ${rcName(r0)}`:'Нові рецепти',img:one?rcImg(r0):{t:'scene',id:'work'},body,btns:[['До майстерні','dlggo','work'],['Пізніше','dlgok']]})}
 
+/* Журнал квестів (P4.6, #170). Декларативний реєстр поверх чинних умов (GO, SQ, CH, прапорці).
+   Умови прогресу не дублюються: кожна ціль читає наявний стан гри. Журнал нічого не видає й не запускає.
+   Стан гравця — лише s.qj: факти «вже бачив/завершено» (щоб історія не зникала), закріплення й налаштування UI. */
+const QCATS=[['main','Головні'],['side','Другорядні'],['task','Завдання'],['personal','Особисті']];
+const QPIN_MAX=3;
+const qjs=()=>s.qj||(s.qj=questFresh(false));
+function questFresh(newPlayer){return {v:1,seen:{},done:{},pin:[],unpinned:{},cat:'main',open:{},arch:{},panel:0,auto:newPlayer?0:1}}
+
+// Ціль: id, t — текст (без майбутнього), vis/done — чинні умови, need — 'req' (потрібна для проходження) або 'opt',
+// hint — уже відома зачіпка або лічильник, to — дія у світі для природного індикатора {a,i}.
+const qG=(id,i,o={})=>({id,t:GO[i][0],vis:GO[i][1],done:GO[i][2],go:i,need:'req',...o});
+const qS=(id,i,o={})=>({id,t:SQ[i][3],vis:SQ[i][1],done:SQ[i][2],sq:i,need:'opt',...o});
+const martinName=()=>s.f.zinovii?'«Мартина»':'великого уламка';
+// Подія на березі вже з'явилася (без lowWater, тож без залежності від годинника).
+const shfSeen=id=>!!s.f[id]||s.shf===id&&!!SHF[id];
+const deckP=()=>s.localProgress?.deck||{};
+
+const QUESTS=[
+  {id:'main.ember',cat:'main',t:()=>'Жарина й берег',chapters:['c1','c2'],final:()=>!!s.f.fordDone,
+    d:()=>'Повернути життя маяку й берегу під ним, а тоді знайти шлях за протоку.',
+    parts:[
+      {id:'ember',t:()=>'Жарина',obj:[qG('q.look',0),qG('q.hearth',1,{to:{a:'bld',i:'hearth'}}),qG('q.rod',2,{to:{a:'craft',i:'rod'}})]},
+      {id:'shore',t:()=>s.f.zinovii?'Берег і «Мартин»':'Берег і уламки',obj:[
+        qG('q.work',3,{to:{a:'floor',i:'work'}}),
+        {id:'q.zinovii',t:()=>s.f.zinovii?'Врятувати людину на уламку щогли.':'Допомогти людині на уламку щогли.',vis:()=>shfSeen('zinovii'),done:()=>!!s.f.zinovii,need:'req',to:{a:'shfgo',i:'zinovii'}},
+        {id:'q.deck',t:()=>`Оглянути палубу ${martinName()}.`,vis:()=>!!s.f.deckSeen,done:()=>!!deckP().hatch,need:'req',to:{a:'zoneEnter',i:'deck'}},
+        {id:'q.hatch',t:()=>'Звільнити люк від важкої балки.',vis:()=>!!deckP().hatch,done:()=>!!deckP().openHatch,need:'req',
+          hint:()=>s.portableWinch?.restored?'':'Сама балка не зрушить.'},
+        {id:'q.hold',t:()=>`Спуститися в трюм ${martinName()} й упоратися з пацюками.`,vis:()=>!!deckP().openHatch,done:()=>!!s.f.rats,need:'req',
+          hint:()=>!s.f.rats&&!holdLight()?'Унизу темно: без світла не спуститися.':'',to:{a:'zoneEnter',i:'hold'}},
+        {id:'q.drown',t:()=>'Розібратися з постаттю, що виходить із туману.',vis:()=>shfSeen('drown1'),done:()=>!!s.f.drown1,need:'req',to:{a:'shfgo',i:'drown1'}},
+        {id:'q.horpyna',t:()=>'Допомогти людям на плоту біля каміння.',vis:()=>shfSeen('horpyna'),done:()=>!!s.f.horpyna,need:'req',to:{a:'shfgo',i:'horpyna'}}]},
+      {id:'ford',t:()=>'Брід',obj:[
+        qG('q.gallery',4,{to:{a:'floor',i:'gallery'}}),
+        {id:'q.siege',t:()=>'Вистояти, коли Мла прийде до маяка.',vis:()=>!!s.f.mlaNote,done:()=>!!s.f.siege1,need:'req'},
+        {id:'q.ford',t:()=>'Позначити брід на відпливі.',vis:()=>!!s.f.fordSeen,done:()=>!!s.f.fordDone,need:'req',
+          hint:()=>s.f.fordDone?'':`Позначено частин: ${fordN()}.`,to:{a:'bpop',i:'sh:ford'}}]}]},
+  {id:'main.light',cat:'main',t:()=>'Вогонь маяка',chapters:['c3','c4','c5','c7'],final:()=>!!s.f.won,
+    d:()=>'Дізнатися, що сталося з Остапом, і знову запалити великий вогонь.',
+    parts:[
+      {id:'village',t:()=>KN('village')?'Гнилий Причал':'За протокою',obj:[qG('q.chaika',5),qG('q.people',6),
+        qS('q.nets',1,{need:'req'}),qS('q.boat',2,{need:'req'})]},
+      {id:'study',t:()=>'Кабінет Остапа',obj:[qG('q.study',7,{to:{a:'floor',i:'study'}}),qG('q.ostap',9),qG('q.wick',10),qS('q.crypt',10,{need:'req'})]},
+      {id:'light',t:()=>'Світло',obj:[qG('q.shards',8),qG('q.lens',11),qG('q.beacon',12),qG('q.lantern',13,{to:{a:'floor',i:'lantern'}}),qG('q.lit',14)]}]},
+  {id:'main.mla',cat:'main',t:()=>'Серце Мли',chapters:['c8','c9','c10'],final:()=>!!s.f.won2,
+    d:()=>'Маяк лише відігнав Млу. Треба знайти, звідки вона береться.',
+    parts:[
+      {id:'sails',t:()=>'Вітрила',obj:[qG('q.marta',15),qG('q.zakhar',16),qG('q.schooner',17)]},
+      {id:'north',t:()=>'Північні острови',obj:[qS('q.mongate',22,{need:'req'}),qG('q.mlens',18),qG('q.gkey',19)]},
+      {id:'heart',t:()=>'Серце Мли',obj:[qG('q.won2',20)]}]},
+  {id:'side.navigator',cat:'side',t:()=>'Штурманський відсік',final:()=>navDoorOpen()&&(has('sextant')||!!s.odd.navnote),
+    parts:[{id:'door',t:()=>'Двері в трюмі',obj:[
+      {id:'q.navdoor',t:()=>'Відчинити двері з трьома кільцями.',vis:()=>navDoorSeen(),done:()=>navDoorOpen(),need:'opt',
+        hint:()=>s.localProgress?.hold?.navMarks?NAV_MARKS:'Борозни кілець забила сіль.'},
+      {id:'q.navroom',t:()=>'Оглянути штурманський відсік.',vis:()=>navDoorOpen(),done:()=>has('sextant')||!!s.odd.navnote,need:'opt',to:{a:'zoneEnter',i:'navigator'}}]}]},
+  {id:'side.people',cat:'side',t:()=>'Люди маяка',chapters:['c6'],final:()=>[12,13,16,17,18].every(i=>SQ[i][2]()),
+    d:()=>'Де горить вогонь, там можна жити.',
+    parts:[{id:'masters',t:()=>'Майстри зі шхер',obj:[qS('q.olesya',12),qS('q.ustyna',13),qS('q.severyn',16),qS('q.kindrat',17)]},
+      {id:'homes',t:()=>'Поселення',obj:[qS('q.settlers',18)]}]},
+  // Загадки й дослідження: лише відомі зачіпки з чинних текстів.
+  ...[[3,'side.rumours'],[4,'side.riddle-levko'],[5,'side.riddle-tymish'],[7,'side.baychest'],[8,'side.stones'],[9,'side.chest'],
+    [11,'side.grave'],[15,'side.crabking'],[20,'side.riddle-motrya']].map(([i,id])=>({id,cat:'side',t:()=>SQ[i][0],final:SQ[i][2],parts:[{id:'p',obj:[qS('q.'+id.slice(5),i)]}]})),
+  // Доручення людей: прийняте доручення = чинний факт знайомства/прохання.
+  ...[[0,'task.herbs'],[6,'task.crate'],[14,'task.meds'],[19,'task.mill'],[21,'task.cove']].map(([i,id])=>({id,cat:'task',t:()=>SQ[i][0],final:SQ[i][2],parts:[{id:'p',obj:[qS('q.'+id.slice(5),i)]}]})),
+  {id:'task.kitchen',cat:'task',t:()=>'Місце біля столу',final:()=>!!s.f.kitchenEquipped,parts:[{id:'p',obj:[
+    {id:'q.kitchen',t:()=>'Облаштувати робоче місце Зиновія на кухні.',vis:()=>!!s.f.kitchenAdvice,done:()=>!!s.f.kitchenEquipped,need:'opt',
+      hint:()=>s.f.kitchenEquipped?'':`Потрібно: ${costTxt(KITCHEN_SETUP_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,to:{a:'kitchenSetup',i:''}}]}]}
+];
+const QBY=Object.fromEntries(QUESTS.map(q=>[q.id,q]));
+const qObjs=q=>q.parts.flatMap(p=>p.obj);
+const qTry=(f,d=false)=>{try{return f?!!f():d}catch(e){return d}};
+// Видимість і виконання: «завершено» запам'ятовується, щоб історичні цілі не зникали після витрати ресурсу.
+const qObjVis=o=>!!qjs().done[o.id]||!!qjs().seen[o.id]||qTry(o.vis);
+const qObjDone=o=>!!qjs().done[o.id]||qTry(o.done);
+const qPartVis=p=>p.obj.some(qObjVis);
+const qLineVis=q=>qObjs(q).some(qObjVis);
+// Стан: 'active' — є відома незавершена ціль; 'wait' — відоме виконано, продовження ще немає; 'done' — лінія завершена.
+function qState(q){
+  if(!qLineVis(q))return '';
+  if(qjs().done['L:'+q.id]||qTry(q.final))return 'done';
+  return qObjs(q).some(o=>qObjVis(o)&&!qObjDone(o))?'active':'wait';
+}
+const qCurrent=q=>qObjs(q).filter(o=>qObjVis(o)&&!qObjDone(o));
+const qText=o=>{try{return o.t()}catch(e){return ''}};
+const qHint=o=>{try{return o.hint?o.hint():''}catch(e){return ''}};
+const qNeed=q=>qCurrent(q).some(o=>o.need==='req')?'req':'opt';
+
+/* ---- тик: факти відкриття/завершення й сповіщення (не в рендері) ---- */
+function questTick(){
+  if(!s.tabs.journal)return;
+  const j=qjs();let notes=[];
+  for(const q of QUESTS){
+    const was=Object.values(q.parts).some(p=>p.obj.some(o=>j.seen[o.id]));
+    for(const p of q.parts){
+      const pWas=p.obj.every(o=>!qObjVis(o)||j.done[o.id]);
+      for(const o of p.obj){
+        if(!j.seen[o.id]&&qTry(o.vis)){j.seen[o.id]=1;if(was)notes.push(['goal',q,o])}
+        if(!j.done[o.id]&&j.seen[o.id]&&qTry(o.done)){j.done[o.id]=1;notes.push(['did',q,o])}
+      }
+      const pNow=p.obj.some(o=>j.seen[o.id])&&p.obj.every(o=>!j.seen[o.id]||j.done[o.id]);
+      if(q.parts.length>1&&pNow&&!pWas&&!j.done['P:'+q.id+':'+p.id]){j.done['P:'+q.id+':'+p.id]=1;notes.push(['part',q,p])}
+    }
+    if(!was&&qLineVis(q))notes.push(['line',q]);
+    if(!j.done['L:'+q.id]&&qLineVis(q)&&qTry(q.final)){j.done['L:'+q.id]=1;notes.push(['end',q]);j.pin=j.pin.filter(id=>id!==q.id)}
+  }
+  // Новому гравцеві один раз закріплюємо початкову головну лінію.
+  if(!j.auto&&qLineVis(QBY['main.ember'])){j.auto=1;if(!j.unpinned['main.ember']&&!j.pin.includes('main.ember')&&j.pin.length<QPIN_MAX)j.pin.unshift('main.ember')}
+  if(!notes.length)return;
+  dirty=1;
+  // Одночасні зміни однієї лінії — одне повідомлення, найважливіше.
+  const rank={end:4,part:3,line:2,goal:1,did:0},best={},did={};
+  for(const n of notes){const k=n[1].id;if(n[0]==='did')did[k]=1;if(!best[k]||rank[n[0]]>rank[best[k][0]])best[k]=n}
+  for(const [k,q,x] of Object.values(best)){
+    const nm=q.t();
+    if(k==='end')say(`<b>Квест завершено: ${nm}.</b>`,'quest');
+    else if(k==='part')say(`<b>${nm}:</b> розділ «${x.t?x.t():''}» завершено.`,'quest');
+    else if(k==='line')say(`Новий запис у журналі: ${nm}.`,'quest');
+    else if(k==='goal')say(did[q.id]?`${nm}: виконано. Далі — ${(t=>t.charAt(0).toLowerCase()+t.slice(1))(qText(x))}`:`${nm}: ${qText(x)}`,'info');
+    else say(`${nm}: виконано.`,'info');
+  }
+}
+// Старі збереження: записати вже відоме мовчки, без сповіщень і без закріплень.
+function loadQuests(fromOld){
+  if(fromOld||!s.qj||typeof s.qj!=='object'){s.qj=questFresh(false);questSync()}
+  const j=s.qj;
+  for(const k of ['seen','done','unpinned','open','arch'])if(!j[k]||typeof j[k]!=='object'||Array.isArray(j[k]))j[k]={};
+  j.pin=Array.isArray(j.pin)?[...new Set(j.pin.filter(id=>QBY[id]))].slice(0,QPIN_MAX):[];
+  if(!QCATS.some(c=>c[0]===j.cat))j.cat='main';
+  j.panel=j.panel?1:0;if(j.auto==null)j.auto=1;
+}
+function questSync(){
+  const j=s.qj;
+  for(const q of QUESTS){for(const o of qObjs(q)){if(qTry(o.vis))j.seen[o.id]=1;if(j.seen[o.id]&&qTry(o.done))j.done[o.id]=1}
+    for(const p of q.parts)if(p.obj.some(o=>j.seen[o.id])&&p.obj.every(o=>!j.seen[o.id]||j.done[o.id]))j.done['P:'+q.id+':'+p.id]=1;
+    if(qLineVis(q)&&qTry(q.final))j.done['L:'+q.id]=1}
+}
+
+/* ---- дії гравця ---- */
+function questPin(id){
+  const j=qjs(),q=QBY[id];if(!q||qState(q)!=='active')return;
+  if(j.pin.includes(id))return;
+  if(j.pin.length>=QPIN_MAX){say(`Можна стежити щонайбільше за ${QPIN_MAX} квестами. Спершу відкріпи один.`,'info');return}
+  j.pin.push(id);delete j.unpinned[id];dirty=1;save();
+}
+function questUnpin(id){const j=qjs();if(!j.pin.includes(id))return;j.pin=j.pin.filter(x=>x!==id);j.unpinned[id]=1;dirty=1;save()}
+function questOpen(id){
+  const q=QBY[id];if(!q||!qLineVis(q)||!s.tabs.journal||s.cb)return;
+  const j=qjs();j.cat=q.cat;j.open[id]=1;if(qState(q)==='done')j.arch[q.cat]=1;
+  s.localZone='';s.tab='journal';s.jt='goals';hlT='q-'+id;dirty=1;save();
+}
+function questCat(c){if(QCATS.some(x=>x[0]===c)){qjs().cat=c;dirty=1;save()}}
+function questToggle(id){const j=qjs();if(j.open[id])delete j.open[id];else j.open[id]=1;dirty=1;save()}
+function questArch(c){const j=qjs();j.arch[c]=j.arch[c]?0:1;dirty=1;save()}
+function questPanel(){const j=qjs();j.panel=j.panel?0:1;dirty=1;save()}
+
+/* ---- рендер (без побічних ефектів) ---- */
+function qObjHTML(o,q){
+  const dn=qObjDone(o),h=dn?'':qHint(o);
+  return `<li class="${dn?'off':'now'}${!dn&&o.need==='req'?' req':''}"><span class="box" aria-hidden="true">${dn?'✓':''}</span><span>${qText(o)}${dn?'<span class="sr"> (виконано)</span>':''}${h?`<br><span class="m">${h}</span>`:''}</span></li>`;
+}
+function qSummary(q){
+  const L=(q.chapters||[]).flatMap(id=>CH.find(c=>c.id===id)?.beats||[]).filter(b=>(s.bts||{})[b[0]]);
+  return L.length?`<details class="qsum"><summary>Що вже пережито</summary><ul class="beats">${L.map(b=>`<li><b>${b[1]}.</b> ${b[3]}</li>`).join('')}</ul></details>`:'';
+}
+function qLineHTML(q){
+  const st=qState(q),j=qjs(),pinned=j.pin.includes(q.id),open=!!j.open[q.id]||st!=='done';
+  const lab={active:'триває',wait:'очікує продовження',done:'завершено'}[st];
+  const parts=q.parts.filter(qPartVis);
+  const one=parts.length===1&&parts[0].obj.length===1;
+  let body='';
+  if(st==='wait')body+='<p class="m">Відоме виконано. Продовження з’явиться згодом.</p>';
+  if(one)body+=`<ul class="goals">${parts[0].obj.filter(qObjVis).map(o=>qObjHTML(o,q)).join('')}</ul>`;
+  else for(const p of parts){
+    const pd=p.obj.filter(qObjVis).every(qObjDone);
+    const items=`<ul class="goals">${p.obj.filter(qObjVis).map(o=>qObjHTML(o,q)).join('')}</ul>`;
+    body+=pd?`<details class="qpart"><summary>${p.t()} <span class="stt dn">виконано</span></summary>${items}</details>`:`<p class="jh">${p.t()}</p>${items}`;
+  }
+  if(q.cat==='main'||q.chapters)body+=qSummary(q);
+  const pinBtn=st==='active'?(pinned?btn('Не стежити','qUnpin',q.id,{cls:'toggle'}):btn('Стежити','qPin',q.id,{cls:'toggle',ok:()=>qjs().pin.length<QPIN_MAX})):pinned?btn('Не стежити','qUnpin',q.id,{cls:'toggle'}):'';
+  return `<div class="card qline${st==='done'?' done':''}${pinned?' pinned':''}" id="q-${q.id}" tabindex="-1">
+    <h4>${btn(`${q.t()}`,'qToggle',q.id,{cls:'qname',exp:open})}<span class="stt ${st==='done'?'dn':'on'}">${lab}</span>${pinned?'<span class="stt">стежиш</span>':''}</h4>
+    ${open?`${q.d?`<span class="m">${q.d()}</span>`:''}${body}<div class="act">${pinBtn}</div>`:''}</div>`;
+}
+function questsHTML(){
+  const j=qjs(),vis=QUESTS.filter(qLineVis);
+  const cats=QCATS.map(([c,n])=>{const L=vis.filter(q=>q.cat===c);return [c,n,L.filter(q=>qState(q)!=='done').length,L.length]});
+  const cur=j.cat;
+  let h=`<div class="bm qcats" role="tablist" aria-label="Категорії квестів">${cats.map(([c,n,a])=>btn(`${n}${a?` <b>${a}</b>`:''}`,'qCat',c,{cls:cur===c?'on':''})).join('')}</div>`;
+  const L=vis.filter(q=>q.cat===cur),act=L.filter(q=>qState(q)!=='done'),dn=L.filter(q=>qState(q)==='done');
+  const ord={active:0,wait:1};act.sort((a,b)=>ord[qState(a)]-ord[qState(b)]);
+  if(!act.length&&!dn.length)h+=`<p class="m">${cur==='personal'?'Поки що тут порожньо.':'Поки що жодного запису.'}</p>`;
+  h+=act.length?`<div class="cards">${act.map(qLineHTML).join('')}</div>`:(dn.length?'<p class="m">Відкритих записів немає.</p>':'');
+  if(dn.length)h+=`<div class="qarch">${btn(`Завершені (${dn.length})`,'qArch',cur,{cls:'toggle',exp:!!j.arch[cur]})}${j.arch[cur]?`<div class="cards">${dn.map(qLineHTML).join('')}</div>`:''}</div>`;
+  h+=`<p class="m">Стежити можна щонайбільше за ${QPIN_MAX} квестами: ${j.pin.length} з ${QPIN_MAX}.</p>`;
+  return h;
+}
+// Панель відстеження: лише поточні відомі цілі закріплених ліній. Прихована в бою, мінігрі й до журналу.
+function questPanelHTML(){
+  if(!s.tabs.journal||s.cb||MG||s.raid)return '';
+  const j=qjs(),L=j.pin.map(id=>QBY[id]).filter(q=>q&&qLineVis(q));
+  if(!L.length)return '';
+  const items=L.map(q=>{const st=qState(q),cur=st==='active'?qCurrent(q).slice(0,2):[];
+    return `<li>${btn(q.t(),'qOpen',q.id,{cls:'qname'})}${st==='wait'?'<span class="m">очікує продовження</span>':cur.map(o=>`<span class="m${o.need==='req'?' req':''}">${qText(o)}</span>`).join('')}</li>`}).join('');
+  return `<aside class="qtrack${j.panel?' shut':''}" aria-label="Відстежувані квести">${btn(`Квести · ${L.length}`,'qPanel','',{cls:'qhead',exp:!j.panel})}${j.panel?'':`<ul>${items}</ul>`}</aside>`;
+}
+// Природні індикатори: позначка на чинній дії поточної цілі. Обов'язкові — чіткіше; секрети й невідоме — ніколи.
+function questMarks(root){
+  if(!root||!s.tabs.journal||s.cb)return;
+  const j=qjs(),want=[];
+  for(const q of QUESTS){const st=qState(q);if(st!=='active')continue;
+    if(q.cat!=='main'&&!j.pin.includes(q.id))continue;
+    for(const o of qCurrent(q))if(o.to)want.push([o.to,o.need==='req'?'req':'opt'])}
+  for(const [to,k] of want)for(const el of root.querySelectorAll(`[data-a="${to.a}"]${to.i!=null?`[data-i="${to.i}"]`:''}`)){
+    if(el.dataset.q==='req')continue;el.dataset.q=k;
+    if(!el.querySelector('.qmk'))el.insertAdjacentHTML('beforeend',`<span class="qmk" aria-hidden="true"></span><span class="sr">${k==='req'?' — мета квесту':' — стосується квесту'}</span>`)}
+}
+function questKeys(){return QUESTS.filter(qLineVis).map(q=>'q:'+q.id+':'+qState(q)+':'+qObjs(q).filter(o=>qObjVis(o)).length+':'+qObjs(q).filter(o=>qObjVis(o)&&qObjDone(o)).length)}
 /* ============ v14: CHRONICLE ============ */
 const DAYS=120;
 const MON=['листопада','грудня','січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня'],MDAYS=[30,31,31,28,31,30,31,30,31,31,30,31];
@@ -9494,7 +9742,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
   if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[k])s.wf[k]=1}delete s.wup;
   if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);if(s.eq.ranged===undefined)s.eq.ranged='';
-  loadKitchenOrder();loadQuiet();loadFoodFx();const migratedFx=migrateFoodFx();
+  loadKitchenOrder();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);

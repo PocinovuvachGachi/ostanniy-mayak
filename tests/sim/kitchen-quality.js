@@ -243,7 +243,7 @@ if(PART.includes('I')){
           act('use',id);while(s.dlg.length)act('dlgok');
           const fx=itemFx(id);if(!fx||s.h.fx[fx.id]?.p!==fx.p||s.h.fx[fx.id]?.left!==fx.left)miss=miss||'не активувався: '+id+' (ситість '+satietyUsed()+'/'+satietyCap()+')'}
         if(miss){rows.push({won:false,endHP:0,eaten:0,rounds:0,miss});continue}
-        s.h.hp=S.s.h.hp;s.cb=cb;setGrid(s.cb);const log=fxFightStart(s.cb);
+        s.h.hp=S.s.h.hp;s.cb=cb;setGrid(s.cb);const ap0=s.cb.ap,hadAp=!!s.h.fx.ap1;const log=fxFightStart(s.cb);if(hadAp&&s.cb.ap!==ap0+1)throw Error('Бадьорість не додала ОД');
         for(const id of kit){const fx=itemFx(id);if(fx.id==='guard'&&s.cb.shield!==fx.p||fx.id==='aim'&&s.cb.aim!==fx.p||fx.id==='step'&&!s.cb.freeStep)throw Error('ефект не застосовано в бою: '+id)}
         const r=shooter(seed);rows.push({...r,eaten:0,rounds:0});shots+=r.shots;hits+=r.hits;
       }

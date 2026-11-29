@@ -384,6 +384,42 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+  // Журнал квестів (#170): панель, категорії, deep-link, архів, reload, бій, позначка на дії, без перекриття.
+  for(const width of [390,1280]){
+    const p=await page(width,900,{hasTouch:width===390});
+    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.f.looked=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));questTick();while(s.dlg.length)act('dlgok');render();save()});
+    const panel=p.locator('#qtrack .qtrack');
+    A(await panel.count()===1&&(await panel.innerText()).includes('Жарина й берег')&&(await panel.innerText()).includes('вогнище'),'новий гравець: панель із початковою лінією · '+width);
+    const hearth=p.locator('#main [data-a="bld"][data-i="hearth"]');
+    A(await hearth.getAttribute('data-q')==='req'&&(await hearth.innerText()).includes('мета квесту')===false&&await hearth.locator('.sr').count()===1,'обов’язкова ціль — тиха позначка з текстом для читача екрана · '+width);
+    if(width===1280){const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#main').boundingBox()]);A(a&&b&&a.x>=b.x+b.width,'на ПК панель збоку, не перекриває основну колонку')}
+    else{const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#tabs').boundingBox()]);A(a&&b&&a.y>=b.y+b.height-1,'на телефоні блок під вкладками')}
+    await panel.locator('[data-a="qOpen"]').click();
+    A(await p.evaluate(()=>s.tab==='journal'&&s.jt==='goals'&&qjs().cat==='main')&&await p.locator('#q-main\\.ember').count()===1,'назва веде до запису в журналі · '+width);
+    A((await p.locator('#main').innerText()).includes('Квести')&&!(await p.locator('#main').innerText()).includes('Остап'),'вкладка «Квести» без майбутнього · '+width);
+    await panel.locator('[data-a="qPanel"]').click();
+    A((await panel.innerText()).trim()==='Квести · 1','згорнута панель — лише кількість · '+width);
+    await p.reload();await p.waitForTimeout(500);
+    A((await p.locator('#qtrack .qtrack').innerText()).trim()==='Квести · 1'&&await p.evaluate(()=>s.jt==='goals'),'reload зберігає згортання · '+width);
+    await p.locator('#qtrack [data-a="qPanel"]').click();
+    await p.evaluate(()=>{s.b.hearth=1;s.f.rodPlan=1;Object.assign(s.met,{hanna:1});questTick();render()});
+    await p.locator('#main [data-a="qCat"][data-i="task"]').click();
+    A((await p.locator('#main').innerText()).includes('Трави для Ганни'),'категорія «Завдання» · '+width);
+    await p.locator('#main [data-a="qPin"][data-i="task.herbs"]').click();
+    A(await p.evaluate(()=>qjs().pin.length===2)&&(await p.locator('#qtrack').innerText()).includes('Трави для Ганни'),'закріплення з журналу · '+width);
+    await p.evaluate(()=>{s.f.herbsDone=1;questTick();render()});
+    A(!(await p.locator('#qtrack').innerText()).includes('Трави для Ганни')&&(await p.locator('#main').innerText()).includes('Завершені (1)'),'завершене — в архіві, панель звільнена · '+width);
+    await p.locator('#main [data-a="qArch"][data-i="task"]').click();
+    A((await p.locator('#main').innerText()).includes('Трави для Ганни'),'архів розгорнуто · '+width);
+    await p.evaluate(()=>{startFight('rats','x');render()});
+    A(!await p.locator('#qtrack .qtrack').count(),'у бою панель прихована · '+width);
+    await p.evaluate(()=>{s.cb=null;render()});
+    A(await p.locator('#qtrack .qtrack').count()===1&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'після бою повертається, без прокрутки · '+width);
+    for(const t of ['story','pages','log']){await p.evaluate(x=>{s.jt=x;render()},t);A(await p.locator('#main section.jr').count()===1,'інші вкладки журналу працюють: '+t+' · '+width)}
+    await p.close();
+  }
+
   // Ранні інструменти: доступні на березі, не у майстерні.
   {
     const p = await page(390, 844);
