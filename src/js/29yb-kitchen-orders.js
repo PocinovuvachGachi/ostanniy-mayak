@@ -133,7 +133,8 @@ function kitchenOrderProgress(){
   if(!o)return '';
   const D=kitchenOrderRecipe(o.id);
   return `<p><b>${IT[D.id].n}</b> · звичайна якість</p>
-    <p class="m">За порцію · ${costTxt(D.c)} · ${KITCHEN_ORDER_SECONDS} с</p>
+    <p class="m">Порція · ${foodEffectsText(IT[D.id])}</p>
+    <p class="m">За порцію · ${costTxt(D.c)} · ${KITCHEN_ORDER_SECONDS} с, якщо вистачає сировини</p>
     <p role="status">${V(()=>kitchenOrderStatus(o))}</p>
     <p class="m">${o.until?'<span aria-label="Секунд до готовності">'+V(()=>Math.max(0,Math.ceil((o.until-Date.now())/1000)))+' с</span> · ':''}На столі: ${o.ready} · Ще не розпочато: ${o.left}</p>
     <div class="act">${o.ready?btn('Забрати зі столу','kitchenOrderCollect'):''}${o.left?btn('Скасувати решту','kitchenOrderCancel'):''}</div>`;
@@ -150,7 +151,8 @@ function kitchenOrderPanel(){
     <form class="kitchen-order-form">
       <label>Страва<select name="dish">${dishes.map(d=>`<option value="${d.id}"${D===d?' selected':''}>${IT[d.id].n}</option>`).join('')}</select></label>
       <label>Порцій<select name="count">${[1,2,3].map(n=>`<option${n===count?' selected':''}>${n}</option>`).join('')}</select></label>
-      <p class="m">Звичайна якість · ${costTxt(total)} · ${count*KITCHEN_ORDER_SECONDS} с</p>
+      <p class="m kitchen-order-effect">Порція · звичайна якість · ${foodEffectsText(IT[D.id])}</p>
+      <p class="m">Разом · ${costTxt(total)} · ${count*KITCHEN_ORDER_SECONDS} с, якщо сировини вистачає на кожен початок</p>
       <button type="submit">Доручити Зиновію</button>
     </form></section>`;
 }

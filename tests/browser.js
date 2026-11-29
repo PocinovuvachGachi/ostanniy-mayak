@@ -242,15 +242,23 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.locator('#popl [data-a="bpop"][data-i=""]').click();
     if(width===390)await smallPot.tap();else{await smallPot.focus();await p.keyboard.press('Enter')}
     A(await pane.evaluate(e=>e===document.activeElement),'малий казан веде до форми й переносить фокус · '+width);
+    const ashForm=await pane.innerText();
+    A(ashForm.includes('12 HP одразу')&&ashForm.includes('30 с, якщо сировини вистачає'),'форма показує ефект риби в золі й номінальний час · '+width);
+    await pane.getByLabel('Порцій').selectOption('2');
+    A((await pane.innerText()).includes('60 с, якщо сировини вистачає'),'дві порції — номінальні 60 с · '+width);
+    await pane.getByLabel('Страва').focus();
     await pane.getByLabel('Страва').selectOption('soup');
+    A(await pane.getByLabel('Страва').evaluate(e=>e===document.activeElement)
+      &&(await pane.innerText()).includes('До 24 HP за 120 с поза боєм'),'зміна страви оновлює ефект і зберігає фокус · '+width);
     await pane.getByLabel('Порцій').focus();
     await pane.getByLabel('Порцій').selectOption('3');
     A(await pane.getByLabel('Порцій').evaluate(e=>e===document.activeElement)&&
-      (await pane.innerText()).includes('90 с'),'вибір трьох порцій зберігає фокус та час · '+width);
+      (await pane.innerText()).includes('90 с, якщо сировини вистачає'),'вибір трьох порцій зберігає фокус та номінальний час · '+width);
     await pane.getByRole('button',{name:'Доручити Зиновію'}).click();
     await p.locator('#dlg .k-tutorial h2',{hasText:'Замовлення Зиновію'}).waitFor();
     await dlg.click();
     A(await pane.getByRole('status').innerText()==='Зиновій готує порцію.'
+      &&(await pane.innerText()).includes('До 24 HP за 120 с поза боєм')
       &&await p.evaluate(()=>s.r.fish===24&&s.kitchenOrder.left===2&&!s.inv.soup),
       'перше замовлення списує тільки першу порцію й дає окремий урок · '+width);
     await npc.locator('.zinovii-frames.order').waitFor();
