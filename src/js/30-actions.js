@@ -51,6 +51,7 @@ function act0(a,i){
   case 'drytake':dryTake();break;
   case 'pool':poolPick();break;
   case 'mussels':musselPick(i);break;
+  case 'saltwort':saltPick(i);break;
   case 'ford':fordPart(i);break;
   case 'shfgo':shfGo(i);break;
   case 'rune':runeRead(i);break;
@@ -83,12 +84,15 @@ function act0(a,i){
   case 'scrapw':if(F.wreck&&!onCd('scrapw')){
     setCd('scrapw',2);s.c.scrap=(s.c.scrap||0)+1;
     add('scrap',1+(s.rs.metal?1:0)+(s.h.ft.thrifty?1:0)+(has('rake')?1:0));
+    {const extra=fxAction('scrap');if(extra)add('scrap',extra)}
     rakeBeachAction();queueShoreFind('scrapw');
   }break;
   case 'rodReach':rodObserve(i==='hook');break;
   case 'fishing':if(F.rod&&!onCd('fishing')&&(i!=='deep'||F.rodUp&&atShore())){
     const place=i==='deep'?'deep':'shore';
     setCd('fishing',3);add('fish',wolf());s.c.fish++;
+    // Бонус страви — лише звичайна риба й лише коли кошик не повний: інакше заряд не витрачається.
+    if(s.r.fish<capOf('fish')){const extra=fxAction('fish');if(extra)add('fish',extra)}
     if(!F.crab1&&!F.crabWarn&&s.c.fish>=5){F.crabWarn=1;crabWarn()}
     rakeBeachAction();fishBiteCheck(place);
   }break;

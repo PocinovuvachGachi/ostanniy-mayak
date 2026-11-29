@@ -3,20 +3,33 @@
    Числа пробні, до аудиту P4.10. */
 const FOOD_FX={
   // Колишня «ситість» (s.h.buf.full): той самий +1 ОД на початку бою.
-  ap1:{n:'Бадьорість',kind:'fight',d:'+1 ОД на початку бою',unit:n=>n===1?'бій':n<5?'бої':'боїв'}
-  // kind 'action' — витрата за дії, 'time' — за часом (господарські, пізніше). Нові бонуси — нові записи тут.
+  ap1:{n:'Бадьорість',on:'fight',d:()=>'+1 ОД на початку бою'},
+  // Бойові бонуси (P4.6.4f). Діють від початку до кінця бою, заряд — один бій.
+  guard:{n:'Міцність',on:'fight',d:p=>`захист ${p}: поглинає шкоду від ударів ворогів`},
+  step:{n:'Легкий крок',on:'fight',d:()=>'перший крок у бою на 1 ОД дешевший'},
+  aim:{n:'Ясне око',on:'fight',d:p=>`+${p}% до влучання пострілами`},
+  // Дослідницькі бонуси: заряд — одна успішна ручна дія.
+  catch:{n:'Рибальська вдача',on:'fish',d:p=>`+${p} риба за закидання`},
+  salvage:{n:'Сила на розбір',on:'scrap',d:p=>`+${p} брухт за розбір уламків`}
+  // 'time' — господарські бонуси, з поселенням пізніше.
 };
-// Скільки ситості займає бонус страви. Смачна якість цих страв подовжує бонус на бій, а вагу не змінює.
+const FX_UNIT={fight:['бій','бої','боїв'],fish:['закидання','закидання','закидань'],scrap:['розбір','розбори','розборів']};
+const fxUnit=(on,n)=>FX_UNIT[on][n%10===1&&n%100!==11?0:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?1:2];
+// Скільки ситості займає бонус чинних страв з full. Смачна якість подовжує бонус на бій, вагу не змінює.
 const FOOD_FX_W={dried:2,pie:3};
 const SATIETY_BASE=4;
 const foodBase=id=>String(id).replace(/_t$/,'');
 const foodFx=()=>s.h.fx||(s.h.fx={});
 
+// Бонус предмета: явне поле fx = {id,p,left,w} або чинне full (Бадьорість).
 function itemFx(id){
   const it=IT[id];
+  if(it?.fx)return {p:1,...it.fx};
   if(!it?.full)return null;
-  return {id:'ap1',left:it.full,w:FOOD_FX_W[foodBase(id)]||2};
+  return {id:'ap1',p:1,left:it.full,w:FOOD_FX_W[foodBase(id)]||2};
 }
+// Сильніший: більша сила, за рівної — довший.
+const fxStronger=(a,b)=>(a.p||1)>(b.p||1)||(a.p||1)===(b.p||1)&&a.left>b.left;
 // Джерела місткості: розвиток героя (Тіло) і кулінарії (обладнання, освоєні способи). Без досвіду за повторення.
 function satietyParts(){
   const parts=[['Основа',SATIETY_BASE],['Тіло',Math.max(0,(s.h.a.con||2)-2)],['Облаштована кухня',s.f.kitchenEquipped?1:0]];
@@ -32,24 +45,46 @@ function fxFit(fx){
   if(!fx)return '';
   if(s.cb)return 'fight';
   const cur=foodFx()[fx.id];
-  if(cur&&cur.left>=fx.left)return 'weaker';
+  if(cur&&!fxStronger(fx,cur))return 'weaker';
   return satietyUsed()-(cur?cur.w:0)+fx.w<=satietyCap()?'ok':'full';
 }
 function fxFitText(fit){
-  return {fight:'У бою — лише лікування, бонус не додасться.',weaker:'Такий самий бонус уже діє не слабше.',
+  return {fight:'У бою бонус страви не додасться.',weaker:'Такий самий бонус уже діє не слабше.',
     full:`Бракує ситості: зайнято ${satietyUsed()} з ${satietyCap()}.`}[fit]||'';
 }
-function fxAdd(fx){foodFx()[fx.id]={left:fx.left,w:fx.w};dirty=1}
+function fxAdd(fx){foodFx()[fx.id]={left:fx.left,w:fx.w,p:fx.p||1};dirty=1}
 
-// Початок бою: бойові бонуси витрачають заряд. Вагу тримаємо до кінця бою (fxTidy поза боєм).
+// Початок бою: бойові бонуси знімають заряд і діють у цьому бою через стан s.cb (переживає reload).
+// Вагу тримаємо до кінця бою: fxTidy звільняє її лише поза боєм.
 function fxFightStart(c){
   const log=[];
   for(const [id,e] of Object.entries(foodFx())){
-    if(FOOD_FX[id]?.kind!=='fight'||!(e.left>0))continue;
+    if(FOOD_FX[id]?.on!=='fight'||!(e.left>0))continue;
     e.left--;
+    const p=e.p||1;
     if(id==='ap1'){c.ap++;log.push('Бадьорість: +1 очко дії.')}
+    else if(id==='guard'){c.shield=p;log.push(`Міцність: захист ${p}.`)}
+    else if(id==='step'){c.freeStep=1;log.push('Легкий крок: перший крок дешевший на 1 ОД.')}
+    else if(id==='aim'){c.aim=p;log.push(`Ясне око: +${p}% до влучання пострілами.`)}
   }
   return log;
+}
+// Захист поглинає шкоду від ударів ворогів після броні.
+function fxShield(c,x){
+  if(!(c?.shield>0)||x<=0)return x;
+  const a=Math.min(c.shield,x);c.shield-=a;
+  cbLog(`Міцність поглинає ${a} шкоди${c.shield?`, лишилося ${c.shield}`:''}.`);
+  return x-a;
+}
+// Дослідницький бонус: заряд витрачає лише успішна ручна дія. Повертає додаток до звичайного результату.
+function fxAction(on){
+  if(s.cb)return 0;
+  for(const [id,e] of Object.entries(foodFx())){
+    if(FOOD_FX[id]?.on!==on||!(e.left>0))continue;
+    e.left--;dirty=1;
+    return e.p||1;
+  }
+  return 0;
 }
 function fxTidy(){
   if(s.cb)return false;
@@ -58,9 +93,10 @@ function fxTidy(){
   if(changed)dirty=1;
   return changed;
 }
+const fxDesc=(id,p)=>FOOD_FX[id].d(p||1);
 function fxLine(id,e){
   const F=FOOD_FX[id];
-  return `${F.n} · ${F.d} · ${F.kind==='fight'?`ще ${e.left} ${F.unit(e.left)}`:`ще ${e.left}`} · займає ${e.w}`;
+  return `${F.n} · ${fxDesc(id,e.p)} · ще ${e.left} ${fxUnit(F.on,e.left)} · займає ${e.w}`;
 }
 function fxDropAsk(id){
   const e=foodFx()[id];
@@ -69,7 +105,8 @@ function fxDropAsk(id){
     btns:[['Відмовитися','fxDrop',id],['Залишити','dlgok']]});
 }
 function fxDrop(id){
-  if(s.cb||!foodFx()[id]||s.dlg[0]?.btns?.[0]?.[1]!=='fxDrop')return;
+  const b=s.dlg[0]?.btns?.[0];
+  if(s.cb||!foodFx()[id]||b?.[1]!=='fxDrop'||b[2]!==id)return;
   s.dlg.shift();
   delete s.h.fx[id];
   say(`Ти відмовляєшся від бонусу «${FOOD_FX[id].n}».`,'info');
@@ -81,15 +118,19 @@ function migrateFoodFx(){
   if(!b||!('full' in b))return false;
   const n=Math.max(0,Math.floor(Number(b.full)||0));
   delete b.full;
-  if(n>0&&!foodFx().ap1)foodFx().ap1={left:n,w:n>=3?3:2};
+  if(n>0&&!foodFx().ap1)foodFx().ap1={left:n,w:n>=3?3:2,p:1};
   return true;
 }
 function loadFoodFx(){
   const fx=s.h.fx;
   if(!fx||typeof fx!=='object'||Array.isArray(fx)){s.h.fx={};return}
-  for(const [id,e] of Object.entries(fx))
-    if(!FOOD_FX[id]||!(Number(e?.left)>0))delete fx[id];
-    else fx[id]={left:Math.floor(e.left),w:Math.max(1,Math.floor(Number(e.w)||1))};
+  // Під час збереженого бою останній витрачений заряд ще тримає свою вагу до кінця бою.
+  const keep=left=>left>0||!!s.cb&&left===0;
+  for(const [id,e] of Object.entries(fx)){
+    const left=Math.floor(Number(e?.left));
+    if(!FOOD_FX[id]||!Number.isFinite(left)||!keep(left))delete fx[id];
+    else fx[id]={left,w:Math.max(1,Math.floor(Number(e.w)||1)),p:Math.max(1,Number(e.p)||1)};
+  }
 }
 function satietyHTML(){
   const fx=Object.entries(foodFx());
