@@ -107,6 +107,30 @@ s.rcp={ash:1};A(!rJournal().includes('>Бій<'),'порожня категор�
 kitchen();delete s.saltCyc;s.h.fx=undefined;raw=JSON.stringify(s);load();
 A(!s.h.fx.guard&&saltCycle()===null&&rcpKnown('ash')&&!rcpKnown('fishcake'),'старе збереження завантажується без змін');
 
+// #167: підказка уроку бульйону не обіцяє замовлень; книга — переробка на провізію й чесні способи.
+kitchen();s.f.kitchenEquipped=1;s.quiet={soup:1};s.c.quietSoup=1;s.rcp.broth=1;s.f.quietOffer={broth:1};act('quietLesson','broth');
+A(s.dlg[0]?.gains?.[0]&&!s.dlg[0].gains[0].includes('замовлення'),'урок бульйону без обіцянки замовлення');drain();
+s.f.quietOffer={ash:1};s.quiet={soup:1};act('quietLesson','ash');A(s.dlg[0]?.gains?.[0].includes('замовлення'),'урок риби в золі згадує замовлення');drain();
+kitchen();s.f.kitchenEquipped=1;s.rcp={ash:1,smokedcod:1,bakedflounder:1,broth:1};s.jt='cook';
+const bk=rJournal();
+A(bk.includes('Запаси')&&bk.includes('+3 провізії до комори')&&bk.includes('Результат:'),'копчена тріска: вихід провізії в окремій категорії');
+A(dishMethods(DISH.find(d=>d.id==='smokedcod')).join()==='звично'&&dishMethods(DISH.find(d=>d.id==='broth')).join()==='звично,біля казана','способи лише справжні');
+popB='kt:book';A(kitPopHTML('kt:book').includes('+3 провізії до комори'),'книга на кухні — той самий зміст');popB='';
+// До кухні: лише вогнище, без мінігри.
+s=fresh();Object.assign(s.f,{looked:1});s.b.hearth=1;s.rcp={ash:1};s.tabs.journal=1;s.jt='cook';
+A(dishMethods(DISH.find(d=>d.id==='ash')).join()==='звично, біля вогнища'&&rJournal().includes('з’явиться разом із кухнею'),'рання риба в золі: лише вогнище');
+
+// Бойовий рядок ефектів: поточний бій, оновлення й reload.
+kitchen();s.f.kitchenEquipped=1;fxAdd({id:'guard',p:6,left:2,w:2});fxAdd({id:'step',p:1,left:1,w:2});fxAdd({id:'aim',p:10,left:1,w:2});fxAdd({id:'ap1',p:1,left:3,w:2});
+startFight('rats','x');rTop();
+let top=els.top.innerHTML;
+A(top.includes('захист <b>6</b>')&&top.includes('легкий крок')&&top.includes('влучність <b>+10%</b>')&&!top.includes('Бадьорість'),'під час бою видно захист, крок і влучність; без залишку боїв');
+fxShield(s.cb,4);s.cb.freeStep=0;rTop();top=els.top.innerHTML;
+A(top.includes('захист <b>2</b>')&&!top.includes('легкий крок'),'після використання рядок оновлюється');
+save();load();rTop();top=els.top.innerHTML;A(top.includes('захист <b>2</b>')&&top.includes('влучність'),'reload бою зберігає рядок');
+s.cb.shield=0;s.cb.aim=0;rTop();A(!els.top.innerHTML.includes('cb-food'),'вичерпано — рядка немає');
+s.cb=null;rTop();A(!els.top.innerHTML.includes('влучність')&&els.top.innerHTML.includes('Бадьорість'),'після бою — лише залишок бонусів поза боєм');
+
 console.log('fails',failures);
 })();
 `);

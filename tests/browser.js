@@ -375,6 +375,12 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await salt.click();A(await p.evaluate(()=>s.inv.saltwort===1&&saltCycle()===null),'солонець зірвано раз за відплив · '+width);
     await p.evaluate(()=>{s.h.fx={step:{left:1,w:2,p:1}};startFight('rats','x');render()});
     A(await p.evaluate(()=>{const c=s.cb,D=heroMoveMap(c),raw=costMap(c,c.hx,c.hy,'walk');for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(raw[y][x]===c.ap+1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y))return D[y][x]===c.ap&&!!document.querySelector(`#main [data-a="c_cell"][data-i="${x},${y}"].re`);return true}),'клітинка за знижкою першого кроку підсвічена · '+width);
+    await p.evaluate(()=>{s.cb.shield=6;s.cb.aim=10;render()});await p.waitForTimeout(300);
+    const cbf=p.locator('#top .cb-food');
+    A(await cbf.count()===1&&(await cbf.innerText()).includes('захист 6')&&(await cbf.innerText()).includes('легкий крок')&&(await cbf.innerText()).includes('+10%'),'бойовий рядок страв · '+width);
+    await p.evaluate(()=>{s.cb.shield=2;s.cb.freeStep=0;save()});await p.reload();await p.waitForTimeout(600);
+    A(await p.evaluate(()=>!!s.cb)&&(await p.locator('#top .cb-food').innerText()).includes('захист 2')&&!(await p.locator('#top .cb-food').innerText()).includes('легкий крок')
+      &&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'після reload рядок відповідає стану бою, без прокрутки · '+width);
     await p.close();
   }
 

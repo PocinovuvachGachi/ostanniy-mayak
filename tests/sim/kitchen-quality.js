@@ -10,9 +10,11 @@ const { spawnSync } = require('child_process'), path = require('path');
 let SNAPS=[];
 if(PART.includes('E')||PART.includes('G')||PART.includes('I'))for(const seed of [1,7,19]){
   const r=spawnSync('node',[path.join(__dirname,'pace.js'),'active','70'],{env:Object.assign({},process.env,{SIMSNAP:'1',SEED:String(seed)}),encoding:'utf8',maxBuffer:1<<28,timeout:600000});
+  if(r.status!==0||r.error)throw Error('pace.js SEED='+seed+' не завершився: '+(r.error?.message||r.status));
   for(const l of (r.stdout||'').split('\n'))if(l.startsWith('SNAP ')){const d=JSON.parse(l.slice(5));
     if(d.s.tabs.kitchen&&!d.s.f.fordDone&&['drown1','poolcrab','raid'].includes(d.enc)||d.enc==='gullrack')SNAPS.push({route:seed,enc:d.enc,t:d.t,s:d.s})}
 }
+if((PART.includes('E')||PART.includes('G')||PART.includes('I'))&&!SNAPS.length)throw Error('немає знімків боїв після кухні — частини E/G/I не мають даних');
 require('../harness.js')(`const SNAPS=${JSON.stringify(SNAPS)};`+String.raw`
 (()=>{
 let now=Date.now();
@@ -183,7 +185,7 @@ if(PART.includes('G')){
 /* H. Дослідницькі страви: справжня ціна, справжні дії з відновленням, варіанти параметрів.
    Варіанти параметрів міняються лише в цьому сценарії. */
 if(PART.includes('H')){
-  console.log('## H. Дослідницькі страви: чиста віддача на одну оплату (1 приготування)');
+  console.log('## H. Дослідницькі страви: ІЗОЛЬОВАНА віддача однієї оплати (без повного потоку економіки й часу мінігри; q≥2/q≥3 задано напряму)');
   const VAR={
     'сніданок А: 1 пров.+2 пл., 6/8 зар., ситість 3/2':['breakfast',{prov:1,wood:2},6,8],
     'сніданок Б: 2 пров.+2 пл., 6/8':['breakfast',{prov:2,wood:2},6,8],
@@ -211,7 +213,7 @@ if(PART.includes('H')){
 }
 /* I. Влучність: бот-стрілець (стріляє, коли може) на знімках з пращею; комбінації бойових страв за справжньою ціною. */
 if(PART.includes('I')){
-  console.log('## I. Стрілець і комбінації бойових страв (страви зварено за чинною ціною в тому самому стані)');
+  console.log('## I. Стрілець і комбінації бойових страв. Страви «зварено» в стані знімка: ціна DISH списується з його запасів (смачні — як мінігра q≥3, дві порції за оплату). Якщо сировини чи ситості бракує — набір позначено недосяжним, а не активним.');
   const shooter=(seed)=>{Math.random=rng(seed);let shots=0,hits=0,g=0;const w0=s.c.wins||0;
     while(s.cb&&g++<400){const c=s.cb;render();const al=alive(c).filter(x=>!x.hid);if(!al.length){act('c_end');continue}
       if(s.h.hp<maxHP()*.4&&c.ap>=1){const id=['ash_t','ash'].find(beltHas);if(id){act('c_item',id);continue}}
@@ -227,15 +229,27 @@ if(PART.includes('I')){
     'бульйон + пиріг (Бадьорість)':['broth','pie']};
   const seen=new Set();
   for(const S of SNAPS){if(!S.s.eq.ranged)continue;const key=S.enc+':'+Math.round(S.s.h.hp);if(seen.has(key))continue;seen.add(key);
-    for(const [name,kit] of Object.entries(KITS)){
+    for(const [name0,kit] of Object.entries(KITS))for(const grant of [false,true]){
+      const name=name0+(grant?' [сировину надано, ізольовано]':'');
+      if(grant&&!kit.length)continue;
       const rows=[];let shots=0,hits=0;
       for(let seed=1;seed<=SEEDS;seed++){
         s=JSON.parse(JSON.stringify(S.s));const cb=s.cb;s.cb=null;s.h.fx={};s.f.kitchenEquipped=1;s.h.hp=maxHP();
-        for(const id of kit){giveI(id);act('use',id);while(s.dlg.length)act('dlgok')}
+        if(grant)for(const id of kit){const D=DISH.find(d=>d.id===foodBase(id));for(const k in D.c)s.r[k]+=D.c[k];for(const k in D.it||{})giveI(k,D.it[k])}
+        // Реальна оплата з запасів знімка; камбала й солонець — інгредієнти, яких у знімку може не бути.
+        let miss='';
+        for(const id of kit){const base=foodBase(id),D=DISH.find(d=>d.id===base),tasty=id!==base;
+          if(!has(id)){if(!afford(D.c,D.it)){miss=miss||'бракує сировини: '+base;continue}pay(D.c,D.it);if(tasty){giveI(id,2)}else giveI(id,1)}
+          act('use',id);while(s.dlg.length)act('dlgok');
+          const fx=itemFx(id);if(!fx||s.h.fx[fx.id]?.p!==fx.p||s.h.fx[fx.id]?.left!==fx.left)miss=miss||'не активувався: '+id+' (ситість '+satietyUsed()+'/'+satietyCap()+')'}
+        if(miss){rows.push({won:false,endHP:0,eaten:0,rounds:0,miss});continue}
         s.h.hp=S.s.h.hp;s.cb=cb;setGrid(s.cb);const log=fxFightStart(s.cb);
+        for(const id of kit){const fx=itemFx(id);if(fx.id==='guard'&&s.cb.shield!==fx.p||fx.id==='aim'&&s.cb.aim!==fx.p||fx.id==='step'&&!s.cb.freeStep)throw Error('ефект не застосовано в бою: '+id)}
         const r=shooter(seed);rows.push({...r,eaten:0,rounds:0});shots+=r.shots;hits+=r.hits;
       }
-      const w=rows.filter(r=>r.won);
+      const w=rows.filter(r=>r.won),miss=rows.find(r=>r.miss)?.miss;
+      if(miss){console.log(JSON.stringify({route:S.route,enc:S.enc,hp:round(S.s.h.hp),kit:name,unavailable:miss}));continue}
+      if(!grant&&kit.length)console.log(JSON.stringify({route:S.route,enc:S.enc,hp:round(S.s.h.hp),kit:name,reachable:'досяжно з запасів знімка'}));
       console.log(JSON.stringify({route:S.route,enc:S.enc,hp:round(S.s.h.hp),kit:name,wins:w.length+'/'+rows.length,endHP:w.length?round(w.reduce((a,r)=>a+r.endHP,0)/w.length):0,hitRate:shots?round(hits/shots*100)+'%':'—',shots:round(shots/rows.length)}));
     }
   }

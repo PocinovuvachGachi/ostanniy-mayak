@@ -83,7 +83,7 @@ function foodEffectsText(it,id){
 function healingStatus(){
   const r=activeRegen(),ap=foodFx().ap1;
   const regen=r?`Відновлення · до ${fr(r.left*r.rate)} HP за ${Math.ceil(r.left)} с${s.cb?' · пауза в бою':''}`:'';
-  return [regen,ap?.left>0?`Бадьорість · +1 ОД на початку бою · ${ap.left} ${fxUnit("fight",ap.left)}`:''].filter(Boolean).join(' · ');
+  return [regen,!s.cb&&ap?.left>0?`Бадьорість · +1 ОД на початку бою · ${ap.left} ${fxUnit("fight",ap.left)}`:''].filter(Boolean).join(' · ');
 }
 
 function mealCost(){
