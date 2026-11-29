@@ -1613,7 +1613,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       'у торбі можна випити юшку, активний відлік видно у верхній панелі');
     await p.evaluate(()=>{s.h.hp=maxHP();giveI('dried');render()});
     await p.locator('#main [data-a="use"][data-i="dried"]').focus();await p.keyboard.press('Enter');
-    A((await p.locator('#top .food-effect').innerText()).includes('Ситість')&&await p.evaluate(()=>!!activeRegen()&&s.h.buf.full===1),
+    A((await p.locator('#top .food-effect').innerText()).includes('Бадьорість')&&await p.evaluate(()=>!!activeRegen()&&s.h.fx.ap1?.left===1),
       'бойовий бонус застосовується при повному HP поряд із регенерацією');
     await p.evaluate(()=>{startFight('rats','test');render()});
     A((await p.locator('#top .food-effect').innerText()).includes('пауза в бою')&&await p.evaluate(()=>document.documentElement.scrollWidth<=390),
