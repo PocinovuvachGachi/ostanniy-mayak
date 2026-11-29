@@ -1,6 +1,7 @@
 /* Їжа й лікувальні предмети. Регенерація витрачає час лише поза боєм. */
 const beltItem=id=>!!IT[id]?.use&&IT[id].use!=='regen';
-const healingItem=id=>['heal','regen'].includes(IT[id]?.use);
+// 'food' — страва без лікування: лише бонус, поза боєм.
+const healingItem=id=>['heal','regen','food'].includes(IT[id]?.use);
 // Колишню швидкість зігрівання фіксуємо лише для збитню й міграції.
 const warmRate=()=>(12+3*Math.min(6,s.b.hearth||0))/100;
 const activeRegen=()=>s.h.buf?.regen;
@@ -68,7 +69,8 @@ function foodEffectsText(it,id){
   if(it.v)out.push(`${it.v} HP одразу`);
   if(it.regen)out.push(`До ${it.regen[0]} HP за ${it.regen[1]} с поза боєм`);
   if(it.warm)out.push(`Зігрівання на ${it.warm} хв поза боєм`);
-  if(it.full)out.push(`Бадьорість: +1 ОД на початку бою · боїв ${it.full}${id?` · ситість ${FOOD_FX_W[foodBase(id)]||2}`:''}`);
+  const fx=it.fx?{p:1,...it.fx}:it.full?{id:'ap1',p:1,left:it.full,w:id?FOOD_FX_W[foodBase(id)]||2:0}:null;
+  if(fx){const F=FOOD_FX[fx.id];out.push(`${F.n}: ${fxDesc(fx.id,fx.p)} · ${fx.left} ${fxUnit(F.on,fx.left)}${fx.w?` · ситість ${fx.w}`:''}`)}
   return out.join(' · ');
 }
 function healingStatus(){

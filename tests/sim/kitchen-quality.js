@@ -3,12 +3,12 @@
    node tests/sim/kitchen-quality.js            — усі частини
    PART=A|B|C|D node tests/sim/kitchen-quality.js — одна частина
    SEEDS=20 — кількість зерен бою (за замовчуванням 20: 1..20). */
-const SEEDS=+(process.env.SEEDS||20),PART=process.env.PART||'ABCDEF';
+const SEEDS=+(process.env.SEEDS||20),PART=process.env.PART||'ABCDEFG';
 /* E. Справжні знімки боїв етапу I з симулятора темпу (pace.js active, маршрути SEED 1/7/19),
    лише бої після відкриття кухні й до броду. */
 const { spawnSync } = require('child_process'), path = require('path');
 let SNAPS=[];
-if(PART.includes('E'))for(const seed of [1,7,19]){
+if(PART.includes('E')||PART.includes('G'))for(const seed of [1,7,19]){
   const r=spawnSync('node',[path.join(__dirname,'pace.js'),'active','70'],{env:Object.assign({},process.env,{SIMSNAP:'1',SEED:String(seed)}),encoding:'utf8',maxBuffer:1<<28,timeout:600000});
   for(const l of (r.stdout||'').split('\n'))if(l.startsWith('SNAP ')){const d=JSON.parse(l.slice(5));
     if(d.s.tabs.kitchen&&!d.s.f.fordDone&&['drown1','poolcrab','raid'].includes(d.enc))SNAPS.push({route:seed,enc:d.enc,t:d.t,s:d.s})}
@@ -158,6 +158,26 @@ if(PART.includes('F')){
     prep(smoke);act('kitchenOrder','soup:3:t');for(let n=0;n<win;n++){if(!s.quietPot&&(s.inv.soup_t||0)<3)act('quietCook','soup');wait(1,0);if(newCatch&&n%20===19)add('fish',newCatch)}
     row.both=(s.inv.soup_t||0)+(s.kitchenOrder?.ready||0);row.fishLeft=round(s.r.fish);
     console.log(JSON.stringify(row));
+  }
+}
+/* G. Бойові бонуси блоку 2 на справжніх знімках етапу I. Бонуси додано напряму (fxAdd), без приготування. */
+if(PART.includes('G')){
+  console.log('## G. Бойові бонуси на знімках (пояс порожній, якщо не сказано інше)');
+  const KITS={'—':[],'ash у поясі':'ash','Бадьорість':[['ap1',1]],'захист 6':[['guard',6]],'захист 9':[['guard',9]],
+    'перший крок':[['step',1]],'влучність +10':[['aim',10]],'влучність +15':[['aim',15]],'захист 6 + влучність 10 + Бадьорість':[['guard',6],['aim',10],['ap1',1]]};
+  const seen=new Set();
+  for(const S of SNAPS){const key=S.enc+':'+Math.round(S.s.h.hp);if(seen.has(key))continue;seen.add(key);
+    for(const [name,kit] of Object.entries(KITS)){
+      const rows=[];let hpLost=0;
+      for(let seed=1;seed<=SEEDS;seed++){
+        s=JSON.parse(JSON.stringify(S.s));setGrid(s.cb);
+        if(kit==='ash')belt([['ash',1]]);
+        else if(kit.length){s.h.fx={};for(const [id,p] of kit)fxAdd({id,p,left:1,w:1});const cb=s.cb;s.cb=null;const l=fxFightStart(cb);s.cb=cb;}
+        const hp0=s.h.hp;const r=fight(seed);rows.push({...r,eaten});if(r.won)hpLost+=hp0-r.endHP;
+      }
+      const w=rows.filter(r=>r.won).length;
+      console.log(JSON.stringify({route:S.route,enc:S.enc,min:round(S.t/60),hp:round(S.s.h.hp)+'/'+maxHP(),ranged:S.s.eq.ranged||'—',kit:name,...summary(rows),hpLost:w?round(hpLost/w):'—'}));
+    }
   }
 }
 if(PART.includes('E')){
