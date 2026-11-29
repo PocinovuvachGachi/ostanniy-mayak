@@ -105,7 +105,7 @@ A(foodEffectsText(IT.tst_meal,'tst_meal').includes('захист 6')&&foodEffect
 giveI('tst_long');act('use','tst_long');A(!s.dlg.length&&s.h.fx.guard.left===3&&!has('tst_long'),'тієї самої сили довший замінює');
 drain();
 giveI('tst_meal_t');act('use','tst_meal_t');A(s.h.fx.guard.p===9&&!s.dlg.length,'сильніший замінює');
-giveI('tst_meal');act('use','tst_meal');A(!s.dlg.length&&has('tst_meal')&&s.h.fx.guard.p===9,'слабша страва без лікування нічого не дає й не витрачається');
+giveI('tst_meal');act('use','tst_meal');A(s.dlg[0]?.body.includes('уже діє')&&!s.dlg[0].btns&&has('tst_meal')&&s.h.fx.guard.p===9,'слабша страва без лікування: пояснення, не витрачається');drain();
 startFight('rats','x');A(s.cb.shield===9&&s.h.fx.guard.left===0,'захист на початку бою');
 s.cb.shield=9;const before=s.h.hp;const x=fxShield(s.cb,5);A(x===0&&s.cb.shield===4,'захист поглинає шкоду');
 A(fxShield(s.cb,7)===3&&s.cb.shield===0,'залишок шкоди проходить');

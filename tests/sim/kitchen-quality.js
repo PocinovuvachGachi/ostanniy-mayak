@@ -3,15 +3,15 @@
    node tests/sim/kitchen-quality.js            — усі частини
    PART=A|B|C|D node tests/sim/kitchen-quality.js — одна частина
    SEEDS=20 — кількість зерен бою (за замовчуванням 20: 1..20). */
-const SEEDS=+(process.env.SEEDS||20),PART=process.env.PART||'ABCDEFG';
+const SEEDS=+(process.env.SEEDS||20),PART=process.env.PART||'ABCDEFGHI';
 /* E. Справжні знімки боїв етапу I з симулятора темпу (pace.js active, маршрути SEED 1/7/19),
    лише бої після відкриття кухні й до броду. */
 const { spawnSync } = require('child_process'), path = require('path');
 let SNAPS=[];
-if(PART.includes('E')||PART.includes('G'))for(const seed of [1,7,19]){
+if(PART.includes('E')||PART.includes('G')||PART.includes('I'))for(const seed of [1,7,19]){
   const r=spawnSync('node',[path.join(__dirname,'pace.js'),'active','70'],{env:Object.assign({},process.env,{SIMSNAP:'1',SEED:String(seed)}),encoding:'utf8',maxBuffer:1<<28,timeout:600000});
   for(const l of (r.stdout||'').split('\n'))if(l.startsWith('SNAP ')){const d=JSON.parse(l.slice(5));
-    if(d.s.tabs.kitchen&&!d.s.f.fordDone&&['drown1','poolcrab','raid'].includes(d.enc))SNAPS.push({route:seed,enc:d.enc,t:d.t,s:d.s})}
+    if(d.s.tabs.kitchen&&!d.s.f.fordDone&&['drown1','poolcrab','raid'].includes(d.enc)||d.enc==='gullrack')SNAPS.push({route:seed,enc:d.enc,t:d.t,s:d.s})}
 }
 require('../harness.js')(`const SNAPS=${JSON.stringify(SNAPS)};`+String.raw`
 (()=>{
@@ -179,6 +179,68 @@ if(PART.includes('G')){
       console.log(JSON.stringify({route:S.route,enc:S.enc,min:round(S.t/60),hp:round(S.s.h.hp)+'/'+maxHP(),ranged:S.s.eq.ranged||'—',kit:name,...summary(rows),hpLost:w?round(hpLost/w):'—'}));
     }
   }
+}
+/* H. Дослідницькі страви: справжня ціна, справжні дії з відновленням, варіанти параметрів.
+   Варіанти параметрів міняються лише в цьому сценарії. */
+if(PART.includes('H')){
+  console.log('## H. Дослідницькі страви: чиста віддача на одну оплату (1 приготування)');
+  const VAR={
+    'сніданок А: 1 пров.+2 пл., 6/8 зар., ситість 3/2':['breakfast',{prov:1,wood:2},6,8],
+    'сніданок Б: 2 пров.+2 пл., 6/8':['breakfast',{prov:2,wood:2},6,8],
+    'пайок А: 2 риби+1 пров., 8/12':['ration',{fish:2,prov:1},8,12],
+    'пайок Б: 2 риби+1 пров., 5/8':['ration',{fish:2,prov:1},5,8]};
+  // Еквівалент провізії за потоком коптильні: 1 провізія = 2 риби + 1 плавник.
+  const eq=c=>({fish:(c.fish||0)+2*(c.prov||0),wood:(c.wood||0)+(c.prov||0)});
+  const base={breakfast:{c:{...DISH.find(d=>d.id==='breakfast').c},n:IT.breakfast.fx.left,t:IT.breakfast_t.fx.left},
+    ration:{c:{...DISH.find(d=>d.id==='ration').c},n:IT.ration.fx.left,t:IT.ration_t.fx.left}};
+  for(const [name,[id,cost,nl,tl]] of Object.entries(VAR)){
+    DISH.find(d=>d.id===id).c=cost;IT[id].fx.left=nl;IT[id+'_t'].fx.left=tl;
+    for(const [how,q] of [['звично, 1 звичайна',0],['мінігра q≥2, 2 звичайні',2],['мінігра q≥3, 2 смачні',3]]){
+      setup({hp:39});Object.assign(s.f,{rod:1,wreck:1,kitchenEquipped:1});s.tab='shore';s.r.fish=10;s.b.cellar=1;s.r.scrap=0;s.r.prov=10;s.r.wood=40;
+      const r0={...s.r};pay(DISH.find(d=>d.id===id).c);cookDone(id,q);while(s.dlg.length)act('dlgok');
+      const item=q>=3?id+'_t':id,n=s.inv[item]||0;let extra=0,acts=0,sec=0;
+      for(let k=0;k<n;k++){s.h.fx={};act('use',item);
+        while(s.h.fx[id==='breakfast'?'catch':'salvage']?.left>0&&acts<200){const before=id==='breakfast'?s.r.fish:s.r.scrap;
+          act(id==='breakfast'?'fishing':'scrapw');acts++;const cd=id==='breakfast'?3:2;now+=cd*1000;sec+=cd;s.cd={};
+          extra+=(id==='breakfast'?s.r.fish:s.r.scrap)-before-(id==='breakfast'?wolf():1+(s.rs.metal?1:0)+(s.h.ft.thrifty?1:0)+(has('rake')?1:0));}}
+      const e=eq(cost);
+      console.log(JSON.stringify({variant:name,how,portions:n,extra:round(extra),actions:acts,seconds:sec,costEq:e,net:id==='breakfast'?round(extra-e.fish)+' риби, −'+e.wood+' пл.':'+'+round(extra)+' брухту за '+e.fish+' риби й '+e.wood+' пл.'}));
+    }
+    const B=base[id];DISH.find(d=>d.id===id).c=B.c;IT[id].fx.left=B.n;IT[id+'_t'].fx.left=B.t;
+  }
+}
+/* I. Влучність: бот-стрілець (стріляє, коли може) на знімках з пращею; комбінації бойових страв за справжньою ціною. */
+if(PART.includes('I')){
+  console.log('## I. Стрілець і комбінації бойових страв (страви зварено за чинною ціною в тому самому стані)');
+  const shooter=(seed)=>{Math.random=rng(seed);let shots=0,hits=0,g=0;const w0=s.c.wins||0;
+    while(s.cb&&g++<400){const c=s.cb;render();const al=alive(c).filter(x=>!x.hid);if(!al.length){act('c_end');continue}
+      if(s.h.hp<maxHP()*.4&&c.ap>=1){const id=['ash_t','ash'].find(beltHas);if(id){act('c_item',id);continue}}
+      const sh=al.filter(u=>canShoot(u)&&c.ap>=shotAP());
+      if(sh.length){const u=sh.reduce((a,b)=>a.hp<=b.hp?a:b);c.sel=c.u.indexOf(u);const hp=u.hp;shots++;act('c_shoot');if(u.hp<hp)hits++;continue}
+      let u=al.reduce((a,b)=>dist(c.hx,c.hy,a.x,a.y)<=dist(c.hx,c.hy,b.x,b.y)?a:b);c.sel=c.u.indexOf(u);
+      if(inReach(u)&&c.ap>=wAP()){act('c_atk');continue}
+      if(c.ap>=1&&!c.guard){act('c_guard');continue}
+      act('c_end')}
+    Math.random=realRandom;return {won:(s.c.wins||0)>w0,endHP:round(s.h.hp),shots,hits}};
+  const KITS={'—':[],'пряна камбала (+10)':['spicedflounder'],'смачна пряна камбала (+10, 2 бої)':['spicedflounder_t'],
+    'бульйон + коржики + камбала':['broth','fishcake','spicedflounder'],'смачні бульйон + коржики + камбала':['broth_t','fishcake_t','spicedflounder_t'],
+    'бульйон + пиріг (Бадьорість)':['broth','pie']};
+  const seen=new Set();
+  for(const S of SNAPS){if(!S.s.eq.ranged)continue;const key=S.enc+':'+Math.round(S.s.h.hp);if(seen.has(key))continue;seen.add(key);
+    for(const [name,kit] of Object.entries(KITS)){
+      const rows=[];let shots=0,hits=0;
+      for(let seed=1;seed<=SEEDS;seed++){
+        s=JSON.parse(JSON.stringify(S.s));const cb=s.cb;s.cb=null;s.h.fx={};s.f.kitchenEquipped=1;s.h.hp=maxHP();
+        for(const id of kit){giveI(id);act('use',id);while(s.dlg.length)act('dlgok')}
+        s.h.hp=S.s.h.hp;s.cb=cb;setGrid(s.cb);const log=fxFightStart(s.cb);
+        const r=shooter(seed);rows.push({...r,eaten:0,rounds:0});shots+=r.shots;hits+=r.hits;
+      }
+      const w=rows.filter(r=>r.won);
+      console.log(JSON.stringify({route:S.route,enc:S.enc,hp:round(S.s.h.hp),kit:name,wins:w.length+'/'+rows.length,endHP:w.length?round(w.reduce((a,r)=>a+r.endHP,0)/w.length):0,hitRate:shots?round(hits/shots*100)+'%':'—',shots:round(shots/rows.length)}));
+    }
+  }
+  // Ціна наборів (сировина): бульйон 4 риби+2 пл., коржики 3 риби+1 пров., камбала 1 камбала+1 солонець+1 пл.
+  console.log(JSON.stringify({cost:'бульйон+коржики+камбала',fish:7,wood:3,prov:1,flounder:1,saltwort:1,satiety:6}));
 }
 if(PART.includes('E')){
   console.log('## E. Справжні знімки боїв після відкриття кухні (порції ДОДАНО в пояс до знімка; HP, рівень і спорядження — зі знімка)');

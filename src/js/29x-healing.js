@@ -1,5 +1,6 @@
 /* Їжа й лікувальні предмети. Регенерація витрачає час лише поза боєм. */
-const beltItem=id=>!!IT[id]?.use&&IT[id].use!=='regen';
+// Пояс — лише для того, що діє в бою: без юшок і без страв, що дають тільки бонус.
+const beltItem=id=>!!IT[id]?.use&&!['regen','food'].includes(IT[id].use);
 // 'food' — страва без лікування: лише бонус, поза боєм.
 const healingItem=id=>['heal','regen','food'].includes(IT[id]?.use);
 // Колишню швидкість зігрівання фіксуємо лише для збитню й міграції.
@@ -46,7 +47,13 @@ function healingUse(id){
 }
 function useHealingItem(id,confirmed=false){
   const use=healingUse(id);
-  if(!use)return null;
+  if(!use){
+    // Страва лише з бонусом: пояснюємо, чому зараз вона нічого не дасть, і не витрачаємо її.
+    const fx=itemFx(id),fit=fxFit(fx);
+    if(fx&&IT[id]?.use==='food'&&!s.cb&&has(id)&&!s.dlg.length&&fit!=='ok')
+      dlg({k:'info',title:IT[id].n,body:`<p>${fxFitText(fit)}</p><p class="m">Страва лишається в торбі.</p>`});
+    return null;
+  }
   // Поза боєм гравець бачить, що бонус не поміститься, і погоджується їсти лише заради лікування.
   if(use.lost&&!s.cb&&!confirmed){
     if(!s.dlg.length)dlg({k:'info',title:IT[id].n,body:`<p>${fxFitText(use.lost)}</p><p class="m">Страва лише полікує, бонус пропаде.</p>`,
@@ -76,7 +83,7 @@ function foodEffectsText(it,id){
 function healingStatus(){
   const r=activeRegen(),ap=foodFx().ap1;
   const regen=r?`Відновлення · до ${fr(r.left*r.rate)} HP за ${Math.ceil(r.left)} с${s.cb?' · пауза в бою':''}`:'';
-  return [regen,ap?.left>0?`Бадьорість · +1 ОД на початку бою · ${ap.left} ${FOOD_FX.ap1.unit(ap.left)}`:''].filter(Boolean).join(' · ');
+  return [regen,ap?.left>0?`Бадьорість · +1 ОД на початку бою · ${ap.left} ${fxUnit("fight",ap.left)}`:''].filter(Boolean).join(' · ');
 }
 
 function mealCost(){

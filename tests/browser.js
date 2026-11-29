@@ -349,6 +349,35 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+  // Кулінарна книга, нелікувальні страви в торбі, солонець і перший крок у бою.
+  for(const width of [390,1280]){
+    const p=await page(width,900,{hasTouch:width===390});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();popB='';Object.assign(s.f,{looked:1,zinovii:1,people:1,tracks:1,kitchenEquipped:1,tideSeen:1});s.mst.zinovii=1;
+      Object.assign(s.tabs,{tower:1,kitchen:1,shore:1,chron:1,hero:1,journal:1});s.nv.bag=1;s.b.hearth=1;
+      s.rcp={ash:1,soup:1,broth:1,fishcake:1,breakfast:1};s.quiet={soup:1};s.r.fish=30;s.r.wood=30;s.r.prov=10;s.h.hp=maxHP();
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.lastNov=-100;
+      s.tab='journal';s.jt='cook';render();save();
+    });
+    const book=p.locator('#main .cookbook');
+    A(await book.count()>=2&&(await p.locator('#main').innerText()).includes('Міцний бульйон')&&!(await p.locator('#main').innerText()).includes('Пряна камбала')
+      &&!await p.locator('#main [data-a="cook"],#main [data-a="cookp"],#main [data-a="quietCook"]').count(),'книга: лише освоєне, без приготування · '+width);
+    A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'книга без горизонтальної прокрутки · '+width);
+    await p.evaluate(()=>{giveI('broth');giveI('breakfast');s.h.fx={catch:{left:3,w:3,p:1},salvage:{left:3,w:3,p:1}};s.tab='hero';s.ht='bag';render()});
+    A(!await p.evaluate(()=>s.belt.includes('broth'))&&(await p.locator('#main').innerText()).includes('Бракує ситості'),'страва без лікування не в поясі, причину видно · '+width);
+    await p.evaluate(()=>{s.h.fx={};render()});
+    const use=p.locator('#main [data-a="use"][data-i="broth"]');await use.focus();await p.keyboard.press('Enter');
+    A(await p.evaluate(()=>s.h.fx.guard?.p===6&&!has('broth')&&s.h.hp===maxHP()),'бульйон з’їдено за повного HP · '+width);
+    A((await p.locator('#top').innerText()).length>0,'верхня панель малюється з бонусом · '+width);
+    await p.evaluate(()=>{s.f.rod=1;s.tab='shore';s.tideEpoch=Date.now()-599600;while(s.dlg.length)act('dlgok');render()});await p.waitForTimeout(300);await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});
+    const salt=p.locator('#stage [data-k="saltwort"]');
+    A(await salt.count()===1&&await p.locator('#main [data-a="saltwort"]').count()===1,'солонець на відпливі — у сцені й у списку дій · '+width);
+    await salt.click();A(await p.evaluate(()=>s.inv.saltwort===1&&saltCycle()===null),'солонець зірвано раз за відплив · '+width);
+    await p.evaluate(()=>{s.h.fx={step:{left:1,w:2,p:1}};startFight('rats','x');render()});
+    A(await p.evaluate(()=>{const c=s.cb,D=heroMoveMap(c),raw=costMap(c,c.hx,c.hy,'walk');for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(raw[y][x]===c.ap+1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y))return D[y][x]===c.ap&&!!document.querySelector(`#main [data-a="c_cell"][data-i="${x},${y}"].re`);return true}),'клітинка за знижкою першого кроку підсвічена · '+width);
+    await p.close();
+  }
+
   // Ранні інструменти: доступні на березі, не у майстерні.
   {
     const p = await page(390, 844);

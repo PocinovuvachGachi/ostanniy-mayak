@@ -51,6 +51,7 @@ function act0(a,i){
   case 'drytake':dryTake();break;
   case 'pool':poolPick();break;
   case 'mussels':musselPick(i);break;
+  case 'saltwort':saltPick(i);break;
   case 'ford':fordPart(i);break;
   case 'shfgo':shfGo(i);break;
   case 'rune':runeRead(i);break;

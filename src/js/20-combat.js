@@ -156,8 +156,10 @@ function heroBomb(u){const c=s.cb;if(c.ap<2||!canBomb(u)||!beltHas('bomb'))retur
 /* хватка пса: поки тримає, герой не може відійти; будь-який удар по псу (твій чи союзника) його скидає */
 function gripU(c){if(!c||c.grip==null)return null;const u=c.u[c.grip];if(!u||u.hp<=0||dist(u.x,u.y,c.hx,c.hy)>1){c.grip=null;return null}return u}
 function gripFree(c,u){if(c&&c.grip!=null&&c.u[c.grip]===u){c.grip=null;cbLog(`${E(EN[u.t].n)} розтискає щелепи.`)}}
+// Ціна ходу героя з урахуванням бонусу першого кроку — одна для дії й для підказок інтерфейсу.
+function heroMoveMap(c){const D=costMap(c,c.hx,c.hy,'walk');if(c.freeStep)for(const r of D)for(let x=0;x<r.length;x++)if(r[x]>0&&r[x]!==Infinity)r[x]--;return D}
 function heroMove(x,y){const c=s.cb;if(x===c.hx&&y===c.hy)return;const gp=gripU(c);if(gp){cbLog(`${E(EN[gp.t].n)} тримає тебе за ногу. Спершу вдар його.`);return}if(!canStand(c,x,y,'walk')||unitAt(c,x,y))return;
-  const D=costMap(c,c.hx,c.hy,'walk'),cost=Math.max(0,D[y][x]-(c.freeStep&&D[y][x]>0?1:0));if(cost>c.ap)return;if(D[y][x]>0)c.freeStep=0;c.ap-=cost;fxWalk(c,null,x,y,'walk','hero');c.hx=x;c.hy=y}
+  const D=heroMoveMap(c),cost=D[y][x];if(!(cost<=c.ap))return;c.freeStep=0;c.ap-=cost;fxWalk(c,null,x,y,'walk','hero');c.hx=x;c.hy=y}
 
 /* abilities: from weapons and talents */
 const ABL={

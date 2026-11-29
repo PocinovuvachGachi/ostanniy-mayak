@@ -101,7 +101,7 @@ const ash=DISH.find(d=>d.id==='ash');
 pay(ash.c);cookDone('ash',3);
 A(s.inv.ash_t===2&&s.c.cook===4&&IT.ash.v===12&&IT.ash_t.v===18&&s.kitchenOrder.until,
   'вже визначений найкращий результат ручного казана зберігає вихід і якість');
-step(30);act('kitchenOrderCollect');
+step(30);drain();act('kitchenOrderCollect');
 A(s.inv.ash===1&&s.inv.ash_t===2,'одночасне замовлення не змінює ручну якість');
 
 setup();s.c.cook=3;giveI('ash_t',2);save();

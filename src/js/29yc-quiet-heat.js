@@ -2,7 +2,7 @@
    Хранитель — великий казан, Зиновій — малий (замовлення). Казани працюють незалежно.
    Стан: s.quiet = {soup:1, ash:1} — освоєні страви; s.quietPot = {id, until} — великий казан;
    s.c.quietSoup — скільки смачних юшок приготовано тихим жаром після уроку (відкриває другий урок). */
-const QUIET_DISHES=['soup','ash'], QUIET_SECONDS=45, QUIET_LESSON_SECONDS=6;
+const QUIET_DISHES=['soup','ash','broth'], QUIET_SECONDS=45, QUIET_LESSON_SECONDS=6;
 const quietKnown=id=>!!(s.quiet||{})[id];
 const quietDish=id=>QUIET_DISHES.includes(id)?DISH.find(d=>d.id===id):undefined;
 // Урок відкривається по черзі: юшка після облаштування, риба в золі — після першої самостійної смачної юшки.
@@ -36,7 +36,7 @@ function quietLessonEnd(id,skip){
   s.quiet=s.quiet||{};s.quiet[id]=1;novUse('quiet:'+id);
   giveI(id+'_t',1);s.c.cook=(s.c.cook||0)+1;
   dlg({k:'find',title:'Тихий жар',img:{t:'icon',id:id+'_t'},
-    body:`<p>${P('Зиновій')} киває на казан. ${Q(id==='soup'?'Чуєш? Ледь парує, а не кипить. Так юшка набирає смак.':'Жарини вже не тріщать. Тепер риба дійде сама, не підгорить.')}</p>`,
+    body:`<p>${P('Зиновій')} киває на казан. ${Q({soup:'Чуєш? Ледь парує, а не кипить. Так юшка набирає смак.',ash:'Жарини вже не тріщать. Тепер риба дійде сама, не підгорить.',broth:'Бульйон не жени. Хай томиться, доки кістки віддадуть усе.'}[id])}</p>`,
     gains:[`Відкрилося: тихий жар — ${IT[id].n.toLowerCase()} ${ih(`На великому казані: смачна порція за ${QUIET_SECONDS} с, без міні-гри і без випадковості. Зиновій теж може готувати її на замовлення. Ситість +1.`)}`,`${IT[id+'_t'].n} ×1`]});
   save();
 }
@@ -98,5 +98,5 @@ function quietPotHTML(){
 }
 function quietLessonControls(){
   if(!atFishKitchen())return '';
-  return QUIET_DISHES.filter(quietLessonReady).map(id=>btn(id==='soup'?'Тихий жар: юшка':'Тихий жар: риба в золі','quietLesson',id,{ok:()=>quietHere()&&!s.quietPot&&dishOk(quietDish(id))})).join('');
+  return QUIET_DISHES.filter(quietLessonReady).map(id=>btn('Тихий жар: '+IT[id].n.toLowerCase(),'quietLesson',id,{ok:()=>quietHere()&&!s.quietPot&&dishOk(quietDish(id))})).join('');
 }

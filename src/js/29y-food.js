@@ -44,12 +44,13 @@ const DISH=[
     ask:'Запитати про тріску',how:'Повісь над димом так, щоб полум’я не торкалося риби.'},
   {id:'musselsoup',c:{fish:2,wood:1},it:{mussel:1},ingredient:'mussel',who:'Зиновій',learn:()=>!!s.f.musselGathered,
     ask:'Запитати про мідії',how:'Клади мідії разом із рибою. Юшка зігріває повільно, тож лиши її на час після сутички.'}];
-function addTastyDish(id,name){
+function addTastyDish(id,name,over={}){
   const T=IT[id],variant={...T,n:name,tasty:1};
   if(T.v)variant.v=Math.round(T.v*1.5);
   if(T.regen)variant.regen=[Math.round(T.regen[0]*1.5),T.regen[1]];
   if(T.full)variant.full=T.full+1;
   if(T.warm)variant.warm=T.warm*2;
+  Object.assign(variant,over);
   variant.d=foodEffectsText(variant,id+'_t')+'.';
   IT[id+'_t']=variant;ICO[id+'_t']=ICO[id];ILD[id]=T.d;ILD[id+'_t']=variant.d;
 }
@@ -115,7 +116,7 @@ function cook(id,how){if(typeof MGH!=='undefined'&&!MGH.cook)MGH.cook=MGH_COOK;c
     }else cookDone(id,0);
     return;
   }
-  pay(D.c);
+  pay(D.c,D.it);
   if(how==='plain'){cookDone(id,0);save();return}
   mgRun('cook',()=>mgCook(id),(res,skip)=>cookDone(id,skip?(skip==='auto'?(res>0?1:0):0):res))}
 /* міні-гра: тримати вогонь, щоб кипіло рівно */
