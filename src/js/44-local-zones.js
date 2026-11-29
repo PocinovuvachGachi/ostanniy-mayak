@@ -200,7 +200,8 @@ function localZoneScene(){
   const id=localCurrent(),z=localDef(id);
   if(!z)return '';
   const W=LZW,H=LZH,p=localState(id);
-  let h='<span data-sk="bg" data-sig="bg" class="scbg">'+VH(()=>pimg(pxURL('zone:bg:'+id,()=>HI(z.background)()),960,450,'scene',z.title()))+'</span>';
+  const bk=z.bgKey?':'+z.bgKey():'';
+  let h='<span data-sk="bg" data-sig="bg'+bk+'" class="scbg">'+VH(()=>pimg(pxURL('zone:bg:'+id+bk,()=>HI(z.background)()),960,450,'scene',z.title()))+'</span>';
   h+=z.scenery?.(p)||'';
   h+=ob('zone:back:'+id,'zoneBack',id,obURL('zone:exit:'+id,()=>HI(z.exitArt||localExitArt)()),26,z.exitY??96,W,H,localBackLabel(z),'<b>Вихід</b>');
   for(const [k,o] of Object.entries(z.objects||{})){
@@ -208,7 +209,7 @@ function localZoneScene(){
     const seen=!!p[k],key=o.artKey?.(p)??Number(seen);
     const art=obURL('zone:obj:'+id+':'+k+':'+key,()=>HI(o.art)(seen,p)),label=localLabel(o,p);
     const tip='<b>'+label+'</b>'+(seen&&o.text?'<br>'+localObservation(o,p):'');
-    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip);
+    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0}:{});
   }
   h+=localEntryHS(W,H);
   const light=z.lit?' data-light="'+holdLight()+'"':'';
