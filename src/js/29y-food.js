@@ -64,7 +64,9 @@ const earlyPotVisible=()=>!!(s.b.hearth&&zinoviiPresent()&&rcpKnown('soup')&&!s.
 function earlySoupLearn(){
   if(!earlySoupReady()||!localCanAct()||s.dlg.length)return;
   s.rcp=s.rcp||{};s.rcp.soup=1;s.rcpNew=1;
-  dlg({k:'find',title:'Юшка Зиновія',img:{t:'icon',id:'soup'},body:`<p>${P('Зиновій')} ставить невеликий казан над жаром. ${Q('Три рибини й тріска під казан. Нехай тихо кипить.')}</p>`,gains:['Рецепт юшки']});
+  // Мимохідь — перша згадка про учня (P4.6.5). Без додаткових варок, оплати чи очікування.
+  zhHear();
+  dlg({k:'find',title:'Юшка Зиновія',img:{t:'icon',id:'soup'},body:`<p>${P('Зиновій')} ставить невеликий казан над жаром. ${Q('Три рибини й тріска під казан. Нехай тихо кипить.')}</p><p>Він дивиться, як ти підкладаєш тріску. ${Q(ZH_MENTION)}.</p>`,gains:['Рецепт юшки']});
   save();
 }
 function earlySoupButton(){
@@ -186,6 +188,7 @@ function kitchenScene(){const W=RMW,H=RMH;let h=`<span data-sk="bg" data-sig="bg
   if(equipped)h+=ob('kt:order','kitchenOrderView','',obURL('ktp-order:'+Number(cooking),()=>kitOrderPot3(cooking)),365,143,W,H,
     'Малий казан','<b>Малий казан</b><br>Робоче місце Зиновія.',{inner:cooking?smkIn(20,21,46,60):''});
   h+=ob('kt:book','bpop','kt:book',obURL('ktb3',kitBook3),232,32,W,H,'Книга рецептів',`<b>Книга рецептів</b><br>Записано ${Object.keys(s.rcp||{}).length===1?'один рецепт':'кілька рецептів'}.`,{pulse:s.rcpNew?1:0});
+  h+=zhKitchenHS(W,H);
   if(zinoviiPresent())h+=cooking?zinoviiHS('order',327,169,W,H):zinoviiHS('kitchen',133,169,W,H);
   const L={fire:[{x:85,y:192,r:110,e:.7,c:FIRE,n:4}],win:[{x:318,y:60,r:120,e:.8,c:WARM,a:.4}]};
   if(cooking)L.fire.push({x:388,y:194,r:57,e:.65,c:FIRE,n:2});
@@ -195,8 +198,9 @@ function kitPopHTML(id){const head=(t)=>`<div class="bpop wide" role="dialog" ar
     <p class="hint">Біля казана: тримай кипіння рівним — вийде дві порції, а коли рівно до кінця — дві смачні. Звично — одна звичайна порція. Інгредієнти не пропадають.</p></div>`}
   if(id==='kt:table')return head('Стіл із припасами')+`<p class="m">Риба ${fmt(s.r.fish)}/${capOf('fish')}, провізія ${fmt(s.r.prov)}/${capOf('prov')}${s.seen.herb?`, трави ${fmt(s.r.herb)}`:''}.</p>${['flounder','cod','mussel'].filter(has).map(id=>`<p class="m">${pimg(icoURL(id),20,20,'','')} ${IT[id].n} ×${s.inv[id]}</p>`).join('')}<p class="m">Страви в торбі: ${Object.keys(IT).filter(k=>DISH.some(D=>k===D.id||k===D.id+'_t')&&has(k)).map(k=>`${IT[k].n} ×${s.inv[k]}`).join(', ')||'поки жодної'}.</p>${kitchenOrderProgress()}</div>`;
   if(id==='kt:book'){s.rcpNew=0;return head('Книга рецептів')+cookbookHTML()+'</div>'}
+  if(id==='kt:boat'&&zhBoatGiven())return zhKitchenPop();
   return''}
-function rKitchen(){return`<section><h2>Кухня</h2><p class="m">Казан, стіл і книга рецептів — натискай на них у кухні. Біля казана страви виходять кращими.</p><div class="act">${fishRecipeButtons()}${kitchenSetupControls()}${quietLessonControls()}</div>${quietPotHTML()}</section>`+kitchenOrderPanel()}
+function rKitchen(){const zt=zhKitchenText();return`<section><h2>Кухня</h2><p class="m">Казан, стіл і книга рецептів — натискай на них у кухні. Біля казана страви виходять кращими.</p>${zt?`<p class="m">${zt}</p>`:''}<div class="act">${fishRecipeButtons()}${kitchenSetupControls()}${quietLessonControls()}</div>${quietPotHTML()}</section>`+kitchenOrderPanel()}
 /* підвкладки «Маяка»: розріз, кухня, майстерня, кабінет */
 const ttCur=()=>{const t=s.tt||'cut';return t==='cut'||s.tabs[t]?t:'cut'};
 function ttGo(i){s.tt=i;delete s.newTab[i];if(s.ttNew&&typeof s.ttNew==='object')delete s.ttNew[i];snap9(i==='cut'?'tower':i)}

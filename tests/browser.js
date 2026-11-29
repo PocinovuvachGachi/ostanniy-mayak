@@ -463,6 +463,89 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+  // P4.6.5 (#168): «Дорога додому» — двері на палубі, камбуз, картка Зиновія, журнал, кухня; reload і паритет сцени й списку.
+  for(const width of [390,1280]){
+    const p=await page(width,900,{hasTouch:width===390});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    const noScroll=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    const closeDlg=async()=>{while(await p.locator('#dlg [data-a="dlgok"]').count()){await p.locator('#dlg [data-a="dlgok"]').first().click();await p.waitForTimeout(80)}};
+    const hit=sel=>p.evaluate(x=>{const e=document.querySelector(x);if(!e)return false;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();
+      return r.width>0&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))},sel);
+    const ids=root=>p.evaluate(r=>[...document.querySelectorAll(r+' [data-a="zoneAct"]')].map(e=>e.dataset.i).filter((v,i,a)=>a.indexOf(v)===i).sort().join(),root);
+    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();popB='';
+      Object.assign(s.tabs,{journal:1,shore:1,tower:1,hero:1});Object.assign(s.f,{looked:1,zinovii:1,gullrack:1,deckSeen:1,wreck:1,rod:1,hook:1,hookPlan:1,rodPlan:1,crab1:1});
+      s.b.hearth=1;s.rcp={soup:1,ash:1};s.tab='home';s.dlg=[];s.tutPending=[];s.lastNov=-100;s.dbgPh=GR='d';
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(rc=>[rc.id,1]));
+      questTick();render();save()});
+    // Огляд → розмова.
+    await p.evaluate(()=>{act('tab','shore');render()});
+    await p.locator('#stage [data-a="zoneEnter"][data-i="deck"]').click();
+    A(await hit('#stage [data-a="zoneAct"][data-i="deck:galleyDoor"]'),'двері камбуза — доступна точка на палубі · '+width);
+    await p.locator('#stage [data-a="zoneAct"][data-i="deck:galleyDoor"]').click();
+    A((await p.locator('#main').innerText()).includes('перекосило')&&!await p.locator('#stage [data-a="zoneEnter"][data-i="galley"]').count(),'огляд дверей без проходу · '+width);
+    await p.evaluate(()=>{s.localZone='';act('tab','home');render()});
+    const talk=p.locator('#main .zinovii-card [data-a="zhGalley"]');
+    A(await talk.count()===1,'тема камбуза в картці після огляду · '+width);
+    await talk.click();await closeDlg();
+    await p.evaluate(()=>{questTick();render()});
+    await p.evaluate(()=>{act('tab','journal');s.jt='goals';render()});
+    await p.locator('#main [data-a="qCat"][data-i="personal"]').click();
+    const jr=await p.locator('#main').innerText();
+    A(jr.includes('Дорога додому')&&jr.includes('Звільнити низькі двері')&&!/брат|два вогні|обіця/.test(jr),'особиста лінія в журналі без спойлерів · '+width);
+    await p.locator('#main [data-a="qPin"][data-i="personal.zinovii"]').click();
+    A((await p.locator('#qtrack').innerText()).includes('Дорога додому'),'особисту лінію можна відстежувати · '+width);
+    // Двері, камбуз, паритет і доступність.
+    await p.evaluate(()=>{act('tab','shore');act('zoneEnter','deck');render()});
+    A(await p.locator('#stage [data-a="zoneAct"][data-i="deck:galleyPry"]').getAttribute('data-q')==='opt','тиха позначка на дверях · '+width);
+    await p.locator('#stage [data-a="zoneAct"][data-i="deck:galleyPry"]').click();
+    const entry=p.locator('#stage [data-a="zoneEnter"][data-i="galley"]');
+    A(await entry.count()===1&&await entry.evaluate(e=>e===document.activeElement),'після дверей фокус на вході до камбуза · '+width);
+    await entry.click();
+    A(await p.locator('#stage [data-scn="zone-galley"]').count()===1&&(await p.locator('#main h2').innerText())==='Камбуз «Мартина»','камбуз відкрито · '+width);
+    A(await ids('#stage')===await ids('#main'),'паритет точок сцени й списку дій · '+width);
+    for(const k of ['stove','table','cupboard','boat','book','chest'])A(await hit(`#stage [data-a="zoneAct"][data-i="galley:${k}"]`),'точка доступна: '+k+' · '+width);
+    A(await noScroll(),'камбуз без горизонтальної прокрутки · '+width);
+    if(width===390)await p.screenshot({path:'/tmp/zh-galley-390.png'});else await p.screenshot({path:'/tmp/zh-galley-1280.png'});
+    await p.locator('#stage [data-a="zoneAct"][data-i="galley:boat"]').click();await closeDlg();
+    const chest=p.locator('#main [data-a="zoneAct"][data-i="galley:chest"]');
+    await chest.focus();await p.keyboard.press('Enter');
+    await p.locator('#main [data-a="zoneAct"][data-i="galley:chestFree"]').focus();await p.keyboard.press('Enter');await closeDlg();
+    A(await p.evaluate(()=>s.odd.mboat&&s.odd.mdiary&&s.oddRead.mdiary),'кораблик зі сцени, щоденник з клавіатури · '+width);
+    A(await ids('#stage')===await ids('#main'),'паритет після знахідок · '+width);
+    await p.reload();await p.waitForTimeout(500);
+    A(await p.locator('#stage [data-scn="zone-galley"]').count()===1&&await p.evaluate(()=>galleyOpen()&&s.odd.mboat),'reload у камбузі · '+width);
+    // Кораблик і щоденник — через сценічну картку Зиновія.
+    await p.evaluate(()=>{s.localZone='';act('tab','home');render()});
+    await p.locator('#stage [data-sk="cl:zinovii"]').click();
+    await p.locator('#popl [data-a="zhBoat"]').click();
+    A((await p.locator('#dlg').innerText()).includes('молодшого брата'),'розмова про кораблик · '+width);
+    await closeDlg();
+    await p.evaluate(()=>{popB='';render()});
+    await p.locator('#stage [data-sk="cl:zinovii"]').click();
+    await p.locator('#popl [data-a="zhDiary"]').click();
+    A((await p.locator('#dlg').innerText()).includes('Не знаю'),'розмова про два вогні · '+width);
+    await closeDlg();
+    // Кухня й вечеря.
+    await p.evaluate(()=>{popB='';s.tabs.kitchen=1;s.tab='tower';s.tt='kitchen';questTick();render()});
+    await p.locator('#stage [data-sk="cl:zinovii"]').click();
+    await p.locator('#popl [data-a="zhDinner"]').click();
+    A((await p.locator('#dlg').innerText()).includes('лишаюся'),'вечеря на двох · '+width);
+    await closeDlg();await p.evaluate(()=>{popB='';render()});
+    A(await p.evaluate(()=>zh().dinner&&s.inv.roadsoup===1&&qState(QBY['personal.zinovii'])==='wait'),'одна юшка, лінія очікує продовження · '+width);
+    A(await hit('#stage [data-a="bpop"][data-i="kt:boat"]'),'кораблик на підвіконні доступний · '+width);
+    await p.locator('#stage [data-a="bpop"][data-i="kt:boat"]').click();
+    A((await p.locator('#popl').innerText()).includes('серветці'),'картка кораблика з фінальною деталлю · '+width);
+    A(await hit('#stage [data-a="bpop"][data-i="kt:pot"]')&&await hit('#stage [data-a="bpop"][data-i="kt:book"]'),'чинні точки кухні не перекрито · '+width);
+    await p.evaluate(()=>{popB='';render()});
+    if(width===390)await p.screenshot({path:'/tmp/zh-kitchen-390.png'});else await p.screenshot({path:'/tmp/zh-kitchen-1280.png'});
+    A((await p.locator('#main').innerText()).includes('кораблик'),'текстова альтернатива кухні · '+width);
+    await p.reload();await p.waitForTimeout(500);
+    A(await p.locator('#stage [data-a="bpop"][data-i="kt:boat"]').count()===1&&await noScroll(),'кухня після reload, без прокрутки · '+width);
+    await p.evaluate(()=>{s.tab='journal';s.jt='goals';qjs().cat='personal';render()});
+    A((await p.locator('#main').innerText()).includes('очікує продовження'),'у журналі — «очікує продовження» · '+width);
+    await p.close();
+  }
+
   // Ранні інструменти: доступні на березі, не у майстерні.
   {
     const p = await page(390, 844);
@@ -557,7 +640,8 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     const inList=id=>p.locator('#main [data-i="deck:'+id+'"]');
     const art=loc=>loc.locator('.obi').getAttribute('src');
     const back=deck.locator('[data-a="zoneBack"]');
-    A(await checkPoints(deck)&&await deck.locator('button[data-a]').count()===5,'чотири об’єкти й вихід мають власні центри · '+width);
+    // #168: низькі двері камбуза видно вже на першому огляді палуби.
+    A(await checkPoints(deck)&&await deck.locator('button[data-a]').count()===6,'п’ять об’єктів і вихід мають власні центри · '+width);
     A(await p.locator('#main').innerText().then(t=>!t.includes('Забрати')&&!t.includes('Мартин')&&!t.includes('трюм')),
       'до огляду приховані назва й дія підбору · '+width);
     const oldHatch=await art(item('hatch')),oldMount=await art(item('mount')),oldWinch=await art(item('winch'));

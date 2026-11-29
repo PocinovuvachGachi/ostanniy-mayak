@@ -81,6 +81,12 @@ function act0(a,i){
   }break;
   case 'earlySoupLearn':earlySoupLearn();break;
   case 'zinoviiTalk':zinoviiTalk();break;
+  case 'zhSoup':zhSoupTalk();break;
+  case 'zhGalley':zhGalleyTalk();break;
+  case 'zhBoat':zhBoat();break;
+  case 'zhDiary':zhDiaryTalk();break;
+  case 'zhDinner':zhDinner();break;
+  case 'zhGive':zhGive(i);break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;
   case 'martinLog':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLogTalk(i==='find');break;
