@@ -5621,7 +5621,7 @@ function foodEffectsText(it,id){
 function healingStatus(){
   const r=activeRegen(),ap=foodFx().ap1;
   const regen=r?`Відновлення · до ${fr(r.left*r.rate)} HP за ${Math.ceil(r.left)} с${s.cb?' · пауза в бою':''}`:'';
-  return [regen,ap?.left>0?`Бадьорість · +1 ОД на початку бою · ${ap.left} ${fxUnit("fight",ap.left)}`:''].filter(Boolean).join(' · ');
+  return [regen,!s.cb&&ap?.left>0?`Бадьорість · +1 ОД на початку бою · ${ap.left} ${fxUnit("fight",ap.left)}`:''].filter(Boolean).join(' · ');
 }
 
 function mealCost(){
@@ -5873,7 +5873,7 @@ function kitPopHTML(id){const head=(t)=>`<div class="bpop wide" role="dialog" ar
   if(id==='kt:pot'){const L=DISH.filter(D=>rcpKnown(D.id)),free=()=>!quietPotBusy();return head('Казан')+quietPotHTML()+`<div class="rlist">${L.map(D=>`<div class="row"><span><b>${IT[D.id].n}</b><br><span class="m">${IT[D.id].d}</span></span><span class="ccs">${costTxt(D.c,D.it)}</span>${D.ingredient?btn('Приготувати','cookp',D.id,{ok:()=>free()&&dishOk(D)}):btn('Варити біля казана','cook',D.id,{ok:()=>free()&&dishOk(D)})+btn('Звично','cookp',D.id,{ok:()=>free()&&dishOk(D)})}${D.prov?`<span class="m">${V(()=>s.r.prov+D.prov>capOf('prov')?'Потрібне місце для провізії.':'')}</span>`:''}</div>`).join('')}</div>
     <p class="hint">Біля казана: тримай кипіння рівним — вийде дві порції, а коли рівно до кінця — дві смачні. Звично — одна звичайна порція. Інгредієнти не пропадають.</p></div>`}
   if(id==='kt:table')return head('Стіл із припасами')+`<p class="m">Риба ${fmt(s.r.fish)}/${capOf('fish')}, провізія ${fmt(s.r.prov)}/${capOf('prov')}${s.seen.herb?`, трави ${fmt(s.r.herb)}`:''}.</p>${['flounder','cod','mussel'].filter(has).map(id=>`<p class="m">${pimg(icoURL(id),20,20,'','')} ${IT[id].n} ×${s.inv[id]}</p>`).join('')}<p class="m">Страви в торбі: ${Object.keys(IT).filter(k=>DISH.some(D=>k===D.id||k===D.id+'_t')&&has(k)).map(k=>`${IT[k].n} ×${s.inv[k]}`).join(', ')||'поки жодної'}.</p>${kitchenOrderProgress()}</div>`;
-  if(id==='kt:book'){s.rcpNew=0;return head('Книга рецептів')+`<div class="rlist">${DISH.filter(D=>rcpKnown(D.id)).map(D=>`<div class="row"><span><b>${IT[D.id].n}</b> <span class="m">— навчив${D.who==='Зиновій'?'':'ла'} ${D.who}</span><br><span class="m">${D.how}</span></span></div>`).join('')}</div><p class="hint">Далі ще чисті сторінки. Люди знають більше страв, ніж ти думаєш.</p></div>`}
+  if(id==='kt:book'){s.rcpNew=0;return head('Книга рецептів')+cookbookHTML()+'</div>'}
   return''}
 function rKitchen(){return`<section><h2>Кухня</h2><p class="m">Казан, стіл і книга рецептів — натискай на них у кухні. Біля казана страви виходять кращими.</p><div class="act">${fishRecipeButtons()}${kitchenSetupControls()}${quietLessonControls()}</div>${quietPotHTML()}</section>`+kitchenOrderPanel()}
 /* підвкладки «Маяка»: розріз, кухня, майстерня, кабінет */
@@ -5946,17 +5946,28 @@ function shoreSaltHS(W,H){
 
 /* ---- кулінарна книга: лише освоєне, без дій приготування ---- */
 function dishCat(id){
+  const D=DISH.find(d=>d.id===id);
+  if(D?.prov)return 'stock';
   const it=IT[id],fx=itemFx(id);
   if(it.use==='heal'||it.use==='regen')return 'heal';
   return FOOD_FX[fx?.id]?.on==='fight'?'fight':'explore';
 }
-const DISH_CATS=[['heal','Лікування'],['fight','Бій'],['explore','Дослідження']];
+const DISH_CATS=[['heal','Лікування'],['fight','Бій'],['explore','Дослідження'],['stock','Запаси']];
+// Лише способи, доступні гравцеві зараз: до кухні — вогнище, мінігра — тільки на кухні.
 function dishMethods(D){
-  const m=['звично'];
-  if(!D.ingredient)m.push('біля казана');
+  const m=[];
+  if(s.tabs.kitchen)m.push('звично');
+  else if(['ash','soup'].includes(D.id))m.push('звично, біля вогнища');
+  if(s.tabs.kitchen&&!D.ingredient)m.push('біля казана');
   if(QUIET_DISHES.includes(D.id)&&quietKnown(D.id))m.push('тихий жар');
   if(KITCHEN_ORDER_RECIPES.includes(D.id)&&s.f.kitchenEquipped)m.push('замовлення Зиновію');
   return m;
+}
+// Результат рецепта: страва з ефектом або переробка в запаси (копчена тріска → провізія).
+function dishResultLine(D,tasty){
+  if(D.prov)return `+${D.prov} провізії до комори`;
+  const id=D.id+(tasty?'_t':'');
+  return IT[id]?foodEffectsText(IT[id],id):'';
 }
 const dishEffectLine=id=>IT[id]?foodEffectsText(IT[id],id):'';
 function cookbookHTML(){
@@ -5970,8 +5981,8 @@ function cookbookHTML(){
       return `<div class="card"><h4>${pimg(icoURL(D.id),20,20,'','')} ${IT[D.id].n}</h4>
         <span class="m">${D.how}</span>
         <p class="m"><b>Інгредієнти:</b> ${costTxt(D.c,D.it)}</p>
-        <p class="m"><b>Звичайна:</b> ${dishEffectLine(D.id)}</p>
-        ${t?`<p class="m"><b>Смачна:</b> ${dishEffectLine(D.id+'_t')}</p>`:''}
+        <p class="m"><b>${t?'Звичайна':'Результат'}:</b> ${dishResultLine(D,false)}</p>
+        ${t?`<p class="m"><b>Смачна:</b> ${dishResultLine(D,true)}${s.tabs.kitchen?'':' (з’явиться разом із кухнею)'}</p>`:''}
         <p class="m"><b>Способи:</b> ${dishMethods(D).join(', ')}</p></div>`}).join('')}</div>`;
   }).join('')+'<p class="hint">Готувати можна лише на кухні. Ситість займають тільки бонуси страв.</p>';
 }
@@ -6182,7 +6193,7 @@ function quietLessonEnd(id,skip){
   giveI(id+'_t',1);s.c.cook=(s.c.cook||0)+1;
   dlg({k:'find',title:'Тихий жар',img:{t:'icon',id:id+'_t'},
     body:`<p>${P('Зиновій')} киває на казан. ${Q({soup:'Чуєш? Ледь парує, а не кипить. Так юшка набирає смак.',ash:'Жарини вже не тріщать. Тепер риба дійде сама, не підгорить.',broth:'Бульйон не жени. Хай томиться, доки кістки віддадуть усе.'}[id])}</p>`,
-    gains:[`Відкрилося: тихий жар — ${IT[id].n.toLowerCase()} ${ih(`На великому казані: смачна порція за ${QUIET_SECONDS} с, без міні-гри і без випадковості. Зиновій теж може готувати її на замовлення. Ситість +1.`)}`,`${IT[id+'_t'].n} ×1`]});
+    gains:[`Відкрилося: тихий жар — ${IT[id].n.toLowerCase()} ${ih(`На великому казані: смачна порція за ${QUIET_SECONDS} с, без міні-гри і без випадковості.${KITCHEN_ORDER_RECIPES.includes(id)?' Зиновій теж може готувати її на замовлення.':''} Ситість +1.`)}`,`${IT[id+'_t'].n} ×1`]});
   save();
 }
 /* Вправа: спокійний казан без поривів і без ліміту часу. Треба сукупно втримати жар у смузі. */
@@ -6648,7 +6659,10 @@ const art=t=>`<pre class="art" aria-hidden="true">${esc(t).replace(/~+/g,m=>`<sp
 let bellK='';function rBell(){const el=$('bell');if(!el)return;const n=s.bellHold&&!s.cb?(s.dlg||[]).length:0,k=String(n);if(k===bellK)return;if(n&&!+bellK)sfx('bell');bellK=k;
   el.innerHTML=n?`<button type="button" class="bellb" data-a="bellOpen" data-i="" aria-label="Події, що чекають на тебе: ${n}" ${TA('<b>Поки тебе не було</b><br>Тут чекають події й листи. Натисни, щоб переглянути.')}>${pimg(pxURL('bell',bellBuf),24,24,'')}<b>${n}</b></button>`:''}
 function rTop(){rBell();const el=$('top');if(!el)return;const items=[];
-  if(s.cb){items.push(['cb','foe','','бій'],['hp','','',`здоров’я <b>${Math.max(0,Math.ceil(s.h.hp))}/${maxHP()}</b>`],['ap','','',`очки дії <b>${s.cb.ap}</b>`])}
+  if(s.cb){items.push(['cb','foe','','бій'],['hp','','',`здоров’я <b>${Math.max(0,Math.ceil(s.h.hp))}/${maxHP()}</b>`],['ap','','',`очки дії <b>${s.cb.ap}</b>`]);
+    // Харчові ефекти саме цього бою (стан s.cb): залишок захисту, знижка першого кроку, влучність.
+    const cf=[s.cb.shield>0?`захист <b>${s.cb.shield}</b>`:'',s.cb.freeStep?'легкий крок':'',s.cb.aim?`влучність <b>+${s.cb.aim}%</b>`:''].filter(Boolean);
+    if(cf.length)items.push(['cbfood','cb-food','<b>Страви в цьому бою</b><br>Захист поглинає шкоду від ударів ворогів. Легкий крок — перше переміщення на 1 ОД дешевше. Влучність додається до пострілів.',cf.join(' · ')])}
   else{const r=rates();
     for(const k of RES)if(s.seen[k]){const rt=r[k]||0;items.push(['r:'+k,`rs rs-${k}`,`<b>${RN[k].charAt(0).toUpperCase()+RN[k].slice(1)}</b><br>${RD[k]||''}`,`${pimg(icoURL(k),16,16,'ri')}<span class="rn">${RN[k]} </span><b>${fmt(s.r[k])}</b>${(k==='fish'||k==='prov')&&typeof capOf==='function'?`<small>/${capOf(k)}</small>`:''}${Math.abs(rt)>=0.005?` <small>${rt>0?'+':''}${fr(rt)}/с</small>`:''}`])}
     if(s.tabs.hero){

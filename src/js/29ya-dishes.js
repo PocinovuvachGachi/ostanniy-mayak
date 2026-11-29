@@ -62,17 +62,28 @@ function shoreSaltHS(W,H){
 
 /* ---- кулінарна книга: лише освоєне, без дій приготування ---- */
 function dishCat(id){
+  const D=DISH.find(d=>d.id===id);
+  if(D?.prov)return 'stock';
   const it=IT[id],fx=itemFx(id);
   if(it.use==='heal'||it.use==='regen')return 'heal';
   return FOOD_FX[fx?.id]?.on==='fight'?'fight':'explore';
 }
-const DISH_CATS=[['heal','Лікування'],['fight','Бій'],['explore','Дослідження']];
+const DISH_CATS=[['heal','Лікування'],['fight','Бій'],['explore','Дослідження'],['stock','Запаси']];
+// Лише способи, доступні гравцеві зараз: до кухні — вогнище, мінігра — тільки на кухні.
 function dishMethods(D){
-  const m=['звично'];
-  if(!D.ingredient)m.push('біля казана');
+  const m=[];
+  if(s.tabs.kitchen)m.push('звично');
+  else if(['ash','soup'].includes(D.id))m.push('звично, біля вогнища');
+  if(s.tabs.kitchen&&!D.ingredient)m.push('біля казана');
   if(QUIET_DISHES.includes(D.id)&&quietKnown(D.id))m.push('тихий жар');
   if(KITCHEN_ORDER_RECIPES.includes(D.id)&&s.f.kitchenEquipped)m.push('замовлення Зиновію');
   return m;
+}
+// Результат рецепта: страва з ефектом або переробка в запаси (копчена тріска → провізія).
+function dishResultLine(D,tasty){
+  if(D.prov)return `+${D.prov} провізії до комори`;
+  const id=D.id+(tasty?'_t':'');
+  return IT[id]?foodEffectsText(IT[id],id):'';
 }
 const dishEffectLine=id=>IT[id]?foodEffectsText(IT[id],id):'';
 function cookbookHTML(){
@@ -86,8 +97,8 @@ function cookbookHTML(){
       return `<div class="card"><h4>${pimg(icoURL(D.id),20,20,'','')} ${IT[D.id].n}</h4>
         <span class="m">${D.how}</span>
         <p class="m"><b>Інгредієнти:</b> ${costTxt(D.c,D.it)}</p>
-        <p class="m"><b>Звичайна:</b> ${dishEffectLine(D.id)}</p>
-        ${t?`<p class="m"><b>Смачна:</b> ${dishEffectLine(D.id+'_t')}</p>`:''}
+        <p class="m"><b>${t?'Звичайна':'Результат'}:</b> ${dishResultLine(D,false)}</p>
+        ${t?`<p class="m"><b>Смачна:</b> ${dishResultLine(D,true)}${s.tabs.kitchen?'':' (з’явиться разом із кухнею)'}</p>`:''}
         <p class="m"><b>Способи:</b> ${dishMethods(D).join(', ')}</p></div>`}).join('')}</div>`;
   }).join('')+'<p class="hint">Готувати можна лише на кухні. Ситість займають тільки бонуси страв.</p>';
 }
