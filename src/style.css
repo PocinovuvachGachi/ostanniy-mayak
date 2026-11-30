@@ -1180,3 +1180,8 @@ button.nw[data-q="opt"]::after{display:none}
 @media (prefers-reduced-motion:no-preference){.ob.tcatch .obi,.ob.tcatch .obo{animation:tcb 1.6s ease-in-out infinite}}
 @media (prefers-reduced-motion:reduce){.ob.tcatch .bang{animation:none}}
 @keyframes tcb{50%{transform:translateY(-7%) rotate(-2deg)}}
+/* Дивовижі Петрика (P4.6.6d): малюнок, карта й поличка в діалозі — пікселі аркуша без згладжування. */
+.pk-paper,.pk-shelf{margin:8px 0 10px;text-align:center}
+.pk-paper img.pk-img,.pk-shelf img.pk-img{width:100%;max-width:340px;height:auto;image-rendering:pixelated;border:2px solid #0b1418;background:#d6cba9}
+.pk-shelf img.pk-img{max-width:280px}
+.pk-paper figcaption{text-align:left;margin-top:6px}

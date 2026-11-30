@@ -98,6 +98,13 @@ function act0(a,i){
   case 'nhOrderCollect':nhOrderCollect();break;
   case 'nhOrderView':nhOrderView();break;
   case 'trapUp':trapUp();break;
+  case 'pkOpen':pkOpen();break;
+  case 'pkDrawing':pkShowDrawing();break;
+  case 'pkHint':pkHint();break;
+  case 'pkLook':pkLook(i);break;
+  case 'pkGive':pkGive();break;
+  case 'pkMap':pkShowMap();break;
+  case 'pkItem':pkItem(i);break;
   case 'trapCatch':trapCatchTake();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;

@@ -410,6 +410,79 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await drainDlg();
     await p.close();
   }
+  // P4.6.6d (#183): пляшка разом із Петриком, загадка на відпливі (сцена й список), схованка, компас, карта, куточок.
+  for(const width of [390,1280]){
+    const mobile=width===390,p=await page(width,900,{hasTouch:mobile});
+    await p.emulateMedia({reducedMotion:mobile?'reduce':'no-preference'});
+    await p.evaluate(()=>{
+      s=fresh();popB='';s.tab='home';s.f.looked=1;s.b.hearth=1;s.on.hearth=false;s.r.wood=200;s.r.scrap=60;s.lastAct=Date.now();
+      Object.assign(s.f,{gullrack:1,rod:1,deckSeen:1,barrel:1,zinovii:1,rats:1,tracks:1,drown1:1,horpyna:1,bpTraps:1,people:1,tideSeen:1,wreck:1,hook:1});
+      s.mst={horpyna:1};s.b.traps=3;s.floors.work=1;Object.assign(s.tabs,{shore:1,tower:1,chron:1,journal:1,hero:1});s.lastNov=s.play;
+      s.tideEpoch=Date.now()-(3*TIDE+60)*1000;
+      s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));
+      s.bts=Object.fromEntries(CH.flatMap(ch=>ch.beats.map(beat=>[beat[0],1])));s.chs=CH.map(ch=>ch.id);
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(id=>[id,1]));s.tutPending=[];s.dbgPh=GR='d';
+      s.nh={look:1,offer:1,stage:4,work:1,lesson:1,trapUp:1};s.trapCatch={cyc:1,pend:null,n:5,b:1};s.inv.msgbottle=1;
+      questTick();render();save();
+    });
+    const scene=p.locator('#stage .scn'),dlgOk=p.locator('#dlg .dlgbg:not(.fo) [data-a="dlgok"]');
+    const noScroll=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    const drainDlg=async()=>{for(let k=0;k<5&&await p.evaluate(()=>s.dlg.length);k++){await dlgOk.waitFor();await dlgOk.click();await p.waitForTimeout(200)}};
+    const imgOk=sel=>p.evaluate(sel=>{const i=document.querySelector(sel);return !!i&&i.complete&&i.naturalWidth>0&&i.alt.length>20},sel);
+    await drainDlg();
+    // Пляшка: картка Петрика з клавіатури, та сама кнопка в списку.
+    await scene.locator('[data-k="cl:petryk"]').focus();await p.keyboard.press('Enter');
+    const openB=p.locator('#popl .nh-pop [data-a="pkOpen"]');
+    A(await openB.count()===1&&await p.locator('#main .nh-card [data-a="pkOpen"]').count()===1,'«Відкрити пляшку разом» у сцені й списку · '+width);
+    await openB.focus();await p.keyboard.press('Enter');await p.locator('#dlg h2',{hasText:'Пляшка з посланням'}).waitFor();
+    A(await imgOk('#dlg .pk-paper img'),'малюнок у діалозі з описом · '+width);
+    A(await noScroll(),'діалог малюнка без горизонтальної прокрутки · '+width);
+    await drainDlg();await p.keyboard.press('Escape');
+    // Берег на повній воді: ділянок немає.
+    await p.evaluate(()=>{s.tab='shore';render()});await scene.waitFor();
+    A(await scene.locator('[data-k^="pk:"]').count()===0,'повна вода — ділянок немає · '+width);
+    // Відплив: три ділянки, не перекривають інших точок і одна одну.
+    await p.evaluate(()=>{s.tideEpoch=Date.now()-(3*TIDE+TIDE_LOW_START+90)*1000;render()});
+    await scene.locator('[data-k="pk:b"]').waitFor();
+    A(await scene.locator('[data-k^="pk:"]').count()===3,'відплив — три ділянки · '+width);
+    const ov=await p.evaluate(()=>{const L=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),out=[];
+      for(const[k,r]of L)if(k.startsWith('pk:'))for(const[k2,r2]of L){if(k2===k||k2.startsWith('pk:')&&k2<k)continue;const ix=Math.min(r.right,r2.right)-Math.max(r.left,r2.left),iy=Math.min(r.bottom,r2.bottom)-Math.max(r.top,r2.top);if(ix>1&&iy>1)out.push(k+'×'+k2)}return out});
+    A(!ov.length,'ділянки не перекривають точок берега · '+width+' '+ov.join(','));
+    const lab=await scene.locator('[data-k="pk:b"]').getAttribute('aria-label');
+    A(/каміння/.test(lab)&&!/скарб|хрестик/.test(lab),'нейтральний підпис ділянки · '+width);
+    await scene.locator('[data-k="pk:a"]').focus();await p.keyboard.press('Enter');
+    A(await p.evaluate(()=>!pk().found&&s.log[0]?.t==='world'),'неправильна ділянка з клавіатури — лише текст · '+width);
+    // Список дій берега: малюнок і ділянки; правильна — схованка.
+    await p.locator('#main details.shore-alist > summary').click();
+    A(await p.locator('#main .shore-alist [data-a="pkLook"]').count()===3&&await p.locator('#main .shore-alist [data-a="pkDrawing"]').count()===1,'паритет списку: три ділянки й малюнок · '+width);
+    await p.locator('#main .shore-alist [data-a="pkLook"][data-i="b"]').click();
+    await p.locator('#dlg h2',{hasText:'Схованка під камінням'}).waitFor();
+    A(await p.evaluate(()=>pk().found&&s.r.coin>=10&&has('woodcompass')),'схованка знайдена · '+width);
+    await drainDlg();
+    A(await scene.locator('[data-k^="pk:"]').count()===0,'після знахідки ділянки зникли · '+width);
+    await p.evaluate(()=>save());await p.reload();await p.waitForTimeout(300);
+    A(await p.evaluate(()=>pk().found&&s.inv.woodcompass===1),'reload: компас чекає на передачу · '+width);
+    // Компас Петрикові, карта.
+    await p.evaluate(()=>{s.tab='home';render()});
+    await scene.locator('[data-k="cl:petryk"]').click();
+    await p.locator('#popl .nh-pop [data-a="pkGive"]').click();await p.locator('#dlg h2',{hasText:'Компас для Петрика'}).waitFor();await drainDlg();
+    await p.keyboard.press('Escape');await scene.locator('[data-k="cl:petryk"]').click();
+    await p.locator('#popl .nh-pop [data-a="pkMap"]').click();await p.locator('#dlg h2',{hasText:'Карта Петрика'}).waitFor();
+    A(await imgOk('#dlg .pk-paper img'),'карта Петрика з описом · '+width);
+    A(await noScroll(),'карта без горизонтальної прокрутки · '+width);
+    await drainDlg();await p.keyboard.press('Escape');
+    // Куточок дивовиж у хатині: окремі речі з клавіатури.
+    await scene.locator('[data-k="nh:hut"]').click();
+    const zone=p.locator('#stage .scn[data-scn="zone-hut"]');await zone.waitFor();
+    A(await zone.locator('[data-k="zone:hut:wonders"]').count()===1&&await zone.locator('[data-k="zone:hut:pkmap"]').count()===1,'поличка й карта видно в хатині · '+width);
+    await zone.locator('[data-k="zone:hut:corner"]').focus();await p.keyboard.press('Enter');
+    await p.locator('#dlg h2',{hasText:'Куточок дивовиж'}).waitFor();
+    A(await imgOk('#dlg .pk-shelf img'),'поличка в діалозі · '+width);
+    await p.locator('#dlg [data-a="pkItem"][data-i="compass"]').focus();await p.keyboard.press('Enter');
+    A(await p.evaluate(()=>/північ/.test(s.dlg[0]?.body||'')),'історія компаса · '+width);
+    await drainDlg();
+    await p.close();
+  }
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});

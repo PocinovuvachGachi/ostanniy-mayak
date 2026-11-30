@@ -177,6 +177,7 @@ function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мо
   if(salt!=null)al+=`<div class="act">${btn('Зірвати солонець','saltwort',String(salt))}</div>`;
   if(has('mussel'))al+=`<div class="act">${btn('З’їсти мідії','use','mussel',{ok:()=>has('mussel')&&s.h.hp<maxHP()})} <span class="m">+6 здоров’я</span></div>`;
   if(s.f.fordSeen&&!s.f.fordDone)al+=`<div class="act">${btn('Оглянути брід','bpop','sh:ford')}</div>`;
+  al+=pkShoreList();
   if(!s.runes?.b&&RUNE.b.ok())al+=`<div class="act">${btn('Оглянути камінь на відпливі','rune','b')}</div>`;
   const event=shfVisible();
   if(event)al+=`<div class="act">${btn(SHF[event].n,'shfgo',shfActionId(event))}</div>`;
@@ -297,6 +298,7 @@ function rHero(){const H=s.h;
     h+=`<section><h2>Торба</h2>${inv.length?'':'<p class="m">Поки порожньо.</p>'}<div class="bag">`;
     for(const id of inv){const it=IT[id];let b='';
       if(it.slot)b=s.eq[it.slot]===id?'<span class="done">у руках</span>':btn('Вдягти','equip',id);
+      else if(it.view)b=btn(it.view[0],it.view[1],it.view[2]||'');
       else if(healingItem(id))b=btn('Використати','use',id,{ok:()=>!!healingUse(id)||IT[id].use==='food'&&!s.cb})+(IT[id].use==='food'?`<span class="m">${V(()=>{const f=fxFit(itemFx(id));return f&&f!=='ok'?fxFitText(f):''})}</span>`:'');
       h+=`<div class="cell" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(WT[id]?wIco(id):icoURL(id),36,36)}</div><b>${WT[id]?wN(id):it.n}${s.inv[id]>1?` × ${s.inv[id]}`:''}</b><span class="m">${itemShort(id)}</span>${b}</div>`}
     h+=`</div></section>`}

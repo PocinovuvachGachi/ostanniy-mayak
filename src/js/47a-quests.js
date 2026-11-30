@@ -87,6 +87,16 @@ const QUESTS=[
     {id:'q.weave.work',t:()=>'Облаштувати Горпині місце для плетіння біля хатини.',vis:()=>!!nh().work||nhWorkReady(),done:()=>!!nh().work,need:'opt',
       hint:()=>nh().work?'':`Потрібно: ${costTxt(NH_WORK_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,
       to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:worksite'}]}]}]},
+  // P4.6.6d (#183): дивовижі Петрика. Маркер веде лише до Петрика або на берег, не до місця схованки.
+  {id:'side.petryk',cat:'side',t:()=>'Дивовижі Петрика',final:()=>!!pk().gave,
+    d:()=>pk().gave?'Петрик малює карту острова. Компас і пляшка стоять на його поличці.':'У пляшці з ятеря — дитячий малюнок берега з червоним хрестиком.',
+    parts:[{id:'p',obj:[
+    {id:'q.pk.open',t:()=>'Відкрити пляшку з посланням разом із Петриком.',vis:()=>pkHasBottle()||!!pk().open,done:()=>!!pk().open,need:'opt',
+      to:[{a:'bpop',i:'cl:petryk'},{a:'pkOpen'}]},
+    {id:'q.pk.cache',t:()=>'Знайти місце з малюнка біля маяка.',vis:()=>!!pk().open,done:()=>!!pk().found,need:'opt',
+      hint:()=>pk().found?'':'Порівняй малюнок із берегом. Каміння відкривається лише на відпливі.',to:[{a:'tab',i:'shore'}]},
+    {id:'q.pk.give',t:()=>'Віддати Петрикові компас і камінці.',vis:()=>!!pk().found,done:()=>!!pk().gave,need:'opt',
+      to:[{a:'bpop',i:'cl:petryk'},{a:'pkGive'}]}]}]},
   // P4.6.6c (#181): необов'язкове вдосконалення ятерів; без згадки про особливий улов і пляшку.
   {id:'task.traps',cat:'task',t:()=>'Ятері Горпини',final:()=>trapsUpgraded(),parts:[{id:'p',obj:[
     {id:'q.traps.up',t:()=>'Попросити Горпину перебрати ятері.',vis:()=>trapsUpgraded()||trapUpReady(),done:trapsUpgraded,need:'opt',
