@@ -105,6 +105,12 @@ function act0(a,i){
   case 'pkGive':pkGive();break;
   case 'pkMap':pkShowMap();break;
   case 'pkItem':pkItem(i);break;
+  case 'amberPet':amberPet(i);break;
+  case 'amberWatch':amberWatch(i);break;
+  case 'amberPlay':amberPlay(i);break;
+  case 'amberTalk':amberTalk(i);break;
+  case 'amberChime':amberChime();break;
+  case 'amberChimeLook':amberChimeLook();break;
   case 'trapCatch':trapCatchTake();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;

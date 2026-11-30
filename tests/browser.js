@@ -499,6 +499,60 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await drainDlg();
     await p.close();
   }
+  // P4.6.6e (#185): Бурштин на камені після подарунка, гра з Петриком, дзвінкий камінець, дзвіночок біля хатини.
+  for(const width of [390,1280]){
+    const mobile=width===390,p=await page(width,900,{hasTouch:mobile});
+    await p.emulateMedia({reducedMotion:mobile?'reduce':'no-preference'});
+    await p.evaluate(()=>{
+      s=fresh();popB='';s.tab='shore';s.f.looked=1;s.b.hearth=1;s.on.hearth=false;s.r.wood=200;s.r.fish=20;s.lastAct=Date.now();
+      Object.assign(s.f,{gullrack:1,rod:1,deckSeen:1,barrel:1,zinovii:1,rats:1,tracks:1,drown1:1,horpyna:1,bpTraps:1,people:1,tideSeen:1,wreck:1,hook:1,seal:1,crab1:1,boat:1});
+      s.mst={horpyna:1};s.b.traps=3;s.floors.work=1;Object.assign(s.tabs,{shore:1,tower:1,chron:1,journal:1,hero:1});s.lastNov=s.play;
+      s.tideEpoch=Date.now()-(3*TIDE+TIDE_LOW_START+90)*1000;s.sealCyc=tideCyc();
+      s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));
+      s.bts=Object.fromEntries(CH.flatMap(ch=>ch.beats.map(beat=>[beat[0],1])));s.chs=CH.map(ch=>ch.id);
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(id=>[id,1]));s.tutPending=[];s.dbgPh=GR='d';
+      s.nh={look:1,offer:1,stage:4,work:1,lesson:1};s.pk={open:1};s.inv.kiddrawing=1;s.audio={on:1,amb:0,mus:0,sfx:40};
+      questTick();render();save();
+    });
+    const scene=p.locator('#stage .scn'),dlgOk=p.locator('#dlg .dlgbg:not(.fo) [data-a="dlgok"]');
+    const noScroll=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    const drainDlg=async()=>{for(let k=0;k<5&&await p.evaluate(()=>s.dlg.length);k++){await dlgOk.waitFor();await dlgOk.click();await p.waitForTimeout(200)}};
+    const overlaps=(re)=>p.evaluate(re=>{const R=new RegExp(re),L=[...document.querySelectorAll('#stage .scn button[data-k],#stage .scn [data-sk="amb:petryk"]')].map(e=>[e.dataset.k||e.dataset.sk,e.getBoundingClientRect()]),out=[];
+      for(const[k,r]of L)if(R.test(k))for(const[k2,r2]of L){if(k2===k||R.test(k2)&&k2<k)continue;const ix=Math.min(r.right,r2.right)-Math.max(r.left,r2.left),iy=Math.min(r.bottom,r2.bottom)-Math.max(r.top,r2.top);if(ix>1&&iy>1)out.push(k+'×'+k2)}return out},re);
+    await drainDlg();
+    const seal=scene.locator('[data-k="cl:amber"]');await seal.waitFor();
+    A(await scene.locator('[data-sk="amb:petryk"]').count()===1,'Петрик стоїть на сухому піску · '+width);
+    const ov=await overlaps('cl:amber|amb:petryk|^pk:');
+    A(!ov.length,'Бурштин, Петрик і чотири ділянки загадки не перекривають точок берега · '+width+' '+ov.join(','));
+    await seal.focus();await p.keyboard.press('Enter');
+    const pop=p.locator('#popl .amber-pop');await pop.waitFor();
+    A(await pop.locator('[data-a^="amber"]').count()===4,'картка Бурштина: чотири дії · '+width);
+    await pop.locator('[data-a="amberPet"]').click();await p.waitForTimeout(60);
+    A(await p.evaluate(()=>{const e=document.querySelector('[data-k="cl:amber"] .obi');return document.querySelector('[data-k="cl:amber"]').classList.contains('amb-happy')&&getComputedStyle(e).animationName})===(mobile?'none':'ambNuzzle'),'реакція на погладжування (без руху — статична поза) · '+width);
+    await p.locator('#main details.shore-alist > summary').click();
+    A(await p.locator('#main .shore-alist .amber-list [data-a^="amber"]').count()===4,'паритет списку дій · '+width);
+    await p.locator('#main .shore-alist [data-a="amberPlay"]').click();
+    await p.locator('#dlg h2',{hasText:'Дзвінкий камінець'}).waitFor();
+    A(await noScroll(),'сцена камінця без горизонтальної прокрутки · '+width);
+    await drainDlg();
+    // Повна вода: Бурштина немає.
+    await p.evaluate(()=>{s.tideEpoch=Date.now()-(3*TIDE+100)*1000;render()});
+    A(await scene.locator('[data-k="cl:amber"]').count()===0,'на повній воді Бурштин пірнув · '+width);
+    // Удома: дзвіночок.
+    await p.evaluate(()=>{s.tab='home';popB='';render()});
+    await scene.locator('[data-k="cl:petryk"]').click();
+    await p.locator('#popl .nh-pop [data-a="amberChime"]').click();await p.locator('#dlg h2',{hasText:'Вітряний дзвіночок'}).waitFor();await drainDlg();
+    await p.keyboard.press('Escape');
+    const chime=scene.locator('[data-k="nh:hut"] .amb-chime-in');await chime.waitFor({state:'attached'});
+    A(await p.evaluate(()=>getComputedStyle(document.querySelector('[data-k="nh:hut"] .amb-chime-in')).animationName)===(mobile?'none':'ambSway'),'дзвіночок на хатині гойдається лише без «зменшеного руху» · '+width);
+    A(await p.evaluate(()=>{const c=document.querySelector('[data-k="nh:hut"] .amb-chime-in').getBoundingClientRect(),h=document.querySelector('[data-k="nh:hut"]').getBoundingClientRect();return c.left>=h.left&&c.right<=h.right&&c.top>=h.top&&c.bottom<=h.bottom}),'дзвіночок у межах хатини, нових точок у дворі немає · '+width);
+    await scene.locator('[data-k="cl:petryk"]').click();
+    const look=p.locator('#popl .nh-pop [data-a="amberChimeLook"]');await look.focus();await p.keyboard.press('Enter');
+    await p.locator('#dlg h2',{hasText:'Вітряний дзвіночок'}).waitFor();await drainDlg();await p.keyboard.press('Escape');
+    await p.evaluate(()=>{const j=qjs();j.cat='side';j.arch.side=1;j.open['side.amber']=1;s.tab='journal';s.jt='goals';render()});
+    A(/дзвіночок/.test(await p.locator('#q-side\\.amber').innerText()),'журнал: завершена лінія в архіві · '+width);
+    await p.close();
+  }
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});

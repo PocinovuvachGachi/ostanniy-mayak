@@ -1185,3 +1185,19 @@ button.nw[data-q="opt"]::after{display:none}
 .pk-paper img.pk-img,.pk-shelf img.pk-img{width:100%;max-width:340px;height:auto;image-rendering:pixelated;border:2px solid #0b1418;background:#d6cba9}
 .pk-shelf img.pk-img{max-width:280px}
 .pk-paper figcaption{text-align:left;margin-top:6px}
+/* Бурштин і дзвіночок (P4.6.6e): дихання, реакції, рибка в польоті, гойдання дзвіночка; без руху — статичні пози. */
+@media (prefers-reduced-motion:no-preference){
+  .ob.amber .obj.amb-idle{animation:ambBreath 3.2s ease-in-out infinite;transform-origin:50% 100%}
+  .ob.amber.amb-happy .obi,.ob.amber.amb-happy .obo{animation:ambNuzzle .8s ease-in-out 2}
+  .ob.amber.amb-play .obi,.ob.amber.amb-play .obo,.ob.amber.amb-stone .obi,.ob.amber.amb-stone .obo{animation:ambLift 1.6s ease-in-out 1}
+  .ob.amber .amb-toy{animation:ambToy 1.6s ease-in-out 1 forwards}
+  .amb-chime-in{animation:ambSway 4.6s ease-in-out infinite;transform-origin:50% 0}}
+.amb-chime-in{position:absolute;background-size:100% 100%;image-rendering:pixelated;pointer-events:none}
+.ob.amber .amb-toy{position:absolute;left:0;top:30%;width:26%;height:22%;background-size:100% 100%;image-rendering:pixelated;pointer-events:none;opacity:0}
+.ob.amber .amb-toy.stone{width:18%;height:20%}
+@media (prefers-reduced-motion:reduce){.ob.amber .amb-toy{opacity:0}}
+@keyframes ambBreath{50%{transform:scaleY(1.025)}}
+@keyframes ambNuzzle{50%{transform:rotate(-3deg) translateY(-2%)}}
+@keyframes ambLift{30%{transform:translateY(-6%)}60%{transform:translateY(2%)}}
+@keyframes ambToy{0%{opacity:1;transform:translate(-120%,40%) rotate(0)}45%{opacity:1;transform:translate(-260%,-120%) rotate(-200deg)}55%{opacity:0;transform:translate(-300%,60%)}80%{opacity:0}100%{opacity:1;transform:translate(0,40%) rotate(0)}}
+@keyframes ambSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
