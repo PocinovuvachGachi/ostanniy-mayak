@@ -1,7 +1,7 @@
 
 /* Локальні зони: контекст батьківської вкладки/місця, реєстр, збережені результати.
    Дочірня зона не є точкою глобальної мапи. Ідентифікатори дій містять ID зони. */
-const LOCAL_OUTDOOR_ACTIONS=new Set(['gather','scrapw','hook','hookWater','rakeSand','fishing','pool','mussels','saltwort','ford','shfgo','rune','crabRetry','drybuild','dryload','drytake','rodReach','bigfish','fishRelease','flot','flotmg','exp','trade','pkLook']);
+const LOCAL_OUTDOOR_ACTIONS=new Set(['gather','scrapw','hook','hookWater','rakeSand','fishing','pool','mussels','saltwort','ford','shfgo','rune','crabRetry','drybuild','dryload','drytake','rodReach','bigfish','fishRelease','flot','flotmg','exp','trade','pkLook','amberPet','amberWatch','amberPlay','amberTalk']);
 const LOCAL_ZONES={
   deck:{tab:'shore',at:'',parent:'',title:()=>s.f.zinovii?'Палуба «Мартина»':'Палуба уламка',
     entry:'Піднятися на палубу',ready:()=>!!s.f.deckSeen,

@@ -1199,6 +1199,22 @@ button.nw[data-q="opt"]::after{display:none}
 .pk-paper img.pk-img,.pk-shelf img.pk-img{width:100%;max-width:340px;height:auto;image-rendering:pixelated;border:2px solid #0b1418;background:#d6cba9}
 .pk-shelf img.pk-img{max-width:280px}
 .pk-paper figcaption{text-align:left;margin-top:6px}
+/* Бурштин і дзвіночок (P4.6.6e): дихання, реакції, рибка в польоті, гойдання дзвіночка; без руху — статичні пози. */
+@media (prefers-reduced-motion:no-preference){
+  .ob.amber .obj.amb-idle{animation:ambBreath 3.2s ease-in-out infinite;transform-origin:50% 100%}
+  .ob.amber.amb-happy .obi,.ob.amber.amb-happy .obo{animation:ambNuzzle .8s ease-in-out 2}
+  .ob.amber.amb-play .obi,.ob.amber.amb-play .obo,.ob.amber.amb-stone .obi,.ob.amber.amb-stone .obo{animation:ambLift 1.6s ease-in-out 1}
+  .ob.amber .amb-toy{animation:ambToy 1.6s ease-in-out 1 forwards}
+  .amb-chime-in{animation:ambSway 4.6s ease-in-out infinite;transform-origin:50% 0}}
+.amb-chime-in{position:absolute;background-size:100% 100%;image-rendering:pixelated;pointer-events:none}
+.ob.amber .amb-toy{position:absolute;left:0;top:30%;width:26%;height:22%;background-size:100% 100%;image-rendering:pixelated;pointer-events:none;opacity:0}
+.ob.amber .amb-toy.stone{width:18%;height:20%}
+@media (prefers-reduced-motion:reduce){.ob.amber .amb-toy{opacity:0}}
+@keyframes ambBreath{50%{transform:scaleY(1.025)}}
+@keyframes ambNuzzle{50%{transform:rotate(-3deg) translateY(-2%)}}
+@keyframes ambLift{30%{transform:translateY(-6%)}60%{transform:translateY(2%)}}
+@keyframes ambToy{0%{opacity:1;transform:translate(-120%,40%) rotate(0)}45%{opacity:1;transform:translate(-260%,-120%) rotate(-200deg)}55%{opacity:0;transform:translate(-300%,60%)}80%{opacity:0}100%{opacity:1;transform:translate(0,40%) rotate(0)}}
+@keyframes ambSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 </style>
 </head>
 <body>
@@ -3916,7 +3932,7 @@ function fresh(){return{qj:questFresh(true),
   f:{},fishSpecies:{},hookWater:{gathers:0,pulls:0,wait:0,pending:null},rakeSand:{actions:0,searched:0,lastId:0,wait:0,dry:null,wet:null,wetDeferred:false},shfCyc:null,shfDeferred:{},musselCyc:null,c:{gather:0,fish:0,wins:0},cd:{},b:{},floors:{},rs:{},
   h:{lvl:1,xp:0,hp:25,pts:0,sp:0,fp:0,a:{str:2,dex:2,con:2,per:2,int:2},k:{melee:0,mech:0,stealth:0,speech:0,craft:0},ft:{}},
   eq:{weapon:'',ranged:'',armor:'',light:'',charm:''},inv:{},
-  pages:[],books:[],odd:{},oddRead:{},oddFate:{},zh:{},nh:{},pk:{},shoreFindMiss:{},poolFindCyc:null,localZone:'',localProgress:{},met:{},seenE:{},kills:{},disc:{},done:{},visited:{},wrong:{},
+  pages:[],books:[],odd:{},oddRead:{},oddFate:{},zh:{},nh:{},pk:{},amber:{},shoreFindMiss:{},poolFindCyc:null,localZone:'',localProgress:{},met:{},seenE:{},kills:{},disc:{},done:{},visited:{},wrong:{},
   chs:[],chv:2,bts:{},seenK:{},seenI:{},chSeen:0,at:'',cb:null,bell:[],bellFail:0,scans:0,jt:'goals',
   chest:[0,0,0],chestFail:0,stones:[0,1,3],stoneFail:0,mirrors:{A:'/',B:'/',C:'\\',D:'\\'},
   log:[{m:'Темрява. У долонях тліє жарина з великого вогню маяка.',t:'story'}],ts:Date.now(),t:0
@@ -5161,7 +5177,7 @@ function shelfPopHTML(){
 
 /* Локальні зони: контекст батьківської вкладки/місця, реєстр, збережені результати.
    Дочірня зона не є точкою глобальної мапи. Ідентифікатори дій містять ID зони. */
-const LOCAL_OUTDOOR_ACTIONS=new Set(['gather','scrapw','hook','hookWater','rakeSand','fishing','pool','mussels','saltwort','ford','shfgo','rune','crabRetry','drybuild','dryload','drytake','rodReach','bigfish','fishRelease','flot','flotmg','exp','trade','pkLook']);
+const LOCAL_OUTDOOR_ACTIONS=new Set(['gather','scrapw','hook','hookWater','rakeSand','fishing','pool','mussels','saltwort','ford','shfgo','rune','crabRetry','drybuild','dryload','drytake','rodReach','bigfish','fishRelease','flot','flotmg','exp','trade','pkLook','amberPet','amberWatch','amberPlay','amberTalk']);
 const LOCAL_ZONES={
   deck:{tab:'shore',at:'',parent:'',title:()=>s.f.zinovii?'Палуба «Мартина»':'Палуба уламка',
     entry:'Піднятися на палубу',ready:()=>!!s.f.deckSeen,
@@ -5799,13 +5815,7 @@ Object.assign(SHF,{
     go(){s.f.signal=1;xp(12);
       dlg({k:'story',title:'Вогник за протокою',img:{t:'face',id:'horpyna'},body:`<p>Ти береш жарину з вогнища й тричі ведеш нею з галереї. По той бік протоки ліхтар завмирає — і відповідає: три рази, пауза, ще три. Там живі люди, і вони бачать маяк.</p><p>Горпина стискає поруччя. ${Q('Так у нас кличуть човни додому. Так завжди махав мій брат, Мирон. Він рибалить на Причалі… Він живий')}.</p>${(s.ford||{}).lamp?'':`<p>${Q('Доведи брід до кінця, хранителю. Я мушу його побачити')}.</p>`}`,gains:['На Причалі живуть люди']})},
     art(b){hiRect(b,9,3,12,12,(i,j,x,y)=>{const d=Math.hypot(x-15,y-9);return d<1.3?'I':d<2.6?'J':d<4.5&&hh2(i,j)<.45?'h':''})}}});
-/* тюлень: 0 — насторожений, 1 — з дарунком */
-function sealArt(b,gift){polyFill(b,[[1,21],[4,16],[26,15],[29,21]],(x,y)=>pset(b,x,y,y<17?'F':'E'));
-  const E=(x,y,cx,cy,rx,ry)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1,M=(x,y)=>E(x,y,12,13.4,9,3.4)||E(x,y,20.5,11,3,2.8)||E(x,y,23.5,8,3.2,2.7)||E(x,y,26.6,9,1.7,1.2);
-  hiRect(b,0,2,30,16,(i,j,x0,y)=>{const x=29-x0;if(!M(x,y))return(M(x+.7,y)||M(x-.7,y)||M(x,y+.7)||M(x,y-.7))?'x':'';if(E(x,y,23.5,7.4,.7,.7))return'x';if(x>27.6&&y<9.6)return'x';
-    const top=y<(x>18?7.4+Math.max(0,22-x)*.6:11.4);if(top)return'7';if(y>15.2||(x>18&&y>9.8+Math.max(0,x-24)*.3))return'4';return hh2(i,j)<.1?'4':'6'});
-  for(const[a,c]of[[[25,13],[28,11]],[[25,15],[28,16]]])pline(b,a[0],a[1],c[0],c[1],'4');prect(b,11,16,3,1,'4');pset(b,1,10,'7');pset(b,1,8,'7');
-  if(gift){prect(b,3,15,3,2,'O');pset(b,4,15,'u')}}
+/* тюлень: малюнок — sealArt у 44-amber.js (P4.6.6e): 0 — насторожений, 1 — з дарунком */
 /* «Новий дім» — Горпина, Петрик і стара хатина помічника хранителя (P4.6.6a, #177; дизайн #175).
    Стан — лише одноразові факти s.nh: look (ранній огляд), offer (пропозиція Горпини), stage (0–4, завершені стадії),
    call (тиха звістка про новосілля), party (новосілля), charm (талісман видано). Огляди в хатині — s.localProgress.hut.
@@ -6005,7 +6015,9 @@ function nhTopicsPetryk(){
   L.push({id:'finds',label:'Про знахідки',text:z.stage>=1?'Я знайшов свищика! Він свистить, як чайка. Мама каже, тут жили діти. Я думаю, що вони були капітанами. Або піратами, тільки добрими.':
     'Я знаходжу в калюжах усяке. Одна мушля — з корабля морського царя, я точно знаю. Він її загубив, коли тікав від шторму.'});
   L.push({id:'fog',label:'Про туман',text:'Я туману не боюся. Просто як він густий, я тримаюся за мамину спідницю. Щоб вона не боялася.'});
-  if(s.f.seal)L.push({id:'seal',label:'Про Бурштина',text:'Бурштин розумний. Він знає, коли вода спаде, раніше за всіх. І він мене впізнає, правда-правда.'});
+  if(s.f.seal)L.push({id:'seal',label:'Про Бурштина',text:amb().chime?'Бурштин розумний. Він знає, коли вода спаде, раніше за всіх. А дзвіночок — то його подарунок, я тільки нитки прив’язав.':
+    amb().play?'Бурштин приносить рибку назад, як собака! А раз приніс камінець, що співає. Я з нього щось зроблю, от побачиш.':
+    'Бурштин розумний. Він знає, коли вода спаде, раніше за всіх. І він мене впізнає, правда-правда. Як він лежить на камені після подарунка, з ним можна гратися.'});
   if(nhHorseGiven())L.push({id:'horse',label:'Про коника',text:nhSettled()?'Коник живе на поличці. Звідти видно море, йому подобається.':'Коник спить у мене за пазухою. Йому там тепло, а то в маяку протяги.'});
   if(z.stage>=1)L.push({id:'notch',label:'Про зарубки',text:nhSettled()?'Мама зробила мені зарубку на одвірку! Я поки найнижчий. Але я росту швидко, ось побачиш.':'На одвірку є зарубки, як у нас удома були. Я теж хочу. Мама каже: як буде наша хата.'});
   if(pk().gave)L.push({id:'places',label:'Про цікаві місця острова',text:pkPlacesText()});
@@ -6468,8 +6480,9 @@ const PK_SPOTS={
   a:{x:60,y:59,kind:'slab',label:()=>'Оглянути пласку плиту біля '+(s.f.fordSeen?'броду':'кам’яної стежки'),
     text:'Пласка плита лежить просто при ланцюжку каменів, мокра й слизька. Калюжу звідси видно. Але плита рівна, як стіл, без жодного горба, а хрестик на малюнку ще не дійшов до каменів.'},
   b:{x:86,y:57,kind:'hump',ok:1,label:()=>'Оглянути горбатий камінь на мілині'},
-  d:{x:190,y:56,kind:'humpm',label:()=>'Оглянути горбатий камінь за уламками',
-    text:'Камінь із двома горбами, обліплений мідіями, і довкола мокро — зовсім як на малюнку. Тільки калюжа звідси ліворуч, а око на малюнку дивиться в інший бік.'}};
+  // d — у мілкій воді над уламками: камінь Бурштина (194,49) лишається вільним (P4.6.6e).
+  d:{x:190,y:31,kind:'humpm',label:()=>'Оглянути горбатий камінь у воді за уламками',
+    text:'Камінь із двома горбами стирчить із мілкої води, обліплений мідіями, — зовсім як на малюнку. Тільки калюжа звідси ліворуч, а око на малюнку дивиться в інший бік.'}};
 const pkSpotsOn=()=>pkHunt()&&tideLow()&&atShore();
 function pkLook(id){
   const S=Object.prototype.hasOwnProperty.call(PK_SPOTS,id)?PK_SPOTS[id]:null;
@@ -6597,13 +6610,122 @@ function pkPetrykButtons(){
     (z.open&&!z.gave?btn('Подивитися малюнок','pkDrawing'):'')+
     (pkHunt()&&pkHintLv()<2?btn(pkHintLv()?'Попросити ще підказку':'Спитати про малюнок','pkHint'):'')+
     (pkGiveReady()?btn('Віддати компас і камінці','pkGive','',{cls:'main'}):'')+
-    (z.gave?btn('Карта Петрика','pkMap'):'');
+    (z.gave?btn('Карта Петрика','pkMap'):'')+
+    amberPetrykButtons();
 }
 function pkShoreList(){
   if(!pkHunt())return '';
   let h=has('kiddrawing')?`<div class="act">${btn('Розгорнути малюнок','pkDrawing')}</div>`:'';
   if(tideLow())for(const k in PK_SPOTS)h+=`<div class="act">${btn(PK_SPOTS[k].label(),'pkLook',k)}</div>`;
   return h;
+}
+/* Бурштин і Петрик (P4.6.6e, #185; дизайн #175, рішення 37–39).
+   Чинні SHF.seal (знайомство за 5 риби) і SHF.sealgift (подарунок раз на відплив) НЕ змінено: ні ціни, ні нагороди, ні RNG,
+   ні черги подій. Після знайомства чи забраного подарунка Бурштин лишається на тому самому камені до кінця ЦЬОГО відпливу
+   як неекономічна картка (не слот SHF, тож наступних подій не блокує): s.sealCyc === tideCyc() і tideLow().
+   Погладити, спостерігати, гратися дерев'яною рибкою Петрика, поговорити з Петриком — без ресурсів, XP, шансів і лічильників.
+   Перша гра — одноразова маленька історія: Бурштин приносить дзвінкий камінець (s.amber.play); удома Петрик робить із нього
+   й мушель вітряний дзвіночок (s.amber.chime, 15 базового XP через xp). Дзвіночок видно біля хатини після переселення. */
+const AMB_XP=15;
+const AMB_KEYS=['play','chime'];
+const amb=()=>s.amber&&typeof s.amber==='object'&&!Array.isArray(s.amber)?s.amber:(s.amber={});
+function loadAmber(){
+  const z=s.amber&&typeof s.amber==='object'?s.amber:{},o={};
+  for(const k of AMB_KEYS)if(z[k])o[k]=1;
+  if(o.chime&&!o.play)o.play=1;
+  if(!s.f.seal){delete o.play;delete o.chime}
+  s.amber=o;
+}
+// Бурштин лишається на камені: після знайомства чи забраного подарунка в цьому самому відпливі.
+const amberHere=()=>{if(!s.f.seal||!tideKnown()||!tideLow()||s.sealCyc==null||s.sealCyc!==tideCyc())return false;const v=shfVisible();return v!=='seal'&&v!=='sealgift'};
+const amberCan=cyc=>amberHere()&&atShore()&&localCanAct()&&!s.dlg.length&&String(cyc)===String(tideCyc());
+
+/* ---- коротка анімація реакції: лише в пам'яті сторінки, без збереження й таймерів гри ---- */
+const AMB_FX_MS=1600;
+let amberFx=null;
+const amberFxOn=()=>!!amberFx&&Date.now()<amberFx.until;
+function amberFxSet(pose,toy){
+  const fx={pose,toy:!!toy,until:Date.now()+AMB_FX_MS};amberFx=fx;dirty=1;
+  if(typeof setTimeout==='function')setTimeout(()=>{if(amberFx===fx){amberFx=null;dirty=1}},AMB_FX_MS);
+}
+const amberPose=()=>amberFxOn()?amberFx.pose:'idle';
+
+/* ---- репліки: чергуються в межах сесії, без збереження й нагород ---- */
+const AMB_LINES={
+  pet:['Бурштин мружить бурштинові очі й тицяється вусами тобі в долоню.','Тюлень задоволено бурчить і підставляє шию — тут, мовляв, і чухай.','Бурштин лягає на бік і ліниво помахує ластом, поки ти гладиш мокру спину.'],
+  watch:['Бурштин чухає щоку ластом і так довго позіхає, що й тобі хочеться.','Тюлень перевертається на спину й гріє черево на мокрому камені. Одне око розплющене — стежить.','Над водою пролітає чайка. Бурштин проводжає її поглядом, не підводячи голови.','Бурштин занурює морду у воду, пускає бульки й чхає. Тоді вдає, що нічого не було.'],
+  play:['Петрик із сухого піску кидає дерев’яну рибку на мілину. Бурштин пірнає й приносить її назад — мокру, а сам гордий.','Рибка летить далі, ніж треба. Бурштин наздоганяє її, кладе Петрикові до ніг і чекає: ще!','Бурштин підкидає рибку носом, а Петрик ловить. Хто кого вчить — незрозуміло.'],
+  talk:['Бурштин спить на одному боці, а ласт тримає на животі. Як дідусь після обіду.','Він не любить чайок. Пирхає на них, а вони все одно кричать. Я б теж пирхав.','Як вода прибуває, він довго дивиться на маяк, а тоді пірнає. Мабуть, прощається до наступного разу.']};
+const ambN={pet:0,watch:0,play:0,talk:0};
+const ambLine=k=>{const L=AMB_LINES[k].slice();if(k==='talk'&&amb().play)L.push(amb().chime?'Чуєш, як дзвіночок дзенькає? То Бурштин передає привіт. Ну, я так думаю.':'Він знає, де на дні дзвінкі камінці. Може, він їх збирає, як я мушлі?');return L[ambN[k]++%L.length]};
+
+/* ---- дії на березі ---- */
+function amberPet(cyc){if(!amberCan(cyc))return;amberFxSet('happy');say(ambLine('pet'),'world')}
+function amberWatch(cyc){if(!amberCan(cyc))return;amberFxSet('idle');say(ambLine('watch'),'world')}
+function amberTalk(cyc){if(!amberCan(cyc))return;
+  dlg({k:'story',title:'Петрик про Бурштина',img:{t:'face',id:'petryk'},body:`<p>${P('Петрик')} сидить на сухому піску, обхопивши коліна, і не зводить очей з тюленя. ${Q(ambLine('talk'))}</p>`})}
+function amberPlay(cyc){
+  if(!amberCan(cyc))return;
+  const z=amb();
+  if(z.play){amberFxSet('play',true);say(ambLine('play'),'world');return}
+  z.play=1;amberFxSet('stone',true);
+  dlg({k:'story',title:'Дзвінкий камінець',img:{t:'face',id:'petryk'},
+    body:`<p>${P('Петрик')} стоїть на сухому піску з дерев’яною рибкою в руці. ${Q('Бурштине, а ну неси!')} Рибка шубовстає на мілину. Бурштин сповзає з каменя, пірнає — і довго не виринає.</p>`+
+      `<p>Нарешті над водою з’являється мокра голова. У зубах — не рибка, а гладенький сірий камінець. Бурштин викладає його Петрикові до ніг і пирхає, наче каже: «Ось, краще».</p>`+
+      `<p>Петрик піднімає камінець і стукає ним об інший. ${Q('Дзе-е-нь')}, — чисто, як дзвіночок. Він стукає ще раз і завмирає. ${Q('Він співає! Хранителю, камінець співає!')}</p>`+
+      `<p>Бурштин тим часом таки приносить рибку. Петрик ховає камінець у кишеню й двічі перевіряє, чи не випав. ${Q('Я з нього дзвіночок зроблю. З мушлями, щоб вітер грав. Сам зроблю, от побачиш')}.</p>`,
+    gains:['Петрик забрав дзвінкий камінець і обіцяє зробити з нього дзвіночок']});
+  say('Бурштин приніс із дна дзвінкий камінець.','find');
+  save();
+}
+
+/* ---- удома: Петрик робить дзвіночок (одноразово, 15 XP) ---- */
+const amberChimeReady=()=>horpynaPresent()&&!!amb().play&&!amb().chime;
+// Кнопки картки Петрика (сцена двору, хатина й список — та сама картка).
+const amberPetrykButtons=()=>(amberChimeReady()?btn('Спитати про дзвінкий камінець','amberChime','',{cls:'main'}):'')+(amberChimeShown()?btn('Подивитися на дзвіночок','amberChimeLook'):'');
+function amberChime(){
+  if(!amberChimeReady()||!nhCanTalk())return;
+  amb().chime=1;
+  const gained=Math.round(xpGain(AMB_XP)),home=nhSettled();xp(AMB_XP);
+  dlg({k:'story',title:'Вітряний дзвіночок',img:{t:'face',id:'petryk'},
+    body:`<p>${P('Петрик')} ховає щось за спиною й аж підстрибує від нетерпіння. Потім показує: планочка з плавника, три нитки з маминого мотка, дві мушлі з калюж і посередині — дзвінкий камінець Бурштина.</p>`+
+      `<p>Він дмухає — і дзвіночок відповідає тихим ${Q('дзень-дінь')}. ${Q('Бурштин приніс, а я зробив. Значить, він у нас спільний')}.</p>`+
+      (home?`<p>${Q('Повісимо біля дверей, щоб вітер грав і мама чула, коли ми повертаємося')}. ${P('Горпина')} кивує: ${Q('Хай дзвенить. На хуторі в нас теж такий був')}.</p>`:
+        `<p>${Q('А як буде своя хата, повішу біля дверей. Поки нехай у кишені дзвенить')}.</p>`),
+    gains:[`+${gained} досвіду`,home?'Дзвіночок висить біля хатини':'Дзвіночок з’явиться біля хатини, коли Горпина й Петрик переселяться']});
+  say('Петрик зробив вітряний дзвіночок із дзвінкого камінця.','story');
+  save();
+}
+// Дзвіночок біля хатини: оглядний, коротка історія, тихий звук лише за ввімкненого звуку й лише на дію.
+const amberChimeShown=()=>!!amb().chime&&nhSettled();
+let amberChimeN=0;
+function amberChimeLook(){
+  if(!amberChimeShown()||!nhCanTalk())return;
+  const T=['Петрик каже, що дзвіночок дзвонить сам тоді, коли Бурштин думає про нас.','Петрик каже, що вночі дзвіночок тихіший, бо вітер теж спить.','Петрик каже, що як підійти тихо-тихо, то між «дзень» і «дінь» чути море.'];
+  dlg({k:'world',title:'Вітряний дзвіночок',img:null,
+    body:`<p>Під стріхою хатини гойдаються дві мушлі й гладенький сірий камінець на нитках. Вітер торкається їх — ${Q('дзень-дінь')}, тихо, як крапля в калюжу.</p><p class="m">${T[amberChimeN++%T.length]}</p>`});
+  if(typeof sfx==='function')sfx('windchime');
+}
+
+/* ---- картка Бурштина й список дій ---- */
+const AMB_CARD='cl:amber';
+function amberDesc(){
+  const ph=typeof dayPh==='function'?dayPh():'y';
+  return (ph==='n'?'Бурштин дрімає на теплому від дня камені, поблискуючи очима в темряві.':ph==='d'?'Бурштин лежить на камені й дивиться на захід, вуса ворушаться від вітру.':'Бурштин вигрівається на мокрому камені. Риби вже не просить — сам ловить.')+
+    ' Петрик стоїть неподалік, на сухому піску.';
+}
+function amberButtons(){
+  const c=String(tideCyc());
+  return btn('Погладити','amberPet',c)+btn('Спостерігати','amberWatch',c)+btn(amb().play?'Гратися з дерев’яною рибкою':'Кинути дерев’яну рибку Петрика','amberPlay',c)+btn('Поговорити з Петриком про Бурштина','amberTalk',c);
+}
+function amberPopHTML(){
+  if(!amberHere())return '';
+  return `<div class="bpop amber-pop" data-card="${AMB_CARD}" role="dialog" aria-label="Бурштин"><div class="bph"><b>Бурштин</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити картку: Бурштин">✕</button></div>`+
+    `<p class="m">${amberDesc()}</p><div class="act">${amberButtons()}</div><p class="m">Як вода повернеться, Бурштин пірне. Наступного відпливу він знову буде тут.</p></div>`;
+}
+function amberListHTML(){
+  if(!amberHere())return '';
+  return `<div class="tdet amber-list"><b>Бурштин на камені</b><p class="m">${amberDesc()}</p><div class="act">${amberButtons()}</div></div>`;
 }
 /* ============ ЕТАП II: ПРИЧАЛ — ДОВІРА Й ПРОХАННЯ ============
    Перший перехід бродом приводить у селище, яке давно не вірить маяку. Довіра Причалу — словами:
@@ -7932,6 +8054,12 @@ function act0(a,i){
   case 'pkGive':pkGive();break;
   case 'pkMap':pkShowMap();break;
   case 'pkItem':pkItem(i);break;
+  case 'amberPet':amberPet(i);break;
+  case 'amberWatch':amberWatch(i);break;
+  case 'amberPlay':amberPlay(i);break;
+  case 'amberTalk':amberTalk(i);break;
+  case 'amberChime':amberChime();break;
+  case 'amberChimeLook':amberChimeLook();break;
   case 'trapCatch':trapCatchTake();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;
@@ -8268,6 +8396,7 @@ function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мо
   if(has('mussel'))al+=`<div class="act">${btn('З’їсти мідії','use','mussel',{ok:()=>has('mussel')&&s.h.hp<maxHP()})} <span class="m">+6 здоров’я</span></div>`;
   if(s.f.fordSeen&&!s.f.fordDone)al+=`<div class="act">${btn('Оглянути брід','bpop','sh:ford')}</div>`;
   al+=pkShoreList();
+  const amberCard=amberListHTML();
   if(!s.runes?.b&&RUNE.b.ok())al+=`<div class="act">${btn('Оглянути камінь на відпливі','rune','b')}</div>`;
   const event=shfVisible();
   if(event)al+=`<div class="act">${btn(SHF[event].n,'shfgo',shfActionId(event))}</div>`;
@@ -8276,7 +8405,7 @@ function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мо
   const hookCard=floating?`<div class="act">${btn(hookWaterLabel(floating),'hookWater',String(floating.id))} <span class="m">${hookWaterHint(floating)}</span></div>`:'';
   const sandCard=rakeSandVisible().map(spot=>`<div class="act">${btn(RAKE_SPOTS[spot.kind].name,'rakeSand',String(spot.id))}</div>`).join('');
   const catchCard=s.f.rod&&s.bite?`<div class="tdet"><b>${fishBiteLabel()}</b>${s.f.rodUp?`<p class="m">${FISH_SPOTS[bitePlace()].name}</p>`:''}${fishBiteControls()}</div>`:'';
-  h+=`<details class="alist shore-alist"${shoreListOpen?' open':''}><summary>Усі дії списком</summary><div>${catchCard}${hookCard}${sandCard}${al}</div></details>`;
+  h+=`<details class="alist shore-alist"${shoreListOpen?' open':''}><summary>Усі дії списком</summary><div>${catchCard}${hookCard}${sandCard}${amberCard}${al}</div></details>`;
   if(s.flot){const FN={crate:'Ящик',barrel:'Бочка',cargo:'Розкиданий вантаж',bottle:'Пляшка з запискою',survivor:'Людина на уламку щогли'};h+=`<div class="tdet" id="sec-flot"><b>На березі: ${FN[s.flot.k]}</b>${fresh9('fl:'+s.flot.until)}<p class="m">Прибій щось викинув. Хвилі заберуть його за ${V(()=>s.flot?Math.max(0,Math.ceil((s.flot.until-Date.now())/1000)):0)} с.</p>${btn('Оглянути','flot','',{cls:'main'})}</div>`}
   h+=`<p class="m" style="margin-top:8px">Зібрано за весь час: ${V(()=>fmt(s.tot.wood))} плавника${s.f.wreck?`, ${V(()=>fmt(s.tot.scrap))} брухту`:''}${s.f.rod?`, ${V(()=>fmt(s.tot.fish))} риби`:''}.</p></section>`;
   h+=rDryRack();
@@ -8787,6 +8916,92 @@ function bpDlg(L){dlg({k:'plan',title:L.length>1?'Нові креслення':`
   body:L.map(b=>`<div class="bp"><div class="bp-i">${pimg(icoURL(BIC[b.id]||'crate'),64,64,'')}</div><div class="bp-t"><span class="bpn">${b.n}</span><p>${BSRC[b.id]||''}</p><span class="ccs" ${TA(typeof b.d==='function'?b.d():b.d||'')}>${costChips(bCost(b))}</span></div></div>`).join(''),
   btns:[['До вогнища','dlggo','home'],['Згорнути','dlgok']]})}
 
+/* Бурштин (P4.6.6e, #185): тюлень у точній сітці буфера, тими самими інструментами, що й мешканці (03b-npc-art.js).
+   Палітра — та сама сіро-блакитна, що була в sealArt; очі бурштинові. Пози: idle (голова піднята), gift (з дарунком),
+   happy (мружиться після погладжування), play (дивиться вгору, на рибку), stone (з дзвінким камінцем у пащі).
+   Тюлень лежить на мокрому камені головою ліворуч, ласти й хвостові ласти видно. 30×22 логічних (45×33 точок). */
+const AMB_R=['2','3','4','5','6'];
+function amberSealBuf(pose='idle'){
+  const b=npcBuf(30,22);
+  // Камінь під тюленем.
+  npcPoly(b,[[2,33],[5,25],[16,23],[34,22],[42,25],[44,33]],(x,y)=>npcRamp(['D','E','F','G'],.75-(y-22)/14-(x-2)/120,x,y));
+  for(let x=3;x<44;x++)if(hh2(x,7)<.3)npcPut(b,x,32,'R');
+  const up=pose==='play',tilt=pose==='happy';
+  // Тулуб: видовжений еліпс, що звужується до хвоста; світле черево.
+  for(let y=8;y<=31;y++)for(let x=8;x<=42;x++){
+    const t=Math.max(0,(x-22)/18),rx=16,ry=6.6*(1-t*.55),cy=up?21.5-Math.max(0,22-x)*.18:22.6+t*.6;
+    const nx=(x+.5-23)/rx,ny=(y+.5-cy)/ry;if(nx*nx+ny*ny>1)continue;
+    const belly=ny>.45;npcPut(b,x,y,belly?(ny>.78?'5':'6'):npcRamp(AMB_R,npcLit(nx*.7,ny*.9)-.08,x,y));
+  }
+  // Плямки на спині (тюлень, а не камінь).
+  for(const[x,y]of[[18,18],[24,17],[29,19],[21,20],[33,20],[27,21],[15,20],[25,19],[31,22]])npcPut(b,x,y,'2');
+  // Хвостові ласти віялом праворуч.
+  npcPoly(b,[[38,23],[44,19],[43,22],[45,26],[39,25]],(x,y)=>y<22?'5':'4');npcLine(b,40,23,44,20,'3');
+  // Голова й шия: піднята (idle/stone/gift), запрокинута (happy), вгору (play).
+  const hx=up?9:tilt?9:8.5,hy=up?11:tilt?13:14.5;
+  npcEll(b,(hx+15)/2,(hy+21)/2,5.4,5.6,AMB_R,-.02);
+  npcEll(b,hx,hy,5.6,5.2,AMB_R,0);
+  const sx=up?hx-2.4:hx-4.4,sy=up?hy-3.6:tilt?hy-1.6:hy+1.6;   // морда
+  npcEll(b,sx,sy,3.2,2.5,['4','5','6','7'],.05);npcLine(b,sx-2.4,sy+1.4,sx+1,sy+1.8,'3');
+  npcPut(b,sx-2.6,sy-.6,'0');npcPut(b,sx-2.2,sy-1.2,'1');                       // ніс
+  for(const d of[-1,1])npcLine(b,sx-1.5,sy+.4+d*.6,sx-6,sy+d*1.8+.6,'u');       // вуса
+  // Очі: великі бурштинові, з темною зіницею й відблиском; щасливий — мружиться.
+  const ex=up?hx-.6:hx-1.6,ey=up?hy-3.4:tilt?hy-2.6:hy-1.4;
+  if(tilt){npcLine(b,ex-1.2,ey,ex+.8,ey-.8,'1');npcLine(b,ex+2.2,ey-.6,ex+4,ey-1.2,'1')}
+  else for(const dx of[0,3.6]){npcPut(b,ex+dx,ey,'f');npcPut(b,ex+dx+1,ey,'f');npcPut(b,ex+dx,ey+1,'f');npcPut(b,ex+dx+1,ey+1,'0');npcPut(b,ex+dx,ey-1,'1');npcPut(b,ex+dx+1,ey-1,'1');npcPut(b,ex+dx,ey,'g')}
+  // Передній ласт: спокійно на камені, щасливий — помахує.
+  if(tilt)npcPoly(b,[[16,23],[21,15],[23,17],[19,25]],(x,y)=>y<19?'5':'4');
+  else npcPoly(b,[[14,25],[20,24],[22,28],[15,29]],(x,y)=>y<27?'5':'4');
+  // Реквізит біля морди — не на очах.
+  if(pose==='gift')for(const[x,y,c]of[[3,30,'O'],[4,30,'u'],[5,30,'O'],[4,29,'O']])npcPut(b,x,y,c);
+  if(pose==='stone'){npcEll(b,sx-2.6,sy+3.4,2.2,1.8,['D','E','F','G'],.2);npcPut(b,sx-3.4,sy+2.6,'H');npcPut(b,sx-3,sy+2.4,'q')}
+  return npcSpriteDone(b);
+}
+// Зворотна сумісність: чинні SHF.seal/sealgift малюють тим самим новим спрайтом (у той самий буфер 30×22).
+function sealArt(b,gift){const t=amberSealBuf(gift?'gift':'idle');if(b.W===t.W&&b.H===t.H){b.p=t.p;return}blitTo(b,t,0,0)}
+
+/* ---- дерев'яна рибка Петрика (реквізит гри) і дзвінкий камінець ---- */
+function amberToyArt(){const b=npcBuf(8,5);npcEll(b,5,3.6,3.6,1.8,['W','X','Y','e'],.1);npcPoly(b,[[8,3.5],[11,1],[11,6]],()=>'X');npcPut(b,3,3,'x');npcLine(b,5,2,5,5,'W');return npcSpriteDone(b)}
+function amberStoneArt(){const b=npcBuf(6,5);npcEll(b,4.5,4,3.4,2.6,['F','G','H','q'],.15);npcPut(b,3,3,'u');return npcSpriteDone(b)}
+
+/* ---- вітряний дзвіночок біля хатини: камінець і мушлі на нитках ---- */
+function amberChimeArt(){
+  const b=npcBuf(10,18);
+  npcLine(b,1,1,14,1,'W');npcLine(b,1,2,14,2,'X');                     // планка під стріхою
+  for(const x of[3,7.5,12])npcLine(b,x,3,x,x===7.5?13:10,'N');         // нитки
+  npcEll(b,7.5,16,2.6,2.2,['F','G','H','q'],.15);npcPut(b,6.5,15,'u');  // дзвінкий камінець посередині
+  for(const[x,y]of[[3,12],[12,12]]){npcEll(b,x,y,1.8,1.6,['6','7','u','u'],.1);npcLine(b,x-1,y,x+1,y-1,'5')} // мушлі
+  for(const[x,y]of[[3,6],[12,6],[7.5,7]])npcPut(b,x,y,'v');            // червоні намистини
+  return npcSpriteDone(b);
+}
+
+/* ---- на березі: Бурштин на камені (картка) і Петрик на сухому піску (декор, не картка) ---- */
+const AMB_POS=[194,44];        // той самий камінь, що й у SHF.seal/sealgift (на 3 вище, щоб рамка не зачіпала уламків)
+const AMB_PETRYK_POS=[264,94]; // сухий пісок праворуч від уламків, далеко від води
+function amberHS(W,H){
+  if(!amberHere())return '';
+  const pose=amberPose(),fx=amberFxOn()?amberFx:null;
+  const toy=fx&&fx.toy?`<i class="amb-toy${fx.pose==='stone'?' stone':''}" style="background-image:url(${pxURL(fx.pose==='stone'?'amb:stone':'amb:toy',fx.pose==='stone'?amberStoneArt:amberToyArt)})" aria-hidden="true"></i>`:'';
+  let h=ob(AMB_CARD,'bpop',AMB_CARD,obURL('amber:'+pose,()=>amberSealBuf(pose)),AMB_POS[0],AMB_POS[1],W,H,'Бурштин',
+    '<b>Бурштин</b><br>Лежить на камені до кінця відпливу. Можна погладити, спостерігати чи погратися з ним разом із Петриком.',
+    {dialog:popB===AMB_CARD,cls:'amber'+(fx?' amb-'+fx.pose:'')+(popB===AMB_CARD?' sel':''),idle:'amb-idle',inner:toy});
+  const spec=obURL('nh:petryk:stand',()=>petrykFrame('stand',0)),strip=pxURL('nh-frames:petryk:stand',()=>petrykStrip('stand'));
+  h+=ob('amb:petryk','','',spec,AMB_PETRYK_POS[0],AMB_PETRYK_POS[1],W,H,'','',{cls:'nh-resident',inner:innerAt(0,0,PET_W,PET_H,PET_W,PET_H,'nh-frames petryk stand',`background-image:url(${strip})`)});
+  return h;
+}
+/* ---- на хатині: дзвіночок під стріхою праворуч від дверей. Двір навколо хатини тісний (маяк, кузня, Горпина, Зиновій),
+   тож дзвіночок — частина зображення хатини (декоративний вкладений шар, гойдається), а оглядають його з картки Петрика. ---- */
+function amberChimeSmallArt(){
+  const b=npcBuf(6,11);npcLine(b,0,0,8,0,'W');
+  for(const x of[1.5,4.5,7.5])npcLine(b,x,1,x,x===4.5?11:8,'L');
+  npcEll(b,4.5,13.4,2,1.7,['D','E','F','G'],.15);npcPut(b,3.6,12.6,'H');
+  for(const x of[1.5,7.5])npcEll(b,x,9.6,1.3,1.2,['6','7','u','u'],.1);
+  b.m=null;return b;   // без чорного контуру: дрібна річ під стріхою, як нитки й мушлі на тлі стіни
+}
+function amberChimeInner(w,h){
+  if(!amberChimeShown())return '';
+  return innerAt(24.5,21,6,11,w,h,'amb-chime-in',`background-image:url(${pxURL('amb:chime-s',amberChimeSmallArt)})`);
+}
 /* ============ АРЕНА БОЮ ЯК СЦЕНА ============
    Замість сітки однакових кахлів — одна картинка місця в стилі сцен: пісок плямами, дошки трюму, плити,
    валуни з тінню, вода з глибиною й піною, рамка й притемнені краї. Клітинки поверх неї прозорі:
@@ -9154,6 +9369,7 @@ function bpopHTML(){const id=popB;if(!id)return'';let nm,lvl,d,btns='',extra='';
   if(id==='sh:bite'&&s.bite)return `<div class="bpop" role="dialog" aria-label="${fishBiteLabel()}"><div class="bph"><b>${fishBiteLabel()}</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>${fishBiteControls()}<div class="act">${btn('Закинути знову','fishing',bitePlace(),{cd:'fishing',cs:3})}</div></div>`;
   if(id==='cl:shelf')return shelfPopHTML();
   if(id==='cl:wolf')return wolfPopHTML();
+  if(id===AMB_CARD)return amberPopHTML();
   if(id===ZINOVII_CARD)return zinoviiPopHTML();
   if(nhCardId(id))return nhPopHTML(id);
   if(id.startsWith('kt:'))return kitPopHTML(id);
@@ -9223,7 +9439,7 @@ function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22
   h+=localEntryHS(W,H);
   if(s.f.rod)h+=shoreRodHS(W,H);
   else if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;h+=ob('rod','craft','rod',obURL('rod3',rodObj3),162,45,W,H,'Змайструвати просту вудку',`<b>Проста вудка</b><br>Жердина, линва й гачок.<br>Ціна: ${costTxt(c)}`,{pulse:1,always:1,ok:afford(c)})}
-  h+=dryRackHS(W,H)+shoreFordHS(W,H)+shoreMusselHS(W,H)+shoreSaltHS(W,H)+shoreFightHS(W,H)+shoreRuneHS(W,H)+pkShoreHS(W,H);
+  h+=dryRackHS(W,H)+shoreFordHS(W,H)+shoreMusselHS(W,H)+shoreSaltHS(W,H)+shoreFightHS(W,H)+shoreRuneHS(W,H)+pkShoreHS(W,H)+amberHS(W,H);
   if(s.flot)h+=ob('flot:'+s.flot.k,'flotmg','',obURL('flot3:'+s.flot.k,()=>flotObj3(s.flot.k)),126,78,W,H,'Оглянути знахідку','<b>Прибій щось викинув</b><br>Підчепи гаком, поки хвилі не забрали.',{pulse:1,always:1,idle:'i-bob'});
   h+=hookWaterHS(W,H)+rakeSandHS(W,H);
   const[lu,lo,lw,lh]=obURL('log3',log3Buf),pul=!(s.hsU||{}).gather,zx=56,zy=70,zw=26,zh=23,rx=0,ry=9;
@@ -10298,7 +10514,7 @@ function nhYardHS(W,H){
   if(!s.f.looked)return '';
   const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone(),!!nh().work));
   const enter=!!nh().offer;
-  const smoke=nhStage()>=3?smkIn(22,0,34,46):'';
+  const smoke=(nhStage()>=3?smkIn(22,0,34,46):'')+amberChimeInner(34,46);
   let h=enter?ob('nh:hut','zoneEnter','hut',spec,NH_HUT_X,NH_HUT_Y,W,H,nhSettled()?'Хатина Горпини':'Стара хатина',
       `<b>${nhSettled()?'Хатина Горпини':'Стара хатина'}</b><br>${nhSettled()?'Тут тепер живуть Горпина й Петрик.':'Зайти й подивитися, що вже зроблено.'}`,{inner:smoke})
     :ob('nh:hut','nhLook','',spec,NH_HUT_X,NH_HUT_Y,W,H,'Оглянути стару хатину',`<b>Стара хатина</b>${nh().look?'<br>'+NH_LOOK:''}`,{inner:smoke});
@@ -11562,6 +11778,12 @@ const QUESTS=[
     {id:'q.weave.work',t:()=>'Облаштувати Горпині місце для плетіння біля хатини.',vis:()=>!!nh().work||nhWorkReady(),done:()=>!!nh().work,need:'opt',
       hint:()=>nh().work?'':`Потрібно: ${costTxt(NH_WORK_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,
       to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:worksite'}]}]}]},
+  // P4.6.6e (#185): маленька історія про дзвінкий камінець; з'являється лише після першої гри (без спойлера).
+  {id:'side.amber',cat:'side',t:()=>'Дзвінкий камінець',final:()=>!!amb().chime,
+    d:()=>amb().chime?'Петрик зробив із камінця Бурштина вітряний дзвіночок.':'Бурштин приніс Петрикові з дна гладенький камінець, що дзвенить.',
+    parts:[{id:'p',obj:[
+    {id:'q.amber.chime',t:()=>'Подивитися, що Петрик зробить із дзвінкого камінця.',vis:()=>!!amb().play,done:()=>!!amb().chime,need:'opt',
+      to:[{a:'bpop',i:'cl:petryk'},{a:'amberChime'}]}]}]},
   // P4.6.6d (#183): дивовижі Петрика. Маркер веде лише до Петрика або на берег, не до місця схованки.
   {id:'side.petryk',cat:'side',t:()=>'Дивовижі Петрика',final:()=>!!pk().gave,
     // Опис — лише про вже відоме: закрита пляшка → малюнок → схованка → карта.
@@ -11897,6 +12119,7 @@ function sfx(k){if(!AU.ctx||!auS().on)return;try{const t=AU.ctx.currentTime+0.01
   case'miss':auTone(t,{f:220,f2:150,type:'triangle',peak:0.12,dec:0.18});break;
   case'nope':auTone(t,{f:330,f2:260,type:'triangle',peak:0.06,dec:0.1});break;
   case'fishBite':auTone(t,{f:523,peak:0.035,dec:0.27});auTone(t+0.13,{f:659,peak:0.025,dec:0.32});break;
+  case'windchime':[0,7,4].forEach((st,i)=>auTone(t+i*0.16,{f:784*Math.pow(2,st/12),peak:0.035,dec:1.6}));break;
   case'chime':[0,4,7,12].forEach((st,i)=>auTone(t+i*0.11,{f:392*Math.pow(2,st/12),peak:0.09,dec:1.2}));break;
   case'rakeSand':auBurst(t,{f:1250,type:'bandpass',q:.65,peak:.18,a:.065,dec:.24,bus:'sfx'});auTone(t+.35,{f:1580,peak:.042,dec:.14});break;
   case'page':auBurst(t,{f:2500,type:'bandpass',q:0.5,peak:0.12,a:0.03,dec:0.18,bus:'sfx'});break;
@@ -12021,7 +12244,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
   if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[k])s.wf[k]=1}delete s.wup;
   if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);if(s.eq.ranged===undefined)s.eq.ranged='';
-  loadKitchenOrder();loadNhOrder();loadTrapCatch();loadPk();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
+  loadKitchenOrder();loadNhOrder();loadTrapCatch();loadPk();loadAmber();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
