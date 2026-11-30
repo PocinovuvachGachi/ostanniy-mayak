@@ -47,6 +47,8 @@ A(pk().open&&!has('msgbottle')&&has('kiddrawing')&&trapCatch().b===1,'пляшк
 const D0=s.dlg[0];
 A(D0?.title==='Пляшка з посланням'&&/pk-paper/.test(D0.body)&&/крапки/.test(D0.body),'сцена з малюнком і трьома крапками');
 A(/вежа з вогнем/.test(D0.body)&&/ланцюжок круглих каменів/.test(D0.body)&&/калюжа-око/.test(D0.body)&&/хрестик/.test(D0.body),'текстовий еквівалент трьох орієнтирів і хрестика');
+A(/двома горбами/.test(D0.body)&&/мокро/.test(D0.body)&&/дивиться ліворуч/.test(D0.body)&&/не доходячи до ланцюжка/.test(D0.body),'текстовий еквівалент передає всі ознаки: горби, мокре, погляд ока, до каменів');
+A(!Object.values(PK_SPOTS).some(S=>D0.body.includes(S.label().replace('Оглянути ',''))),'опис малюнка не повторює підпис жодної ділянки');
 A(/alt="[^"]*вежа[^"]*калюжа[^"]*"/.test(D0.body)||!/<img/.test(D0.body),'alt малюнка описує орієнтири');
 drain();act('pkOpen');A(!s.dlg.length&&s.inv.kiddrawing===1,'повтор нічого не дає');
 reload();A(pk().open&&s.inv.kiddrawing===1&&!has('msgbottle'),'reload: без дубля малюнка й пляшки');
@@ -62,20 +64,32 @@ setup();open();
 s.tab='hero';s.ht='bag';A(shows(rHero?rHero():'','pkDrawing')||IT.kiddrawing.view[1]==='pkDrawing','торба: «Розгорнути малюнок»');
 act('pkDrawing');A(s.dlg[0]?.pkView==='drawing'&&!/підказав/.test(s.dlg[0].body),'малюнок відкривається повторно, без підказки');drain();
 home();A(shows(card(),'pkDrawing')&&shows(card(),'pkHint'),'картка: малюнок і підказка');
-act('pkHint');A(pk().hint&&/око/i.test(s.dlg[0]?.body||''),'підказка Петрика');drain();
-act('pkDrawing');A(/підказав/.test(s.dlg[0]?.body||''),'підказку видно разом із малюнком');drain();
-A(!/(праве|середнє|між бродом|між кам)/i.test(PK_HINT),'підказка не називає ділянку');
+act('pkHint');A(pk().hint===1&&/найголовніше/.test(s.dlg[0]?.body||''),'перша підказка — загальна');drain();
+A(/Попросити ще підказку/.test(card())&&shows(card(),'pkHint'),'друга підказка — лише після першої');
+act('pkDrawing');A((s.dlg[0]?.body.match(/підказав/g)||[]).length===1,'з малюнком — лише отримана підказка');drain();
+act('pkHint');A(pk().hint===2&&/ліворуч від калюжі/.test(s.dlg[0]?.body||''),'друга підказка — конкретніша');drain();
+A(!shows(card(),'pkHint'),'більше підказок немає');act('pkHint');A(pk().hint===2&&!s.dlg.length,'третьої немає');
+act('pkDrawing');A((s.dlg[0]?.body.match(/підказав/g)||[]).length===2,'обидві підказки видно з малюнком');drain();
+reload();A(pk().hint===2,'рівень підказок переживає reload');
+A(PK_HINTS.every(t=>!Object.values(PK_SPOTS).some(S=>/плит|валун|мілин|уламк/.test(t))),'підказки не називають ділянку');
+setup();open();s.pk.hint=7;reload();A(pk().hint===2,'зіпсований рівень підказки обмежено');
 
 /* 3. Загадка: три нейтральні ділянки лише на відпливі; неправильні — атмосфера; tideLow перевіряється під час дії. */
 setup();open();shore();high();
 A(!shows(rShore(),'pkLook'),'на повній воді ділянок немає');
 act('pkLook','b');A(!pk().found&&/Дочекайся відпливу/.test(s.log[0]?.m||''),'повна вода: лише пояснення');
 low();const L=rShore();
-A(['a','b','d'].every(k=>shows(L,'pkLook',k))&&shows(L,'pkDrawing'),'відплив: три ділянки й малюнок у списку');
-A(!/скарб|хрестик|схован/i.test(Object.values(PK_SPOTS).map(S=>S.label()).join(' ')),'назви ділянок нейтральні');
+A(['e','a','b','d'].every(k=>shows(L,'pkLook',k))&&shows(L,'pkDrawing'),'відплив: чотири ділянки й малюнок у списку');
+// Кожна ознака малюнка відсікає рівно одну неправильну ділянку; правильна збігається з усіма.
+const F={e:{wet:0,gaze:1,before:1,hump:0},a:{wet:1,gaze:1,before:0,hump:0},b:{wet:1,gaze:1,before:1,hump:1},d:{wet:1,gaze:0,before:1,hump:1}};
+A(Object.keys(F).filter(k=>Object.values(F[k]).every(Boolean)).join()==='b'&&Object.keys(PK_SPOTS).join()==='e,a,b,d','єдиний повний збіг — b');
+A(['wet','gaze','before','hump'].every(f=>Object.keys(F).filter(k=>F[k][f]).length>=2),'жодна ознака сама не вирішує загадку');
+A(!/скарб|хрестик|схован|між|кал/i.test(Object.values(PK_SPOTS).map(S=>S.label()).join(' ')),'назви ділянок нейтральні');
 const c0=s.r.coin,x0=[s.h.xp,s.h.lvl].join();
-act('pkLook','a');A(!pk().found&&s.log[0]?.t==='world'&&s.r.coin===c0,'ділянка біля стежки — лише текст');
-act('pkLook','d');A(!pk().found&&/уламками/.test(s.log[0]?.m||''),'ділянка за уламками — лише текст');
+act('pkLook','a');A(!pk().found&&s.log[0]?.t==='world'&&s.r.coin===c0&&/без жодного горба/.test(s.log[0].m)&&/не дійшов до каменів/.test(s.log[0].m),'плита: що не збігається — горби й відстань до каменів');
+act('pkLook','d');A(!pk().found&&/інший бік/.test(s.log[0]?.m||''),'камінь за уламками: не той бік від ока');
+act('pkLook','e');A(!pk().found&&/мокре/.test(s.log[0]?.m||'')&&/не доходить/.test(s.log[0].m),'валуни під маяком: сухо');
+act('pkLook','zz');act('pkLook','__proto__');A(!pk().found,'невідома ділянка нічого не робить');
 A([s.h.xp,s.h.lvl].join()===x0&&!s.dlg.length,'без штрафів і нагород');
 reload();A(pk().open&&!pk().found,'після неправильних і reload — прогрес на місці');
 // Приплив прийшов між рендером і дією.
@@ -117,6 +131,13 @@ drain();s.f.seal=1;s.f.fordDone=1;act('pkMap');A(/Бурштин/.test(s.dlg[0].
 setup();open();shore();low();act('pkLook','b');drain();home();act('pkGive');drain();
 A(!/брід|скел|Причал|селищ/i.test(pkPlacesText()),'тема без невідомих місць');
 s.runes={a:1};A(/літерами/.test(pkPlacesText()),'тема реагує на відомий камінь із написом');
+// Репліки збігаються з позначками на карті.
+const has_=k=>pkMapItems().some(m=>m.k===k);
+A(has_('runes')&&/рисками/.test(pkPlacesText())&&/Камені з літерами/.test(pkMapDlg().body),'камені з літерами: і в репліці, і на карті');
+s.f.cache=1;A(has_('hearth')&&/вогник/.test(pkPlacesText())&&/Скарб під вогнищем/.test(pkMapDlg().body),'схованка під вогнищем: і в репліці, і на карті');
+s.f.cache=0;s.runes={};s.f.fordDone=1;A(has_('big')&&!/ходив|був там|бачив/.test(pkPlacesText()+pkMapDlg().body),'брід: без тверджень, що гравець там був');
+s.f.fordDone=0;A(!/мох/.test(pkPlacesText())&&!has_('big')&&!has_('runes')&&!has_('hearth'),'без фактів — без вигаданих позначок');
+const k0=pkMapKey();s.runes={a:1};A(pkMapKey()!==k0,'ключ карти змінюється з новою позначкою');s.runes={};
 
 /* 5. Куточок дивовиж у хатині. */
 setup();home();act('zoneEnter','hut');act('zoneAct','hut:corner');
@@ -125,7 +146,8 @@ act('pkItem','shell');A(/морського царя/.test(s.dlg[0]?.body||''),'
 s.odd.woodhorse=1;s.oddFate.woodhorse=1;act('zoneAct','hut:corner');A(s.dlg[0].btns.some(b=>b[2]==='horse'),'подарований коник — у куточку');drain();
 act('zoneBack','hut');open();act('zoneEnter','hut');
 A(localDef('hut').objects.wonders.ready(localState('hut')),'нижня поличка з пляшкою з’явилася');
-act('zoneAct','hut:wonders');A(s.dlg[0]?.btns.some(b=>b[2]==='bottle'),'пляшка в куточку');drain();
+act('zoneAct','hut:wonders');A(s.dlg[0]?.btns.some(b=>b[2]==='bottle')&&s.dlg[0].btns.some(b=>b[2]==='drawing')&&!s.dlg[0].btns.some(b=>b[2]==='map'),'одразу після пляшки: малюнок у куточку, карти ще немає');
+act('pkItem','drawing');A(s.dlg[0]?.pkView==='drawing','малюнок із куточка до знахідки');drain();
 act('zoneBack','hut');shore();low();act('pkLook','b');drain();home();act('pkGive');drain();act('zoneEnter','hut');
 act('zoneAct','hut:corner');C=s.dlg[0];
 A(['compass','stones','drawing','map'].every(k=>C.btns.some(b=>b[2]===k)),'компас, камінці, малюнок і карта — у куточку');
@@ -133,7 +155,20 @@ act('pkItem','drawing');A(s.dlg[0]?.pkView==='drawing'&&s.dlg[0].btns.some(b=>b[
 act('pkItem','back');act('pkItem','map');A(s.dlg[0]?.pkView==='map','карта з куточка');drain();
 act('zoneAct','hut:pkmap');A(s.dlg[0]?.pkView==='map','карта на стіні');drain();
 
-/* 6. Журнал: маркер не веде до місця схованки. */
+/* 6. Журнал: рендер на всіх стадіях (рев'ю #184), без спойлерів, маркер не веде до місця схованки. */
+const jr=()=>{const j=qjs();j.cat='side';j.arch=j.arch||{};j.arch.side=1;j.open['side.petryk']=1;questTick();return questsHTML()};
+setup({bottle:false});A(!/Дивовижі Петрика/.test(jr()),'до пляшки — лінії немає');
+setup();let J='';try{J=jr()}catch(e){J='ERR '+e.message}
+A(/Дивовижі Петрика/.test(J)&&/залита смолою/.test(J)&&!/малюнок|хрестик|схован|карт/i.test(J.slice(J.indexOf('Дивовижі Петрика'))),'стадія «пляшка»: без вмісту пляшки ('+J.slice(0,60)+')');
+open();try{J=jr()}catch(e){J='ERR '+e.message}
+A(!/^ERR/.test(J)&&/хрестиком/.test(J)&&/Знайти місце з малюнка/.test(J)&&!/Віддати Петрикові/.test(J),'стадія «пошук» рендериться');
+shore();low();act('pkLook','b');drain();home();try{J=jr()}catch(e){J='ERR '+e.message}
+A(!/^ERR/.test(J)&&/Схованка з малюнка знайшлася/.test(J)&&/Віддати Петрикові/.test(J),'стадія «знайдено» рендериться');
+act('pkGive');drain();try{J=jr()}catch(e){J='ERR '+e.message}
+A(!/^ERR/.test(J)&&/Завершені/.test(J)&&/малює карту/.test(J),'архів завершених рендериться');
+A(qState(Q())==='done','лінія в архіві');
+// Те саме для інших неназваних багатокрокових розділів (Ремесло Горпини).
+s.nh.lesson=1;s.nh.work=1;questTick();try{J=qLineHTML(QBY['task.weaving'])}catch(e){J='ERR '+e.message}A(!/^ERR/.test(J),'інші неназвані розділи теж рендеряться');
 const toAll=JSON.stringify(Q().parts.map(p=>p.obj.map(o=>o.to||[])));
 A(!/pkLook/.test(toAll)&&/"tab"/.test(toAll),'ціль пошуку веде лише на берег');
 setup();open();A(/відплив/.test(QBY['side.petryk'].parts[0].obj[1].hint()),'підказка журналу без відповіді');

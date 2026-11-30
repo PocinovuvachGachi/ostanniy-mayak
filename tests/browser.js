@@ -437,24 +437,36 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await openB.focus();await p.keyboard.press('Enter');await p.locator('#dlg h2',{hasText:'Пляшка з посланням'}).waitFor();
     A(await imgOk('#dlg .pk-paper img'),'малюнок у діалозі з описом · '+width);
     A(await noScroll(),'діалог малюнка без горизонтальної прокрутки · '+width);
-    await drainDlg();await p.keyboard.press('Escape');
+    await drainDlg();
+    // Дві добровільні підказки Петрика.
+    await p.locator('#popl .nh-pop [data-a="pkHint"]').click();await p.locator('#dlg h2',{hasText:'Петрик про малюнок'}).waitFor();await drainDlg();
+    await p.locator('#popl .nh-pop [data-a="pkHint"]').click();await p.locator('#dlg h2',{hasText:'Ще одна підказка'}).waitFor();await drainDlg();
+    A(await p.evaluate(()=>pk().hint===2)&&await p.locator('#popl .nh-pop [data-a="pkHint"]').count()===0,'дві підказки, далі — нічого · '+width);
+    // Журнал: лінія «Дивовижі Петрика» на вкладці «Другорядні» рендериться без помилок і без спойлерів.
+    await p.keyboard.press('Escape');
+    const journal=async()=>{await p.evaluate(()=>{const j=qjs();j.cat='side';j.open['side.petryk']=1;j.arch.side=1;s.tab='journal';s.jt='goals';render()});await p.locator('#q-side\\.petryk').waitFor();return p.locator('#q-side\\.petryk').innerText()};
+    A(/Знайти місце з малюнка/.test(await journal()),'журнал: стадія пошуку · '+width);
+    A(await noScroll(),'журнал без горизонтальної прокрутки · '+width);
+    await p.evaluate(()=>{s.tab='home';render()});
     // Берег на повній воді: ділянок немає.
     await p.evaluate(()=>{s.tab='shore';render()});await scene.waitFor();
     A(await scene.locator('[data-k^="pk:"]').count()===0,'повна вода — ділянок немає · '+width);
     // Відплив: три ділянки, не перекривають інших точок і одна одну.
     await p.evaluate(()=>{s.tideEpoch=Date.now()-(3*TIDE+TIDE_LOW_START+90)*1000;render()});
     await scene.locator('[data-k="pk:b"]').waitFor();
-    A(await scene.locator('[data-k^="pk:"]').count()===3,'відплив — три ділянки · '+width);
+    A(await scene.locator('[data-k^="pk:"]').count()===4,'відплив — чотири ділянки · '+width);
     const ov=await p.evaluate(()=>{const L=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),out=[];
       for(const[k,r]of L)if(k.startsWith('pk:'))for(const[k2,r2]of L){if(k2===k||k2.startsWith('pk:')&&k2<k)continue;const ix=Math.min(r.right,r2.right)-Math.max(r.left,r2.left),iy=Math.min(r.bottom,r2.bottom)-Math.max(r.top,r2.top);if(ix>1&&iy>1)out.push(k+'×'+k2)}return out});
     A(!ov.length,'ділянки не перекривають точок берега · '+width+' '+ov.join(','));
     const lab=await scene.locator('[data-k="pk:b"]').getAttribute('aria-label');
-    A(/каміння/.test(lab)&&!/скарб|хрестик/.test(lab),'нейтральний підпис ділянки · '+width);
+    A(/камін/.test(lab)&&!/скарб|хрестик/.test(lab),'нейтральний підпис ділянки · '+width);
     await scene.locator('[data-k="pk:a"]').focus();await p.keyboard.press('Enter');
     A(await p.evaluate(()=>!pk().found&&s.log[0]?.t==='world'),'неправильна ділянка з клавіатури — лише текст · '+width);
     // Список дій берега: малюнок і ділянки; правильна — схованка.
     await p.locator('#main details.shore-alist > summary').click();
-    A(await p.locator('#main .shore-alist [data-a="pkLook"]').count()===3&&await p.locator('#main .shore-alist [data-a="pkDrawing"]').count()===1,'паритет списку: три ділянки й малюнок · '+width);
+    A(await p.locator('#main .shore-alist [data-a="pkLook"]').count()===4&&await p.locator('#main .shore-alist [data-a="pkDrawing"]').count()===1,'паритет списку: чотири ділянки й малюнок · '+width);
+    await p.locator('#main .shore-alist [data-a="pkLook"][data-i="e"]').click();
+    A(await p.evaluate(()=>!pk().found&&/мокре/.test(s.log[0]?.m||'')),'неправильна ділянка зі списку — пояснення ознаки · '+width);
     await p.locator('#main .shore-alist [data-a="pkLook"][data-i="b"]').click();
     await p.locator('#dlg h2',{hasText:'Схованка під камінням'}).waitFor();
     A(await p.evaluate(()=>pk().found&&s.r.coin>=10&&has('woodcompass')),'схованка знайдена · '+width);
@@ -469,12 +481,16 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.keyboard.press('Escape');await scene.locator('[data-k="cl:petryk"]').click();
     await p.locator('#popl .nh-pop [data-a="pkMap"]').click();await p.locator('#dlg h2',{hasText:'Карта Петрика'}).waitFor();
     A(await imgOk('#dlg .pk-paper img'),'карта Петрика з описом · '+width);
+    A(/малює карту/.test(await (async()=>{await drainDlg();const t=await journal();await p.evaluate(()=>{s.tab='home';render()});await p.evaluate(()=>act('pkMap'));return t})()),'журнал: архів завершених · '+width);
     A(await noScroll(),'карта без горизонтальної прокрутки · '+width);
     await drainDlg();await p.keyboard.press('Escape');
     // Куточок дивовиж у хатині: окремі речі з клавіатури.
     await scene.locator('[data-k="nh:hut"]').click();
     const zone=p.locator('#stage .scn[data-scn="zone-hut"]');await zone.waitFor();
     A(await zone.locator('[data-k="zone:hut:wonders"]').count()===1&&await zone.locator('[data-k="zone:hut:pkmap"]').count()===1,'поличка й карта видно в хатині · '+width);
+    const hov=await p.evaluate(()=>{const L=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),out=[];
+      for(const[k,r]of L)if(/wonders|pkmap|corner/.test(k))for(const[k2,r2]of L){if(k2===k||/wonders|pkmap|corner/.test(k2)&&k2<k)continue;const ix=Math.min(r.right,r2.right)-Math.max(r.left,r2.left),iy=Math.min(r.bottom,r2.bottom)-Math.max(r.top,r2.top);if(ix>1&&iy>1)out.push(k+'×'+k2)}return out});
+    A(!hov.length,'поличка й карта не перекривають інших точок хатини · '+width+' '+hov.join(','));
     await zone.locator('[data-k="zone:hut:corner"]').focus();await p.keyboard.press('Enter');
     await p.locator('#dlg h2',{hasText:'Куточок дивовиж'}).waitFor();
     A(await imgOk('#dlg .pk-shelf img'),'поличка в діалозі · '+width);

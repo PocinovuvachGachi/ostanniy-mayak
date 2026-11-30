@@ -89,7 +89,11 @@ const QUESTS=[
       to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:worksite'}]}]}]},
   // P4.6.6d (#183): дивовижі Петрика. Маркер веде лише до Петрика або на берег, не до місця схованки.
   {id:'side.petryk',cat:'side',t:()=>'Дивовижі Петрика',final:()=>!!pk().gave,
-    d:()=>pk().gave?'Петрик малює карту острова. Компас і пляшка стоять на його поличці.':'У пляшці з ятеря — дитячий малюнок берега з червоним хрестиком.',
+    // Опис — лише про вже відоме: закрита пляшка → малюнок → схованка → карта.
+    d:()=>{const z=pk();return z.gave?'Петрик малює карту острова. Компас, камінці й пляшка стоять на його поличці.':
+      z.found?'Схованка з малюнка знайшлася. Компас і камінці чекають на Петрика.':
+      z.open?'У пляшці був дитячий малюнок берега біля маяка з червоним хрестиком.':
+      'У ятері знайшлася стара пляшка, залита смолою. Петрик просив не відкривати її без нього.'},
     parts:[{id:'p',obj:[
     {id:'q.pk.open',t:()=>'Відкрити пляшку з посланням разом із Петриком.',vis:()=>pkHasBottle()||!!pk().open,done:()=>!!pk().open,need:'opt',
       to:[{a:'bpop',i:'cl:petryk'},{a:'pkOpen'}]},
@@ -191,7 +195,7 @@ function questTick(){
     const nm=q.t();
     // Нагороди журнал не видає: їх показує сама дія, що завершила справу.
     if(k==='end')say(`<b>Квест завершено: ${nm}.</b>`,'quest');
-    else if(k==='part')say(`<b>${nm}:</b> розділ «${x.t()}» завершено.`,'quest');
+    else if(k==='part')say(typeof x.t==='function'?`<b>${nm}:</b> розділ «${x.t()}» завершено.`:`<b>${nm}:</b> розділ завершено.`,'quest');
     else if(k==='line')say(`Новий запис у журналі: ${nm}.`,'quest');
     else if(k==='goal')say(did[q.id]?`${nm}: виконано. Далі — ${low(qText(x))}`:`${nm}: ${qText(x)}`,'info');
     else say(`${nm}: виконано.`,'info');
@@ -251,13 +255,15 @@ function qLineHTML(q){
   // У завершеній лінії показуємо лише виконане: незавершені альтернативи не стають «активними».
   const shown=o=>qObjVis(o)&&(st!=='done'||qObjDone(o));
   const parts=q.parts.filter(p=>p.obj.some(shown));
-  const one=parts.length===1&&parts[0].obj.length===1;
+  // Один розділ без назви (завдання, побічні лінії) — плоский список цілей, скільки б їх не було.
+  const one=parts.length===1&&(parts[0].obj.length===1||typeof parts[0].t!=='function');
   let body='';
   if(st==='wait')body+='<p class="m">Відоме виконано. Продовження з’явиться згодом.</p>';
   if(one)body+=`<ul class="goals">${parts[0].obj.filter(shown).map(qObjHTML).join('')}</ul>`;
   else for(const p of parts){
     const items=`<ul class="goals">${p.obj.filter(shown).map(qObjHTML).join('')}</ul>`;
-    body+=qPartDone(p)?`<details class="qpart"><summary>${p.t()} <span class="stt dn">виконано</span></summary>${items}</details>`:`<p class="jh">${p.t()}</p>${items}`;
+    const pt=typeof p.t==='function'?p.t():q.t();
+    body+=qPartDone(p)?`<details class="qpart"><summary>${pt} <span class="stt dn">виконано</span></summary>${items}</details>`:`<p class="jh">${pt}</p>${items}`;
   }
   if(q.chapters)body+=qSummary(q);
   let pinBtn='';

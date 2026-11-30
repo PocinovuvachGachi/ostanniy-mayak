@@ -89,8 +89,8 @@ LOCAL_ZONES.hut={tab:'home',at:'',parent:'',title:()=>nhSettled()?'Хатина 
       text:'На сволоку вирізано сонечко й хрестик: так колись благословляли дім. Поруч — залізний гак, на якому вішали колиску. Горпина довго на нього дивиться.'},
     // Куточок дивовиж (P4.6.6d): огляд відкриває окремі речі з історіями Петрика.
     corner:{label:'Оглянути куточок дивовиж',ready:nhSettled,x:78,y:48,artKey:()=>nhHorseGiven()?'h':'o',art:()=>nhCornerArt(),text:()=>nhCornerText(),run:p=>pkCorner(p)},
-    wonders:{label:()=>pk().gave?'Оглянути компас і пляшку на поличці':'Оглянути пляшку на поличці',ready:()=>nhSettled()&&!!pk().open,x:78,y:68,artKey:()=>pk().gave?'g':'b',art:()=>pkLowShelfArt(),run:p=>{p.wonders=1;pkCorner(p)}},
-    pkmap:{label:'Подивитися карту Петрика',ready:()=>nhSettled()&&!!pk().gave,x:80,y:31,artKey:()=>pkMapKey(),art:()=>pkWallMapArt(),run:p=>{p.pkmap=1;pkShowMap()}},
+    wonders:{label:()=>pk().gave?'Оглянути компас і пляшку на поличці':'Оглянути пляшку на поличці',ready:()=>nhSettled()&&!!pk().open,x:78,y:71,artKey:()=>pk().gave?'g':'b',art:()=>pkLowShelfArt(),run:p=>{p.wonders=1;pkCorner(p)}},
+    pkmap:{label:'Подивитися карту Петрика',ready:()=>nhSettled()&&!!pk().gave,x:80,y:29,artKey:()=>pkMapKey(),art:()=>pkWallMapArt(),run:p=>{p.pkmap=1;pkShowMap()}},
     worksite:{label:()=>nh().work?'Оглянути місце для плетіння':'Облаштувати місце для плетіння ('+nhCostPlain(NH_WORK_COST)+')',
       ready:()=>horpynaPresent()&&nhSettled(),ok:()=>!!nh().work||afford(NH_WORK_COST),stage:1,x:183,y:32,artKey:()=>nh().work?'w':'o',
       art:()=>nhWorksiteArt(!!nh().work),

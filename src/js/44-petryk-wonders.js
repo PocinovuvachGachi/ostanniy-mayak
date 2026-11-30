@@ -41,9 +41,15 @@ function pkDrawingArt(){
   for(let y=37;y<=43;y++)for(let x=65;x<=70;x++)if(((x-67.5)/2.6)**2+((y-40)/3)**2<=1)pset(b,x,y,'0');
   pset(b,66,38,'u');pset(b,67,38,'u');
   for(const[x,y]of[[64,33],[68,32],[72,31],[77,31],[81,32],[85,34]])pkCray(b,x,y,x-1,y-3,'D',x);   // вії
-  // погляд ока: пунктир ліворуч і хрестик ще до каменів
-  for(let x=57;x<63;x+=2)pset(b,x,40,'H');
-  pkX(b,50,40,3);
+  // мокре каміння під низькими хвилями: сині риски
+  for(const[x,y]of[[40,47],[45,48],[51,47],[56,48],[61,47],[38,44],[66,47]])pkCray(b,x,y,x+2,y,'S',x);
+  // камінь із двома горбами біля хрестика (між ланцюжком і хрестиком, не торкаючись каменів)
+  {const H=(X,Y)=>((X-42)/2.6)**2+((Y-40)/4)**2<=1||((X-47.5)/2.4)**2+((Y-41.2)/2.9)**2<=1||(Y>=41&&Y<=45&&X>=39.5&&X<=50&&((X-44.8)/5.4)**2+((Y-43.5)/2)**2<=1);
+    for(let y=35;y<=46;y++)for(let x=38;x<=51;x++){if(!H(x,y))continue;const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!H(x+dx,y+dy));
+      pset(b,x,y,edge?'D':y<40&&x<44?'H':(x+y)%3?'G':'F')}}
+  // погляд ока: пунктир ліворуч; хрестик одразу за горбатим каменем, ще до ланцюжка
+  for(let x=59;x<64;x+=2)pset(b,x,40,'H');
+  pkX(b,55,40,3);
   // три крапки в кутку — як на одвірку
   for(const x of[84,87,90])pset(b,x,58,'x');
   return b;
@@ -68,6 +74,8 @@ function pkMapArt(){
   if(on('cache')){pkX(b,50,47,2)}
   if(on('wreck')){pkCray(b,64,56,74,56,'W',2);pkCray(b,64,56,66,59,'W',3);pkCray(b,74,56,72,59,'W',4);pkCray(b,66,59,72,59,'W',5);for(const x of[66,69,72])pkCray(b,x,56,x,53,'d',x)}
   if(on('seal')){pkRing(b,80,44,3,1.8,'a',2,'9');pset(b,77,43,'x');pset(b,76,42,'a');pset(b,76,44,'a')}
+  if(on('runes')){const R=s.runes||{};for(const[k,x,y]of[['a',80,50],['b',46,54],['c',21,47]])if(R[k]){pkBlob(b,x,y,2.2,1.5,'G','D',x);pset(b,x-1,y,'x');pset(b,x,y,'x');pset(b,x+1,y-1,'x')}}
+  if(on('hearth')){pkCray(b,22,38,24,34,'f',2);pkCray(b,24,38,25,35,'g',3);pkCray(b,26,38,25,34,'f',4);pkX(b,24,41,2)}
   if(on('big')){for(let x=1;x<16;x++)pset(b,x,Math.round(64+Math.sqrt(x)*1.4+(hh2(x,4)-.5)),'X');for(let x=2;x<14;x+=3)pset(b,x,69,'N');pkCray(b,14,58,9,62,'j',3);pset(b,9,61,'j');pset(b,10,63,'j')}
   return b;
 }
@@ -123,19 +131,26 @@ function pkWallMapArt(){
 }
 
 /* ---- берег: ділянка каміння на відпливі (усі три однакові за стилем, щоб не видавати відповідь) ---- */
-function pkSpotArt(seed){
-  // Купка обкатаних валунів у точній сітці (як мешканці): світло зліва згори, темний контур, мокра тінь і водорості.
-  const b=npcBuf(15,9),R=rng(300+seed),W=b.W,H=b.H;
-  const rocks=[[5,9,4.6,3.2],[12,8.6,4.2,3],[18,9.4,3.6,2.6],[9,5.4,3.4,2.4],[15,5.2,2.8,2]].map(([x,y,rx,ry])=>[x+R()*1.6-.8,y+R()*.8,rx*(.9+R()*.2),ry]);
-  for(const[x,y,rx,ry]of rocks)npcEll(b,x,y,rx,ry,['D','E','F','G','H'],-.12);
+// Чотири ділянки різняться формою каміння й тим, що навколо (вода, мідії, сухий пісок), — щоб їх можна було зіставити
+// з малюнком; жодна не позначена як «правильна». Точна сітка, світло зліва згори, темний контур.
+const PK_GREY=['D','E','F','G','H'];
+function pkSpotArt(kind){
+  const b=npcBuf(15,9),W=b.W,H=b.H,R=rng(300+kind.length*7+kind.charCodeAt(0)),wet=kind!=='round';
+  if(kind==='round'){for(const[x,y,r]of[[6,9,3.6],[12.5,9.4,3.2],[17.5,9.8,2.6],[9.5,5.4,2.8]])npcEll(b,x,y,r,r*.85,['E','F','G','H','q'],.02)}
+  else if(kind==='slab'){npcEll(b,11,9.6,9.4,2.4,PK_GREY,-.05);npcEll(b,3.2,11.2,1.8,1.3,PK_GREY,-.1);npcEll(b,19.6,11.2,1.6,1.1,PK_GREY,-.1)}
+  else{ // два горби: лівий вищий, правий нижчий, з сідловиною
+    npcEll(b,8.6,7.2,4,4.6,PK_GREY,-.08);npcEll(b,14.6,8.6,3.6,3.4,PK_GREY,-.1);npcEll(b,11.6,10.4,7.2,2,PK_GREY,-.12);
+    npcEll(b,3,11.4,1.6,1.1,PK_GREY,-.1);npcEll(b,20,11.6,1.4,1,PK_GREY,-.1)}
   npcOutline(b,'x');
-  for(let x=1;x<W-1;x++){if(b.p[(H-2)*W+x]==='.'&&hh2(x,seed)<.55)b.p[(H-2)*W+x]='R';if(hh2(x*3,seed)<.22)b.p[(H-1)*W+x]='u'}
-  for(let k=0;k<5;k++){const x=2+Math.floor(R()*(W-4)),y=H-4+Math.floor(R()*2);if(b.p[y*W+x]!=='.')b.p[y*W+x]=R()<.5?'r':'Z'}
+  if(wet){for(let x=1;x<W-1;x++){if(b.p[(H-2)*W+x]==='.'&&hh2(x,kind.length)<.6)b.p[(H-2)*W+x]='R';if(hh2(x*3,kind.length)<.25)b.p[(H-1)*W+x]='u'}
+    for(let k=0;k<5;k++){const x=2+Math.floor(R()*(W-4)),y=H-4+Math.floor(R()*2);if(b.p[y*W+x]!=='.'&&b.p[y*W+x]!=='x')b.p[y*W+x]=R()<.5?'r':'Z'}}
+  else for(let x=2;x<W-2;x++)if(b.p[(H-1)*W+x]==='.'&&hh2(x,3)<.7)b.p[(H-1)*W+x]='L';
+  if(kind==='humpm')for(let k=0;k<9;k++){const x=4+Math.floor(R()*(W-8)),y=Math.floor(H*.55+R()*H*.3);if(b.p[y*W+x]!=='.'&&b.p[y*W+x]!=='x'){b.p[y*W+x]='P';if(x+1<W&&b.p[y*W+x+1]!=='.')b.p[y*W+x+1]='Q'}}
   b.m=null;return b;
 }
 function pkShoreHS(W,H){
   if(!pkSpotsOn())return '';
   let h='';for(const k in PK_SPOTS){const S=PK_SPOTS[k],lab=S.label();
-    h+=ob('pk:'+k,'pkLook',k,obURL('pkspot'+k,()=>pkSpotArt(k.charCodeAt(0))),S.x,S.y,W,H,lab,`<b>Каміння на відпливі</b><br>Вода відійшла, і між каменями можна зазирнути.`)}
+    h+=ob('pk:'+k,'pkLook',k,obURL('pkspot:'+S.kind,()=>pkSpotArt(S.kind)),S.x,S.y,W,H,lab,`<b>Каміння на відпливі</b><br>Вода відійшла, і між каменями можна зазирнути.`)}
   return h;
 }
