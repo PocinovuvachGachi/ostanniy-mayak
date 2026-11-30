@@ -292,7 +292,7 @@ function nhCardBody(who){
   const desc=who==='horpyna'?(nhSettled()?'Плете сіті й ятері. Тепер живе з Петриком у своїй хатині біля маяка.':'Плете сіті й ятері. Поки що вони з Петриком живуть у маяку.'):
     (nhSettled()?'Горпинин син. Має в хатині власний куточок із дивовижами.':'Горпинин син. Нишпорить по калюжах і приносить дивовижі.');
   const role=who==='horpyna'?MST.horpyna.role:'малий шукач дивовиж';
-  const talk=btn('Поговорити','nhTalk',who)+(who==='horpyna'?nhHorpynaButtons():'');
+  const talk=btn('Поговорити','nhTalk',who)+(who==='horpyna'?nhHorpynaButtons():pkPetrykButtons());
   return `<div class="pcard zinovii-profile">${pimg(faceURL(N.face),48,48,'','')}<div><span class="role">${role}</span><span class="m">${desc}</span></div></div>`+
     zinoviiTopicGroup('Розмова',talk);
 }

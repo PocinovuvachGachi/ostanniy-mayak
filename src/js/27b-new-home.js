@@ -87,7 +87,10 @@ LOCAL_ZONES.hut={tab:'home',at:'',parent:'',title:()=>nhSettled()?'Хатина 
         'Піч потріскалася, комин обвалився всередину. На припічку — глиняний горщик без ручки.'},
     svolok:{label:'Оглянути сволок',ready:()=>nhStage()>=3,x:190,y:4,art:seen=>nhSvolokArt(seen),
       text:'На сволоку вирізано сонечко й хрестик: так колись благословляли дім. Поруч — залізний гак, на якому вішали колиску. Горпина довго на нього дивиться.'},
-    corner:{label:'Оглянути куточок Петрика',ready:nhSettled,x:78,y:48,artKey:()=>nhHorseGiven()?'h':'o',art:()=>nhCornerArt(),text:()=>nhCornerText()},
+    // Куточок дивовиж (P4.6.6d): огляд відкриває окремі речі з історіями Петрика.
+    corner:{label:'Оглянути куточок дивовиж',ready:nhSettled,x:78,y:48,artKey:()=>nhHorseGiven()?'h':'o',art:()=>nhCornerArt(),text:()=>nhCornerText(),run:p=>pkCorner(p)},
+    wonders:{label:()=>pk().gave?'Оглянути компас і пляшку на поличці':'Оглянути пляшку на поличці',ready:()=>nhSettled()&&!!pk().open,x:78,y:71,artKey:()=>pk().gave?'g':'b',art:()=>pkLowShelfArt(),run:p=>{p.wonders=1;pkCorner(p)}},
+    pkmap:{label:'Подивитися карту Петрика',ready:()=>nhSettled()&&!!pk().gave,x:80,y:29,artKey:()=>pkMapKey(),art:()=>pkWallMapArt(),run:p=>{p.pkmap=1;pkShowMap()}},
     worksite:{label:()=>nh().work?'Оглянути місце для плетіння':'Облаштувати місце для плетіння ('+nhCostPlain(NH_WORK_COST)+')',
       ready:()=>horpynaPresent()&&nhSettled(),ok:()=>!!nh().work||afford(NH_WORK_COST),stage:1,x:183,y:32,artKey:()=>nh().work?'w':'o',
       art:()=>nhWorksiteArt(!!nh().work),
@@ -197,6 +200,7 @@ function nhTopicsPetryk(){
   if(s.f.seal)L.push({id:'seal',label:'Про Бурштина',text:'Бурштин розумний. Він знає, коли вода спаде, раніше за всіх. І він мене впізнає, правда-правда.'});
   if(nhHorseGiven())L.push({id:'horse',label:'Про коника',text:nhSettled()?'Коник живе на поличці. Звідти видно море, йому подобається.':'Коник спить у мене за пазухою. Йому там тепло, а то в маяку протяги.'});
   if(z.stage>=1)L.push({id:'notch',label:'Про зарубки',text:nhSettled()?'Мама зробила мені зарубку на одвірку! Я поки найнижчий. Але я росту швидко, ось побачиш.':'На одвірку є зарубки, як у нас удома були. Я теж хочу. Мама каже: як буде наша хата.'});
+  if(pk().gave)L.push({id:'places',label:'Про цікаві місця острова',text:pkPlacesText()});
   if(z.party)L.push({id:'keeper',label:'Про маяк',text:'Як виросту, буду хранителем. Або капітаном. Або і тим, і тим: удень плавати, а ввечері світити.'});
   return L;
 }
