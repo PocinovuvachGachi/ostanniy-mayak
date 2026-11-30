@@ -87,6 +87,11 @@ const QUESTS=[
     {id:'q.weave.work',t:()=>'Облаштувати Горпині місце для плетіння біля хатини.',vis:()=>!!nh().work||nhWorkReady(),done:()=>!!nh().work,need:'opt',
       hint:()=>nh().work?'':`Потрібно: ${costTxt(NH_WORK_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,
       to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:worksite'}]}]}]},
+  // P4.6.6c (#181): необов'язкове вдосконалення ятерів; без згадки про особливий улов і пляшку.
+  {id:'task.traps',cat:'task',t:()=>'Ятері Горпини',final:()=>trapsUpgraded(),parts:[{id:'p',obj:[
+    {id:'q.traps.up',t:()=>'Попросити Горпину перебрати ятері.',vis:()=>trapsUpgraded()||trapUpReady(),done:trapsUpgraded,need:'opt',
+      hint:()=>trapsUpgraded()?'':`Потрібно: ${costTxt(TRAP_UP_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,
+      to:[{a:'bpop',i:'cl:horpyna'},{a:'trapUp'}]}]}]},
   // Особиста історія Зиновія (#168). Етап I — один розділ; далі лінія «очікує продовження», не «завершено».
   // Перший запис — лише після справжньої зачіпки (zh.heard). Цілі необов'язкові: основний сюжет від них не залежить.
   {id:'personal.zinovii',cat:'personal',t:()=>'Дорога додому',final:()=>false,

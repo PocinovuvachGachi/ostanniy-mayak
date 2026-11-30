@@ -1189,6 +1189,11 @@ button.nw[data-q="opt"]::after{display:none}
 .nh-warm.party{background:radial-gradient(closest-side,rgba(255,200,110,.34),rgba(255,166,64,0))}
 @media (prefers-reduced-motion:no-preference){.nh-warm{animation:nh-flicker 4s ease-in-out infinite}}
 @keyframes nh-flicker{0%,100%{opacity:.85}50%{opacity:1}}
+/* Особливий улов в ятерях (P4.6.6c): постійний знак «!» і легке гойдання; без руху — лише знак. */
+.ob.tcatch .bang{opacity:1!important;left:72%;top:4%}
+@media (prefers-reduced-motion:no-preference){.ob.tcatch .obi,.ob.tcatch .obo{animation:tcb 1.6s ease-in-out infinite}}
+@media (prefers-reduced-motion:reduce){.ob.tcatch .bang{animation:none}}
+@keyframes tcb{50%{transform:translateY(-7%) rotate(-2deg)}}
 </style>
 </head>
 <body>
@@ -1957,8 +1962,10 @@ const BLD3={
     if(g>2){prect(b,62,0,2,22,'X');pline(b,62,1,50,8,'X');pline(b,50,8,50,16,'H');prect(b,48,16,5,3,'X')}return b},
   house:g=>hut(26,13,10,{wall:['V','W','X'],roof:['t','v','w'],door:1,dw:5,dh:8,win:[18],lit:1,chim:1,chimX:5})};
 /* bottom-center anchors on the 432x240 yard */
-const BANC={forge:[174,146],smoke:[232,154],kiln:[270,158],dummy:[150,186],boom:[402,186],traps:[410,236],pot:[322,224],render:[204,186],steel:[290,142],coalpit:[262,196],glass:[334,172],apoth:[240,222],garden:[100,236],sandpit:[296,224],shipyard:[364,186]};
+const BANC={forge:[174,146],smoke:[232,154],kiln:[270,158],dummy:[150,186],boom:[402,186],traps:[386,236],pot:[322,224],render:[204,186],steel:[290,142],coalpit:[262,196],glass:[334,172],apoth:[240,222],garden:[100,236],sandpit:[296,224],shipyard:[364,186]};
 const HOUSES=[[20,186],[46,164],[16,232],[60,218]];
+// Додаток до ключа кешу зображення будівлі, коли вигляд залежить не лише від рівня (ятері Горпини).
+const BKEY={};
 const BSMK3={forge:'chim',smoke:'chim',kiln:'top',steel:'chim',coalpit:'top',house:'chim',render:'top'};
 /* Люди біля вогнища: стоять чи сидять обличчям до вогню; бік до вогню підсвічений жаром */
 /* Пісок плямами: великі темніші й світліші латки, рідкі камінці — без дрібного «зерна» */
@@ -4073,7 +4080,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   if(s.tabs.hero&&!s.h.bg&&(s.nv||{}).grow)offerBg();
   // Спершу сюжетно потрібні відкриття, далі знайомство з системами.
   novTick(true);shoreTick();dryTick();shfTick();beamTick();folkTick();wolfTick();kitTick();rsiegeTick();curTick();stage3Tick();
-  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();nhOrderTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
+  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();nhOrderTick();trapCatchTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
   if(!s.tabs.chron&&s.chs.length&&!s.cb&&!(s.dlg||[]).some(d=>d.chap)&&novCan())unlock('chron');
   raidCheck();tutTick();shoreFindTick();
   const newHook=hookWaterTick(shoreDt);
@@ -5808,7 +5815,7 @@ const NH_STAGES=[
   {id:'roof',c:{wood:40,scrap:20},t:'Перекрити дах і скласти піч',q:'Перекрити дах і скласти піч.'},
   {id:'settle',c:{wood:20,scrap:10},t:'Облаштувати хатину для родини',q:'Облаштувати хатину, щоб Горпина з Петриком могли переселитися.'}];
 const nh=()=>s.nh&&typeof s.nh==='object'&&!Array.isArray(s.nh)?s.nh:(s.nh={});
-const NH_KEYS=['look','offer','call','party','charm','lesson','work'];
+const NH_KEYS=['look','offer','call','party','charm','lesson','work','trapUp'];
 function nhSanitize(){
   const z=nh(),out={};
   for(const k of NH_KEYS)if(z[k])out[k]=1;
@@ -5817,6 +5824,7 @@ function nhSanitize(){
   if(out.party&&out.stage!==4)delete out.party;
   if(out.call&&out.stage!==4)delete out.call;
   if(out.work&&out.stage!==4)delete out.work;
+  if(out.trapUp&&!out.work)delete out.trapUp;
   s.nh=out;
 }
 const horpynaPresent=()=>!!(s.f.horpyna||s.mst?.horpyna);
@@ -5826,7 +5834,8 @@ const nhPartyDone=()=>!!nh().party;
 const nhHut=()=>s.localProgress?.hut||{};
 const nhCostPlain=c=>Object.keys(c).map(k=>c[k]+' '+({wood:'плавника',scrap:'брухту'}[k]||RN[k])).join(', ');
 // Єдине джерело коефіцієнта ятерів: виробництво (онлайн і офлайн через flow) та описи.
-const trapsRate=()=>0.25*wolf()*(nhSettled()?NH_TRAPS:1);
+// Множники переселення (+10%) і вдосконалення (+10%) — від спільної бази, див. trapsMult у 27d.
+const trapsRate=()=>0.25*wolf()*trapsMult();
 // Чинний слот оберега: множник лише до базового шансу рідкісних берегових знахідок (SHORE_FINDS).
 const shoreFindMult=()=>{const id=s.eq?.charm;return id&&IT[id]?.rareFind?IT[id].rareFind:1};
 
@@ -6059,7 +6068,7 @@ function nhTick(){
 /* ---- кнопки в картках (сцена й список використовують ту саму картку) ---- */
 function nhHorpynaButtons(){
   return (nhOfferReady()?btn('Поговорити про стару хатину','nhOffer'):'')+
-    (nhPartyReady()?btn('Прийти на новосілля','nhParty'):'')+nhCraftButtons();
+    (nhPartyReady()?btn('Прийти на новосілля','nhParty'):'')+nhCraftButtons()+trapUpCardButton();
 }
 function nhZoneExtra(){
   const n=nhStage(),S=NH_STAGES[n];
@@ -6224,6 +6233,127 @@ function nhCraftButtons(){
 }
 // Ті самі правила цілі, дальності й лінії видимості, що в чинної сітки; недійсна спроба нічого не витрачає.
 const snareOk=(c,u)=>!!u&&u.hp>0&&!u.hid&&!isObj(u)&&!EN[u.t]?.ally&&dist(c.hx,c.hy,u.x,u.y)<=3&&los(c,c.hx,c.hy,u.x,u.y);
+/* Ятері Горпини (P4.6.6c, #181; дизайн #175, рішення 26–31, 35).
+   Вдосконалення: одноразово після робочого місця (s.nh.trapUp), 50 плавника + 15 брухту, +10% до ятерів поверх +10%
+   за переселення — обидва від спільної бази (×1,2, а не ×1,21), у єдиному trapsRate.
+   Особливий улов: один спільний збережений слот s.trapCatch для всіх ятерів.
+     cyc   — останній розглянутий цикл припливу (tideCyc, 15 хв); на кожен цикл — щонайбільше один результат, і невдача теж;
+     pend  — {k,q} улов, що чекає (k: fish|flounder|cod|mussel|scrap|bottle), або null;
+     n     — скільки особливих уловів гравець справді забрав; b — пляшку забрано (технічний ID предмета msgbottle).
+   Жеребкування — лише на переході до нового циклу, результат одразу зберігається: reload, перерендер чи повторний вхід
+   нічого не перекидають. Ретро-черги немає: після повернення — щонайбільше один результат для поточного циклу.
+   Перший цикл після вдосконалення (чи після першого знайомства з припливом) — базовий, без кидка.
+   Слот зайнятий або ятері не працюють (не збудовано / пошкоджено) — цикл минає без нового улову, наявний не губиться.
+   П’ятий забраний улов — гарантовано пляшка з посланням (одна на гру); блок d відкриє, що в ній. Числа пробні до P4.10. */
+const TRAP_UP_COST={wood:50,scrap:15};
+const TRAP_UP_BONUS=0.1;            // рішення 26: +10% поверх +10% за хатину, від спільної бази
+const TRAP_CATCH_P=0.5;             // рішення 27: шанс на цикл припливу
+const TRAP_BOTTLE_AT=5;             // рішення 35: п’ятий забраний особливий улов
+// Рішення 35: 48/20/15/10/7 (колишні 3% пляшки додано до звичайної риби).
+const TRAP_DIST=[[.48,'fish'],[.68,'flounder'],[.83,'cod'],[.93,'mussel'],[1,'scrap']];
+const trapsUpgraded=()=>!!nh().trapUp;
+const trapsMult=()=>1+(nhSettled()?NH_TRAPS-1:0)+(trapsUpgraded()?TRAP_UP_BONUS:0);
+const trapsWork=()=>(s.b.traps||0)>0&&!(s.dmgB||{}).traps;
+
+/* ---- вдосконалення ---- */
+const trapUpReady=()=>horpynaPresent()&&!!nh().work&&(s.b.traps||0)>=1&&!trapsUpgraded();
+const trapUpContext=()=>s.tab==='home'&&!!s.f.looked&&!s.at&&(!localCurrent()||localCurrent()==='hut')&&localCanAct()&&!s.dlg.length;
+function trapUp(){
+  if(!trapUpReady()||!trapUpContext())return false;
+  if(!afford(TRAP_UP_COST)){say('Бракує матеріалів: '+nhCostPlain(TRAP_UP_COST)+'.','info');return false}
+  pay(TRAP_UP_COST);nh().trapUp=1;
+  const T=trapCatch();T.cyc=trapCatchCycle();          // поточний цикл — базовий: перший кидок на наступному
+  dlg({k:'story',title:'Ятері Горпини',img:{t:'face',id:'horpyna'},
+    body:`<p>${P('Горпина')} витягає ятері на пісок і довго крутить кожен у руках. ${Q('Хто ж так в’яже? Вічко завелике, обруч розсохся. Риба заходить і виходить, як до себе додому')}.</p>`+
+      `<p>До вечора вона перебирає сіть наново: дрібніше вічко, обручі з просмоленої лози, а на мотузку — поплавці з кори, щоб видно було з берега. ${P('Петрик')} фарбує поплавці вохрою, а заразом і собі носа.</p>`+
+      `<p>${Q('Тепер ловитимуть як слід. А після доброго припливу, дивись, і щось краще за дрібноту принесуть')}.</p>`,
+    gains:['Ятері ловлять ще на 10% більше риби','Після припливу в ятерях часом буває особливий улов']});
+  say('Горпина перебрала ятері.','build');
+  save();return true;
+}
+
+/* ---- особливий улов: стан ---- */
+const TRAP_KINDS=['fish','flounder','cod','mussel','scrap','bottle'];
+const trapCatch=()=>{const t=s.trapCatch;return t&&typeof t==='object'&&!Array.isArray(t)?t:(s.trapCatch={cyc:null,pend:null,n:0,b:0})};
+// Цикл, у якому можна кидати, або null (приплив ще не відомий чи йде знайомство з ним).
+const trapCatchCycle=(now=Date.now())=>tideKnown()&&!s.f.tideIntro?tideCyc(now):null;
+const trapBottleTaken=()=>!!(trapCatch().b||has('msgbottle'));
+function loadTrapCatch(){
+  const t=s.trapCatch;
+  if(t==null){if(has('msgbottle'))s.trapCatch={cyc:null,pend:null,n:TRAP_BOTTLE_AT,b:1};return}
+  const o={cyc:Number.isInteger(t?.cyc)&&t.cyc>=0?t.cyc:null,pend:null,
+    n:Number.isInteger(t?.n)&&t.n>=0?Math.min(t.n,9999):0,b:t?.b||has('msgbottle')?1:0};
+  const p=t?.pend;
+  if(p&&TRAP_KINDS.includes(p.k)){
+    const q=p.k==='fish'?(Number.isInteger(p.q)&&p.q>=3&&p.q<=5?p.q:3):p.k==='scrap'?(p.q===2||p.q===3?p.q:2):1;
+    if(!(p.k==='bottle'&&o.b))o.pend={k:p.k,q};    // друга пляшка неможлива
+  }
+  s.trapCatch=o;
+}
+// Що лежить у ятері: при n=4 і ще не забраній пляшці — пляшка; інакше розподіл рішення 35. r — випадкове [0,1).
+function trapCatchRoll(n,bottle,r,r2){
+  if(n===TRAP_BOTTLE_AT-1&&!bottle)return{k:'bottle',q:1};
+  const k=TRAP_DIST.find(([p])=>r<p)[1];
+  return{k,q:k==='fish'?3+Math.min(2,Math.floor(r2*3)):k==='scrap'?2+Math.min(1,Math.floor(r2*2)):1};
+}
+// Перехід циклу: щонайбільше один кидок на цикл, лише для поточного; результат зберігається одразу.
+function trapCatchTick(){
+  if(!trapsUpgraded())return false;
+  const cyc=trapCatchCycle(),T=trapCatch();
+  if(cyc==null||T.cyc===cyc)return false;
+  const first=T.cyc==null;T.cyc=cyc;
+  if(!first&&!T.pend&&trapsWork()&&Math.random()<TRAP_CATCH_P){
+    T.pend=trapCatchRoll(T.n,T.b,Math.random(),Math.random());
+    say('Ятері важко хитаються на воді. Здається, там щось більше за звичайну рибу.','find');
+  }
+  dirty=1;save();return true;
+}
+const trapCatchName=p=>p.k==='fish'?`${RN.fish} ×${p.q}`:p.k==='scrap'?`${RN.scrap} ×${p.q}`:IT[p.k==='bottle'?'msgbottle':p.k].n;
+const trapFishRoom=()=>Math.max(0,Math.floor(capOf('fish')-s.r.fish));
+// Скільки місця бракує (лише для риби; решта не має меж складу).
+const trapCatchShort=p=>p&&p.k==='fish'?Math.max(0,p.q-trapFishRoom()):0;
+const trapCatchHere=()=>s.tab==='home'&&!!s.f.looked&&!s.at&&!localCurrent()&&localCanAct()&&!s.dlg.length;
+function trapCatchTake(){
+  const T=trapCatch(),p=T.pend;
+  if(!p||!trapCatchHere())return false;
+  const short=trapCatchShort(p);
+  if(short){say(`Кошик для риби повний. Звільни місце ще для ${short} риби — улов почекає в ятері.`,'info');return false}
+  T.pend=null;T.n++;
+  if(p.k==='fish'||p.k==='scrap')add(p.k,p.q);
+  else if(p.k==='bottle'){T.b=1;giveI('msgbottle',1)}
+  else{giveI(p.k,1);if(p.k==='mussel')s.f.musselGathered=1}  // як і чинне правило завантаження: мідії в торбі = зібрані
+  if(popB==='traps'||popB==='trapcatch')popB='';
+  if(p.k==='bottle')dlg({k:'story',title:'Пляшка з посланням',img:{t:'icon',id:'msgbottle'},
+    body:`<p>Серед водоростей у ятері — темна пляшка, заткнута корком і залита смолою. Крізь скло видно згорнутий папір.</p>`+
+      `<p>${P('Петрик')} уже тут як тут: ${Q('Ого! Це ж пляшка з посланням! Тільки не відкривай без мене, гаразд? Я хочу першим подивитися')}.</p>`+
+      `<p>Ти загортаєш пляшку в ганчірку й ховаєш у торбу. Хай почекає на Петрика.</p>`,
+    gains:[IT.msgbottle.n]});
+  else say(`Особливий улов з ятерів: ${trapCatchName(p)}.`,'find');
+  save();return true;
+}
+
+/* ---- пляшка: окремий ID, лише зберігається для блоку d ---- */
+IT.msgbottle={n:'Пляшка з посланням',ic:'(!)',d:'Темна пляшка, залита смолою. Усередині — згорнутий папір. Петрик просив не відкривати без нього.'};
+ILD.msgbottle='Знайшлася в ятері Горпини. Пляшка лишається в тебе — Петрик хоче подивитися, що всередині, разом із тобою.';
+ICO.msgbottle=['............','.....dd.....','.....cc.....','.....SS.....','....RSSR....','...RSUSRR...','...RUOOSR...','...RSOOSR...','...RSSSSR...','...RRSSRR...','....RRRR....','............'];
+
+/* ---- що показують картки й список ---- */
+function trapsPopExtra(){
+  if(!(s.b.traps||0))return '';
+  let h='';
+  if(trapsUpgraded())h+=`<p class="m">Горпина перебрала ятері: дрібніше вічко, поплавці з кори.${ih('Ятері ловлять на 10% більше риби. Після кожного припливу (раз на 15 хв) у них може бути особливий улов — він чекає, поки ти його забереш, і новий не з’явиться, доки не забереш наявний.')}</p>`;
+  else if(trapUpReady())h+=`<p class="m">Горпина каже, що ятері можна перев’язати краще.</p><div class="act">${trapUpButton()}</div>`;
+  const p=trapCatch().pend;
+  if(p){const short=trapCatchShort(p);
+    h+=`<div class="tdet trap-catch"><b>Особливий улов</b><p class="m">У ятері щось велике б’ється між обручами.${short?` Кошик для риби повний: звільни місце ще для ${short} риби.`:''}</p><div class="act">${trapCatchButton()}</div></div>`}
+  return h;
+}
+const trapUpButton=()=>btn('Вдосконалити ятері','trapUp','',{ok:()=>afford(TRAP_UP_COST)})+`<span class="ccs">${costChips(TRAP_UP_COST)}</span>`;
+const trapCatchButton=()=>btn('Забрати особливий улов','trapCatch','',{cls:'main'});
+// Кнопка для картки Горпини: та сама дія, що й у картці ятерів.
+const trapUpCardButton=()=>trapUpReady()?btn(`Вдосконалити ятері (${costTxt(TRAP_UP_COST)})`,'trapUp','',{ok:()=>afford(TRAP_UP_COST)}):'';
+// Список дій двору — паритет зі сценою.
+const trapCatchListButton=()=>trapCatch().pend&&s.b.traps?`<div class="act">${trapCatchButton()}</div>`:'';
 /* ============ ЕТАП II: ПРИЧАЛ — ДОВІРА Й ПРОХАННЯ ============
    Перший перехід бродом приводить у селище, яке давно не вірить маяку. Довіра Причалу — словами:
    чужинець → гість → сусід → свій (ранги RANKS 2–5). Поки громада одна, цифр не показуємо.
@@ -7543,6 +7673,8 @@ function act0(a,i){
   case 'nhOrderCancel':nhOrderCancel();break;
   case 'nhOrderCollect':nhOrderCollect();break;
   case 'nhOrderView':nhOrderView();break;
+  case 'trapUp':trapUp();break;
+  case 'trapCatch':trapCatchTake();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;
   case 'martinLog':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLogTalk(i==='find');break;
@@ -7835,7 +7967,7 @@ function rHome(){let h=`<div>`;
   if(s.f.looked&&s.seen.wood){const n=s.b.hearth||0;
     al+=`<div class="act">${btn(`${n?'Підкинути дров':'Скласти вогнище'} (${costTxt(bCost(HEARTH))})`,'bld','hearth',{ok:()=>afford(bCost(HEARTH)),cls:n?'':'main'})}${n?btn(s.on.hearth===false?'Розпалити':'Пригасити','tog','hearth',{cls:'toggle'}):''}</div>`;
     if(n)h+=`<p class="m">Вогнище, рівень ${n}: дає +${2*n} жару/с і спалює ${fr(0.12*n)} плавника/с. Без плавника ледь тліє.</p><p class="m">${V(()=>reserveText('hearth'))}</p>${reserveButton('hearth')}`}
-  if(s.tabs.tower)al+=btn('Нагору, до поверхів','tab','tower',{cls:'toggle'});if(s.tabs.shore)al+=btn('До берега','tab','shore',{cls:'toggle'});al+=nhListButtons();
+  if(s.tabs.tower)al+=btn('Нагору, до поверхів','tab','tower',{cls:'toggle'});if(s.tabs.shore)al+=btn('До берега','tab','shore',{cls:'toggle'});al+=nhListButtons()+trapCatchListButton();
   h+=`<details class="alist"><summary>Усі дії списком</summary><div>${al}</div></details></section>`;
   const earlyFood=earlyCookingHTML();if(earlyFood)h+='<section>'+earlyFood+'</section>';
   if(thrOn())h+=rDefense();
@@ -8775,7 +8907,8 @@ function bpopHTML(){const id=popB;if(!id)return'';let nm,lvl,d,btns='',extra='';
       if(s.f.people&&n&&WKB.includes(id))extra+=`<div class="bpw">${mstOf(id)?'<span class="chip">майстер ×2</span> ':''}робітники <b>${w}</b> з ${n} ${btn('−','wk-',id,{cls:'toggle',ok:w>0,lab:'Зняти робітника'})}${btn('+','wk+',id,{cls:'toggle',ok:()=>freeW()>0&&w<n,lab:'Додати робітника'})}</div>`;
       if(b.conv&&n){btns+=btn(s.on[id]===false?'Увімкнути':'Вимкнути','tog',id,{cls:'toggle'})+reserveButton(id);if(reserveInputs(id).length)extra+=`<p class="m">${reserveText(id)}</p>`}
       btns+=mx?'<span class="done">збудовано</span>':`${btn(n?'Покращити':'Збудувати','bld',id,{ok:()=>afford(bCost(b)),cls:'main'})}<span class="ccs">${costChips(bCost(b))}</span>`;
-      if(n&&n<5&&!b.max)extra+=`<p class="hand bph2">${n<3?'Ще трохи роботи — і будівля помітно розростеться.':'Ще кілька рівнів — і вона стане справжньою окрасою двору.'}</p>`}}
+      if(n&&n<5&&!b.max)extra+=`<p class="hand bph2">${n<3?'Ще трохи роботи — і будівля помітно розростеться.':'Ще кілька рівнів — і вона стане справжньою окрасою двору.'}</p>`}
+    if(id==='traps')extra+=trapsPopExtra()}
   const html=`<div class="bpop" role="dialog" aria-label="${nm}"><div class="bph"><b>${nm}</b>${lvl?`<span class="bplv">рівень ${lvl}</span>`:'<span class="bplv">ще не збудовано</span>'}<button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div><p class="m">${d}</p>${extra}<div class="act">${btns}</div></div>`;
   return html}
 function placePop(){try{let L=document.getElementById('popl');if(!popB||s.cb){if(L&&L.innerHTML){L.innerHTML='';L.dataset.sig=''}return}
@@ -8803,7 +8936,8 @@ function homeHS(){const W=YW,H=YH;let h='';const st=yardSt2();
   const vis=BD.filter(b=>b.show());
   for(const B of vis){const id=B.id,lvl=s.b[id]||0;
     if(id==='house'){const nH=Math.max(1,Math.min(4,lvl));for(let k=0;k<nH;k++){const sp=obURL('h3:house',()=>BLD3.house(1));h+=bob('house','house',HOUSES[k][0],HOUSES[k][1],sp,lvl,!lvl,k)}continue}
-    if(!BANC[id])continue;const g=lvl?stageOf(lvl):1,key=id+g,sp=obURL('b3:'+key,()=>BLD3[id](g));h+=bob(id,key,BANC[id][0],BANC[id][1],sp,lvl,!lvl)}
+    if(!BANC[id])continue;const g=lvl?stageOf(lvl):1,key=id+g+(BKEY[id]?BKEY[id]():''),sp=obURL('b3:'+key,()=>BLD3[id](g));h+=bob(id,key,BANC[id][0],BANC[id][1],sp,lvl,!lvl)}
+  h+=trapCatchHS(W,H);
   if(s.b.forge){const c={scrap:4,ember:2},n=smithN();h+=s.hot?ob('anvil','smithhot','',obURL('anvil3h',()=>anvilObj3(1)),180,150,W,H,'Бити по заготовці','<b>Заготовка розжарилася!</b><br>Влуч молотом у слушну мить, і вийде більше заліза. Можна й не чіпати: метал охолоне, нічого не втратиш.',{cls:'bite',inner:'<i class="bang">!</i>'})
     :ob('anvil','smith','',obURL('anvil3',()=>anvilObj3(0)),180,150,W,H,'Кувати',`<b>Ковадло</b><br>Перекувати брухт на залізо: ${costTxt(c)} → ${R('iron',n)}.`,{pulse:1,cd:'smith',cs:4})}
   const hx=124,hy=206;
@@ -10581,6 +10715,79 @@ function towerLights(){const fire=[],win=[];const rc=id=>{const[x,y,w,hh]=twBox(
   if(floorBuilt('gallery')){const[x,y]=rc('gallery');win.push({x,y:y+8,r:18,e:.8,c:WARM,a:.5})}
   if(s.f.won){const[x,y]=rc('lantern');win.push({x,y:y+4,r:70,c:PALE,a:.95})}else if(floorBuilt('lantern')){const[x,y]=rc('lantern');win.push({x,y,r:16,c:PALE,a:.4})}
   return{fire,win}}
+/* Ятері у дворі (P4.6.6c, #181): ряд конусних ятерів на піску біля води, у точній сітці буфера (як мешканці, 03b).
+   До вдосконалення — потерта сіть сіро-бура, з дірками, розсохлі обручі. Після — свіже світле плетиво, просмолені
+   обручі, вохряні поплавці з кори на мотузці й кілок із червоною ганчіркою. Світло зліва згори.
+   Особливий улов — окремий об'єкт над рядом: ятір, у якому б'ється велика риба, і піднятий поплавець. */
+const TRAP_SP=14;   // логічний крок між ятерями
+// Один ятір: устя ліворуч, хвіст праворуч, вісь трохи піднімається до хвоста; ґрунт — рядок gy (точна сітка).
+function trapUnit(b,ox,gy,up,seed,full){
+  const L=15,R0=6,R1=1.6,hoops=[0,5,10];
+  const r=x=>R0+(R1-R0)*x/L,cy=x=>gy-R0-.5+(R0-r(x))*.55;
+  // сіть: тіньовий, основний і світлий тон; обручі: тінь, дерево, відблиск
+  const tw=up?['L','M','N']:['V','W','L'],hp=up?['V','X','Y']:['W','L','M'];
+  for(let x=-2;x<=L+3;x++)for(let y=0;y<=1;y++){const nx=(x-L/2)/(L/2+3);if(nx*nx+(y/1.4)**2<=1&&((x+y)&1))npcPut(b,ox+x,gy+y,'a')}
+  for(let x=0;x<=L;x++){const c=cy(x),rr=r(x);for(let y=Math.floor(c-rr);y<=Math.ceil(c+rr);y++){
+    const d=(y+.5-c)/rr;if(Math.abs(d)>1)continue;
+    const X=ox+x,mesh=(X+y)%3===0||(X-y+300)%3===0;
+    // потерта сіть: дірки, крізь які видно пісок
+    if(!up&&x>1&&hh2((X>>1)*7+seed*13,(y>>1)*3)<.16){npcPut(b,X,y,mesh?'a':'9');continue}
+    npcPut(b,X,y,mesh?(d<-.15?tw[2]:tw[1]):(d<.1&&((X+y)&1)?tw[1]:tw[0]))}}
+  for(const hx of hoops){const rr=r(hx)+.3,c=cy(hx),rx=Math.max(1.2,rr*.34);
+    for(let a=0;a<96;a++){const t=a/96*Math.PI*2,x=ox+hx+Math.cos(t)*rx,y=c+Math.sin(t)*rr;
+      npcPut(b,x,y,Math.sin(t)>.35?hp[0]:Math.cos(t)<-.3||Math.sin(t)<-.6?hp[2]:hp[1])}}
+  // устя: темний отвір і горловина-воронка всередині
+  {const c=cy(0),ry=R0-1.2,rx=Math.max(1,ry*.3);for(let y=Math.ceil(c-ry);y<=Math.floor(c+ry);y++)for(let x=Math.floor(ox-rx);x<=ox+rx;x++)if(((x+.5-ox)/rx)**2+((y+.5-c)/ry)**2<=1)npcPut(b,x,y,'8');
+    npcPut(b,ox,Math.round(c),tw[1]);npcPut(b,ox,Math.round(c)-1,tw[2])}
+  // хвіст, зав'язаний мотузкою до кілка
+  const tx=ox+L+1,ty=Math.round(cy(L));npcPut(b,tx,ty,hp[1]);npcLine(b,tx+1,ty,tx+3,ty+1,up?'M':'L');
+  const kx=tx+4;npcLine(b,kx,gy+1,kx,gy-(up?10:7),'W');npcLine(b,kx+1,gy,kx+1,gy-(up?9:6),'X');
+  if(up&&seed%2===0)npcStamp(b,kx+2,gy-9,['t.','vv','tv','.t']);
+  // поплавець із кори над устям (лише вдосконалені)
+  if(up){const fy=Math.round(cy(0)-R0-4);npcLine(b,ox,fy+2,ox,Math.round(cy(0)-R0),'M');npcStamp(b,ox-2,fy-1,['.wv.','wgwv','vwvv','.vv.'])}
+  // особливий улов: велика срібна риба між обручами
+  if(full){const c=Math.round(cy(6));npcStamp(b,ox+1,c-3,['...xxx.......','.xxu77xx...x.','x7u7777766xx6x','x0777776666x6x','.x66666666x.6x','..xx666xx...x.','....xxx.......'])}
+}
+// Ряд: 2/4/6 ятерів у шаховому порядку; up — вдосконалені Горпиною.
+function trapsArt(g,up){
+  const n=g===1?2:g===2?4:6,b=npcBuf(n*TRAP_SP+6,22);
+  for(let i=0;i<n;i++){const ox=Math.round((i*TRAP_SP+2)*SK),gy=Math.round(((i%2)?20:15)*SK);trapUnit(b,ox,gy,up,i,false)}
+  npcOutline(b,'x',(x,y)=>y<b.H-2);b.m=null;return b;
+}
+BLD3.traps=(g,up=trapsUpgraded())=>trapsArt(g,!!up);
+BKEY.traps=()=>trapsUpgraded()?'u':'';
+// Особливий улов: над рядом ятерів б'ється велика срібна риба — вигнута дугою, з бризками й колами на воді.
+function trapCatchArt(){
+  const b=npcBuf(26,18),cx=19,cy=13,ang=-.42,ca=Math.cos(ang),sa=Math.sin(ang),RX=11.5,RY=4.4;
+  // кола на воді (нижня половина — під рибою)
+  for(const[rx,ry,c,ph]of[[15,2.6,'T',0],[10,1.8,'U',1]])for(let a=0;a<120;a++){const t=a/120*Math.PI*2;if(Math.sin(t)<-.15||(a>>2)%3===ph)continue;
+    npcPut(b,cx+Math.cos(t)*rx,23+Math.sin(t)*ry,c)}
+  // тіло: еліпс, повернутий угору хвостом; світло зліва згори, темна спинка, світле черево
+  const body=[];
+  for(let y=0;y<b.H;y++)for(let x=0;x<b.W;x++){const dx=x+.5-cx,dy=y+.5-cy,u=dx*ca+dy*sa,v=-dx*sa+dy*ca;
+    const taper=1-Math.max(0,u/RX)*.45,nx=u/RX,ny=v/(RY*taper);if(nx*nx+ny*ny>1)continue;
+    npcPut(b,x,y,ny<-.45?(ny<-.75?'3':'4'):npcRamp(['5','6','7','u'],npcLit(nx*.8,ny*.9)+.15,x,y))}
+  // хвіст (праворуч угорі) і плавець
+  const P=(u,v)=>[cx+u*ca-v*sa,cy+u*sa+v*ca];
+  {const[t0x,t0y]=P(RX-1,0),[t1x,t1y]=P(RX+5,-4),[t2x,t2y]=P(RX+5,4);
+    npcPoly(b,[[t0x,t0y],[t1x,t1y],[(t1x+t2x)/2-.5,(t1y+t2y)/2],[t2x,t2y]],(x,y)=>((x+y)&1)?'4':'5')}
+  {const[f0x,f0y]=P(-1,-RY+.3),[f1x,f1y]=P(3,-RY-2.2),[f2x,f2y]=P(4,-RY+.5);npcPoly(b,[[f0x,f0y],[f1x,f1y],[f2x,f2y]],()=>'4')}
+  {const[ex,ey]=P(-RX+2.6,-1);npcPut(b,ex,ey,'x');npcPut(b,ex-1,ey-1,'u')}
+  {const[gx,gy]=P(-RX+4.2,.4);npcLine(b,gx,gy-1.5,gx+.6,gy+1.6,'5')}  // зябра
+  npcOutline(b,'x',(x,y)=>y<b.H-5);
+  // бризки — без контуру
+  for(const[x,y]of[[4,8],[6,4],[3,15],[9,1],[33,4],[36,9],[31,1],[7,19],[34,19]]){npcPut(b,x,y,'u');if((x+y)&1)npcPut(b,x+1,y,'U')}
+  b.m=null;return b;
+}
+// Знак особливого улову у дворі: ятір з рибою над рядом, у воді. Та сама дія, що й кнопка в картці та списку.
+const trapCatchVisible=()=>!!(s.b.traps&&trapCatch().pend);
+function trapCatchHS(W,H){
+  if(!trapCatchVisible())return '';
+  const short=trapCatchShort(trapCatch().pend);
+  return ob('trapcatch','trapCatch','',obURL('tcatch',trapCatchArt),Math.round(BANC.traps[0]+6),191,W,H,'Забрати особливий улов',
+    '<b>Особливий улов</b><br>У ятері щось велике б’ється між обручами. Улов чекатиме, поки ти його забереш.'+(short?`<br>Кошик для риби повний: звільни місце ще для ${short} риби.`:''),
+    {pulse:1,always:1,cls:'tcatch',inner:'<i class="bang">!</i>',z:400});
+}
 /* ============ ГРОМАДИ й ТОРГ ============
    Громади — дошка оголошень на Причалі: прапори громад піднімаються з довірою, прохання пришпилені записками.
    Торг — крамниця Яреми: товари на полицях, ваги на прилавку для продажу. */
@@ -10939,6 +11146,11 @@ const QUESTS=[
     {id:'q.weave.work',t:()=>'Облаштувати Горпині місце для плетіння біля хатини.',vis:()=>!!nh().work||nhWorkReady(),done:()=>!!nh().work,need:'opt',
       hint:()=>nh().work?'':`Потрібно: ${costTxt(NH_WORK_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,
       to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:worksite'}]}]}]},
+  // P4.6.6c (#181): необов'язкове вдосконалення ятерів; без згадки про особливий улов і пляшку.
+  {id:'task.traps',cat:'task',t:()=>'Ятері Горпини',final:()=>trapsUpgraded(),parts:[{id:'p',obj:[
+    {id:'q.traps.up',t:()=>'Попросити Горпину перебрати ятері.',vis:()=>trapsUpgraded()||trapUpReady(),done:trapsUpgraded,need:'opt',
+      hint:()=>trapsUpgraded()?'':`Потрібно: ${costTxt(TRAP_UP_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,
+      to:[{a:'bpop',i:'cl:horpyna'},{a:'trapUp'}]}]}]},
   // Особиста історія Зиновія (#168). Етап I — один розділ; далі лінія «очікує продовження», не «завершено».
   // Перший запис — лише після справжньої зачіпки (zh.heard). Цілі необов'язкові: основний сюжет від них не залежить.
   {id:'personal.zinovii',cat:'personal',t:()=>'Дорога додому',final:()=>false,
@@ -11377,7 +11589,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
   if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[k])s.wf[k]=1}delete s.wup;
   if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);if(s.eq.ranged===undefined)s.eq.ranged='';
-  loadKitchenOrder();loadNhOrder();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
+  loadKitchenOrder();loadNhOrder();loadTrapCatch();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
@@ -11473,6 +11685,8 @@ const DBG=[
   ['Набіг зараз',()=>{s.f.siege1=1;s.threat=100;s.lastAct=Date.now();raidCheck()}],
   ['Ніч',()=>{s.dbgPh='n'}],['Сутінки',()=>{s.dbgPh='d'}],['День',()=>{s.dbgPh='y'}],['Справжній час',()=>{s.dbgPh=''}],['Відплив',()=>{s.dbgTide='low'}],['Повна вода',()=>{s.dbgTide='high'}],['Справжній приплив',()=>{s.dbgTide=''}],['+10 хв',()=>dbgSkip(600)],['+1 год',()=>dbgSkip(3600)],
   ['Події в дзвіночок',()=>{dlg({k:'info',title:'Перевірка дзвіночка',body:'<p>Перша подія.</p>'});dlg({k:'world',title:'Ще одна подія',body:'<p>Друга.</p>'});s.bellHold=1}],
+  // Ятері Горпини (P4.6.6c): справжній перехід циклу припливу; результат — за звичайним жеребом.
+  ['Наступний цикл припливу',()=>{if(s.tideEpoch!=null)s.tideEpoch-=TIDE*1000;checks()}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */

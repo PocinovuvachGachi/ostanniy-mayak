@@ -346,6 +346,70 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+  // P4.6.6c (#181): вдосконалення ятерів, особливий улов у сцені/списку/картці, повний кошик, reload, пляшка.
+  for(const width of [390,1280]){
+    const mobile=width===390,p=await page(width,900,{hasTouch:mobile});
+    await p.emulateMedia({reducedMotion:mobile?'reduce':'no-preference'});
+    await p.evaluate(()=>{
+      s=fresh();popB='';s.tab='home';s.f.looked=1;s.b.hearth=1;s.on.hearth=false;s.r.wood=200;s.r.scrap=60;s.lastAct=Date.now();
+      Object.assign(s.f,{gullrack:1,rod:1,deckSeen:1,barrel:1,zinovii:1,rats:1,tracks:1,drown1:1,horpyna:1,bpTraps:1,people:1,tideSeen:1});
+      s.mst={horpyna:1};s.b.traps=3;s.floors.work=1;Object.assign(s.tabs,{shore:1,tower:1,chron:1,journal:1,hero:1});s.lastNov=s.play;
+      s.tideEpoch=Date.now()-3*TIDE*1000-5000;
+      s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));
+      s.bts=Object.fromEntries(CH.flatMap(ch=>ch.beats.map(beat=>[beat[0],1])));s.chs=CH.map(ch=>ch.id);
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(id=>[id,1]));s.tutPending=[];s.dbgPh=GR='d';s.nh={look:1,offer:1,stage:4,work:1,lesson:1};
+      questTick();render();save();
+    });
+    const scene=p.locator('#stage .scn'),dlgOk=p.locator('#dlg .dlgbg:not(.fo) [data-a="dlgok"]');
+    const noScroll=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    const drainDlg=async()=>{for(let k=0;k<5&&await p.evaluate(()=>s.dlg.length);k++){await dlgOk.waitFor();await dlgOk.click();await p.waitForTimeout(200)}};
+    await drainDlg();
+    const trapsImg=()=>scene.locator('[data-k="b:traps"] img.obi').getAttribute('src');
+    const img0=await trapsImg();
+    // Вдосконалення з картки Горпини (клавіатура); та сама кнопка — у списку.
+    await scene.locator('[data-k="cl:horpyna"]').focus();await p.keyboard.press('Enter');
+    const upB=p.locator('#popl .nh-pop [data-a="trapUp"]');
+    A(await upB.count()===1&&await p.locator('#main .nh-card [data-a="trapUp"]').count()===1,'вдосконалення в картці сцени й списку · '+width);
+    const w0=await p.evaluate(()=>[s.r.wood,s.r.scrap]);
+    await upB.focus();await p.keyboard.press('Enter');await p.locator('#dlg h2',{hasText:'Ятері Горпини'}).waitFor();await drainDlg();
+    A(await p.evaluate(w0=>trapsUpgraded()&&Math.abs(w0[0]-50-s.r.wood)<2&&s.r.scrap===w0[1]-15,w0),'вдосконалено за 50+15 · '+width);
+    await p.keyboard.press('Escape');await p.waitForTimeout(100);
+    A(await trapsImg()!==img0,'ятері в дворі змінили вигляд · '+width);
+    // Особливий улов: справжній перехід циклу, жереб — успіх, риба ×4.
+    await p.evaluate(()=>{const R=Math.random,q=[.1,.2,.4];Math.random=()=>q.length?q.shift():R();s.tideEpoch-=TIDE*1000;checks();Math.random=R;render()});
+    A(await p.evaluate(()=>JSON.stringify(trapCatch().pend))==='{"k":"fish","q":4}','улов чекає · '+width);
+    const sign=scene.locator('[data-k="trapcatch"]');await sign.waitFor();
+    A(await sign.getAttribute('aria-label')==='Забрати особливий улов'&&await sign.locator('.bang').count()===1,'знак улову в сцені з підписом · '+width);
+    const bx=await sign.boundingBox(),tb=await scene.locator('[data-k="b:traps"]').boundingBox(),sb=await scene.boundingBox();
+    A(bx&&tb&&(bx.y+bx.height<=tb.y+2||bx.x>=tb.x+tb.width||bx.x+bx.width<=tb.x)&&bx.x+bx.width<=sb.x+sb.width+1,'знак не перекриває ятері й не виходить за сцену · '+width);
+    A(await p.evaluate(()=>{const e=document.querySelector('[data-k="trapcatch"] .obi');return getComputedStyle(e).animationName})===(mobile?'none':'tcb'),'гойдання лише без «зменшеного руху» · '+width);
+    A(await p.locator('#main [data-a="trapCatch"]').count()===1,'кнопка улову і в списку дій · '+width);
+    // Повний кошик: улов лишається, видно, скільки місця треба.
+    await p.evaluate(()=>{s.r.fish=capOf('fish')-1;render()});
+    await sign.focus();await p.keyboard.press('Enter');
+    A(await p.evaluate(()=>trapCatch().pend?.q===4&&trapCatch().n===0&&/ще для \d риби/.test(s.log[0].m)),'повний кошик: улов чекає, підказано місце · '+width);
+    await scene.locator('[data-k="b:traps"]').click();
+    const pop=p.locator('#popl .bpop');await pop.waitFor();
+    A(/ще для \d риби/.test(await pop.innerText())&&await pop.locator('[data-a="trapCatch"]').count()===1,'картка ятерів: улов і нестача місця · '+width);
+    A(await noScroll(),'двір з карткою ятерів без горизонтальної прокрутки · '+width);
+    await p.keyboard.press('Escape');
+    // Reload: улов той самий, знак на місці.
+    await p.evaluate(()=>save());await p.reload();await sign.waitFor();
+    A(await p.evaluate(()=>trapCatch().pend?.q===4),'після reload улов той самий · '+width);
+    await p.evaluate(()=>{s.r.fish=0;render()});
+    await p.locator('#main details.alist > summary').first().click();
+    await p.locator('#main details.alist [data-a="trapCatch"]').click();
+    A(await p.evaluate(()=>!trapCatch().pend&&s.r.fish>=4&&trapCatch().n===1),'забрано зі списку · '+width);
+    A(await sign.count()===0,'знак зник · '+width);
+    // П'ятий забраний — пляшка з посланням.
+    await p.evaluate(()=>{trapCatch().n=4;const R=Math.random,q=[.1,.9,.9];Math.random=()=>q.length?q.shift():R();s.tideEpoch-=TIDE*1000;checks();Math.random=R;render()});
+    await sign.waitFor();await sign.click();
+    await p.locator('#dlg h2',{hasText:'Пляшка з посланням'}).waitFor();
+    A(await p.evaluate(()=>s.inv.msgbottle===1&&trapCatch().b===1),'пляшка в торбі · '+width);
+    A(await noScroll(),'діалог пляшки без горизонтальної прокрутки · '+width);
+    await drainDlg();
+    await p.close();
+  }
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});
