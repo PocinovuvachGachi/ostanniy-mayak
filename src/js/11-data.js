@@ -82,7 +82,7 @@ function itemShort(id){const it=IT[id];if(!it)return'';
   if(it.slot==='armor')return`Броня ${it.arm}${it.hp?`, +${it.hp} здоров’я`:''}${it.ap?`, ${it.ap} ОД`:''}, вага ${it.wt||0}`;
   if(it.slot==='light')return`Світло в руці${it.per?`, +${it.per} Пильність`:''}`;
   if(it.slot==='charm')return[it.per?`+${it.per} Пильність`:'',it.hp?`+${it.hp} здоров’я`:'',it.ap?`+${it.ap} ОД`:'',it.rareFind?`рідкісні знахідки на березі +${Math.round((it.rareFind-1)*100)}% від звичайного шансу`:''].filter(Boolean).join(', ');
-  if(healingItem(id))return foodEffectsText(it);if(it.use==='net')return'Знерухомлює ворога';if(it.use==='smoke')return'Ховає від пострілів';if(it.use==='bomb')return`${it.v} урону по площі`;
+  if(healingItem(id))return foodEffectsText(it);if(it.use==='net')return'Знерухомлює ворога';if(it.use==='snare')return'Плутає ворогові ноги';if(it.use==='smoke')return'Ховає від пострілів';if(it.use==='bomb')return`${it.v} урону по площі`;
   return U(it.d).split('. ')[0].replace(/\.$/,'')}
 const TA=x=>`data-tip="${String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}"`;
 const itemTip=id=>TA(`<b>${WT[id]?wN(id):IT[id].n}</b><br>${itemLong(id)}`);

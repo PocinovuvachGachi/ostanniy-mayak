@@ -284,6 +284,68 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+  // P4.6.6b (#179): урок плетіння, робоче місце, замовлення Горпині, проста сітка в бою.
+  for(const width of [390,1280]){
+    const mobile=width===390,p=await page(width,900,{hasTouch:mobile});
+    await p.emulateMedia({reducedMotion:mobile?'reduce':'no-preference'});
+    await p.evaluate(()=>{
+      s=fresh();popB='';s.tab='home';s.f.looked=1;s.b.hearth=1;s.on.hearth=false;s.r.wood=200;s.r.scrap=60;s.lastAct=Date.now();
+      Object.assign(s.f,{gullrack:1,rod:1,deckSeen:1,barrel:1,zinovii:1,rats:1,tracks:1,drown1:1,horpyna:1,bpTraps:1,people:1});
+      s.mst={horpyna:1};s.b.traps=1;s.floors.work=1;Object.assign(s.tabs,{shore:1,tower:1,chron:1,journal:1,hero:1});s.lastNov=s.play;
+      s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.filter(r=>r.id!=='snare').map(r=>[r.id,1]));
+      s.bts=Object.fromEntries(CH.flatMap(ch=>ch.beats.map(beat=>[beat[0],1])));s.chs=CH.map(ch=>ch.id);
+      s.tutSeen=Object.fromEntries(Object.keys(TUT).map(id=>[id,1]));s.tutPending=[];s.dbgPh=GR='d';s.nh={look:1,offer:1,stage:4};
+      questTick();render();save();
+    });
+    const scene=p.locator('#stage .scn'),dlgOk=p.locator('#dlg .dlgbg:not(.fo) [data-a="dlgok"]');
+    const noScroll=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    const drainDlg=async()=>{for(let k=0;k<5&&await p.evaluate(()=>s.dlg.length);k++){await dlgOk.waitFor();await dlgOk.click();await p.waitForTimeout(200)}};
+    await drainDlg();
+    // Урок із картки Горпини (клавіатура).
+    await scene.locator('[data-k="cl:horpyna"]').focus();await p.keyboard.press('Enter');
+    const lesson=p.locator('#popl .nh-pop [data-a="nhLesson"]');
+    A(await lesson.count()===1&&await p.locator('#main .nh-card [data-a="nhLesson"]').count()===1,'урок у картці сцени й списку · '+width);
+    await lesson.focus();await p.keyboard.press('Enter');await p.locator('#dlg h2',{hasText:'Урок плетіння'}).waitFor();await drainDlg();
+    A(await p.evaluate(()=>nh().lesson&&s.inv.snare===1&&s.belt.includes('snare')),'урок: сітка на поясі · '+width);
+    await p.keyboard.press('Escape');
+    // Робоче місце в хатині.
+    await scene.locator('[data-k="nh:hut"]').click();
+    const zone=p.locator('#stage .scn[data-scn="zone-hut"]');await zone.waitFor();
+    const ws=zone.locator('[data-k="zone:hut:worksite"]');
+    A(await ws.count()===1&&await p.locator('#main [data-a="zoneAct"][data-i="hut:worksite"]').count()===1,'облаштування в сцені й у списку · '+width);
+    const bgWs=await ws.locator('img').first().getAttribute('src');
+    const w0=await p.evaluate(()=>[s.r.wood,s.r.scrap]);
+    await ws.click();await drainDlg();
+    A(await p.evaluate(w0=>nh().work&&Math.abs(w0[0]-20-s.r.wood)<1&&Math.abs(w0[1]-5-s.r.scrap)<1,w0),'місце облаштовано за 20+5 · '+width);
+    A(await ws.locator('img').first().getAttribute('src')!==bgWs,'робоче місце видно в хатині · '+width);
+    const w2=await p.evaluate(()=>[s.r.wood,s.r.scrap]);
+    const wsList=p.locator('#main [data-a="zoneAct"][data-i="hut:worksite"]');await wsList.focus();await p.keyboard.press('Enter');
+    A(await p.evaluate(w2=>s.log[0]?.m.includes('Рама з жердин')&&s.r.scrap===w2[1]&&Math.abs(s.r.wood-w2[0])<1,w2),'повторний огляд місця з клавіатури: опис, без оплати · '+width);
+    // Форма замовлення: клавіатура, статус, скасування з поверненням, отримання.
+    const panel=p.locator('#nh-orders');await panel.waitFor();
+    A(await noScroll(),'хатина з формою без горизонтальної прокрутки · '+width);
+    await panel.locator('select[name="count"]').selectOption('2');
+    const w1=await p.evaluate(()=>s.r.wood);
+    await panel.locator('button[type="submit"]').focus();await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>s.nhOrder&&s.nhOrder.until>0);
+    A(await p.evaluate(w1=>s.nhOrder.left===1&&Math.abs(w1-4-s.r.wood)<1&&document.activeElement?.id==='nh-orders',w1),'замовлення 2: оплачено лише першу, фокус на панелі · '+width);
+    A((await panel.innerText()).includes('Горпина плете сітку'),'статус роботи видно · '+width);
+    await panel.locator('[data-a="nhOrderCancel"]').click();
+    A(await p.evaluate(w1=>!s.nhOrder&&Math.abs(w1-s.r.wood)<1,w1),'скасування повертає оплачене · '+width);
+    await panel.locator('button[type="submit"]').click();
+    await p.evaluate(()=>{s.nhOrder.until=Date.now()-1;s.nhOrder.left=0;checks();render()});
+    await panel.locator('[data-a="nhOrderCollect"]').click();
+    A(await p.evaluate(()=>!s.nhOrder&&s.inv.snare===2),'готову сітку забрано · '+width);
+    await p.reload();await zone.waitFor();
+    A(await p.locator('#nh-orders button[type="submit"]').count()===1,'після reload форма на місці · '+width);
+    // Бій: кнопка простої сітки, статус, рух не відбувається.
+    await p.evaluate(()=>{s.localZone='';startFight('rats','x');const c=s.cb;c.hx=1;c.hy=3;c.u=c.u.slice(0,1);c.u[0].x=4;c.u[0].y=3;c.sel=0;render()});
+    const sn=p.locator('[data-a="c_snare"]');await sn.waitFor();await sn.click();
+    A(await p.evaluate(()=>s.cb.u[0].snare===1&&s.inv.snare===1)&&(await p.locator('#main').innerText()).includes('заплутаний'),'проста сітка в бою · '+width);
+    A(await noScroll(),'бій без горизонтальної прокрутки · '+width);
+    await p.close();
+  }
+
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});

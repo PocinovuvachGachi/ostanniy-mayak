@@ -92,6 +92,11 @@ function act0(a,i){
   case 'nhTalk':nhTalk(i);break;
   case 'nhAsk':nhAsk(i);break;
   case 'nhParty':nhParty();break;
+  case 'nhLesson':nhLesson();break;
+  case 'nhOrder':nhOrderStart(i);break;
+  case 'nhOrderCancel':nhOrderCancel();break;
+  case 'nhOrderCollect':nhOrderCollect();break;
+  case 'nhOrderView':nhOrderView();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;
   case 'martinLog':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLogTalk(i==='find');break;
@@ -245,5 +250,5 @@ function rcVisible(rc){if(rc.id==='rod')return false;
 const MLA_A={smith:0.15,gather:0.08,scrapw:0.15,fishing:0.2,blow:0.05,bld:1.5,floor:2,craft:1,wup:1.5,schooner:2,exp:0.8};
 let paidN=0;
 let actOk=1;
-function act(a,i){orderResumeRequired=false;s.lastAct=Date.now();const w=MLA_A[a],fx=SFXA[a];actOk=1;if(!w&&!fx){act0(a,i);return}const cd0=s.cd[a],p0=paidN,ap0=s.cb?s.cb.ap:null;act0(a,i);
+function act(a,i){orderResumeRequired=false;nhOrderResume=false;s.lastAct=Date.now();const w=MLA_A[a],fx=SFXA[a];actOk=1;if(!w&&!fx){act0(a,i);return}const cd0=s.cd[a],p0=paidN,ap0=s.cb?s.cb.ap:null;act0(a,i);
   actOk=s.cd[a]!==cd0||paidN!==p0||(s.cb&&ap0!==null&&s.cb.ap!==ap0)?1:0;if(actOk){if(w)mlaAdd(w);if(fx)sfx(fx)}}

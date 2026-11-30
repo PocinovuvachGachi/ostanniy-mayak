@@ -12,7 +12,7 @@ const NH_STAGES=[
   {id:'roof',c:{wood:40,scrap:20},t:'Перекрити дах і скласти піч',q:'Перекрити дах і скласти піч.'},
   {id:'settle',c:{wood:20,scrap:10},t:'Облаштувати хатину для родини',q:'Облаштувати хатину, щоб Горпина з Петриком могли переселитися.'}];
 const nh=()=>s.nh&&typeof s.nh==='object'&&!Array.isArray(s.nh)?s.nh:(s.nh={});
-const NH_KEYS=['look','offer','call','party','charm'];
+const NH_KEYS=['look','offer','call','party','charm','lesson','work'];
 function nhSanitize(){
   const z=nh(),out={};
   for(const k of NH_KEYS)if(z[k])out[k]=1;
@@ -20,6 +20,7 @@ function nhSanitize(){
   if(out.offer&&st)out.stage=st;
   if(out.party&&out.stage!==4)delete out.party;
   if(out.call&&out.stage!==4)delete out.call;
+  if(out.work&&out.stage!==4)delete out.work;
   s.nh=out;
 }
 const horpynaPresent=()=>!!(s.f.horpyna||s.mst?.horpyna);
@@ -85,6 +86,12 @@ LOCAL_ZONES.hut={tab:'home',at:'',parent:'',title:()=>nhSettled()?'Хатина 
     svolok:{label:'Оглянути сволок',ready:()=>nhStage()>=3,x:190,y:4,art:seen=>nhSvolokArt(seen),
       text:'На сволоку вирізано сонечко й хрестик: так колись благословляли дім. Поруч — залізний гак, на якому вішали колиску. Горпина довго на нього дивиться.'},
     corner:{label:'Оглянути куточок Петрика',ready:nhSettled,x:78,y:48,artKey:()=>nhHorseGiven()?'h':'o',art:()=>nhCornerArt(),text:()=>nhCornerText()},
+    worksite:{label:()=>nh().work?'Оглянути місце для плетіння':'Облаштувати місце для плетіння ('+nhCostPlain(NH_WORK_COST)+')',
+      ready:()=>horpynaPresent()&&nhSettled(),ok:()=>!!nh().work||afford(NH_WORK_COST),stage:1,x:183,y:32,artKey:()=>nh().work?'w':'o',
+      art:()=>nhWorksiteArt(!!nh().work),
+      // До облаштування — оплата й діалог; після — повторний огляд (без оплати).
+      run:p=>{if(!nh().work){nhWorksite();return}p.worksite=1;say(localObservation(localDef('hut').objects.worksite,p),'world');save()},
+      text:()=>nh().work?'Рама з жердин, на ній недоплетена сітка. На кілках — мотки мотузки, у кошику — поплавці з кори. Човники Горпина розклала за розміром.':''},
     table:{label:'Оглянути стіл',ready:nhPartyDone,x:132,y:84,artKey:()=>'t',art:seen=>nhTableArt(false),
       text:'На столі — вишитий рушник, на ньому хлібина й миска з юшкою. Зиновій казав, що на новосілля хліб має лишитися до ранку.'}
   }};
@@ -166,6 +173,7 @@ function nhTopicsHorpyna(){
   const z=nh(),m=nhMyron(),L=[];
   L.push({id:'hutor',label:'Про хутір',text:'Над нашою затокою стояло шість хат. Сіті сохли на тинах, восени коптили рибу на всю зиму. Тепер там попіл. Не хочу про це довго, хранителю.'+
     (m==='met'?' Мирон каже, що колись відбудуємо. Може, й так.':'')});
+  L.push(nhWeaveTopic());
   L.push({id:'zinovii',label:'Про Зиновія',text:z.party?'Зиновій каже, що пиріг треба солити дужче. А я кажу — менше. Хай собі сперечається, зате є з ким.':
     'Зиновій каже, що рибу треба коптити. А я кажу: в’ялити на вітрі, і край. Сперечаємося щовечора. То й добре.'});
   if(z.offer)L.push({id:'petryk',label:'Про Петрика',text:'Він не боїться ні крабів, ні вітру. Боїться тільки туману, хоч і не зізнається. Батько його теж нічого не боявся. Рибалив, доки звичайний шторм не забрав його човен. Задовго до туману, хранителю. Ми тоді й навчилися жити самі.'});
@@ -255,13 +263,14 @@ function nhTick(){
 /* ---- кнопки в картках (сцена й список використовують ту саму картку) ---- */
 function nhHorpynaButtons(){
   return (nhOfferReady()?btn('Поговорити про стару хатину','nhOffer'):'')+
-    (nhPartyReady()?btn('Прийти на новосілля','nhParty'):'');
+    (nhPartyReady()?btn('Прийти на новосілля','nhParty'):'')+nhCraftButtons();
 }
 function nhZoneExtra(){
   const n=nhStage(),S=NH_STAGES[n];
   let h='';
   if(nh().offer&&S&&Object.keys(S.c).length)
     h+=`<p class="m">${S.t}: потрібно ${costTxt(S.c)} (маєш ${fmt(s.r.wood)} плавника${S.c.scrap?', '+fmt(s.r.scrap)+' брухту':''}).</p>`;
+  h+=nhOrderPanel();
   return h+(horpynaPresent()?`<div class="cards">${nhInlineCard('horpyna')}${nhInlineCard('petryk')}</div>`:'');
 }
 // Картки мешканців (Зиновій, Горпина, Петрик) поводяться однаково: фокус, Escape, діалог поверх картки.

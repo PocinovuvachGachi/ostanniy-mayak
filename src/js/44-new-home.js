@@ -10,7 +10,7 @@ const NH_WALL=['L','M','N','O'],NH_OLDWALL=['9','a','M','b'],NH_THATCH=['V','X',
 /* ---- хатина у дворі: 0 руїна … 4 житло; party — тепліше світло ----
    Мазанка в три чверті: фасад із дверима й вікном, затінена бічна стіна, чотирисхила стріха з навісом,
    призьба, комин. Малюємо в точній сітці (як мешканців), щоб стріха й побілка мали дрібну фактуру. */
-function nhHutDraw(st,party){
+function nhHutDraw(st,party,work){
   const b=npcBuf(34,46),fresh=st>=2,roofNew=st>=3,W=b.W;
   const set=(x,y,c)=>npcPut(b,x,y,c);
   const FW=fresh?['L','M','N','O','O']:['9','a','M','b','b'],SW=fresh?['L','L','M','N']:['8','9','a','M'];
@@ -52,10 +52,15 @@ function nhHutDraw(st,party){
   if(st>=4){for(let x=6;x<22;x++){set(x,56,'Y');set(x,57,'W')}set(7,58,'W');set(20,58,'W');
     npcLine(b,46,36,46,62,'X');npcLine(b,44,38,49,38,'X');for(let y=39;y<52;y+=2)npcLine(b,44,y,49,y+1,'N');
     for(const [x,top] of [[1,47],[3,50],[36,49]]){npcLine(b,x,59,x,top,'k');set(x,top,'i');set(x+1,top+1,'j');set(x-1,top+2,'i');set(x,top+4,'w')}}
+  // Місце для плетіння (#179): рама з недоплетеною сіткою біля бічної стіни, ослінчик, кошик поплавців.
+  if(work){npcLine(b,41,44,41,63,'X');npcLine(b,49,46,49,64,'W');npcLine(b,40,44,50,46,'Y');
+    for(let y=46;y<57;y++)for(let x=42;x<49;x++)if(((x+y)%3===0||(x-y+30)%3===0)&&y<52+((x*3)%4))set(x,y,'N');
+    for(let x=38;x<43;x++){set(x,61,'Y');set(x,62,'X')}set(38,63,'W');set(42,63,'W');
+    for(let x=44;x<48;x++){set(x,62,'X');set(x,63,'W')}set(45,61,'d');set(46,61,'e')}
   b.m=null;return b;
 }
 const nhHutArt=HI(nhHutDraw);
-const nhHutKey=()=>nhStage()+(nhPartyDone()?'p':'');
+const nhHutKey=()=>nhStage()+(nhPartyDone()?'p':'')+(nh().work?'w':'');
 
 /* ---- Горпина й Петрик: кадри з єдиного дизайну (03b-npc-art.js) ---- */
 function drawHorpyna(pose,frame){return npcSpriteHorpyna(pose,frame)}
@@ -85,7 +90,7 @@ function nhResidentHS(who,x,y,W,H,zone){
 }
 function nhYardHS(W,H){
   if(!s.f.looked)return '';
-  const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone()));
+  const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone(),!!nh().work));
   const enter=!!nh().offer;
   const smoke=nhStage()>=3?smkIn(22,0,34,46):'';
   let h=enter?ob('nh:hut','zoneEnter','hut',spec,NH_HUT_X,NH_HUT_Y,W,H,nhSettled()?'Хатина Горпини':'Стара хатина',
@@ -121,7 +126,7 @@ function nhInteriorDraw(st,party){
   if(st<1)for(let k=0;k<40;k++){const x=20+(k*53)%280,y=112+(k*17)%34;prect(b,x,y,3+(k%3),1,k%4?'W':'X');if(k%5===0)pset(b,x+1,y-1,'l')}
   // Рушник над вікном і сіті біля нього — після переселення.
   if(st>=4){prect(b,104,24,40,2,'u');for(let x=106;x<142;x+=4)pset(b,x,25,'i');prect(b,104,26,3,12,'u');prect(b,141,26,3,12,'u');
-    hiRect(b,182,30,24,40,(i,j,x,y)=>((Math.floor(x)+Math.floor(y))%4===0||(Math.floor(x)-Math.floor(y))%4===0)?'b':'');pline(b,182,30,206,30,'X');}
+    /* сіті біля вікна тепер малює об'єкт «місце для плетіння» (до й після облаштування) */}
   // Свято: гілочки калини на сволоку.
   if(party)for(const x of[56,150,212]){
     pline(b,x,12,x+3,24,'s');pline(b,x+1,12,x+7,20,'s');
@@ -182,6 +187,61 @@ function nhSvolokArt(){
   pline(b,14,2,18,2,'V');pline(b,16,0,16,5,'V');
   prect(b,20,8,2,6,'G');hiRect(b,17,13,7,8,(i,j,x,y)=>Math.abs(Math.hypot(x-20.5,y-16)-2.6)<.8&&y>15?'G':'');
   return b;
+}
+// Місце для плетіння в хатині (#179), 40×42 логічних = 60×63 точок; усе в межах буфера й hotspot.
+// До облаштування — стара сіть на двох кілках і бухта мотузки; після — рама з недоплетеною сіткою,
+// мотки на кілках, ослінчик і кошик поплавців. Кольори — рампи дерева й мотузки з NR, світло зліва.
+function nhSkein(b,x0,y0,h){
+  // Моток: кільце мотузки, перехоплене зверху, з видимими витками.
+  npcPut(b,x0+3,y0,'W');npcPut(b,x0+4,y0,'W');
+  for(let y=y0+1;y<y0+h;y++){const t=(y-y0)/h,w=Math.round(2+Math.sin(t*Math.PI)*2.2);
+    for(let x=x0+3.5-w;x<=x0+3.5+w;x++){const edge=x<=x0+3.5-w+.5||x>=x0+3.5+w-.5;
+      npcPut(b,x,y,edge?'X':((y*2+x)%5<1?'L':(y*2+x)%5<2?'M':(x<x0+3.5?'O':'N')))}}
+  for(let x=x0+1;x<x0+7;x++)npcPut(b,x,y0+2,'W');
+}
+function nhNetMesh(b,x0,x1,top,bottomAt,col='X',hi='e'){
+  // Ромбічна сіть: нитки через 6 точок (вічко видно), вузли світліші — читається на білій стіні.
+  for(let x=x0;x<=x1;x++){const yb=bottomAt(x);for(let y=top;y<=yb;y++){const u=((x+y)%6+6)%6,v=((x-y)%6+6)%6;
+    if(u===0&&v===0)npcPut(b,x,y,hi);else if(u===0||v===0)npcPut(b,x,y,col)}}
+}
+function nhWorksiteArt(built){
+  const b=npcBuf(40,42),set=(x,y,c)=>npcPut(b,x,y,c);
+  const peg=(x,y)=>{set(x,y,'V');set(x+1,y,'W');set(x+2,y,'X');set(x+1,y+1,'V')};
+  if(!built){
+    // Стара сіть провисає між двома кілками, бухта мотузки під нею.
+    peg(14,6);peg(44,6);
+    nhNetMesh(b,16,46,8,x=>8+Math.round(Math.sin((x-16)/30*Math.PI)*20)+((x*7)%5===0?3:0),'W','X');
+    for(let x=16;x<47;x++)set(x,8+Math.round(Math.sin((x-16)/30*Math.PI)*3),'X');
+    // Бухта мотузки висить на третьому кілку.
+    peg(29,36);
+    for(let r=0;r<3;r++)for(let a=0;a<48;a++){const ang=a/48*Math.PI*2,x=30.5+Math.cos(ang)*(7-r*1.6),y=48+Math.sin(ang)*(9-r*2);set(x,y,r%2?'W':'X')}
+    for(let y=57;y<62;y++)set(33+(y%2),y,'X');
+    b.m=null;return b}
+  // Кілки з двома мотками мотузки ліворуч угорі.
+  peg(3,4);peg(12,4);nhSkein(b,2,6,15);nhSkein(b,11,6,13);
+  // Рама: стояки з об'ємом (світла грань ліворуч), поперечки, кілочки-кінці.
+  for(const x0 of[23,53]){for(let y=3;y<59;y++){set(x0,y,'Y');set(x0+1,y,'X');set(x0+2,y,'W')}}
+  for(let x=21;x<58;x++){set(x,4,'e');set(x,5,'Y');set(x,6,'X');set(x,7,'W')}set(20,5,'X');set(58,5,'W');
+  for(let x=26;x<53;x++){set(x,52,'Y');set(x,53,'W')}
+  // Верхня тятива з поплавцями й недоплетена сіть: ліва частина довша, права ще коротка.
+  for(let x=26;x<53;x++)set(x,9,'X');
+  nhNetMesh(b,26,52,10,x=>x<40?40-Math.round((x-26)*.15):Math.round(38-(x-40)*1.1));
+  for(const x of[28,34,40,46])for(const [dx,dy,c] of[[0,8,'d'],[1,8,'e'],[0,9,'c'],[1,9,'d']])set(x+dx,dy,c);
+  // Човник на нитці під недоплетеним краєм.
+  set(47,26,'X');set(47,27,'X');for(let y=28;y<34;y++){set(46,y,'e');set(47,y,y<30?'Y':'X')}set(46,34,'W');
+  // Настінна полиця внизу на кронштейнах: на ній стоїть рама, кошик і в'язка човників із котушками.
+  for(let x=0;x<60;x++){set(x,59,'e');set(x,60,'Y');set(x,61,'X');set(x,62,'W')}
+  for(const x of[4,52]){for(let k=0;k<4;k++)set(x+k,62-k<59?59:62,'W')}
+  for(const [x,c1,c2] of[[3,'O','M'],[9,'N','L']]){for(let y=51;y<59;y++)for(let dx=0;dx<5;dx++){set(x+dx,y,(y===51||y===58)?'X':(y+dx)%3===0?c2:c1)}}
+  for(let k=0;k<3;k++){for(let y=47;y<59;y++){set(15+k*2,y,k%2?'X':'Y')}set(15+k*2,46,'e')}
+  // Кошик поплавців перед рамою: плетіння, обідок, поплавці з кори й один фарбований.
+  for(let y=48;y<59;y++){const w=y<50?12:12-Math.round((y-50)*.4);for(let x=37-w;x<=37+w;x++){if(x<27)continue;
+    const edge=x===37-w||x===37+w;set(x,y,edge?'V':((x+Math.floor(y/2))%2?'X':'Y'))}}
+  for(let x=25;x<50;x++){set(x,47,'e');set(x,48,'d')}
+  // Поплавці: овальні шматки кори (світла грань ліворуч) і один фарбований — біло-червоний.
+  const flt=(x,y,a,b2,c3)=>{for(let dy=0;dy<4;dy++)for(let dx=0;dx<5;dx++){if((dy===0||dy===3)&&(dx===0||dx===4))continue;set(x+dx,y+dy,dy===3?c3:dx<2?a:b2)}};
+  flt(26,43,'e','d','c');flt(32,43,'d','c','W');flt(38,43,'u','i','t');flt(44,43,'e','d','c');
+  b.m=null;return b;
 }
 function nhCornerArt(){
   const b=pbuf(27,20);prect(b,0,14,27,3,'Y');prect(b,0,16,27,1,'W');prect(b,2,17,2,3,'W');prect(b,23,17,2,3,'W');

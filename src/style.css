@@ -1121,12 +1121,12 @@ body.th-home #main section.jr .npc{color:#7a2e5a}body.th-home #main section.jr .
 .early-cooking .row{flex-wrap:wrap}
 @media (max-width:560px){.early-cooking button{min-height:44px}}
 
-.kitchen-order-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px}
-.kitchen-order-form label{display:grid;gap:4px}
-.kitchen-order-form label:first-child{min-width:0;flex:0 1 auto}
-.kitchen-order-form select{max-width:100%;min-height:36px;padding:4px 8px;background:var(--panel);color:var(--ink);border:1px solid var(--rule);font:inherit}
-.kitchen-order-form p{flex-basis:100%;margin:2px 0}
-#kitchen-orders:focus-visible{outline:2px solid var(--lamp)}
+.kitchen-order-form,.nh-order-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px 12px}
+.kitchen-order-form label,.nh-order-form label{display:grid;gap:4px}
+.kitchen-order-form label:first-child,.nh-order-form label:first-child{min-width:0;flex:0 1 auto}
+.kitchen-order-form select,.nh-order-form select{max-width:100%;min-height:36px;padding:4px 8px;background:var(--panel);color:var(--ink);border:1px solid var(--rule);font:inherit}
+.kitchen-order-form p,.nh-order-form p{flex-basis:100%;margin:2px 0}
+#kitchen-orders:focus-visible,#nh-orders:focus-visible{outline:2px solid var(--lamp)}
 @media (prefers-reduced-motion:no-preference){.zinovii-frames.order{animation-duration:4.8s}}
 /* Журнал квестів і панель відстеження (#170) */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

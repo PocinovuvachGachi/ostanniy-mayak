@@ -79,6 +79,14 @@ const QUESTS=[
   {id:'task.kitchen',cat:'task',t:()=>'Місце біля столу',final:()=>!!s.f.kitchenEquipped,parts:[{id:'p',obj:[
     {id:'q.kitchen',t:()=>'Облаштувати робоче місце Зиновія на кухні.',vis:()=>!!s.f.kitchenAdvice,done:()=>!!s.f.kitchenEquipped,need:'opt',
       hint:()=>s.f.kitchenEquipped?'':`Потрібно: ${costTxt(KITCHEN_SETUP_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,to:[{a:'kitchenSetup'},{a:'bpop',i:'cl:zinovii'}]}]}]},
+  // Ремесло Горпини (#179): урок простої сітки й необов'язкове місце для плетіння. Окрема факультативна задача,
+  // щоб не повертати «Новий дім» зі стану «очікує продовження».
+  {id:'task.weaving',cat:'task',t:()=>'Ремесло Горпини',final:()=>!!(nh().lesson&&nh().work),parts:[{id:'p',obj:[
+    {id:'q.weave.lesson',t:()=>'Навчитися в Горпини плести просту сітку.',vis:()=>!!nh().lesson||nhLessonReady(),done:()=>!!nh().lesson,need:'opt',
+      to:[{a:'bpop',i:'cl:horpyna'},{a:'nhLesson'}]},
+    {id:'q.weave.work',t:()=>'Облаштувати Горпині місце для плетіння біля хатини.',vis:()=>!!nh().work||nhWorkReady(),done:()=>!!nh().work,need:'opt',
+      hint:()=>nh().work?'':`Потрібно: ${costTxt(NH_WORK_COST)} (маєш ${fmt(s.r.wood)} плавника, ${fmt(s.r.scrap)} брухту).`,
+      to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:worksite'}]}]}]},
   // Особиста історія Зиновія (#168). Етап I — один розділ; далі лінія «очікує продовження», не «завершено».
   // Перший запис — лише після справжньої зачіпки (zh.heard). Цілі необов'язкові: основний сюжет від них не залежить.
   {id:'personal.zinovii',cat:'personal',t:()=>'Дорога додому',final:()=>false,

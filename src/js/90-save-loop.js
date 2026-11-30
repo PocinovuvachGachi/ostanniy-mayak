@@ -57,11 +57,11 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
   if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[k])s.wf[k]=1}delete s.wup;
   if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);if(s.eq.ranged===undefined)s.eq.ranged='';
-  loadKitchenOrder();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
+  loadKitchenOrder();loadNhOrder();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
-  kitchenOrderTick(false);const quietDone=quietPotTick();
+  kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
   if(migratedFx||quietDone||migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
   }catch(e){s=fresh()}}
 
@@ -82,6 +82,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popB){
   popB='';render();if(zinovii)focusZinoviiCard(false);if(resident)focusNhCard(resident,false);
 }});
 if(typeof addEventListener==='function')addEventListener('resize',()=>{if(popB)placePop()});
+// Стан «Усі дії списком» на березі фіксуємо вже на кліку: подія toggle асинхронна, і перемальовування між кліком
+// та toggle могло знову згорнути список (плаваючий тест граблів у #180).
+document.addEventListener('click',e=>{const sm=e.target.closest?.('.shore-alist > summary');if(sm)shoreListOpen=sm.parentElement.open?0:1},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.isConnected&&d.classList.contains('shore-alist'))shoreListOpen=d.open?1:0;if(d&&d.classList&&d.classList.contains('ledg'))s.ldOpen=d.open?1:0;if(d&&d.classList&&d.classList.contains('sett'))ftOpen=d.open?1:0},true);
 document.addEventListener('click',e=>{if(lpF){lpF=0;e.preventDefault();e.stopImmediatePropagation();setTimeout(hideTip,2500)}},true);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return;
@@ -95,12 +98,17 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
   if(zinoviiToggle||zinoviiDialogue)focusZinoviiCard(popB===ZINOVII_CARD);
   if(nhToggle||nhDialogue)focusNhCard(nhToggle||nhDialogue,popB===(nhToggle||nhDialogue));
   if(el.dataset.a==='kitchenOrderView')document.getElementById('kitchen-orders')?.focus({preventScroll:true});
+  if(el.dataset.a==='nhOrderView')document.getElementById('nh-orders')?.focus({preventScroll:true});
   save()});
 document.addEventListener('change',e=>{
   const form=e.target.closest('.kitchen-order-form');
   if(form&&readKitchenOrderForm(form))render();
+  const nf=e.target.closest('.nh-order-form');
+  if(nf&&readNhOrderForm(nf))render();
 });
 document.addEventListener('submit',e=>{
+  const nf=e.target.closest('.nh-order-form');
+  if(nf){e.preventDefault();if(!readNhOrderForm(nf))return;act('nhOrder',String(nhOrderDraft));render();document.getElementById('nh-orders')?.focus({preventScroll:true});return}
   const form=e.target.closest('.kitchen-order-form');
   if(!form)return;
   e.preventDefault();

@@ -214,9 +214,9 @@ raw=JSON.stringify(Object.assign(JSON.parse(raw),{nh:'x'}));load();A(typeof s.nh
 
 /* 13. Головний маршрут незалежний: квести GO/SQ, оглядова й ятері не потребують особистої лінії. */
 setup();
-const main0=JSON.stringify(QUESTS.filter(q=>q.cat!=='personal').map(q=>[q.id,qState(q)]));
+const main0=JSON.stringify(QUESTS.filter(q=>q.cat!=='personal'&&q.id!=='task.weaving').map(q=>[q.id,qState(q)]));
 offer();hut();for(let n=0;n<4;n++)build(n);act('zoneAct','hut:party');drain();questTick();
-A(JSON.stringify(QUESTS.filter(q=>q.cat!=='personal').map(q=>[q.id,qState(q)]))===main0,'основні лінії не змінились');
+A(JSON.stringify(QUESTS.filter(q=>q.cat!=='personal'&&q.id!=='task.weaving').map(q=>[q.id,qState(q)]))===main0,'основні лінії не змінились');
 A(!/nh\(\)|nhStage|nhSettled/.test(String(BD.find(b=>b.id==='traps').show)),'ятері відкриваються без хатини');
 
 /* 14. Картки й розмови: контекст, теми, кнопки; без лічильників. */
