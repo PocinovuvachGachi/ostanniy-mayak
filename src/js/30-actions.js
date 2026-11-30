@@ -97,6 +97,8 @@ function act0(a,i){
   case 'nhOrderCancel':nhOrderCancel();break;
   case 'nhOrderCollect':nhOrderCollect();break;
   case 'nhOrderView':nhOrderView();break;
+  case 'trapUp':trapUp();break;
+  case 'trapCatch':trapCatchTake();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;
   case 'martinLog':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLogTalk(i==='find');break;

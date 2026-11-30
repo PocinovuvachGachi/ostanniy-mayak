@@ -12,7 +12,7 @@ const NH_STAGES=[
   {id:'roof',c:{wood:40,scrap:20},t:'Перекрити дах і скласти піч',q:'Перекрити дах і скласти піч.'},
   {id:'settle',c:{wood:20,scrap:10},t:'Облаштувати хатину для родини',q:'Облаштувати хатину, щоб Горпина з Петриком могли переселитися.'}];
 const nh=()=>s.nh&&typeof s.nh==='object'&&!Array.isArray(s.nh)?s.nh:(s.nh={});
-const NH_KEYS=['look','offer','call','party','charm','lesson','work'];
+const NH_KEYS=['look','offer','call','party','charm','lesson','work','trapUp'];
 function nhSanitize(){
   const z=nh(),out={};
   for(const k of NH_KEYS)if(z[k])out[k]=1;
@@ -21,6 +21,7 @@ function nhSanitize(){
   if(out.party&&out.stage!==4)delete out.party;
   if(out.call&&out.stage!==4)delete out.call;
   if(out.work&&out.stage!==4)delete out.work;
+  if(out.trapUp&&!out.work)delete out.trapUp;
   s.nh=out;
 }
 const horpynaPresent=()=>!!(s.f.horpyna||s.mst?.horpyna);
@@ -30,7 +31,8 @@ const nhPartyDone=()=>!!nh().party;
 const nhHut=()=>s.localProgress?.hut||{};
 const nhCostPlain=c=>Object.keys(c).map(k=>c[k]+' '+({wood:'плавника',scrap:'брухту'}[k]||RN[k])).join(', ');
 // Єдине джерело коефіцієнта ятерів: виробництво (онлайн і офлайн через flow) та описи.
-const trapsRate=()=>0.25*wolf()*(nhSettled()?NH_TRAPS:1);
+// Множники переселення (+10%) і вдосконалення (+10%) — від спільної бази, див. trapsMult у 27d.
+const trapsRate=()=>0.25*wolf()*trapsMult();
 // Чинний слот оберега: множник лише до базового шансу рідкісних берегових знахідок (SHORE_FINDS).
 const shoreFindMult=()=>{const id=s.eq?.charm;return id&&IT[id]?.rareFind?IT[id].rareFind:1};
 
@@ -263,7 +265,7 @@ function nhTick(){
 /* ---- кнопки в картках (сцена й список використовують ту саму картку) ---- */
 function nhHorpynaButtons(){
   return (nhOfferReady()?btn('Поговорити про стару хатину','nhOffer'):'')+
-    (nhPartyReady()?btn('Прийти на новосілля','nhParty'):'')+nhCraftButtons();
+    (nhPartyReady()?btn('Прийти на новосілля','nhParty'):'')+nhCraftButtons()+trapUpCardButton();
 }
 function nhZoneExtra(){
   const n=nhStage(),S=NH_STAGES[n];

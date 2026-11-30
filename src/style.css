@@ -1175,3 +1175,8 @@ button.nw[data-q="opt"]::after{display:none}
 .nh-warm.party{background:radial-gradient(closest-side,rgba(255,200,110,.34),rgba(255,166,64,0))}
 @media (prefers-reduced-motion:no-preference){.nh-warm{animation:nh-flicker 4s ease-in-out infinite}}
 @keyframes nh-flicker{0%,100%{opacity:.85}50%{opacity:1}}
+/* Особливий улов в ятерях (P4.6.6c): постійний знак «!» і легке гойдання; без руху — лише знак. */
+.ob.tcatch .bang{opacity:1!important;left:72%;top:4%}
+@media (prefers-reduced-motion:no-preference){.ob.tcatch .obi,.ob.tcatch .obo{animation:tcb 1.6s ease-in-out infinite}}
+@media (prefers-reduced-motion:reduce){.ob.tcatch .bang{animation:none}}
+@keyframes tcb{50%{transform:translateY(-7%) rotate(-2deg)}}

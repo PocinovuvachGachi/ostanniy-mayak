@@ -52,8 +52,10 @@ const BLD3={
     if(g>2){prect(b,62,0,2,22,'X');pline(b,62,1,50,8,'X');pline(b,50,8,50,16,'H');prect(b,48,16,5,3,'X')}return b},
   house:g=>hut(26,13,10,{wall:['V','W','X'],roof:['t','v','w'],door:1,dw:5,dh:8,win:[18],lit:1,chim:1,chimX:5})};
 /* bottom-center anchors on the 432x240 yard */
-const BANC={forge:[174,146],smoke:[232,154],kiln:[270,158],dummy:[150,186],boom:[402,186],traps:[410,236],pot:[322,224],render:[204,186],steel:[290,142],coalpit:[262,196],glass:[334,172],apoth:[240,222],garden:[100,236],sandpit:[296,224],shipyard:[364,186]};
+const BANC={forge:[174,146],smoke:[232,154],kiln:[270,158],dummy:[150,186],boom:[402,186],traps:[386,236],pot:[322,224],render:[204,186],steel:[290,142],coalpit:[262,196],glass:[334,172],apoth:[240,222],garden:[100,236],sandpit:[296,224],shipyard:[364,186]};
 const HOUSES=[[20,186],[46,164],[16,232],[60,218]];
+// Додаток до ключа кешу зображення будівлі, коли вигляд залежить не лише від рівня (ятері Горпини).
+const BKEY={};
 const BSMK3={forge:'chim',smoke:'chim',kiln:'top',steel:'chim',coalpit:'top',house:'chim',render:'top'};
 /* Люди біля вогнища: стоять чи сидять обличчям до вогню; бік до вогню підсвічений жаром */
 /* Пісок плямами: великі темніші й світліші латки, рідкі камінці — без дрібного «зерна» */
