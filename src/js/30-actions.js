@@ -1,7 +1,7 @@
 /* ============ ACTIONS ============ */
 function act0(a,i){
   if(a.indexOf('c_')===0){cAct(a,i);return}
-  if(a==='tclose'){const at=+i;for(const x of s.log)if(x&&x.at===at)x.cl=1;lastToast=null;dirty=1;return}
+  if(a==='tclose'){const[at,t,n]=String(i).split('|');const x=s.log.find(x=>x&&!x.cl&&x.at===+at&&(t==null||x.t===t)&&(n==null||String(x.m.length)===n));if(x)x.cl=1;lastToast=null;dirty=1;return}
   if(a==='tutList'){tutLibrary();return}
   if(a==='tutRead'){tutRead(i);return}
   if(a==='tutFight'){tutFight();return}

@@ -81,7 +81,7 @@ act('pkLook','b');A(!pk().found&&/Дочекайся відпливу/.test(s.lo
 low();const L=rShore();
 A(['e','a','b','d'].every(k=>shows(L,'pkLook',k))&&shows(L,'pkDrawing'),'відплив: чотири ділянки й малюнок у списку');
 // Кожна ознака малюнка відсікає рівно одну неправильну ділянку; правильна збігається з усіма.
-const F={e:{wet:0,gaze:1,before:1,hump:0},a:{wet:1,gaze:1,before:0,hump:0},b:{wet:1,gaze:1,before:1,hump:1},d:{wet:1,gaze:0,before:1,hump:1}};
+const F={e:{wet:0,gaze:1,before:0,hump:0},a:{wet:1,gaze:1,before:0,hump:0},b:{wet:1,gaze:1,before:1,hump:1},d:{wet:1,gaze:0,before:1,hump:1}};
 A(Object.keys(F).filter(k=>Object.values(F[k]).every(Boolean)).join()==='b'&&Object.keys(PK_SPOTS).join()==='e,a,b,d','єдиний повний збіг — b');
 A(['wet','gaze','before','hump'].every(f=>Object.keys(F).filter(k=>F[k][f]).length>=2),'жодна ознака сама не вирішує загадку');
 A(!/скарб|хрестик|схован|між|кал/i.test(Object.values(PK_SPOTS).map(S=>S.label()).join(' ')),'назви ділянок нейтральні');

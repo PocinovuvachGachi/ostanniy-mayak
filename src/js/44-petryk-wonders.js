@@ -151,6 +151,6 @@ function pkSpotArt(kind){
 function pkShoreHS(W,H){
   if(!pkSpotsOn())return '';
   let h='';for(const k in PK_SPOTS){const S=PK_SPOTS[k],lab=S.label();
-    h+=ob('pk:'+k,'pkLook',k,obURL('pkspot:'+S.kind,()=>pkSpotArt(S.kind)),S.x,S.y,W,H,lab,`<b>Каміння на відпливі</b><br>Вода відійшла, і між каменями можна зазирнути.`)}
+    h+=ob('pk:'+k,'pkLook',k,obURL('pkspot:'+S.kind,()=>pkSpotArt(S.kind)),S.x,S.y,W,H,lab,`<b>Каміння на відпливі</b><br>Вода відійшла, і між каменями можна зазирнути.`,{z:NH_Z_HUT+S.y})}
   return h;
 }

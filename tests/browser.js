@@ -553,6 +553,81 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     A(/дзвіночок/.test(await p.locator('#q-side\\.amber').innerText()),'журнал: завершена лінія в архіві · '+width);
     await p.close();
   }
+  // P4.6.6f (#187): насичені сцени зі справжніх збережень бота — перекриття точок «Нового дому» з усіма чинними точками,
+  // межі сцени, мобільна ширина, клавіатура, звук без автозапуску, картка Бурштина не відкривається сама на новому відпливі.
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
+    const NEW=/^(cl:amber|amb:petryk|pk:|trapcatch|b:traps|nh:hut|cl:horpyna|cl:petryk|zone:hut:)/;
+    for(const width of [360,390,1280]){
+      const mobile=width<500,p=await page(width,900,{hasTouch:mobile});
+      await p.emulateMedia({reducedMotion:mobile?'reduce':'no-preference'});
+      const ld=async(name,setup)=>{await p.evaluate(([raw,setup])=>{const d=JSON.parse(raw);Date.now=(n=>()=>n)(d.ts);localStorage.setItem(KEY,raw);load();popB='';MG=null;
+          s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];s.dlg=[];s.at='';s.localZone='';s.cb=null;s.lastAct=Date.now();
+          window.__snd=0;if(!window.__sf0)window.__sf0=sfx;sfx=(k,...a)=>{if(k==='windchime')window.__snd++;return window.__sf0(k,...a)};
+          if(setup)eval(setup);render()},[FX(name),setup]);await p.waitForTimeout(250)};
+      // Критерій — клікабельність: центр кожної точки «Нового дому» натискає саме її, а центри чинних точок, які вона
+      // зачіпає прямокутником, і далі належать їм (прозорі поля будівель не рахуються перекриттям).
+      const check=async(tag)=>{await p.evaluate(()=>{s.dlg=[];popB='';render();const t=document.getElementById('toast');if(t)t.style.display='none'});await p.waitForTimeout(80);const r=await p.evaluate(re=>{const R=new RegExp(re),sc=document.querySelector('#stage .scn');if(!sc)return{err:'no scene'};const B=sc.getBoundingClientRect();
+          const L=[...sc.querySelectorAll('button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect(),e]),bad=[],out=[];
+          const V=document.querySelector('#stage').getBoundingClientRect();const hit=(e,r)=>{const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;if(x<Math.max(0,V.left)||y<Math.max(0,V.top)||x>Math.min(innerWidth,V.right)||y>Math.min(innerHeight,V.bottom))return true;const t=document.elementFromPoint(x,y);return t&&t.closest('[data-k]')===e};
+          for(const[k,r,e]of L){if(!R.test(k))continue;const cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;if(cx<B.left||cx>B.right||cy<B.top||cy>B.bottom)out.push(k);
+            if(!hit(e,r)){const t=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);bad.push(k+' (центр зайнятий: '+(t?.closest('[data-k]')?.dataset.k||t?.id||t?.className||t?.tagName)+')')}
+            for(const[k2,r2,e2]of L){if(k2===k||R.test(k2))continue;const ix=Math.min(r.right,r2.right)-Math.max(r.left,r2.left),iy=Math.min(r.bottom,r2.bottom)-Math.max(r.top,r2.top);if(ix>1&&iy>1&&!hit(e2,r2)){const t=document.elementFromPoint((r2.left+r2.right)/2,(r2.top+r2.bottom)/2)?.closest('[data-k]');if(t&&R.test(t.dataset.k))bad.push(k2+' (центр закрито '+t.dataset.k+')')}}}
+          return{ov:bad,out,n:L.filter(([k])=>R.test(k)).length+sc.querySelectorAll('[data-sk="amb:petryk"]').length,scroll:document.documentElement.scrollWidth>innerWidth}},NEW.source);
+        A(!r.err&&!r.ov.length,'клікабельність точок «Нового дому» · '+tag+' · '+width+' '+(r.ov||[]).join(','));
+        A(!r.err&&!r.out.length,'точки в межах сцени · '+tag+' · '+width+' '+(r.out||[]).join(','));
+        A(!r.scroll,'без горизонтальної прокрутки · '+tag+' · '+width);return r};
+      // Берег: пошук на відпливі + Бурштин після подарунка + чинні точки (когг, граблі, плавун, краби) — удень і вночі.
+      for(const ph of['y','n']){
+        await ld('open',`s.tab='shore';s.dbgPh=GR='${ph}';s.tideEpoch=Date.now()-(TIDE*20+TIDE_LOW_START+90)*1000;s.f.seal=1;s.sealCyc=tideCyc();
+          s.f.boat=1;s.ship={until:Date.now()+9e5,offers:OFFERS.slice(0,2),done:[]};giveI('rake');s.rakeSand.dry={id:91,kind:'dry',reward:{scrap:1}};s.rakeSand.wet={id:92,kind:'wet',reward:{scrap:1}};
+          s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;s.f.crab1=1;s.shf='poolcrab';s.shfCyc=tideCyc();`);
+        const r=await check('берег, відплив, пошук + Бурштин + когг/граблі/плавун/краби, '+ph);
+        A(r.n>=6,'на березі видно ділянки, Бурштина й Петрика · '+ph+' · '+width+' ('+r.n+')');
+      }
+      // Подарунок ще лежить: картки Бурштина немає, лише чинна подія; плавун на воді замість бочки.
+      await ld('open',`s.tab='shore';s.tideEpoch=Date.now()-(TIDE*20+TIDE_LOW_START+90)*1000;s.f.seal=1;s.sealCyc=tideCyc()-1;s.shf='sealgift';s.shfCyc=tideCyc();
+        s.flot=null;s.f.hook=1;s.hookWater.pending={id:7,kind:'plank',reward:{wood:3}};`);
+      await check('берег, подарунок + плавун');
+      A(await p.locator('#stage [data-k="cl:amber"]').count()===0&&await p.locator('#stage [data-k^="shf:sealgift"]').count()===1,'поки лежить подарунок — лише чинна подія · '+width);
+      // Двір: хатина, ятері з уловом, мешканці, дзвіночок — пізнє проходження з усіма будівлями.
+      await ld('late',`s.tab='home';s.trapCatch.pend={k:'fish',q:4};`);
+      await check('двір, пізнє проходження, улов');
+      // Хатина з усіма дивовижами.
+      await ld('late',`s.tab='home';s.localZone='hut';`);
+      await check('хатина з дивовижами');
+      // Журнал і хатина на вузькому екрані.
+      await ld('late',`s.tab='journal';s.jt='goals';const j=qjs();j.cat='side';j.arch.side=1;`);
+      A(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),'журнал без горизонтальної прокрутки · '+width);
+      // Звук: рендер і reload не грають дзвіночок; лише дія.
+      await ld('late',`s.tab='home';s.audio={on:1,amb:0,mus:0,sfx:40};`);
+      await p.evaluate(()=>{render();save();load();render()});
+      A(await p.evaluate(()=>window.__snd)===0,'рендер і завантаження без звуку · '+width);
+      await p.evaluate(()=>{popB='';act('bpop','cl:petryk');act('amberChimeLook')});
+      A(await p.evaluate(()=>window.__snd)===1,'дзвіночок звучить лише на дію · '+width);
+      // Картка Бурштина, залишена відкритою на приплив, не відкривається сама наступного відпливу.
+      await ld('late',`s.tab='shore';s.f.seal=1;s.tideEpoch=Date.now()-(TIDE*30+TIDE_LOW_START+90)*1000;s.sealCyc=tideCyc();`);
+      await p.locator('#stage [data-k="cl:amber"]').click();
+      await p.evaluate(()=>{s.tideEpoch-=TIDE_LOW_START*0+TIDE*1000*0;const t=Date.now;Date.now=()=>t()+TIDE*1000;checks();render()});
+      await p.evaluate(()=>{s.sealCyc=tideCyc();render()});
+      A(await p.locator('#popl .amber-pop').count()===0,'картка Бурштина не відкривається сама на новому відпливі · '+width);
+      await p.close();
+    }
+  }
+  // Сповіщення внизу (баг автора 01.12.2026): «✕» закриває лише одне, навіть якщо три прийшли з однієї дії.
+  for(const width of [390,1280]){
+    const p=await page(width,900,{hasTouch:width<500});
+    await p.evaluate(()=>{s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];render();
+      s.log=[];lastToast=null;say('Перше сповіщення','info');say('Друге сповіщення','find');say('Третє сповіщення','story');render()});
+    await p.waitForTimeout(400);await p.evaluate(()=>{s.log=s.log.filter(x=>/сповіщення$/.test(x.m));lastToast=null;render()});
+    const mine=async()=>(await p.locator('#toast .tst .ev-text').allInnerTexts()).filter(t=>/сповіщення$/.test(t));
+    A((await mine()).length===3,'три сповіщення · '+width);
+    await p.locator('#toast .tst',{hasText:'Друге сповіщення'}).locator('.tx').click();await p.waitForTimeout(150);
+    const left=await mine();
+    A(left.length===2&&!left.includes('Друге сповіщення'),'закрито лише натиснуте · '+width+' '+left.join(' / '));
+    await p.close();
+  }
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});
