@@ -326,6 +326,8 @@ if(MARTIN)console.log('MARTIN '+JSON.stringify({route:MARTIN,audit,mat:mat(),foo
 if(SAVES)console.log('SAVE late '+JSON.stringify(s));
 if(HOME)console.log('HOME '+JSON.stringify(HM));if(HOME)console.log('HOMEROUTE '+JSON.stringify(HR));
 if(HOME)console.log('HOMESTATE '+JSON.stringify({nh:nh(),pk:pk(),amber:amb(),tc:trapCatch(),order:s.nhOrder,inv:{snare:s.inv.snare||0,homelight:s.inv.homelight||0},q:QUESTS.filter(qLineVis).filter(q=>/horpyna|weaving|traps|petryk|amber/.test(q.id)).map(q=>q.id+':'+qState(q)),fordDone:HMX.fordDone,signal:HMX.signal,reunion:HMX.reunion,lvl:s.h.lvl}));
+if(HOME||CHECK)console.log('MILESTONES '+JSON.stringify(HMX));
 if(CHECK)console.log('fails',ckFails);
+console.log('SIMEND');
 if(${!!process.env.SIMJSON})console.log(JSON.stringify(ev));
 })();`);

@@ -208,6 +208,20 @@ A(qState(QBY['personal.horpyna'])==='wait'||!qLineVis(QBY['personal.horpyna'])||
 const odd0=JSON.stringify(s.odd||{});RQ=[.1,.1,.1];next();checks();act('trapCatch');A(JSON.stringify(s.odd||{})===odd0,'колекції не змінено');
 A(!s.chs.some(c=>/traps|bottle/.test(c)),'основний сюжет не зачеплено');
 
+/* 10. Годинник пристрою відвели назад (аудит P4.6.6f, рев'ю #188): жодного повторного кидка ні на відведеному циклі,
+   ні після повернення до того самого циклу; reload посередині теж не перекидає; наступний справжній цикл — один кидок. */
+setup();up();next();checks();
+const k0=trapCatch().cyc,m0=trapCatch().n;
+A(k0===trapCatchCycle()&&!pend(),'базовий цикл зафіксовано');
+now-=3*CYC;A(trapCatchCycle()<k0,'цикл «з минулого»');
+A(rolls(()=>{checks();checks()})===0&&trapCatch().cyc===k0&&!pend(),'годинник назад: жодного кидка, цикл не скинуто');
+reload();A(rolls(()=>checks())===0&&trapCatch().cyc===k0,'reload з годинником назад: так само');
+now+=3*CYC;A(trapCatchCycle()===k0,'повернулись до того самого циклу');
+A(rolls(()=>{checks();reload();checks()})===0&&!pend()&&trapCatch().n===m0,'той самий цикл удруге не розігрується (і після reload)');
+RQ=[.1,.1,.1];next();A(rolls(()=>checks())===3&&pend()&&trapCatch().cyc===k0+1,'наступний справжній цикл — рівно один кидок');
+const q1=JSON.stringify(pend());now-=CYC;checks();now+=CYC;reload();checks();
+A(JSON.stringify(pend())===q1,'невибраний улов не замінюється після переведення годинника туди й назад');
+
 Math.random=R0;
 console.log('fails',fails);
 })();
