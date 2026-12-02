@@ -122,7 +122,10 @@ function xlSync(){
     const spec=obURL('zone:obj:'+XL.zone+':'+k+':'+Number(!!p[k]),()=>HI(o.art)(!!p[k],p));
     el.classList.toggle('xl-lit',xlBoxHit({x:o.x,y:o.y,w:spec[2],h:spec[3]},XL.x,XL.y,L.r));
   }
-  if(stat&&stat.textContent!==XL.status)stat.textContent=XL.status;
+  const shown=XL.paused?'':XL.status;
+  if(stat&&stat.textContent!==shown)stat.textContent=shown;
+  // Ненав'язливе озвучення руху: лише після короткої зупинки плями, без повторів; пауза й вихід його скасовують.
+  xlClr(XL.say);XL.say=XL.paused?0:xlSet(()=>{XL.say=0;xlAnnounce()},450);
 
   if(XL.focus&&hnd){XL.focus=0;hnd.focus({preventScroll:true})}
 }
@@ -210,7 +213,9 @@ if(typeof document!=='undefined'&&document.addEventListener){
     if(!fresh||e.isTrusted)XLP.skip=null;
   },true);
   // Фокус на пляму переводимо лише тоді, коли режим увімкнули з клавіатури.
-  document.addEventListener('pointerdown',()=>{XL.kbd=false},true);
+  // Новий справжній дотик чи клік — нова послідовність: поглинання кліку від попереднього жесту більше не діє,
+  // а «мертвий» запис того самого вказівника (повторне використання pointerId) знято. Іншого пальця не чіпаємо.
+  document.addEventListener('pointerdown',e=>{XL.kbd=false;if(!e.isTrusted)return;XLP.skip=null;if(XLP.dead&&(XLP.dead.id===e.pointerId||Date.now()-XLP.dead.at>10000))XLP.dead=null},true);
   document.addEventListener('keydown',e=>{XL.kbd=true},true);
   document.addEventListener('keydown',e=>{
     if(!XL.on||e.defaultPrevented)return;

@@ -108,7 +108,7 @@ function betterLightOwned(){
 }
 
 /* ---- тимчасовий стан режиму ---- */
-const XL={kbd:false,on:false,zone:'',x:0,y:0,hold:{},timer:0,say:0,status:'',lastStatus:'',focus:0,refocus:'',paused:false,away:false,gen:0};
+const XL={kbd:false,on:false,zone:'',x:0,y:0,hold:{},timer:0,say:0,status:'',lastStatus:'',spoken:'',focus:0,refocus:'',paused:false,away:false,gen:0};
 /* Жести світла (дотик/перетягування) й поглинання синтетичного кліку. Кожен жест пам'ятає номер сесії XL.gen і
    сцену, де почався; будь-яке скидання (вихід, зміна зони, завантаження, бій, діалог, втрата світла) збільшує gen,
    тож застарілий pointerup нічого не рухає й нічого не натискає. */
@@ -121,7 +121,7 @@ function xlInputReset(){
   if(d?.el){try{d.el.releasePointerCapture(d.id)}catch(e){}}
 }
 function xlSilence(){
-  XL.status='';XL.lastStatus='';xlClr(XL.say);XL.say=0;
+  XL.status='';XL.lastStatus='';XL.spoken='';xlClr(XL.say);XL.say=0;
   const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;
   if(el)el.textContent='';
 }
@@ -223,7 +223,8 @@ function xlReveal(id,k){
   p.xl={...(p.xl||{}),[k]:1};
   delete XL.hold[k];
   const o=localDef(id).objects[k];
-  say(o.found||('Світло вихоплює: '+xlName(o,p)+'.'),'world');
+  const msg=o.found||('Світло вихоплює: '+xlName(o,p)+'.');
+  say(msg,'world');xlSpeak(msg);XL.lastStatus='';
   dirty=1;save();return true;
 }
 // Enter: оглянути освітлений об'єкт, найближчий до центру плями. Бій, скриньку й замок Enter не запускає.
@@ -234,14 +235,23 @@ function xlInspect(){
     .sort((a,b)=>Math.hypot(a.x+a.w/2-XL.x,a.y+a.h/2-XL.y)-Math.hypot(b.x+b.w/2-XL.x,b.y+b.h/2-XL.y));
   const t=cand[0];
   if(!t){XL.status='Тут світло не вихоплює нічого, що варто оглянути.';xlAnnounce(true);return false}
-  return localAct(id+':'+t.k);
+  const before=s.log[0]?.id,ok=localAct(id+':'+t.k);
+  // Огляд з клавіатури: те, що побачив хранитель, одразу звучить у тому самому aria-live.
+  if(ok&&s.log[0]&&s.log[0].id!==before){xlSpeak(s.log[0].m);XL.lastStatus=''}
+  return ok;
 }
 function xlAnnounce(force){
   if(XL.paused||!XL.on)return;
   if(!force&&XL.status===XL.lastStatus)return;
   XL.lastStatus=XL.status;
+  xlSpeak(XL.status);
+}
+// Негайне озвучення події (виявлення, огляд) у тому самому aria-live; наступний стан руху озвучиться знову.
+function xlSpeak(text){
+  if(XL.paused||!XL.on||!text)return;
+  const t=String(text).replace(/<[^>]+>/g,'');XL.spoken=t;
   const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;
-  if(el)el.textContent=XL.status;
+  if(el)el.textContent=t;
 }
 // Чинна кнопка огляду позначок вводить у режим і наводить світло на двері; сам огляд робить чинна дія.
 function xlAim(id,k){

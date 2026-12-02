@@ -5837,7 +5837,7 @@ function betterLightOwned(){
 }
 
 /* ---- тимчасовий стан режиму ---- */
-const XL={kbd:false,on:false,zone:'',x:0,y:0,hold:{},timer:0,say:0,status:'',lastStatus:'',focus:0,refocus:'',paused:false,away:false,gen:0};
+const XL={kbd:false,on:false,zone:'',x:0,y:0,hold:{},timer:0,say:0,status:'',lastStatus:'',spoken:'',focus:0,refocus:'',paused:false,away:false,gen:0};
 /* Жести світла (дотик/перетягування) й поглинання синтетичного кліку. Кожен жест пам'ятає номер сесії XL.gen і
    сцену, де почався; будь-яке скидання (вихід, зміна зони, завантаження, бій, діалог, втрата світла) збільшує gen,
    тож застарілий pointerup нічого не рухає й нічого не натискає. */
@@ -5850,7 +5850,7 @@ function xlInputReset(){
   if(d?.el){try{d.el.releasePointerCapture(d.id)}catch(e){}}
 }
 function xlSilence(){
-  XL.status='';XL.lastStatus='';xlClr(XL.say);XL.say=0;
+  XL.status='';XL.lastStatus='';XL.spoken='';xlClr(XL.say);XL.say=0;
   const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;
   if(el)el.textContent='';
 }
@@ -5952,7 +5952,8 @@ function xlReveal(id,k){
   p.xl={...(p.xl||{}),[k]:1};
   delete XL.hold[k];
   const o=localDef(id).objects[k];
-  say(o.found||('Світло вихоплює: '+xlName(o,p)+'.'),'world');
+  const msg=o.found||('Світло вихоплює: '+xlName(o,p)+'.');
+  say(msg,'world');xlSpeak(msg);XL.lastStatus='';
   dirty=1;save();return true;
 }
 // Enter: оглянути освітлений об'єкт, найближчий до центру плями. Бій, скриньку й замок Enter не запускає.
@@ -5963,14 +5964,23 @@ function xlInspect(){
     .sort((a,b)=>Math.hypot(a.x+a.w/2-XL.x,a.y+a.h/2-XL.y)-Math.hypot(b.x+b.w/2-XL.x,b.y+b.h/2-XL.y));
   const t=cand[0];
   if(!t){XL.status='Тут світло не вихоплює нічого, що варто оглянути.';xlAnnounce(true);return false}
-  return localAct(id+':'+t.k);
+  const before=s.log[0]?.id,ok=localAct(id+':'+t.k);
+  // Огляд з клавіатури: те, що побачив хранитель, одразу звучить у тому самому aria-live.
+  if(ok&&s.log[0]&&s.log[0].id!==before){xlSpeak(s.log[0].m);XL.lastStatus=''}
+  return ok;
 }
 function xlAnnounce(force){
   if(XL.paused||!XL.on)return;
   if(!force&&XL.status===XL.lastStatus)return;
   XL.lastStatus=XL.status;
+  xlSpeak(XL.status);
+}
+// Негайне озвучення події (виявлення, огляд) у тому самому aria-live; наступний стан руху озвучиться знову.
+function xlSpeak(text){
+  if(XL.paused||!XL.on||!text)return;
+  const t=String(text).replace(/<[^>]+>/g,'');XL.spoken=t;
   const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;
-  if(el)el.textContent=XL.status;
+  if(el)el.textContent=t;
 }
 // Чинна кнопка огляду позначок вводить у режим і наводить світло на двері; сам огляд робить чинна дія.
 function xlAim(id,k){
@@ -8280,7 +8290,7 @@ function act0(a,i){
   if(a==='raidGo'||a==='raidHide'){(s.dlg||[]).shift();raidResolve(a==='raidGo');dirty=1;return}
   if(a==='reset'){resetAsk=1;dirty=1;return}
   if(a==='resetNo'){resetAsk=0;dirty=1;return}
-  if(a==='resetYes'){s=fresh();deckHaulAt=0;resetAsk=0;save();dirty=1;return}
+  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();resetAsk=0;save();dirty=1;return}
   if(s.cb)return;
   if(a==='zoneEnter'){localEnter(i);return}
   if(a==='zoneBack'){localBack(i);return}
@@ -11919,7 +11929,10 @@ function xlSync(){
     const spec=obURL('zone:obj:'+XL.zone+':'+k+':'+Number(!!p[k]),()=>HI(o.art)(!!p[k],p));
     el.classList.toggle('xl-lit',xlBoxHit({x:o.x,y:o.y,w:spec[2],h:spec[3]},XL.x,XL.y,L.r));
   }
-  if(stat&&stat.textContent!==XL.status)stat.textContent=XL.status;
+  const shown=XL.paused?'':XL.status;
+  if(stat&&stat.textContent!==shown)stat.textContent=shown;
+  // Ненав'язливе озвучення руху: лише після короткої зупинки плями, без повторів; пауза й вихід його скасовують.
+  xlClr(XL.say);XL.say=XL.paused?0:xlSet(()=>{XL.say=0;xlAnnounce()},450);
 
   if(XL.focus&&hnd){XL.focus=0;hnd.focus({preventScroll:true})}
 }
@@ -12007,7 +12020,9 @@ if(typeof document!=='undefined'&&document.addEventListener){
     if(!fresh||e.isTrusted)XLP.skip=null;
   },true);
   // Фокус на пляму переводимо лише тоді, коли режим увімкнули з клавіатури.
-  document.addEventListener('pointerdown',()=>{XL.kbd=false},true);
+  // Новий справжній дотик чи клік — нова послідовність: поглинання кліку від попереднього жесту більше не діє,
+  // а «мертвий» запис того самого вказівника (повторне використання pointerId) знято. Іншого пальця не чіпаємо.
+  document.addEventListener('pointerdown',e=>{XL.kbd=false;if(!e.isTrusted)return;XLP.skip=null;if(XLP.dead&&(XLP.dead.id===e.pointerId||Date.now()-XLP.dead.at>10000))XLP.dead=null},true);
   document.addEventListener('keydown',e=>{XL.kbd=true},true);
   document.addEventListener('keydown',e=>{
     if(!XL.on||e.defaultPrevented)return;
@@ -12803,7 +12818,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
   if(migratedFx||quietDone||migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
-  }catch(e){s=fresh()}}
+  }catch(e){s=fresh();if(typeof xlReset==='function')xlReset()}}
 
 let tipEl=null,lpT=0,lpF=0;
 function showTip(el,x,y){const t=el.getAttribute('data-tip'),d=$('tip');if(!t||!d)return;if(tipEl!==el){d.innerHTML=t;tipEl=el}d.style.display='block';const r=d.getBoundingClientRect();let px=x+14,py=y+16;

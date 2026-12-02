@@ -146,9 +146,9 @@ act('zoneAct','hold:rats');drain();A(s.cb&&s.cb.win===MARTIN_RATS_WIN&&!xlActive
 render();A(!xlActive(),'у бою режим не діє');
 
 /* 13. Повне очищення тимчасового стану (рев'ю #192): вихід, зміна зони, завантаження, бій. */
-const dirtyXL=()=>{XL.hold={xlTally:now};XL.status='щось';XL.lastStatus='щось';XL.focus=1;XL.refocus='light';XL.away=true;
+const dirtyXL=()=>{XL.hold={xlTally:now};XL.status='щось';XL.lastStatus='щось';XL.spoken='щось';XL.timer=77;XL.say=78;XL.focus=1;XL.refocus='light';XL.away=true;
   XLP.drag={id:7,gen:XL.gen,sc:{isConnected:true},el:null,moved:false};XLP.tap={id:8,gen:XL.gen};XLP.skip={gen:XL.gen,t:now}};
-const clean=()=>!XL.on&&XL.zone===''&&XL.x===0&&XL.y===0&&!Object.keys(XL.hold).length&&XL.status===''&&XL.lastStatus===''&&!XL.focus&&!XL.away&&!XL.paused&&!XLP.drag&&!XLP.tap&&!XLP.skip;
+const clean=()=>!XL.on&&XL.zone===''&&XL.x===0&&XL.y===0&&!Object.keys(XL.hold).length&&XL.status===''&&XL.lastStatus===''&&XL.spoken===''&&!XL.focus&&!XL.refocus&&!XL.away&&!XL.paused&&!XL.timer&&!XL.say&&!XLP.drag&&!XLP.tap&&!XLP.skip;
 base('lamp',{rats:1});hold();drain();act('xlTool','light');at(200,90);dirtyXL();let g0=XL.gen;
 act('zoneBack','hold');
 A(clean()&&XL.gen>g0,'зміна зони очищає режим, пляму, утримання, жести й озвучення');
@@ -186,6 +186,26 @@ A(toolActive()===''&&/data-i="hands" aria-pressed="true"/.test(xlPanelHTML())&&/
 toolSelect('light');A(toolActive()==='light','інструмент вмикається через контракт XTOOLS');
 toolSelect('light');A(toolActive()===''&&XL.refocus==='light','повторне натискання вимикає');
 s.tools.open={};toolSelect('light');A(toolActive()==='','невідкритий інструмент не вмикається');
+
+/* 17. Нова гра (resetYes): тимчасовий стан світла не переходить у нову гру. */
+base('lamp',{rats:1});hold();drain();act('xlTool','light');at(200,90);dirtyXL();g0=XL.gen;
+act('reset');act('resetYes');
+A(clean()&&XL.gen>g0&&!toolOpen('light')&&localCurrent()==='','нова гра очищає режим, пляму, утримання, жести, таймери й озвучення');
+A(XLP.dead&&XLP.dead.id===7,'незавершений дотик старої гри позначено мертвим (його клік буде погашено)');
+
+/* 18. Озвучення подій (aria-live через XL.spoken). */
+base('lamp',{rats:1});s.localProgress.hold={navDoor:1};hold();drain();act('xlTool','light');
+at(...centre(box('hold','xlWear')));
+A(XL.spoken==='Світло вихоплює світлі дошки біля трапа.','виявлення одразу озвучується');
+at(...centre(box('hold','xlWear')));act('xlInspect');
+A(/витерті до світлого дерева/.test(XL.spoken),'огляд з клавіатури озвучує побачене');
+xlAnnounce();A(XL.spoken===XL.status&&/Світло біля трапа/.test(XL.spoken),'стан плями озвучується після зупинки руху');
+dlg({k:'world',title:'Тест',body:'<p>…</p>'});render();
+A(XL.paused&&XL.spoken===''&&XL.status==='','пауза очищає озвучення');
+xlAnnounce(true);A(XL.spoken==='','під час паузи нічого не озвучується');
+drain();render();at(XL.x+1,XL.y);xlAnnounce();
+A(/Світло/.test(XL.spoken),'після паузи озвучення відновлюється');
+act('xlTool','hands');A(XL.spoken==='','вихід із режиму очищає озвучення');
 
 console.log('fails',fails);
 })();

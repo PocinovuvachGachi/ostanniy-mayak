@@ -858,6 +858,21 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       await boot(p);{const [hx,hy]=await lightOn(131,75);await touch('touchStart',hx,hy);await p.evaluate(()=>{act('zoneBack','hold');render()});await p.waitForTimeout(150);
         await touch('touchEnd');await p.waitForTimeout(250);
         A(await p.evaluate(()=>s.localZone==='deck'),'нерухомий старий дотик не повертає в трюм'+tag)}
+      // Повтор у тому самому місці після скасованого жесту: новий незалежний дотик не поглинається —
+      // ні коли завершальний клік старого дотику прийшов, ні коли браузер його не надіслав.
+      await boot(p);{
+        const [hx,hy]=await lightOn(131,75);
+        await touch('touchStart',hx,hy);await p.evaluate(()=>{act('zoneBack','hold');render()});await p.waitForTimeout(150);
+        await touch('touchEnd');await p.waitForTimeout(80);
+        A(await p.evaluate(()=>s.localZone==='deck'),'старий дотик погашено'+tag);
+        await p.touchscreen.tap(hx,hy);await p.waitForTimeout(250);
+        A(await p.evaluate(()=>s.localZone==='hold'),'новий дотик у тому самому місці одразу після скасованого працює'+tag);
+        await p.evaluate(()=>{act('zoneBack','hold');render()});await p.waitForTimeout(150);
+        // Стан «клік не прийшов»: поглинання від мертвого жесту ще чекає саме в цій точці.
+        await p.evaluate(([x,y])=>{XLP.skip={gen:XL.gen,x,y,t:Date.now(),any:true}},[hx,hy]);
+        await p.touchscreen.tap(hx,hy);await p.waitForTimeout(250);
+        A(await p.evaluate(()=>s.localZone==='hold'&&!XLP.skip),'якщо старий клік не прийшов, новий дотик у тій самій точці все одно працює'+tag);
+      }
       // pointercancel.
       await boot(p);{const [hx,hy]=await lightOn(150,70),before=await fp(p);await touch('touchStart',hx,hy);await touch('touchCancel');await p.waitForTimeout(200);
         A(await fp(p)===before,'скасований дотик нічого не робить'+tag)}
@@ -887,9 +902,26 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       A(await p.evaluate(()=>!s.localProgress.hold.xl?.xlTally),'повернення курсора починає відлік спочатку · 1280');
       await p.waitForTimeout(350);
       A(await p.evaluate(()=>s.localProgress.hold.xl?.xlTally===1),'0,4 с у сцені — риски виявлено · 1280');
+      // aria-live: стан після зупинки руху, виявлення й огляд — змістовні повідомлення.
+      await p.evaluate(()=>{XL.hold={};delete s.localProgress.hold.xl;delete s.localProgress.hold.xlWear;render()});
+      const sr=()=>p.evaluate(()=>document.getElementById('xlsr').textContent);
+      const ribsC=await p.evaluate(()=>{const o=localDef('hold').objects.ribs;return[o.x+8,o.y+30]});
+      {const [rx,ry]=await L2C(p,...ribsC);await p.mouse.move(rx,ry);await p.waitForTimeout(600);}
+      A(/Світло під шпангоутами/.test(await sr())&&/шпангоут/.test(await sr()),'після зупинки плями озвучується, що освітлено · 1280 '+await sr());
+      const wr=await p.evaluate(()=>{const t=xlTargets('hold').find(t=>t.k==='xlWear');return[t.x+t.w/2,t.y+t.h/2]});
+      {const [wx,wy]=await L2C(p,...wr);await p.mouse.move(wx,wy);await p.waitForTimeout(80);}
+      A(/світлі дошки біля трапа/.test(await sr()),'виявлення озвучується одразу · 1280 '+await sr());
+      await p.evaluate(()=>{act('xlTool','hands');render()});await p.waitForTimeout(100);
+      A(await sr()==='','вихід із режиму очищає aria-live · 1280');
+      await p.locator('.xlp [data-i="light"]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(150);
+      await p.evaluate(([x,y])=>xlMove(x,y),wr);await p.keyboard.press('Enter');await p.waitForTimeout(150);
+      A(/витерті до світлого дерева/.test(await sr()),'огляд Enter озвучує побачене · 1280 '+await sr());
       // Діалог: озвучення очищено, утримання скинуто.
       await p.evaluate(()=>{const o=localDef('hold').objects.ribs;xlMove(o.x+8,o.y+30);dlg({k:'world',title:'Тест',body:'<p>…</p>'});render()});await p.waitForTimeout(100);
       A(await p.evaluate(()=>XL.paused&&document.getElementById('xlsr').textContent===''&&!document.getElementById('xlstat')?.textContent),'діалог призупиняє режим і очищає озвучення · 1280');
+      await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});
+      {const [rx,ry]=await L2C(p,...ribsC);await p.mouse.move(rx+3,ry);await p.waitForTimeout(600);}
+      A(!await p.evaluate(()=>XL.paused)&&/Світло/.test(await sr()),'після діалогу озвучення відновлюється · 1280 '+await sr());
       await p.close();
     }
   }

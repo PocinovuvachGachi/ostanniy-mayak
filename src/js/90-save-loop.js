@@ -64,7 +64,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
   if(migratedFx||quietDone||migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
-  }catch(e){s=fresh()}}
+  }catch(e){s=fresh();if(typeof xlReset==='function')xlReset()}}
 
 let tipEl=null,lpT=0,lpF=0;
 function showTip(el,x,y){const t=el.getAttribute('data-tip'),d=$('tip');if(!t||!d)return;if(tipEl!==el){d.innerHTML=t;tipEl=el}d.style.display='block';const r=d.getBoundingClientRect();let px=x+14,py=y+16;
