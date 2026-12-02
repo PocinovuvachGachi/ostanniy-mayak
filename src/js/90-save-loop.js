@@ -7,6 +7,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   zhSanitize();
   nhSanitize();
   localSanitize();
+  toolsSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
   const migratedWinch=migrateWinch(d.winchMigrationV);

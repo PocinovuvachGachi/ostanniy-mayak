@@ -209,9 +209,11 @@ function localZoneScene(){
     const seen=!!p[k],key=o.artKey?.(p)??Number(seen);
     const art=obURL('zone:obj:'+id+':'+k+':'+key,()=>HI(o.art)(seen,p)),label=localLabel(o,p);
     const tip='<b>'+label+'</b>'+(seen&&o.text?'<br>'+localObservation(o,p):'');
-    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0}:{});
+    const xd=XL_ZONES[id]?.details?.[k]?{cls:'xl-known'}:{};
+    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0,...xd}:xd);
   }
   h+=localEntryHS(W,H);
+  h+=xlLayers(id);
   const light=z.lit?' data-light="'+holdLight()+'"':'';
   return '<div class="scn" data-scn="zone-'+id+'"'+light+' style="'+scnD()+'">'+h+'</div>';
 }

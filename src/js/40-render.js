@@ -573,7 +573,7 @@ function restoreTideFocus(el,root){
   (match||fallback)?.focus({preventScroll:true});
 }
 function render(){
-  localSanitize();
+  localSanitize();xlGuard();
   if(popB===ZINOVII_CARD&&(!zinoviiCardContext()||s.cb||s.raid))popB='';
   if(nhCardId(popB)&&(!nhCardContext()||s.cb||s.raid))popB='';
   tideRenderTime=Date.now();
@@ -581,10 +581,10 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn','nhLook'].includes(action)||action?.startsWith('zone')||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn','nhLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   const el=keepFocus?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
   paintedTide=tide;
-  try{renderView();restoreTideFocus(el,root)}finally{tideRenderTime=null;paintingTide=false}
+  try{renderView();restoreTideFocus(el,root);xlSync()}finally{tideRenderTime=null;paintingTide=false}
 }
 function renderView(){B={};bn=0;
   const tl=TABS.filter(t=>s.tabs[t[0]]);

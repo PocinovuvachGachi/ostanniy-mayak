@@ -1204,3 +1204,29 @@ button.nw[data-q="opt"]::after{display:none}
 @keyframes ambLift{30%{transform:translateY(-6%)}60%{transform:translateY(2%)}}
 @keyframes ambToy{0%{opacity:1;transform:translate(-120%,40%) rotate(0)}45%{opacity:1;transform:translate(-260%,-120%) rotate(-200deg)}55%{opacity:0;transform:translate(-300%,60%)}80%{opacity:0}100%{opacity:1;transform:translate(0,40%) rotate(0)}}
 @keyframes ambSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+/* P4.7.2: рухоме світло й панель дослідницьких інструментів */
+.scn .xl-spot{position:absolute;pointer-events:none;z-index:952;mix-blend-mode:screen;image-rendering:pixelated}
+.scn .xl-hid{position:absolute;inset:0;pointer-events:none;z-index:300;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.scn .xl-hid img{position:absolute;image-rendering:pixelated}
+.scn .xl-hid img.xl-faint{opacity:.8}
+.scn .xl-h{position:absolute;z-index:960;margin:0;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;cursor:grab;min-width:0;min-height:0;box-shadow:none;pointer-events:none}
+/* Ручку плями тягнуть пальцем; для миші вона прозора, щоб не перекривати об'єкти під плямою. */
+@media (pointer:coarse){.scn .xl-h{pointer-events:auto}}
+.scn[data-xlin="touch"] .xl-h{pointer-events:auto}
+.scn .xl-h:focus-visible{outline:2px dashed #ffe1a8;outline-offset:1px}
+.scn[data-xlin="mouse"] .xl-h{pointer-events:none}
+.scn:has(.xl-spot){cursor:crosshair}
+.scn .ob.xl-known{opacity:.62;transition:opacity .25s}
+.scn .ob.xl-known.xl-lit,.scn .ob.xl-known:focus-visible{opacity:1}
+.xlp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:6px 8px;background:#ece4cf;border:2px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.35);color:var(--ink)}
+.xlp button{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0;padding:4px 10px 4px 6px;font-size:14px;line-height:1.1}
+.xlp button img{width:24px;height:24px;image-rendering:pixelated}
+.xlp .xlb[aria-pressed="true"]{background:var(--ink);color:#f6edd5;border-color:var(--ink)}
+.xlp.active .xlf{box-shadow:inset 0 0 0 1px var(--ink)}
+.xlp .xlfa{opacity:.8}
+.xlp .xl-sub{font-size:13px}
+.xlp .xl-stat{flex:1 1 100%;margin:2px 2px 0;font-size:13px;line-height:1.35;color:var(--ink);min-height:0}
+.xlp .xl-stat:empty{display:none}
+.xlp.fold .xl-stat{display:none}
+@media (max-width:480px){.xlp{gap:4px;padding:5px 6px}.xlp button{padding:4px 8px 4px 5px;font-size:13px}.xlp:not(.fold) .xlfn{display:none}}
+@media (prefers-reduced-motion:reduce){.scn .ob.xl-known{transition:none}}

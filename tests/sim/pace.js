@@ -250,6 +250,7 @@ const homeCtx=()=>{if(s.at)return false;if(localCurrent()&&localCurrent()!=='hut
 const hut=k=>{if(localCurrent()!=='hut')A('zoneEnter','hut',2);A('zoneAct','hut:'+k);dialogs();act('zoneBack','hut')};
 let hmLook=0,hmWrong=0,hmHint=0;
 function homeRoute(){
+  if(SAVES&&!s.cb&&!s.f.rats&&holdLight()&&holdDarkSeen()&&!s.localProgress.hold?.visited)hmark('prehold','перед першим входом у трюм');
   if(!HOME||s.cb||s.at)return 0;const z=nh();
   if(SAVES&&s.f.drown1&&!s.f.horpyna)hmark('prerescue','перед порятунком');
   if(SAVES&&s.f.horpyna&&!z.offer)hmark('rescued','щойно після порятунку');
@@ -259,9 +260,9 @@ function homeRoute(){
   if(!z.offer&&homeCtx()){act('bpop','cl:horpyna');A('nhOffer');dialogs();hmark('offer','Горпина пропонує відновити хатину');return '2'}
   if(z.offer&&nhStage()<4&&!(ORDER==='amberfirst'&&!amb().chime)){const S=NH_STAGES[nhStage()];if(afford(S.c)&&homeCtx()){hut(S.id);hmark('stage'+nhStage(),'хатина: стадія '+nhStage());return '3'}}
   if(nhPartyReady()&&homeCtx()){act('bpop','cl:horpyna');A('nhParty');dialogs();hmark('party','новосілля');return '4'}
-  if(nhLessonReady()&&homeCtx()){act('bpop','cl:horpyna');A('nhLesson');dialogs();hmark('lesson','урок простої сітки');return '5'}
+  if(nhLessonReady()&&homeCtx()){act('bpop','cl:horpyna');A('nhLesson');dialogs();if(nh().lesson)hmark('lesson','урок простої сітки');return '5'}
   if(nhWorkReady()&&afford(NH_WORK_COST)&&homeCtx()){hut('worksite');hmark('work','місце для плетіння');return '6'}
-  if(nhOrdersOpen()&&!s.nhOrder&&!HM.order&&s.r.wood>=30&&homeCtx()){if(localCurrent()!=='hut')A('zoneEnter','hut',2);A('nhOrder','2');act('zoneBack','hut');hmark('order','замовлення Горпині');return '7'}
+  if(nhOrdersOpen()&&!s.nhOrder&&!HM.order&&s.r.wood>=30&&homeCtx()){if(localCurrent()!=='hut')A('zoneEnter','hut',2);A('nhOrder','2');act('zoneBack','hut');if(s.nhOrder)hmark('order','замовлення Горпині');return '7'}
   if(s.nhOrder?.ready&&homeCtx()){if(localCurrent()!=='hut')A('zoneEnter','hut',2);A('nhOrderCollect');act('zoneBack','hut');hmark('orderDone','сітки забрано');return '8'}
   if(trapUpReady()&&afford(TRAP_UP_COST)&&homeCtx()){act('bpop','cl:horpyna');A('trapUp');dialogs();hmark('trapUp','ятері вдосконалено');return '9'}
   if(trapCatch().pend&&!trapCatchShort(trapCatch().pend)&&homeCtx()&&!localCurrent()){A('trapCatch');dialogs();hmark('catch'+trapCatch().n,'особливий улов №'+trapCatch().n);return '10'}
