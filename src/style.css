@@ -360,6 +360,9 @@ body.th-shore .scn{border-image:var(--fr-wood) 4 / 12px round}
 .fog.f2{opacity:.1;animation-duration:60s;animation-direction:reverse}
 @keyframes fogm{to{transform:translateX(-50%)}}
 button.ob,span.ob{position:absolute;margin:0;padding:0;border:0;background:transparent;border-radius:0;overflow:visible;cursor:pointer;z-index:2;line-height:0;min-width:0}
+/* P4.6.6f (рев'ю #188): дрібні точки «Нового дому» на вузьких екранах — невидиме поле натискання щонайменше 24×24 CSS px
+   довкола центру точки. Малюнок, розмір і місце точки не змінюються; більші точки поле не розширює. */
+.scn :is(button.ob[data-k="cl:horpyna"],button.ob[data-k="cl:petryk"],button.ob[data-k^="pk:"],button.ob[data-k="cl:amber"],button.ob[data-k="trapcatch"])::after{content:"";position:absolute;left:min(0px,calc(50% - 12px));right:min(0px,calc(50% - 12px));top:min(0px,calc(50% - 12px));bottom:min(0px,calc(50% - 12px))}
 span.ob.deco{cursor:default;pointer-events:none}
 button.ob:hover:not(:disabled),button.ob:focus-visible{background:transparent;outline:none}
 .ob .obw,.ob .obj{position:absolute;inset:0;display:block;transition:transform .18s ease-out}

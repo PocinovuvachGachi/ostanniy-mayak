@@ -17,6 +17,8 @@ function loadAmber(){
 }
 // Бурштин лишається на камені: після знайомства чи забраного подарунка в цьому самому відпливі.
 const amberHere=()=>{if(!s.f.seal||!tideKnown()||!tideLow()||s.sealCyc==null||s.sealCyc!==tideCyc())return false;const v=shfVisible();return v!=='seal'&&v!=='sealgift'};
+// Рев'ю-аудит P4.6.6f: картка, лишена відкритою на приплив, не повинна сама відкритися на наступному відпливі.
+function amberTick(){if(popB===AMB_CARD&&!amberHere()){popB='';dirty=1}}
 const amberCan=cyc=>amberHere()&&atShore()&&localCanAct()&&!s.dlg.length&&String(cyc)===String(tideCyc());
 
 /* ---- коротка анімація реакції: лише в пам'яті сторінки, без збереження й таймерів гри ---- */

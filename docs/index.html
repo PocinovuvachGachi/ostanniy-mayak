@@ -374,6 +374,9 @@ body.th-shore .scn{border-image:var(--fr-wood) 4 / 12px round}
 .fog.f2{opacity:.1;animation-duration:60s;animation-direction:reverse}
 @keyframes fogm{to{transform:translateX(-50%)}}
 button.ob,span.ob{position:absolute;margin:0;padding:0;border:0;background:transparent;border-radius:0;overflow:visible;cursor:pointer;z-index:2;line-height:0;min-width:0}
+/* P4.6.6f (рев'ю #188): дрібні точки «Нового дому» на вузьких екранах — невидиме поле натискання щонайменше 24×24 CSS px
+   довкола центру точки. Малюнок, розмір і місце точки не змінюються; більші точки поле не розширює. */
+.scn :is(button.ob[data-k="cl:horpyna"],button.ob[data-k="cl:petryk"],button.ob[data-k^="pk:"],button.ob[data-k="cl:amber"],button.ob[data-k="trapcatch"])::after{content:"";position:absolute;left:min(0px,calc(50% - 12px));right:min(0px,calc(50% - 12px));top:min(0px,calc(50% - 12px));bottom:min(0px,calc(50% - 12px))}
 span.ob.deco{cursor:default;pointer-events:none}
 button.ob:hover:not(:disabled),button.ob:focus-visible{background:transparent;outline:none}
 .ob .obw,.ob .obj{position:absolute;inset:0;display:block;transition:transform .18s ease-out}
@@ -3950,7 +3953,15 @@ const onCd=k=>(s.cd[k]||0)>Date.now();
 const setCd=(k,sec)=>{s.cd[k]=Date.now()+sec*1000};
 function fr(n){return String(Math.round(n*100)/100).replace('.',',')}
 function fmt(n){n=Math.floor(n+1e-9);return n>=10000?String(Math.round(n/100)/10).replace('.',',')+'к':String(n)}
-function say(m,t='info'){if(!m)return;const L0=s.log[0],now=Date.now();if(L0&&!L0.cl&&L0.m===m&&L0.t===t&&now-L0.at<9000){L0.n=(L0.n||1)+1;L0.at=now;dirty=1;return}s.log.unshift({m,t,at:now});if(s.log.length>60)s.log.length=60;dirty=1}
+/* Кожен запис журналу подій має стабільний унікальний id (лічильник s.logId у збереженні). Сповіщення адресуються
+   лише за ним: «✕» закриває саме натиснуте, а DOM-вузол не плутає записи з однаковим часом, типом чи початком тексту
+   (#187/#188). Час at, порядок і злиття повторів (×N) — як і раніше. Старі журнали без id отримують їх від найстаршого. */
+function logIds(){let mx=0;const seen=new Set();for(const x of s.log)if(x&&typeof x==='object'&&Number.isInteger(x.id)&&x.id>0&&!seen.has(x.id)){seen.add(x.id);mx=Math.max(mx,x.id)}
+  let n=Math.max(mx,Number.isInteger(s.logId)?s.logId:0);const own=new Set();
+  for(let i=s.log.length-1;i>=0;i--){const x=s.log[i];if(!x||typeof x!=='object')continue;if(Number.isInteger(x.id)&&x.id>0&&!own.has(x.id)){own.add(x.id);continue}x.id=++n;own.add(x.id)}
+  s.logId=n}
+function say(m,t='info'){if(!m)return;const L0=s.log[0],now=Date.now();if(L0&&!L0.cl&&L0.m===m&&L0.t===t&&now-L0.at<9000){L0.n=(L0.n||1)+1;L0.at=now;dirty=1;return}
+  if(!Number.isInteger(s.logId)||s.log.some(x=>x&&typeof x==='object'&&x.id==null))logIds();s.log.unshift({m,t,at:now,id:++s.logId});if(s.log.length>60)s.log.length=60;dirty=1}
 function add(k,v){s.r[k]+=v;if(v>0&&(k==='fish'||k==='prov')&&typeof capOf==='function'){const cp=capOf(k);if(s.r[k]>cp){s.r[k]=Math.max(cp,s.r[k]-v);if(!s.f.capHit&&k==='fish'){s.f.capHit=1;say('Кошик із рибою повний — більше не влазить.','world')}}}if(v>0){if(!s.seen[k]){s.seen[k]=1;dirty=1}if(s.tot[k]!==undefined)s.tot[k]+=v}}
 function giveI(id,n=1){s.inv[id]=(s.inv[id]||0)+n;s.seenI=s.seenI||{};s.seenI[id]=1;const it=IT[id];s.pack=s.pack||[];s.belt=s.belt||[];
   if(it.slot==='weapon'||it.slot==='ranged'){if(!s.pack.includes(id)&&s.pack.length<packSlots())s.pack.push(id);if(!s.eq[it.slot]&&s.pack.includes(id))s.eq[it.slot]=id}
@@ -4101,7 +4112,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   if(s.tabs.hero&&!s.h.bg&&(s.nv||{}).grow)offerBg();
   // Спершу сюжетно потрібні відкриття, далі знайомство з системами.
   novTick(true);shoreTick();dryTick();shfTick();beamTick();folkTick();wolfTick();kitTick();rsiegeTick();curTick();stage3Tick();
-  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();nhOrderTick();trapCatchTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
+  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();nhOrderTick();trapCatchTick();amberTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
   if(!s.tabs.chron&&s.chs.length&&!s.cb&&!(s.dlg||[]).some(d=>d.chap)&&novCan())unlock('chron');
   raidCheck();tutTick();shoreFindTick();
   const newHook=hookWaterTick(shoreDt);
@@ -6321,7 +6332,9 @@ function trapCatchRoll(n,bottle,r,r2){
 function trapCatchTick(){
   if(!trapsUpgraded())return false;
   const cyc=trapCatchCycle(),T=trapCatch();
-  if(cyc==null||T.cyc===cyc)return false;
+  // Цикл лише зростає (епоха після знайомства з припливом не рухається). Якщо годинник пристрою відвели назад,
+  // нічого не перекидаємо й не скидаємо: інакше той самий цикл можна було б розіграти вдруге (аудит P4.6.6f).
+  if(cyc==null||T.cyc===cyc||T.cyc!=null&&cyc<T.cyc)return false;
   const first=T.cyc==null;T.cyc=cyc;
   if(!first&&!T.pend&&trapsWork()&&Math.random()<TRAP_CATCH_P){
     T.pend=trapCatchRoll(T.n,T.b,Math.random(),Math.random());
@@ -6437,7 +6450,7 @@ function pkOpen(){
    мокре каміння під низькими хвилями; на погляді ока-калюжі (ліворуч від калюжі); ще не доходячи до ланцюжка каменів;
    поруч — камінь із двома горбами. Кожна з чотирьох ділянок, крім однієї, не збігається рівно з якоюсь ознакою. */
 const pkPathName=()=>s.f.fordSeen?'брід':'кам’яна стежка';
-const PK_DRAW_ALT='Дитячий малюнок олівцями: ліворуч висока вежа з вогнем; від її підніжжя навскіс у море — ланцюжок круглих каменів; праворуч — кругла синя калюжа, намальована як око, зіниця дивиться ліворуч; хвилі намальовано низько, під ними сині риски мокрого каміння; червоний хрестик стоїть біля сірого каменя з двома горбами; у кутку три крапки.';
+const PK_DRAW_ALT='Дитячий малюнок олівцями: ліворуч висока вежа з вогнем; від її підніжжя навскіс у море — ланцюжок круглих каменів; праворуч — кругла синя калюжа, намальована як око, зіниця дивиться ліворуч; хвилі намальовано низько, під ними сині риски мокрого каміння; червоний хрестик стоїть на цих синіх рисках біля сірого каменя з двома горбами, на погляді ока й ще не доходячи до ланцюжка каменів; у кутку три крапки.';
 function pkDrawingFig(){
   return `<figure class="pk-paper">${pimg(pxURL('pk:draw2',pkDrawingArt),288,192,'pk-img',PK_DRAW_ALT)}<figcaption class="m">`+
     `На малюнку: ліворуч <b>вежа з вогнем</b>; від її підніжжя в море тягнеться <b>ланцюжок круглих каменів</b>; праворуч — <b>кругла калюжа-око</b>, і зіниця дивиться ліворуч. `+
@@ -6638,6 +6651,8 @@ function loadAmber(){
 }
 // Бурштин лишається на камені: після знайомства чи забраного подарунка в цьому самому відпливі.
 const amberHere=()=>{if(!s.f.seal||!tideKnown()||!tideLow()||s.sealCyc==null||s.sealCyc!==tideCyc())return false;const v=shfVisible();return v!=='seal'&&v!=='sealgift'};
+// Рев'ю-аудит P4.6.6f: картка, лишена відкритою на приплив, не повинна сама відкритися на наступному відпливі.
+function amberTick(){if(popB===AMB_CARD&&!amberHere()){popB='';dirty=1}}
 const amberCan=cyc=>amberHere()&&atShore()&&localCanAct()&&!s.dlg.length&&String(cyc)===String(tideCyc());
 
 /* ---- коротка анімація реакції: лише в пам'яті сторінки, без збереження й таймерів гри ---- */
@@ -7950,7 +7965,7 @@ for(const D of[{id:'zbyten',c:{herb:3,prov:1},who:'Левко',how:'Трави, 
 /* ============ ACTIONS ============ */
 function act0(a,i){
   if(a.indexOf('c_')===0){cAct(a,i);return}
-  if(a==='tclose'){const at=+i;for(const x of s.log)if(x&&x.at===at)x.cl=1;lastToast=null;dirty=1;return}
+  if(a==='tclose'){const id=+i;const x=Number.isInteger(id)&&id>0?s.log.find(x=>x&&x.id===id):null;if(x){x.cl=1;for(const y of s.log)if(y&&y!==x&&!y.cl&&y.m===x.m&&y.t===x.t)y.cl=1}lastToast=null;dirty=1;return}
   if(a==='tutList'){tutLibrary();return}
   if(a==='tutRead'){tutRead(i);return}
   if(a==='tutFight'){tutFight();return}
@@ -8857,12 +8872,14 @@ let lastToast='';
 const TOAST_MS=11000,TOAST_PIN=new Set(['lvl']),TOAST_LONG={story:18000,find:14000,quest:14000};const toastMs=t=>TOAST_LONG[t]||TOAST_MS;
 function toastList(now){const pin=s.log.filter(x=>x&&x.at&&TOAST_PIN.has(x.t)&&!x.cl).slice(0,1),reg=s.log.filter(x=>x&&x.at&&!x.cl&&now-x.at<toastMs(x.t)&&!pin.includes(x));
   const seen=new Set();return pin.concat(reg).sort((p,q)=>q.at-p.at).filter(x=>{const k=x.t+'|'+x.m;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3).reverse()}
-function rToast(){const now=Date.now(),L=toastList(now),el=$('toast');const key=L.map(x=>x.at+':'+(x.n||1)).join();if(key===lastToast)return;lastToast=key;
+function rToast(){if(s.log.some(x=>x&&typeof x==='object'&&x.id==null))logIds();const now=Date.now(),L=toastList(now),el=$('toast');const key=L.map(x=>x.id+':'+x.at+':'+(x.n||1)).join();if(key===lastToast)return;lastToast=key;
   if(!el.querySelector){el.innerHTML=L.map(x=>x.m).join('');return}const keep=new Set();
-  for(const x of L){const id=x.m.length+'|'+x.m.slice(0,24)+'|'+x.t,pin=TOAST_PIN.has(x.t);keep.add(id);let n=[...el.children].find(c=>c.dataset.id===id);
-    if(!n){n=document.createElement('div');n.className='tst t-'+x.t+(pin?' pin':'');n.setAttribute('role','status');n.dataset.id=id;
-      n.innerHTML=`<img class="tico" src="${tagURL(x.t)}" alt="" width="18" height="18"><span class="ev-text">${x.m}</span><b class="tcn"></b><button type="button" class="tx" data-a="tclose" data-i="${x.at}" aria-label="Закрити">✕</button>${pin?'':'<i class="tbar"></i>'}`;el.appendChild(n)}
-    n.querySelector('.tx').dataset.i=x.at;const left=Math.max(0,(toastMs(x.t)-(now-x.at))/1000-.6);n.style.setProperty('--left',left.toFixed(2)+'s');n.style.setProperty('--life',(left+.6).toFixed(2)+'s');
+  for(const x of L){const id='L'+x.id,pin=TOAST_PIN.has(x.t);keep.add(id);let n=[...el.children].find(c=>c.dataset.id===id);
+    // Після нової гри чи імпорту id починаються знову: вузол із тим самим id, але іншим записом не перевикористовуємо.
+    if(n&&(n._m!==x.m||n._t!==x.t)){n.remove();n=null}
+    if(!n){n=document.createElement('div');n.className='tst t-'+x.t+(pin?' pin':'');n.setAttribute('role','status');n.dataset.id=id;n._m=x.m;n._t=x.t;
+      n.innerHTML=`<img class="tico" src="${tagURL(x.t)}" alt="" width="18" height="18"><span class="ev-text">${x.m}</span><b class="tcn"></b><button type="button" class="tx" data-a="tclose" data-i="${x.id}" aria-label="Закрити">✕</button>${pin?'':'<i class="tbar"></i>'}`;el.appendChild(n)}
+    n.querySelector('.tx').dataset.i=String(x.id);const left=Math.max(0,(toastMs(x.t)-(now-x.at))/1000-.6);n.style.setProperty('--left',left.toFixed(2)+'s');n.style.setProperty('--life',(left+.6).toFixed(2)+'s');
     n.querySelector('.tcn').textContent=x.n>1?'×'+x.n:'';if(n.dataset.n!==String(x.n||1)){n.dataset.n=String(x.n||1);n.classList.remove('out');void n.offsetWidth}if(!pin)n.classList.add('out')}
   for(const c of[...el.children])if(!keep.has(c.dataset.id))c.remove()}
 
@@ -8984,9 +9001,9 @@ function amberHS(W,H){
   const toy=fx&&fx.toy?`<i class="amb-toy${fx.pose==='stone'?' stone':''}" style="background-image:url(${pxURL(fx.pose==='stone'?'amb:stone':'amb:toy',fx.pose==='stone'?amberStoneArt:amberToyArt)})" aria-hidden="true"></i>`:'';
   let h=ob(AMB_CARD,'bpop',AMB_CARD,obURL('amber:'+pose,()=>amberSealBuf(pose)),AMB_POS[0],AMB_POS[1],W,H,'Бурштин',
     '<b>Бурштин</b><br>Лежить на камені до кінця відпливу. Можна погладити, спостерігати чи погратися з ним разом із Петриком.',
-    {dialog:popB===AMB_CARD,cls:'amber'+(fx?' amb-'+fx.pose:'')+(popB===AMB_CARD?' sel':''),idle:'amb-idle',inner:toy});
+    {z:NH_Z_HUT+AMB_POS[1],dialog:popB===AMB_CARD,cls:'amber'+(fx?' amb-'+fx.pose:'')+(popB===AMB_CARD?' sel':''),idle:'amb-idle',inner:toy});
   const spec=obURL('nh:petryk:stand',()=>petrykFrame('stand',0)),strip=pxURL('nh-frames:petryk:stand',()=>petrykStrip('stand'));
-  h+=ob('amb:petryk','','',spec,AMB_PETRYK_POS[0],AMB_PETRYK_POS[1],W,H,'','',{cls:'nh-resident',inner:innerAt(0,0,PET_W,PET_H,PET_W,PET_H,'nh-frames petryk stand',`background-image:url(${strip})`)});
+  h+=ob('amb:petryk','','',spec,AMB_PETRYK_POS[0],AMB_PETRYK_POS[1],W,H,'','',{cls:'nh-resident',z:-5,inner:innerAt(0,0,PET_W,PET_H,PET_W,PET_H,'nh-frames petryk stand',`background-image:url(${strip})`)});   // декор — позаду точок берега
   return h;
 }
 /* ---- на хатині: дзвіночок під стріхою праворуч від дверей. Двір навколо хатини тісний (маяк, кузня, Горпина, Зиновій),
@@ -10507,17 +10524,21 @@ function nhResidentHS(who,x,y,W,H,zone){
   const spec=obURL('nh:'+who+':'+pose,()=>(who==='horpyna'?horpynaFrame:petrykFrame)(pose,0));
   const strip=pxURL('nh-frames:'+who+':'+pose,()=>(who==='horpyna'?horpynaStrip:petrykStrip)(pose));
   return ob(id,'bpop',id,spec,x,y,W,H,NH_NPC[who].n,`<b>${NH_NPC[who].n}</b><br>${NH_ACTIVITY[who][pose]}`,{
-    dialog:popB===id,cls:'nh-resident'+(popB===id?' sel':''),
+    dialog:popB===id,cls:'nh-resident'+(popB===id?' sel':''),z:NH_Z_FRONT+y+h,
     inner:innerAt(0,0,w,h,w,h,'nh-frames '+who+' '+pose,`background-image:url(${strip})`)});
 }
+/* Аудит P4.6.6f: у пізньому дворі всі будівлі мають широкі прямокутники з прозорими полями, вільної землі немає.
+   Маленькі об'єкти «Нового дому» (мешканці, хатина, знак улову) лежать поверх цих полів, щоб клік по видимому
+   персонажу чи хатині не потрапляв у прозорий край кузні, опудала чи ям. Центри будівель лишаються їхніми. */
+const NH_Z_FRONT=400,NH_Z_HUT=260;
 function nhYardHS(W,H){
   if(!s.f.looked)return '';
   const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone(),!!nh().work));
   const enter=!!nh().offer;
   const smoke=(nhStage()>=3?smkIn(22,0,34,46):'')+amberChimeInner(34,46);
   let h=enter?ob('nh:hut','zoneEnter','hut',spec,NH_HUT_X,NH_HUT_Y,W,H,nhSettled()?'Хатина Горпини':'Стара хатина',
-      `<b>${nhSettled()?'Хатина Горпини':'Стара хатина'}</b><br>${nhSettled()?'Тут тепер живуть Горпина й Петрик.':'Зайти й подивитися, що вже зроблено.'}`,{inner:smoke})
-    :ob('nh:hut','nhLook','',spec,NH_HUT_X,NH_HUT_Y,W,H,'Оглянути стару хатину',`<b>Стара хатина</b>${nh().look?'<br>'+NH_LOOK:''}`,{inner:smoke});
+      `<b>${nhSettled()?'Хатина Горпини':'Стара хатина'}</b><br>${nhSettled()?'Тут тепер живуть Горпина й Петрик.':'Зайти й подивитися, що вже зроблено.'}`,{inner:smoke,z:NH_Z_HUT})
+    :ob('nh:hut','nhLook','',spec,NH_HUT_X,NH_HUT_Y,W,H,'Оглянути стару хатину',`<b>Стара хатина</b>${nh().look?'<br>'+NH_LOOK:''}`,{inner:smoke,z:NH_Z_HUT});
   if(horpynaPresent()){
     const i=nhSettled()?1:0;
     h+=nhResidentHS('horpyna',...NH_YARD_POS.horpyna[i],W,H,false)+nhResidentHS('petryk',...NH_YARD_POS.petryk[i],W,H,false);
@@ -10880,7 +10901,7 @@ function pkSpotArt(kind){
 function pkShoreHS(W,H){
   if(!pkSpotsOn())return '';
   let h='';for(const k in PK_SPOTS){const S=PK_SPOTS[k],lab=S.label();
-    h+=ob('pk:'+k,'pkLook',k,obURL('pkspot:'+S.kind,()=>pkSpotArt(S.kind)),S.x,S.y,W,H,lab,`<b>Каміння на відпливі</b><br>Вода відійшла, і між каменями можна зазирнути.`)}
+    h+=ob('pk:'+k,'pkLook',k,obURL('pkspot:'+S.kind,()=>pkSpotArt(S.kind)),S.x,S.y,W,H,lab,`<b>Каміння на відпливі</b><br>Вода відійшла, і між каменями можна зазирнути.`,{z:NH_Z_HUT+S.y})}
   return h;
 }
 /* Сухий пісок нижче плавника, вологий — за уламком біля крайки води. */
@@ -12243,7 +12264,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   const resolvedRats=s.cb?.win===MARTIN_RATS_WIN&&!!s.cb.over;
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
   if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[k])s.wf[k]=1}delete s.wup;
-  if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);if(s.eq.ranged===undefined)s.eq.ranged='';
+  if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);logIds();if(s.eq.ranged===undefined)s.eq.ranged='';
   loadKitchenOrder();loadNhOrder();loadTrapCatch();loadPk();loadAmber();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}

@@ -553,6 +553,145 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     A(/дзвіночок/.test(await p.locator('#q-side\\.amber').innerText()),'журнал: завершена лінія в архіві · '+width);
     await p.close();
   }
+  // P4.6.6f (#187): насичені сцени зі справжніх збережень бота — перекриття точок «Нового дому» з усіма чинними точками,
+  // межі сцени, мобільна ширина, клавіатура, звук без автозапуску, картка Бурштина не відкривається сама на новому відпливі.
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
+    const NEW=/^(cl:amber|amb:petryk|pk:|trapcatch|b:traps|nh:hut|cl:horpyna|cl:petryk|zone:hut:)/;
+    for(const width of [360,390,1280]){
+      const mobile=width<500,p=await page(width,900,{hasTouch:mobile});
+      const TIDE_S=await p.evaluate(()=>TIDE);
+      await p.emulateMedia({reducedMotion:mobile?'reduce':'no-preference'});
+      const ld=async(name,setup)=>{await p.evaluate(([raw,setup])=>{const d=JSON.parse(raw);Date.now=(n=>()=>n)(d.ts);localStorage.setItem(KEY,raw);load();popB='';MG=null;
+          s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];s.dlg=[];s.at='';s.localZone='';s.cb=null;s.lastAct=Date.now();
+          window.__snd=0;if(!window.__sf0)window.__sf0=sfx;sfx=(k,...a)=>{if(k==='windchime')window.__snd++;return window.__sf0(k,...a)};
+          if(setup)eval(setup);render()},[FX(name),setup]);await p.waitForTimeout(250)};
+      // Критерій — клікабельність: центр кожної точки «Нового дому» натискає саме її, а центри чинних точок, які вона
+      // зачіпає прямокутником, і далі належать їм (прозорі поля будівель не рахуються перекриттям). Точку, що поза
+      // екраном, спершу прокручуємо в поле зору (рев'ю #188: раніше такі центри пропускались). У межах сцени — весь
+      // прямокутник точки, не лише центр. Доступність: назва, фокусованість, поле натискання не менше за 24×24 CSS px (вісім точок довкола центру влучають у саму точку), а де сцена надто щільна — рівноцінна кнопка тієї самої дії поза сценою (виняток WCAG 2.5.8 «рівноцінне»).
+      const check=async(tag)=>{await p.evaluate(()=>{s.dlg=[];popB='';render();const t=document.getElementById('toast');if(t)t.style.display='none'});await p.waitForTimeout(80);const r=await p.evaluate(re=>{const R=new RegExp(re),sc=document.querySelector('#stage .scn');if(!sc)return{err:'no scene'};
+          const L=[...sc.querySelectorAll('button[data-k]')].map(e=>[e.dataset.k,e]),bad=[],out=[],a11y=[],small=[];
+          const ctr=r=>[(r.left+r.right)/2,(r.top+r.bottom)/2];
+          const show=e=>{e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});return e.getBoundingClientRect()};
+          const at=(x,y)=>{const t=document.elementFromPoint(x,y);return t&&t.closest('[data-k]')};
+          for(const[k,e]of L){if(!R.test(k))continue;const r=show(e),B=sc.getBoundingClientRect(),[cx,cy]=ctr(r);
+            if(r.left<B.left-1||r.right>B.right+1||r.top<B.top-1||r.bottom>B.bottom+1)out.push(k+' ['+[r.left-B.left,r.top-B.top,B.right-r.right,B.bottom-r.bottom].map(v=>v.toFixed(0))+']');
+            const t=at(cx,cy);if(t!==e)bad.push(k+' (центр зайнятий: '+(t?.dataset.k||document.elementFromPoint(cx,cy)?.className||'поза екраном')+')');
+            const nm=(e.getAttribute('aria-label')||e.title||e.textContent||'').trim();
+            if(!nm)a11y.push(k+': без назви');if(e.tabIndex<0||e.getAttribute('aria-hidden')==='true')a11y.push(k+': недоступна з клавіатури');
+            {const miss=[[-11,-11],[11,-11],[-11,11],[11,11],[0,-11],[0,11],[-11,0],[11,0]].filter(([dx,dy])=>at(cx+dx,cy+dy)!==e);if(miss.length){const eq=[...document.querySelectorAll('button[data-a="'+e.dataset.a+'"]')].find(b=>b!==e&&!b.closest('#stage .scn')&&b.dataset.i===e.dataset.i&&(()=>{const q=b.getBoundingClientRect();return q.width>=24&&q.height>=24})());
+              if(eq)small.push(k);else a11y.push(k+': поле натискання менше 24×24 ('+r.width.toFixed(0)+'×'+r.height.toFixed(0)+', мимо '+miss.length+') і немає рівноцінної кнопки поза сценою')}}
+            for(const[k2,e2]of L){if(k2===k||R.test(k2))continue;const r1=e.getBoundingClientRect(),q=e2.getBoundingClientRect(),ix=Math.min(r1.right,q.right)-Math.max(r1.left,q.left),iy=Math.min(r1.bottom,q.bottom)-Math.max(r1.top,q.top);
+              if(ix>1&&iy>1){const q2=show(e2),t2=at(...ctr(q2));if(t2&&t2!==e2&&R.test(t2.dataset.k))bad.push(k2+' (центр закрито '+t2.dataset.k+')')}}}
+          scrollTo(0,0);
+          return{ov:bad,out,a11y,small,n:L.filter(([k])=>R.test(k)).length+sc.querySelectorAll('[data-sk="amb:petryk"]').length,scroll:document.documentElement.scrollWidth>innerWidth}},NEW.source);
+        A(!r.err&&!r.ov.length,'клікабельність точок «Нового дому» · '+tag+' · '+width+' '+(r.ov||[]).join(','));
+        A(!r.err&&!r.out.length,'точки цілком у межах сцени · '+tag+' · '+width+' '+(r.out||[]).join(','));
+        A(!r.err&&!r.a11y.length,'доступність точок · '+tag+' · '+width+' '+(r.a11y||[]).join(','));
+        A(!r.scroll,'без горизонтальної прокрутки · '+tag+' · '+width);if(r.small&&r.small.length)console.log('  [a11y] '+tag+' · '+width+': дрібні точки з рівноцінною кнопкою поза сценою — '+r.small.join(','));return r};
+      // Клавіатура: справжні натискання Tab доходять до кожної точки «Нового дому» в сцені, фокус видно, Enter відкриває картку.
+      const keys=async(tag,want,openK)=>{await p.evaluate(()=>{s.dlg=[];popB='';render();document.activeElement?.blur();scrollTo(0,0)});
+        const got=new Set();let vis=null;
+        for(let n=0;n<220&&got.size<want.length;n++){await p.keyboard.press('Tab');const f=await p.evaluate(()=>{const e=document.activeElement;if(!e||!e.dataset.k||!e.closest('#stage'))return null;
+            const cs=getComputedStyle(e),lab=e.querySelector('.hsl');return{k:e.dataset.k,v:cs.outlineStyle!=='none'&&parseFloat(cs.outlineWidth)>0||cs.boxShadow!=='none'||!!(lab&&getComputedStyle(lab).display!=='none'),fv:e.matches(':focus-visible')}});
+          if(f&&want.includes(f.k)){got.add(f.k);if(vis===null||!f.v||!f.fv)vis=vis===false?false:f.v&&f.fv}}
+        const miss=want.filter(k=>!got.has(k));A(!miss.length,'Tab доходить до точок · '+tag+' · '+width+' '+miss.join(','));
+        A(vis===true,'фокус клавіатури видно на точках · '+tag+' · '+width);
+        if(openK){for(let n=0;n<220;n++){if(await p.evaluate(k=>document.activeElement?.dataset.k===k,openK))break;await p.keyboard.press('Tab')}
+          await p.keyboard.press('Enter');await p.waitForTimeout(120);A(await p.evaluate(k=>popB===k||!!document.querySelector('#popl .pop, #popl [role=dialog]'),openK),'Enter відкриває картку '+openK+' · '+width)}};
+      // Берег: пошук на відпливі + Бурштин після подарунка + чинні точки (когг, граблі, плавун, краби) — удень і вночі.
+      for(const ph of['y','n']){
+        await ld('open',`s.tab='shore';s.dbgPh=GR='${ph}';s.tideEpoch=Date.now()-(TIDE*20+TIDE_LOW_START+90)*1000;s.f.seal=1;s.sealCyc=tideCyc();
+          s.f.boat=1;s.ship={until:Date.now()+9e5,offers:OFFERS.slice(0,2),done:[]};giveI('rake');s.rakeSand.dry={id:91,kind:'dry',reward:{scrap:1}};s.rakeSand.wet={id:92,kind:'wet',reward:{scrap:1}};
+          s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;s.f.crab1=1;s.shf='poolcrab';s.shfCyc=tideCyc();`);
+        const r=await check('берег, відплив, пошук + Бурштин + когг/граблі/плавун/краби, '+ph);
+        A(r.n>=6,'на березі видно ділянки, Бурштина й Петрика · '+ph+' · '+width+' ('+r.n+')');
+        if(ph==='y')await keys('берег, відплив',await p.evaluate(re=>[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>e.dataset.k).filter(k=>new RegExp(re).test(k)),NEW.source),'cl:amber');
+      }
+      // Подарунок ще лежить: картки Бурштина немає, лише чинна подія; плавун на воді замість бочки.
+      await ld('open',`s.tab='shore';s.tideEpoch=Date.now()-(TIDE*20+TIDE_LOW_START+90)*1000;s.f.seal=1;s.sealCyc=tideCyc()-1;s.shf='sealgift';s.shfCyc=tideCyc();
+        s.flot=null;s.f.hook=1;s.hookWater.pending={id:7,kind:'plank',reward:{wood:3}};`);
+      await check('берег, подарунок + плавун');
+      A(await p.locator('#stage [data-k="cl:amber"]').count()===0&&await p.locator('#stage [data-k^="shf:sealgift"]').count()===1,'поки лежить подарунок — лише чинна подія · '+width);
+      // Двір: хатина, ятері з уловом, мешканці, дзвіночок — пізнє проходження з усіма будівлями.
+      await ld('late',`s.tab='home';s.trapCatch.pend={k:'fish',q:4};`);
+      await check('двір, пізнє проходження, улов');
+      await keys('двір',['cl:horpyna','cl:petryk','trapcatch'].filter(k=>k),'cl:petryk');
+      // Хатина з усіма дивовижами.
+      await ld('late',`s.tab='home';s.localZone='hut';`);
+      await check('хатина з дивовижами');
+      // Журнал і хатина на вузькому екрані.
+      await ld('late',`s.tab='journal';s.jt='goals';const j=qjs();j.cat='side';j.arch.side=1;`);
+      A(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),'журнал без горизонтальної прокрутки · '+width);
+      // Звук: рендер і reload не грають дзвіночок; лише дія.
+      await ld('late',`s.tab='home';s.audio={on:1,amb:0,mus:0,sfx:40};`);
+      await p.evaluate(()=>{render();save();load();render()});
+      A(await p.evaluate(()=>window.__snd)===0,'рендер і завантаження без звуку · '+width);
+      await p.evaluate(()=>{popB='';act('bpop','cl:petryk');act('amberChimeLook')});
+      A(await p.evaluate(()=>window.__snd)===1,'дзвіночок звучить лише на дію · '+width);
+      // Справжній перехід фаз припливу (рев'ю #188): годинник іде кроками по 30 с, на кожному — штатний checks().
+      // Відплив: ділянки загадки й Бурштин є; приплив: їх немає, відкрита картка Бурштина закривається; наступний відплив:
+      // ділянки повертаються, Бурштин — лише після нового подарунка, узятого штатною дією, і картка сама не відкривається.
+      await ld('open',`s.tab='shore';window.__now=Date.now();Date.now=()=>window.__now;s.f.seal=1;s.tideEpoch=window.__now-(TIDE*20+TIDE_LOW_START+90)*1000;s.sealCyc=tideCyc();s.shf='';s.shfCyc=null;`);
+      const step=async(sec,until)=>p.evaluate(([sec,until])=>{const out=[];for(let t=0;t<sec;t+=30){window.__now+=30000;s.lastAct=window.__now;checks();if(s.dlg.length)s.dlg=[];
+          const ph=tideLow()?'L':'H';if(!out.length||out[out.length-1][0]!==ph)out.push([ph,tideCyc(),amberHere()?1:0,popB]);if(until&&eval(until))break}render();return out},[sec,until]);
+      const vis=async()=>p.evaluate(()=>({pk:document.querySelectorAll('#stage [data-k^="pk:"]').length,am:document.querySelectorAll('#stage [data-k="cl:amber"]').length,pop:popB}));
+      A(await p.evaluate(()=>tideLow()&&amberHere()),'старт: відплив, Бурштин на камені · '+width);
+      let v=await vis();A(v.pk>=4&&v.am===1,'на відпливі ділянки загадки й Бурштин · '+width+' '+JSON.stringify(v));
+      await p.locator('#stage [data-k="cl:amber"]').click();A(await p.locator('#popl .amber-pop').count()===1,'картку Бурштина відкрито · '+width);
+      const c0=await p.evaluate(()=>tideCyc());
+      let tr=await step(TIDE_S,'!tideLow()');await p.waitForTimeout(60);v=await vis();
+      A(tr.some(x=>x[0]==='H')&&v.pk===0&&v.am===0,'приплив настав: ділянок і Бурштина немає · '+width+' '+JSON.stringify(tr)+JSON.stringify(v));
+      A(await p.evaluate(()=>popB==='')&&await p.locator('#popl .amber-pop').count()===0,'на приплив картка Бурштина закрилась · '+width);
+      tr=await step(TIDE_S*2,'tideLow()');await p.waitForTimeout(60);v=await vis();
+      A(await p.evaluate(c=>tideLow()&&tideCyc()===c+1,c0),'наступний відплив, новий цикл · '+width+' '+JSON.stringify(tr));
+      A(v.pk>=4&&v.am===0&&v.pop==='','новий відплив: ділянки повернулись, Бурштина ще немає, картка не відкрилась · '+width+' '+JSON.stringify(v));
+      // Подарунок тюленя за штатним механізмом: подія з'являється сама або (якщо випадок не випав за вікно) ставиться в слот.
+      await step(120,`s.shf==='sealgift'&&shfVisible()==='sealgift'`);
+      if(await p.evaluate(()=>shfVisible()!=='sealgift'))await p.evaluate(()=>{s.shf='sealgift';s.shfCyc=tideCyc();render()});
+      await p.evaluate(()=>{act('shfgo',shfActionId('sealgift'));s.dlg=[];checks();render()});await p.waitForTimeout(60);v=await vis();
+      A(v.am===1&&v.pop===''&&await p.locator('#popl .amber-pop').count()===0,'після нового подарунка Бурштин знову на камені, картка сама не відкрилась · '+width+' '+JSON.stringify(v));
+      await p.close();
+    }
+  }
+  // Сповіщення внизу (баг автора 01.12.2026, рев'ю #188): «✕» закриває лише натиснуте. Три випадки: події однієї дії;
+  // точна колізія старого сейву (однакові час, тип і довжина); однаковий початок тексту за різного часу (колізія DOM-ключа);
+  // після reload і після злиття ×2 адресація не змінюється.
+  for(const width of [390,1280]){
+    const p=await page(width,900,{hasTouch:width<500});
+    const prep=async(fn)=>{await p.evaluate(fn);await p.waitForTimeout(400);await p.evaluate(()=>{s.log=s.log.filter(x=>/подія|сповіщення|предмет/.test(x.m||''));lastToast=null;render()});await p.waitForTimeout(120)};
+    const texts=async()=>(await p.locator('#toast .tst .ev-text').allInnerTexts()).sort();
+    const close=async(txt)=>{await p.locator('#toast .tst',{hasText:txt}).locator('.tx').click();await p.waitForTimeout(150)};
+    await prep(()=>{s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];render();
+      say('Перше сповіщення','info');say('Друге сповіщення','find');say('Третє сповіщення','story');render()});
+    A((await texts()).length===3,'три сповіщення однієї дії · '+width);
+    await close('Друге сповіщення');let left=await texts();
+    A(left.join('|')==='Перше сповіщення|Третє сповіщення','закрито лише натиснуте · '+width+' '+left.join(' / '));
+    // Старий сейв: однакові час, тип і довжина; натискаємо саме другий запис.
+    await prep(()=>{const t=Date.now();s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];
+      s.log=[{m:'Друга подія',t:'find',at:t},{m:'Перша подія',t:'find',at:t}];delete s.logId;save();load();render()});
+    A((await texts()).join('|')==='Друга подія|Перша подія','старий сейв: обидві події видно · '+width);
+    await close('Друга подія');left=await texts();
+    const st=await p.evaluate(()=>s.log.filter(x=>/подія/.test(x.m)).map(x=>x.m+':'+(x.cl?1:0)).join());
+    A(left.join('|')==='Перша подія'&&st==='Друга подія:1,Перша подія:0','старий сейв: закрито саме другу, перша лишилась · '+width+' '+left+' '+st);
+    // Однаковий початок 24 символів, різний час — два окремі вузли з правильним текстом; reload; ×2.
+    await prep(()=>{s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];render();
+      const t0=Date.now();say('Знайдено стародавній предмет А','find');const D=Date.now;Date.now=()=>D()+400;say('Знайдено стародавній предмет Б','find');Date.now=D;render()});
+    A((await texts()).join('|')==='Знайдено стародавній предмет А|Знайдено стародавній предмет Б','однаковий початок тексту: два окремі сповіщення · '+width+' '+(await texts()).join('/'));
+    await p.evaluate(()=>{save();load();lastToast=null;render()});await p.waitForTimeout(120);
+    await close('предмет Б');left=await texts();
+    A(left.join('|')==='Знайдено стародавній предмет А','після reload закрито саме «Б» · '+width+' '+left.join('/'));
+    await p.evaluate(()=>{say('Знайдено стародавній предмет В','find');say('Знайдено стародавній предмет В','find');render()});await p.waitForTimeout(120);
+    A((await p.locator('#toast .tst',{hasText:'предмет В'}).count())===1&&(await p.locator('#toast .tst',{hasText:'предмет В'}).locator('.tcn').innerText())==='×2','повтор зливається в ×2 · '+width);
+    await close('предмет В');left=await texts();A(left.join('|')==='Знайдено стародавній предмет А','злите сповіщення закривається, сусіднє лишається · '+width+' '+left.join('/'));
+    // Те саме повідомлення пізніше (не злите, бо між ними інше) показується одним сповіщенням; «✕» не відкриває старішу копію.
+    await p.evaluate(()=>{say('Інша подія','info');say('Знайдено стародавній предмет А','find');render()});await p.waitForTimeout(120);
+    A((await texts()).filter(x=>/предмет А/.test(x)).length===1,'повторений текст — одне сповіщення · '+width);
+    await close('предмет А');A(!(await texts()).some(x=>/предмет А/.test(x)),'закрите не повертається старішою копією · '+width+' '+(await texts()).join('/'));
+    await p.close();
+  }
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});

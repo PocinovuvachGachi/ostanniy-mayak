@@ -85,17 +85,21 @@ function nhResidentHS(who,x,y,W,H,zone){
   const spec=obURL('nh:'+who+':'+pose,()=>(who==='horpyna'?horpynaFrame:petrykFrame)(pose,0));
   const strip=pxURL('nh-frames:'+who+':'+pose,()=>(who==='horpyna'?horpynaStrip:petrykStrip)(pose));
   return ob(id,'bpop',id,spec,x,y,W,H,NH_NPC[who].n,`<b>${NH_NPC[who].n}</b><br>${NH_ACTIVITY[who][pose]}`,{
-    dialog:popB===id,cls:'nh-resident'+(popB===id?' sel':''),
+    dialog:popB===id,cls:'nh-resident'+(popB===id?' sel':''),z:NH_Z_FRONT+y+h,
     inner:innerAt(0,0,w,h,w,h,'nh-frames '+who+' '+pose,`background-image:url(${strip})`)});
 }
+/* Аудит P4.6.6f: у пізньому дворі всі будівлі мають широкі прямокутники з прозорими полями, вільної землі немає.
+   Маленькі об'єкти «Нового дому» (мешканці, хатина, знак улову) лежать поверх цих полів, щоб клік по видимому
+   персонажу чи хатині не потрапляв у прозорий край кузні, опудала чи ям. Центри будівель лишаються їхніми. */
+const NH_Z_FRONT=400,NH_Z_HUT=260;
 function nhYardHS(W,H){
   if(!s.f.looked)return '';
   const key=nhHutKey(),spec=obURL('nh:hut:'+key,()=>nhHutArt(nhStage(),nhPartyDone(),!!nh().work));
   const enter=!!nh().offer;
   const smoke=(nhStage()>=3?smkIn(22,0,34,46):'')+amberChimeInner(34,46);
   let h=enter?ob('nh:hut','zoneEnter','hut',spec,NH_HUT_X,NH_HUT_Y,W,H,nhSettled()?'Хатина Горпини':'Стара хатина',
-      `<b>${nhSettled()?'Хатина Горпини':'Стара хатина'}</b><br>${nhSettled()?'Тут тепер живуть Горпина й Петрик.':'Зайти й подивитися, що вже зроблено.'}`,{inner:smoke})
-    :ob('nh:hut','nhLook','',spec,NH_HUT_X,NH_HUT_Y,W,H,'Оглянути стару хатину',`<b>Стара хатина</b>${nh().look?'<br>'+NH_LOOK:''}`,{inner:smoke});
+      `<b>${nhSettled()?'Хатина Горпини':'Стара хатина'}</b><br>${nhSettled()?'Тут тепер живуть Горпина й Петрик.':'Зайти й подивитися, що вже зроблено.'}`,{inner:smoke,z:NH_Z_HUT})
+    :ob('nh:hut','nhLook','',spec,NH_HUT_X,NH_HUT_Y,W,H,'Оглянути стару хатину',`<b>Стара хатина</b>${nh().look?'<br>'+NH_LOOK:''}`,{inner:smoke,z:NH_Z_HUT});
   if(horpynaPresent()){
     const i=nhSettled()?1:0;
     h+=nhResidentHS('horpyna',...NH_YARD_POS.horpyna[i],W,H,false)+nhResidentHS('petryk',...NH_YARD_POS.petryk[i],W,H,false);

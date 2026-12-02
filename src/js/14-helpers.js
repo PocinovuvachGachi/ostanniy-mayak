@@ -9,7 +9,15 @@ const onCd=k=>(s.cd[k]||0)>Date.now();
 const setCd=(k,sec)=>{s.cd[k]=Date.now()+sec*1000};
 function fr(n){return String(Math.round(n*100)/100).replace('.',',')}
 function fmt(n){n=Math.floor(n+1e-9);return n>=10000?String(Math.round(n/100)/10).replace('.',',')+'к':String(n)}
-function say(m,t='info'){if(!m)return;const L0=s.log[0],now=Date.now();if(L0&&!L0.cl&&L0.m===m&&L0.t===t&&now-L0.at<9000){L0.n=(L0.n||1)+1;L0.at=now;dirty=1;return}s.log.unshift({m,t,at:now});if(s.log.length>60)s.log.length=60;dirty=1}
+/* Кожен запис журналу подій має стабільний унікальний id (лічильник s.logId у збереженні). Сповіщення адресуються
+   лише за ним: «✕» закриває саме натиснуте, а DOM-вузол не плутає записи з однаковим часом, типом чи початком тексту
+   (#187/#188). Час at, порядок і злиття повторів (×N) — як і раніше. Старі журнали без id отримують їх від найстаршого. */
+function logIds(){let mx=0;const seen=new Set();for(const x of s.log)if(x&&typeof x==='object'&&Number.isInteger(x.id)&&x.id>0&&!seen.has(x.id)){seen.add(x.id);mx=Math.max(mx,x.id)}
+  let n=Math.max(mx,Number.isInteger(s.logId)?s.logId:0);const own=new Set();
+  for(let i=s.log.length-1;i>=0;i--){const x=s.log[i];if(!x||typeof x!=='object')continue;if(Number.isInteger(x.id)&&x.id>0&&!own.has(x.id)){own.add(x.id);continue}x.id=++n;own.add(x.id)}
+  s.logId=n}
+function say(m,t='info'){if(!m)return;const L0=s.log[0],now=Date.now();if(L0&&!L0.cl&&L0.m===m&&L0.t===t&&now-L0.at<9000){L0.n=(L0.n||1)+1;L0.at=now;dirty=1;return}
+  if(!Number.isInteger(s.logId)||s.log.some(x=>x&&typeof x==='object'&&x.id==null))logIds();s.log.unshift({m,t,at:now,id:++s.logId});if(s.log.length>60)s.log.length=60;dirty=1}
 function add(k,v){s.r[k]+=v;if(v>0&&(k==='fish'||k==='prov')&&typeof capOf==='function'){const cp=capOf(k);if(s.r[k]>cp){s.r[k]=Math.max(cp,s.r[k]-v);if(!s.f.capHit&&k==='fish'){s.f.capHit=1;say('Кошик із рибою повний — більше не влазить.','world')}}}if(v>0){if(!s.seen[k]){s.seen[k]=1;dirty=1}if(s.tot[k]!==undefined)s.tot[k]+=v}}
 function giveI(id,n=1){s.inv[id]=(s.inv[id]||0)+n;s.seenI=s.seenI||{};s.seenI[id]=1;const it=IT[id];s.pack=s.pack||[];s.belt=s.belt||[];
   if(it.slot==='weapon'||it.slot==='ranged'){if(!s.pack.includes(id)&&s.pack.length<packSlots())s.pack.push(id);if(!s.eq[it.slot]&&s.pack.includes(id))s.eq[it.slot]=id}
@@ -160,7 +168,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   if(s.tabs.hero&&!s.h.bg&&(s.nv||{}).grow)offerBg();
   // Спершу сюжетно потрібні відкриття, далі знайомство з системами.
   novTick(true);shoreTick();dryTick();shfTick();beamTick();folkTick();wolfTick();kitTick();rsiegeTick();curTick();stage3Tick();
-  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();nhOrderTick();trapCatchTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
+  novPlanTick(true);novTick(false);novPlanTick(false);kitchenPlanTick();kitchenOrderTick();nhOrderTick();trapCatchTick();amberTick();quietPlanTick();quietPotTick();fxTidy();zhTick();nhTick();questTick();
   if(!s.tabs.chron&&s.chs.length&&!s.cb&&!(s.dlg||[]).some(d=>d.chap)&&novCan())unlock('chron');
   raidCheck();tutTick();shoreFindTick();
   const newHook=hookWaterTick(shoreDt);

@@ -65,7 +65,9 @@ function trapCatchRoll(n,bottle,r,r2){
 function trapCatchTick(){
   if(!trapsUpgraded())return false;
   const cyc=trapCatchCycle(),T=trapCatch();
-  if(cyc==null||T.cyc===cyc)return false;
+  // Цикл лише зростає (епоха після знайомства з припливом не рухається). Якщо годинник пристрою відвели назад,
+  // нічого не перекидаємо й не скидаємо: інакше той самий цикл можна було б розіграти вдруге (аудит P4.6.6f).
+  if(cyc==null||T.cyc===cyc||T.cyc!=null&&cyc<T.cyc)return false;
   const first=T.cyc==null;T.cyc=cyc;
   if(!first&&!T.pend&&trapsWork()&&Math.random()<TRAP_CATCH_P){
     T.pend=trapCatchRoll(T.n,T.b,Math.random(),Math.random());

@@ -6,11 +6,13 @@
    node tests/sim/pace.js [профіль] [хвилин]     профілі: active (за замовчуванням), casual
    SIMJSON=1 — додатково вивести JSON для подальшого аналізу.
    SIMMARTIN=manual|mixed — маршрут до броду; SIMSTORM=1 — продовжити до штормового ліхтаря.
-   SIMZERO=1 — контрольний запуск без запасу олії перед відкриттям темного трюму. */
+   SIMZERO=1 — контрольний запуск без запасу олії перед відкриттям темного трюму.
+   SIMHOME=1 — гравець ще й проходить «Новий дім» (P4.6.6f): хатина, ремесло Горпини, ятері, пляшка, загадка, Бурштин.
+   SIMCHECK=1 — інваріанти цих історій на кожному кроці (друкує «FAIL …» і «fails N»). */
 const prof = process.argv[2] || 'active', LIMIT = +(process.argv[3] || 600);
 require('../harness.js')(`(()=>{NOGAP=0;
 const PROF=${JSON.stringify(prof)},LIMIT=${LIMIT};
-const MARTIN=${JSON.stringify(process.env.SIMMARTIN||'')},STORM=${!!process.env.SIMSTORM},ZERO=${!!process.env.SIMZERO};
+const MARTIN=${JSON.stringify(process.env.SIMMARTIN||'')},STORM=${!!process.env.SIMSTORM},ZERO=${!!process.env.SIMZERO},HOME=${!!process.env.SIMHOME},CHECK=${!!process.env.SIMCHECK};
 const P=PROF==='casual'?{click:2.5,act:5,read:12,fightStep:4,travel:25,think:180,idle:20}:{click:1.1,act:3,read:7,fightStep:3,travel:15,think:120,idle:10};
 let T=0,acts=0;const meals={fish:0,prov:0},tried={};const ev=[],seen=new Set();
 /* час іде: годинник, виробництво, перевірки — як у головному циклі */
@@ -84,6 +86,7 @@ const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[
   if(s.f.dryPlan&&!s.f.dryRack)L.unshift(['drybuild','',DRYC]);
   if(s.f.dryRack&&!dryBusy()&&!s.f.dryHung)L.unshift(['dryload','',{fish:DRYF}]);
   if(dryReady()&&drySpace())L.unshift(['drytake','',{}]);
+  if(HOME)for(const w of homeWant())L.push(w);
   if((s.b.hearth||0)<8)L.push(['bld','hearth',bCost(HEARTH)]);
   for(const b of BD)if((MARTIN!=='manual'||!['boom','pot'].includes(b.id))&&b.show()&&!(b.max&&(s.b[b.id]||0)>=b.max)&&(s.b[b.id]||0)<6)L.push(['bld',b.id,bCost(b)]);
   if(s.b.shipyard&&!s.f.schooner)L.unshift(['schooner','',SCHOONER]);
@@ -91,7 +94,7 @@ const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[
   /* провізія на походи: якщо є куди плисти, а нема з чим */
   for(const l in s.disc){const Lc=LOC[l];if(!Lc||!Lc.sea||l===s.at)continue;if(typeof locTodo==='function'&&!locTodo(l).length)continue;const need=seaCost(Lc)*2;if(s.r.prov<need){L.push(['trip',l,{prov:need}]);break}}
   return L};
-function buy(){let did=0;const tg=target();for(const[a,i,c,it]of want()){if(a==='trip'||a==='ford'&&!tideLow())continue;
+function buy(){let did=0;const tg=target();for(const[a,i,c,it]of want()){if(a==='trip'||a==='home'||a==='ford'&&!tideLow())continue;
     /* покращення не з'їдають запас на головну ціль */
     if(a==='bld'&&((s.b[i]||0)>=1||tg&&(tg[0]==='ford'||tg[0]==='schooner'))&&tg&&tg[1]!==i&&Object.keys(c).some(k=>tg[2][k]&&s.r[k]-c[k]<tg[2][k]))continue;
     if(afford(c,it||{})){
@@ -233,6 +236,63 @@ function repairProduction(){
 const togT={};
 function convs(){const lack=lackSet();const CV=Object.assign({hearth:{in:{wood:1},out:{ember:1}}},CONV);for(const id in CV){if(!s.b[id])continue;if(T-(togT[id]||-1e9)<120)continue;const C=CV[id],need=Object.keys(C.out).some(k=>lack.has(k)),eats=Object.keys(C.in).some(k=>lack.has(k)),on=s.on[id]!==false;
   const should=need||!eats;if(should!==on){togT[id]=T;acts++;act('tog',id);wait(1)}}}
+
+/* ===== «Новий дім» (SIMHOME): той самий гравець, лише через штатні дії й діалоги ===== */
+const HM={},HR={},ORDER=${JSON.stringify(process.env.SIMHOMEORDER||'')},SAVES=${!!process.env.SIMSAVES};const hmark=(k,label)=>{if(!HM[k]){HM[k]=+mins();mark('home:'+k,label,1);if(SAVES)console.log('SAVE '+k+' '+JSON.stringify(s))}};
+let ckFails=0;const CK=(ok,msg)=>{if(!ok&&CHECK){ckFails++;console.log('FAIL',mins(),'хв',msg)}};
+const HMX={};function hmx(){for(const k of['fordDone','signal','reunion','siege1','won'])if(s.f[k]&&HMX[k]==null)HMX[k]=+mins()}
+function homeWant(){const L=[],z=nh();
+  if(z.offer&&nhStage()<4&&!(ORDER==='amberfirst'&&!amb().chime)){const S=NH_STAGES[nhStage()];if(Object.keys(S.c).length)L.push(['home','stage',S.c])}
+  else if(nhWorkReady())L.push(['home','work',NH_WORK_COST]);
+  else if(trapUpReady())L.push(['home','trapUp',TRAP_UP_COST]);
+  return L}
+const homeCtx=()=>{if(s.at)return false;if(localCurrent()&&localCurrent()!=='hut')act('zoneBack',localCurrent());if(s.tab!=='home')act('tab','home');return !s.dlg.length&&localCanAct()};
+const hut=k=>{if(localCurrent()!=='hut')A('zoneEnter','hut',2);A('zoneAct','hut:'+k);dialogs();act('zoneBack','hut')};
+let hmLook=0,hmWrong=0,hmHint=0;
+function homeRoute(){
+  if(!HOME||s.cb||s.at)return 0;const z=nh();
+  if(SAVES&&s.f.drown1&&!s.f.horpyna)hmark('prerescue','перед порятунком');
+  if(SAVES&&s.f.horpyna&&!z.offer)hmark('rescued','щойно після порятунку');
+  // Ранній огляд хатини — ще до порятунку, щойно двір видно.
+  if(s.f.looked&&!z.look&&hmLook<5){hmLook++;if(homeCtx()){A('nhLook');if(nh().look)hmark('look','огляд старої хатини'+(horpynaPresent()?'':' (до порятунку)'))}return '1'}
+  if(!horpynaPresent())return 0;
+  if(!z.offer&&homeCtx()){act('bpop','cl:horpyna');A('nhOffer');dialogs();hmark('offer','Горпина пропонує відновити хатину');return '2'}
+  if(z.offer&&nhStage()<4&&!(ORDER==='amberfirst'&&!amb().chime)){const S=NH_STAGES[nhStage()];if(afford(S.c)&&homeCtx()){hut(S.id);hmark('stage'+nhStage(),'хатина: стадія '+nhStage());return '3'}}
+  if(nhPartyReady()&&homeCtx()){act('bpop','cl:horpyna');A('nhParty');dialogs();hmark('party','новосілля');return '4'}
+  if(nhLessonReady()&&homeCtx()){act('bpop','cl:horpyna');A('nhLesson');dialogs();hmark('lesson','урок простої сітки');return '5'}
+  if(nhWorkReady()&&afford(NH_WORK_COST)&&homeCtx()){hut('worksite');hmark('work','місце для плетіння');return '6'}
+  if(nhOrdersOpen()&&!s.nhOrder&&!HM.order&&s.r.wood>=30&&homeCtx()){if(localCurrent()!=='hut')A('zoneEnter','hut',2);A('nhOrder','2');act('zoneBack','hut');hmark('order','замовлення Горпині');return '7'}
+  if(s.nhOrder?.ready&&homeCtx()){if(localCurrent()!=='hut')A('zoneEnter','hut',2);A('nhOrderCollect');act('zoneBack','hut');hmark('orderDone','сітки забрано');return '8'}
+  if(trapUpReady()&&afford(TRAP_UP_COST)&&homeCtx()){act('bpop','cl:horpyna');A('trapUp');dialogs();hmark('trapUp','ятері вдосконалено');return '9'}
+  if(trapCatch().pend&&!trapCatchShort(trapCatch().pend)&&homeCtx()&&!localCurrent()){A('trapCatch');dialogs();hmark('catch'+trapCatch().n,'особливий улов №'+trapCatch().n);return '10'}
+  if(pkBottleReady()&&homeCtx()){act('bpop','cl:petryk');A('pkOpen');dialogs();hmark('open','пляшку відкрито');return '11'}
+  if(pkHunt()&&hmHint<2&&homeCtx()){wait(P.think);dialogs();if(!homeCtx())return 0;act('bpop','cl:petryk');A('pkHint');dialogs();hmHint++;hmark('hint'+hmHint,'підказка Петрика '+hmHint);return '12'}
+  if(pkHunt()&&tideLow()&&!s.dlg.length){if(localCurrent())act('zoneBack',localCurrent());if(s.tab!=='shore')act('tab','shore');
+    if(!hmWrong){hmWrong=1;A('pkDrawing');dialogs();wait(P.think);A('pkLook','d');hmark('wrong','неправильна ділянка');return '13'}
+    A('pkLook','b');dialogs();if(pk().found)hmark('found','схованка знайдена');return '14'}
+  if(pkGiveReady()&&homeCtx()){act('bpop','cl:petryk');A('pkGive');dialogs();A('pkMap');dialogs();hmark('gave','компас Петрикові, карта');return '15'}
+  if(amberHere()&&!amb().play&&!s.dlg.length){if(localCurrent())act('zoneBack',localCurrent());if(s.tab!=='shore')act('tab','shore');const c=String(tideCyc());A('amberPet',c);A('amberPlay',c);dialogs();hmark('play','перша гра з Бурштином');return '16'}
+  if(amberChimeReady()&&homeCtx()){act('bpop','cl:petryk');A('amberChime');dialogs();hmark('chime','вітряний дзвіночок');return '17'}
+  return 0}
+/* Інваріанти: одноразовість, без дублів, журнал рендериться без помилок і спойлерів. */
+const CKS={xpParty:0,charm:0,bottle:0,chime:0};let ckT=0,ckPrev=null;
+function homeCheck(){if(!CHECK||T-ckT<60)return;ckT=T;
+  const inv=s.inv||{};CK((inv.homelight||0)<=1,'талісман не дублюється');CK((inv.msgbottle||0)<=1&&!(pk().open&&inv.msgbottle),'пляшка одна й не лишається після відкриття');
+  CK(!(pk().gave&&(inv.woodcompass||inv.colorstones||inv.kiddrawing)),'після передачі компас/камінці/малюнок — лише на поличці');
+  const tc=trapCatch();if(ckPrev){CK(tc.n>=ckPrev.n,'лічильник уловів не зменшується');CK(!(ckPrev.b&&tc.pend?.k==='bottle'),'друга пляшка неможлива')}ckPrev={n:tc.n,b:tc.b};
+  CK(!(tc.b&&tc.n<5&&!has('msgbottle')&&!pk().open),'пляшка лише з п’ятого улову');
+  CK(qState(QBY['personal.horpyna'])!=='done','«Новий дім» не завершується');
+  if(nh().party)CK(qState(QBY['personal.horpyna'])==='wait','«Новий дім» після новосілля — очікує продовження');
+  const j=qjs(),cat0=j.cat,open0=JSON.stringify(j.open),arch0=JSON.stringify(j.arch);
+  try{for(const[c]of QCATS){j.cat=c;j.arch[c]=1;for(const q of QUESTS)j.open[q.id]=1;const H=questsHTML();CK(!/undefined|NaN|object Object/.test(H),'журнал '+c+': без undefined/NaN');
+      if(c==='side'){CK(!(!amb().play&&/камінець/.test(H)),'журнал: без спойлера камінця');CK(!(!pk().open&&/хрестик|малюнок/.test(H)),'журнал: без спойлера малюнка')}}}
+  catch(e){CK(false,'журнал падає: '+e.message)}
+  j.cat=cat0;j.open=JSON.parse(open0);j.arch=JSON.parse(arch0);
+  for(const id of['side.petryk','side.amber','task.traps'])if(QBY[id]&&qLineVis(QBY[id])&&qState(QBY[id])==='active'&&!j.pin.includes(id)&&j.pin.length<QPIN_MAX)act('qPin',id);
+  CK(j.pin.length<=QPIN_MAX,'не більше трьох пінів');
+  try{const P=questPanelHTML();CK(!/undefined|NaN/.test(P),'панель квестів без undefined');rHome();rShore()}catch(e){CK(false,'рендер падає: '+e.message)}
+  CK(!(amberHere()&&shfVisible()==='sealgift'),'Бурштин-картка не замінює подарунок');
+}
 /* головний цикл гравця */
 act('look');
 /* гравець заглядає в нові вкладки й підвкладки — це знімає позначки новизни */
@@ -240,7 +300,7 @@ function looks(){s.nvU=s.nvU||{};for(const t in s.tabs)s.nvU[t]=1;if(s.tabs.hero
 while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();buy();convs();
   if(s.h.hp<maxHP()*.8)heal();
   if(!s.f.looked&&s.tot.ember>=10)A('look');
-  let did=buy()||misc();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
+  const _hr=homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
   if(!did)did=gatherFor();
   if(!did){if(s.h.hp<maxHP()*.8)heal();wait(P.idle)}
   if(${!!process.env.SIMLOG}&&Math.floor(T/600)!==Math.floor((T-P.idle)/600)){const L=want().map(([a,i,c,it])=>a+':'+i+'['+Object.keys(c).filter(k=>s.r[k]<c[k]).map(k=>k+' '+Math.floor(s.r[k])+'/'+c[k]).join(',')+']').filter(x=>!x.endsWith('[]'));const fl=flow(1,1);
@@ -263,5 +323,11 @@ if(${!!process.env.QDUMP})console.log('QUESTS '+JSON.stringify(QUESTS.filter(qLi
 console.log('\\nДе застряг: розділів',s.chs.length,'вкладки',Object.keys(s.tabs).join(','),'поверхи',Object.keys(s.floors).filter(f=>s.floors[f]).join(','),'місця',Object.keys(s.disc).join(','));
 console.log('Ресурси:',RES.filter(k=>s.seen[k]).map(k=>k+' '+Math.floor(s.r[k])).join(', '));
 if(MARTIN)console.log('MARTIN '+JSON.stringify({route:MARTIN,audit,mat:mat(),foods:meals,buildings:s.b,shore:s.shf,light:s.eq.light,hp:s.h.hp,provisions:s.r.prov,counts:s.c,visits:s.visited,level:s.h.lvl}));
+if(SAVES)console.log('SAVE late '+JSON.stringify(s));
+if(HOME)console.log('HOME '+JSON.stringify(HM));if(HOME)console.log('HOMEROUTE '+JSON.stringify(HR));
+if(HOME)console.log('HOMESTATE '+JSON.stringify({nh:nh(),pk:pk(),amber:amb(),tc:trapCatch(),order:s.nhOrder,inv:{snare:s.inv.snare||0,homelight:s.inv.homelight||0},q:QUESTS.filter(qLineVis).filter(q=>/horpyna|weaving|traps|petryk|amber/.test(q.id)).map(q=>q.id+':'+qState(q)),fordDone:HMX.fordDone,signal:HMX.signal,reunion:HMX.reunion,lvl:s.h.lvl}));
+if(HOME||CHECK)console.log('MILESTONES '+JSON.stringify(HMX));
+if(CHECK)console.log('fails',ckFails);
+console.log('SIMEND');
 if(${!!process.env.SIMJSON})console.log(JSON.stringify(ev));
 })();`);

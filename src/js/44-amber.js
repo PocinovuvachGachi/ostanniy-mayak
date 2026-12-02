@@ -66,9 +66,9 @@ function amberHS(W,H){
   const toy=fx&&fx.toy?`<i class="amb-toy${fx.pose==='stone'?' stone':''}" style="background-image:url(${pxURL(fx.pose==='stone'?'amb:stone':'amb:toy',fx.pose==='stone'?amberStoneArt:amberToyArt)})" aria-hidden="true"></i>`:'';
   let h=ob(AMB_CARD,'bpop',AMB_CARD,obURL('amber:'+pose,()=>amberSealBuf(pose)),AMB_POS[0],AMB_POS[1],W,H,'Бурштин',
     '<b>Бурштин</b><br>Лежить на камені до кінця відпливу. Можна погладити, спостерігати чи погратися з ним разом із Петриком.',
-    {dialog:popB===AMB_CARD,cls:'amber'+(fx?' amb-'+fx.pose:'')+(popB===AMB_CARD?' sel':''),idle:'amb-idle',inner:toy});
+    {z:NH_Z_HUT+AMB_POS[1],dialog:popB===AMB_CARD,cls:'amber'+(fx?' amb-'+fx.pose:'')+(popB===AMB_CARD?' sel':''),idle:'amb-idle',inner:toy});
   const spec=obURL('nh:petryk:stand',()=>petrykFrame('stand',0)),strip=pxURL('nh-frames:petryk:stand',()=>petrykStrip('stand'));
-  h+=ob('amb:petryk','','',spec,AMB_PETRYK_POS[0],AMB_PETRYK_POS[1],W,H,'','',{cls:'nh-resident',inner:innerAt(0,0,PET_W,PET_H,PET_W,PET_H,'nh-frames petryk stand',`background-image:url(${strip})`)});
+  h+=ob('amb:petryk','','',spec,AMB_PETRYK_POS[0],AMB_PETRYK_POS[1],W,H,'','',{cls:'nh-resident',z:-5,inner:innerAt(0,0,PET_W,PET_H,PET_W,PET_H,'nh-frames petryk stand',`background-image:url(${strip})`)});   // декор — позаду точок берега
   return h;
 }
 /* ---- на хатині: дзвіночок під стріхою праворуч від дверей. Двір навколо хатини тісний (маяк, кузня, Горпина, Зиновій),

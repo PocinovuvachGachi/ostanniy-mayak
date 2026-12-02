@@ -15,7 +15,7 @@
 | `11-data` | Усі дані: ресурси `RES`, предмети `IT`, рецепти `RC`, будівлі `BD`, поверхи `FL`, зброя `WEAP`/`WF`, реліквії `REL`, вороги `EN`, бої `ENC`, розділи сюжету `CH`, громади `FAC`, події прибою (`flotTake`, `shoreTick`, `beamTick`) |
 | `12-locations` | Локації шхер `LOC` і вкладки `TABS` |
 | `13-state` | `fresh()` — початковий стан `s` |
-| `14-helpers` | `say` (журнал і тости), `dlg` (черга діалогів), `unlock`, `pay`, `xp` (розрахунок — `xpGain`), `flow`/`produce` (виробництво за секунду), `checks` (усі перевірки щотіку), `storyCheck` |
+| `14-helpers` | `say` (журнал і тости; кожен запис має стабільний `id` — `logIds`, лічильник `s.logId`; сповіщення й «✕» адресуються за ним), `dlg` (черга діалогів), `unlock`, `pay`, `xp` (розрахунок — `xpGain`), `flow`/`produce` (виробництво за секунду), `checks` (усі перевірки щотіку), `storyCheck` |
 | `20-combat` | Тактичний бій на сітці, вороги, набіги Мли: `thrOn`, `mlaAdd`, `away`, `raidCheck`, `thrDrop` |
 | `21`, `22` | Логіка локацій, головоломка з лінзами |
 | `23-tide-ford` | Морський календар (`tidePhase`, `tideStage`, `tideLow`, `tideCyc`), статус і перше вікно (`tideFirst`, `f.tideIntro`), калюжі й роботи на броді. `s.tideEpoch` задає початок регулярного 15-хвилинного циклу. Старі збереження без епохи лишаються на спільному годиннику. `40-render` оновлює берег при зміні фази/доступності, Мапу й залежні місця — при зміні доступності. |
@@ -47,7 +47,7 @@
 | `27d-horpyna-traps` | Ятері Горпини (#181): вдосконалення `trapUp` (`s.nh.trapUp`, 50+15), `trapsMult` для `trapsRate`; особливий улов — слот `s.trapCatch {cyc,pend,n,b}`, `trapCatchTick` у `checks()` (кидок лише на переході `tideCyc`, базовий перший цикл, без ретро), `trapCatchRoll` (48/20/15/10/7, пляшка при n=4), `trapCatchTake` (місце для риби), `loadTrapCatch`; предмет `msgbottle`; кнопки картки ятерів, Горпини й списку. |
 | `27e-petryk-wonders` | Дивовижі Петрика (#183): факти `s.pk {open,hint,found,gave}` і `loadPk` (узгодження торби); `pkOpen`, малюнок (`pkDrawingDlg`, текстовий еквівалент), `pkHint`, ділянки `PK_SPOTS` і `pkLook` (tideLow під час дії), `pkFind` (10 монет, 25 XP), `pkGive`, карта `PK_MAP`/`pkMapDlg`, куточок `pkCorner`/`pkItem`, тема `pkPlacesText`; предмети `kiddrawing` (поле `view` — кнопка в торбі), `woodcompass`, `colorstones`. |
 | `27f-amber` | Бурштин і Петрик (#185): `amberHere` (після `seal`/`sealgift` у тому самому циклі, лише відплив, не слот SHF), дії `amberPet/Watch/Play/Talk` з номером циклу, факти `s.amber {play, chime}` і `loadAmber`, `amberChime` (15 XP), `amberChimeLook` (звук `windchime` на дію), картка `cl:amber`, список `amberListHTML`, анімаційний стан `amberFx` лише в пам'яті. |
-| `44-new-home` | Піксель хатини в дворі за стадіями (`nhHutDraw`, місце `NH_HUT_X/Y`), інтер'єр і його об'єкти, кадри Горпини й Петрика (`drawHorpyna`/`drawPetryk`, `.nh-frames`), розміщення в дворі й у хатині (`NH_YARD_POS`, `NH_ZONE_POS`), картки `nhPopHTML`/`nhInlineCard`, фокус `focusNhCard`. |
+| `44-new-home` | Піксель хатини в дворі за стадіями (`nhHutDraw`, місце `NH_HUT_X/Y`), інтер'єр і його об'єкти, кадри Горпини й Петрика (`drawHorpyna`/`drawPetryk`, `.nh-frames`), розміщення в дворі й у хатині (`NH_YARD_POS`, `NH_ZONE_POS`), шари сцени `NH_Z_FRONT` (мешканці над двором) і `NH_Z_HUT` (хатина, точки загадки, Бурштин над будівлями; #187), картки `nhPopHTML`/`nhInlineCard`, фокус `focusNhCard`. |
 | `44-traps` | Піксель ятерів у точній сітці (`trapUnit`, `trapsArt`; `BLD3.traps`, ключ `BKEY.traps` для вигляду після вдосконалення) і знак особливого улову `trapCatchArt` / `trapCatchHS` (над рядом, z вище, `.tcatch` у CSS). |
 | `44-petryk-wonders` | Піксель дивовиж: малюнок і карта «олівцем» (`pkDrawingArt`, `pkMapArt`, k=1, `ng`), поличка для діалогу `pkShelfArt`, нижня поличка й карта на стіні хатини, купки каміння `pkSpotArt` і `pkShoreHS` на березі. |
 | `44-amber` | Піксель Бурштина `amberSealBuf(pose)` (idle/gift/happy/play/stone; чинний `sealArt` малює ним), рибка й камінець для анімації, `amberHS` (картка й декоративний Петрик на піску), дзвіночок під стріхою — шар `amberChimeInner` у зображенні хатини. |
@@ -175,6 +175,7 @@
   повне проходження ботом.
 - `tests/sim/pace.js` — симулятор живого гравця (`node tests/run.js --sim`): хвилини до кожного відкриття, провали й ривки; див. `docs-dev/PACE.md`.
   Годинник тестового середовища пересувається через `__adv(мс)`. `SIMMARTIN=manual|mixed` обмежує маршрут бродом, а `SIMSTORM=1` веде до виготовлення штормового ліхтаря і повернення до відсіку. [Заміри та команди](P4-LOCAL-ZONES-AUDIT.md).
+- `tests/logic/new-home-e2e.js` — три наскрізні маршрути бота «Нового дому» (`SIMHOME`); `tests/logic/new-home-saves.js` — матриця справжніх збережень із `tests/fixtures/new-home/*.json.gz` (знято `SIMSAVES=1`): завантаження без нарахувань, рендер, продовження з кожного кроку. `tests/logic/toasts.js` — стабільні `id` записів журналу (`logIds`, `s.logId`), колізії, reload, міграція, закриття по одному. Звіт — `P4-6-6F-AUDIT.md`.
 - `tests/browser.js` — Playwright: помилки консолі, горизонтальна прокрутка на 390 px на всіх
   вкладках, анімації берега, незвичайне клювання, дзвіночок.
 
