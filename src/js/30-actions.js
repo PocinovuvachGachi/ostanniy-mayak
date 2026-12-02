@@ -36,7 +36,7 @@ function act0(a,i){
   case 'crabRetry':if(atShore()&&firstCrabWaiting()&&!s.raid&&!s.dlg.length){if(tutKnown('combat')||noGap())beginFirstCrab();else crabWarn()}break;
   case 'tab':popB='';if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
   case 'chok':s.chSeen=s.chs.length;break;
-  case 'jt':s.jt=i;break;
+  case 'jt':s.jt=i;JN.sel='';JN.back='';break;
   case 'qPin':questPin(i);break;
   case 'qUnpin':questUnpin(i);break;
   case 'qOpen':questOpen(i);break;
@@ -72,10 +72,15 @@ function act0(a,i){
   case 'three':threeLights();break;
   case 'cache':cacheOpen();break;
   case 'shelfInspect':if(popB==='cl:shelf'&&(!i||OD[i]&&s.odd[i])){
-    shelfSelected=i;
-    if(i==='logpage'&&s.oddRead[i])setCheck(i);
+    if(i)artOpen(i);else shelfSelected='';
   }break;
-  case 'shelfRead':if(popB==='cl:shelf')readOddDocument(i);break;
+  case 'shelfMode':if(popB==='cl:shelf'&&['items','docs'].includes(i)){shelfMode=i;shelfSelected=''}break;
+  case 'shelfRead':case 'artRead':if((popB==='cl:shelf'||s.tab==='journal')&&oddKnown(i))readOddDocument(i);break;
+  case 'artOpen':artOpen(i);break;
+  case 'artBack':artBack();break;
+  case 'noteOpen':noteOpen(i);break;
+  case 'chronRef':chronRef(i);break;
+  case 'chronF':if(CHRON_F.some(f=>f.id===i))chronF=i;break;
   case 'shelfGive':if(popB==='cl:shelf'&&s.odd[i]){
     const gift=OD[i]?.gift;
     if(gift?.ready()&&!s.oddFate[i]&&!s.dlg.length){

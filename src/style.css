@@ -992,7 +992,6 @@ body.th-home #main section.jr .npc{color:#7a2e5a}body.th-home #main section.jr .
 .shelf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:6px}
 .shelf-slot{display:grid;justify-items:center;align-content:start;gap:3px;min-height:70px;padding:5px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
 .shelf-slot img,.shelf-item img{background:#16252e;border:1px solid var(--rule)}
-.shelf-space{min-height:70px;border:1px dashed var(--rule)}
 .shelf-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;margin:10px 0}
 .shelf-item h3{margin:0;font-size:1rem}
 .shelf-item p{overflow-wrap:anywhere}
@@ -1230,3 +1229,29 @@ button.nw[data-q="opt"]::after{display:none}
 .xlp.fold .xl-stat{display:none}
 @media (max-width:480px){.xlp{gap:4px;padding:5px 6px}.xlp button{padding:4px 8px 4px 5px;font-size:13px}.xlp:not(.fold) .xlfn{display:none}}
 @media (prefers-reduced-motion:reduce){.scn .ob.xl-known{transition:none}}
+
+/* P4.7.3: секції полиці, архів, огляд, набори, нотатки, фільтри літопису */
+.shelf-sec{margin:0 0 12px}
+.shelf-sec h3,.sets h3{margin:6px 0 6px;font-size:.95rem;letter-spacing:.02em}
+.shelf-grid{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}
+.shelf-slot{position:relative;min-height:74px;margin:0}
+.shelf-slot.unread span{font-weight:700}
+.shelf-slot .unread-mark{position:absolute;top:2px;right:6px;font-style:normal;color:#b2452b;font-size:18px;line-height:1}
+.art-detail .shelf-item img{width:72px;height:72px;image-rendering:pixelated}
+.art-detail .art-k{display:block;font-size:12px;opacity:.8;margin-bottom:2px}
+.art-detail h3:focus{outline:2px dashed var(--ink);outline-offset:2px}
+.sets{margin-top:6px;border-top:1px solid var(--rule);padding-top:6px}
+.set{margin:0 0 10px}
+.set:focus{outline:2px dashed var(--ink);outline-offset:2px}
+.set-m{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.set-link{font-size:13px;padding:4px 8px;min-height:34px;margin:0}
+.notes-p h3:focus{outline:2px dashed var(--ink);outline-offset:2px}
+.notes-p h4{margin:10px 0 4px;font-size:.9rem}
+.notes-l{margin:0;padding-left:18px}
+.notes-l li{margin:0 0 6px;overflow-wrap:anywhere}
+.chr-f{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 8px}
+.chr .chr-f button{background:#efe4c8;color:#2a1d12;border:1px solid #2a1d12;box-shadow:none;margin:0;min-height:36px;padding:4px 12px}
+.chr .chr-f button[aria-pressed="true"]{background:#2a1d12;color:#f6edd5}
+.chr .chr-f button:focus-visible{outline:2px dashed #2a1d12;outline-offset:2px}
+.chr-c .chr-ln{display:inline-block;margin:6px 0 0;padding:3px 8px;font-size:12px;min-height:30px}
+@media (max-width:420px){.shelf-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}}

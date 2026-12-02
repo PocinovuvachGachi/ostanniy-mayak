@@ -989,6 +989,89 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       await p.close();
     }
   }
+  // P4.7.3 (#193): полиця, архів, огляд, нотатки й літопис. Старі збереження бота (міграція без вигаданих дат),
+  // справжні натискання мишею/дотиком і клавіатура; крайні випадки описано: непрочитаний лист (знято позначку прочитання),
+  // велика колекція (усі OD).
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
+    const PRE=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','explore','prehold.json.gz'))).toString();
+    for(const width of [360,390,1280]){
+      const mobile=width<500,p=await page(width,mobile?780:900,{hasTouch:mobile}),tag=' · '+width;
+      await p.addStyleTag({content:'#toast{display:none!important}'});
+      const ld=async(raw,setup)=>{await p.evaluate(([raw,setup])=>{const d=JSON.parse(raw);Date.now=()=>d.ts;if(setup)eval(setup);localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];popB='';render()},[raw,setup||'']);await p.waitForTimeout(200)};
+      const hit=async loc=>{await loc.scrollIntoViewIfNeeded();if(mobile)await loc.tap();else await loc.click();await p.waitForTimeout(150)};
+      const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+      // Рання гра (старе збереження до трюму): 5 речей, документів немає.
+      await ld(PRE);
+      A(await p.evaluate(()=>s.mom.filter(m=>m.nd&&m.ref).length===5&&s.mom.filter(m=>m.ref&&m.ref.startsWith('odd:')).length===5),'старе збереження: знахідки відновлено з пам’яті без дублів'+tag);
+      await p.evaluate(()=>{act('tab','journal');render()});await p.waitForTimeout(120);
+      const jtabs=await p.$$eval('#main [data-a="jt"]',L=>L.map(b=>b.dataset.i));
+      A(jtabs.includes('shelf')&&!jtabs.includes('documents'),'журнал: полиця є, архіву немає'+tag+' '+jtabs);
+      // Фізична полиця в нижній залі.
+      await p.evaluate(()=>{act('tab','tower');act('tt','cut');render()});await p.waitForTimeout(200);
+      await hit(p.locator('#stage [data-k="cl:shelf"]'));
+      A(await p.locator('#popl .shelf-pop').count()===1&&!await p.locator('#popl [data-a="shelfMode"]').count(),'вікно полиці без вкладки архіву, поки документів немає'+tag);
+      A(!await p.locator('#popl .shelf-space').count()&&await p.locator('#popl .shelf-sec h3').first().innerText()==='Дари берега','секції без порожніх місць'+tag);
+      await hit(p.locator('#popl [data-a="shelfInspect"][data-i="woodhorse"]'));
+      A(await p.locator('#popl .art-detail h3').innerText()==='Дерев’яний коник','огляд речі на полиці'+tag);
+      await hit(p.locator('#popl [data-a="shelfInspect"][data-i=""]'));
+      A(await p.locator('#popl .shelf-sec').count()>0,'повернення до полиці'+tag);
+      await p.keyboard.press('Escape');await p.waitForTimeout(120);
+      A(!await p.locator('#popl .shelf-pop').count()&&await ov(),'Escape закриває вікно, без горизонтальної прокрутки'+tag);
+      // Непрочитаний документ (крайній випадок: знято позначку прочитання листа).
+      await ld(FX('play'),"delete d.oddRead.letter1");
+      await p.evaluate(()=>{act('tab','journal');render()});await p.waitForTimeout(120);
+      await hit(p.locator('#main [data-a="jt"][data-i="documents"]'));
+      const tile=p.locator('#main [data-a="artOpen"][data-i="letter1"]');
+      A(await tile.getAttribute('aria-label')==='Лист у пляшці, не прочитано'&&!(await p.locator('#main').innerText()).includes('ми зимуємо'),'архів: непрочитаний документ без тексту'+tag);
+      await hit(tile);
+      A(await p.evaluate(()=>document.activeElement?.id==='art-h-letter1'),'фокус на заголовку огляду'+tag);
+      await hit(p.locator('#main .art-detail [data-a="artRead"]'));
+      A((await p.locator('#main').innerText()).includes('ми зимуємо')&&await p.evaluate(()=>!!s.oddRead.letter1),'прочитано в архіві'+tag);
+      await hit(p.locator('#main [data-a="artBack"]'));
+      A(await p.evaluate(()=>document.activeElement?.dataset?.i==='letter1'),'назад до архіву, фокус на тій самій картці'+tag);
+      // Клавіатура: полиця в журналі, Enter — огляд, Enter на «До полиці».
+      await p.locator('#main [data-a="jt"][data-i="shelf"]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(120);
+      await p.locator('#main [data-a="artOpen"][data-i="keeperkey"]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(150);
+      A(await p.evaluate(()=>document.activeElement?.id==='art-h-keeperkey'),'Enter відкриває огляд, фокус на заголовку'+tag);
+      await p.locator('#main [data-a="artBack"]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(150);
+      A(await p.evaluate(()=>document.activeElement?.dataset?.i==='keeperkey'),'Enter повертає до галереї й фокусу'+tag);
+      // Нотатки → річ → назад до нотаток.
+      if(await p.locator('#main [data-a="jt"][data-i="notes"]').count()){
+        await hit(p.locator('#main [data-a="jt"][data-i="notes"]'));
+        const link=p.locator('#main .notes-p [data-a="artOpen"]').first();
+        if(await link.count()){const id=await link.getAttribute('data-i');await hit(link);
+          A(await p.locator('#main [data-a="artBack"]').innerText()==='До нотаток','з нотаток — огляд із поверненням до нотаток'+tag);
+          await hit(p.locator('#main [data-a="artBack"]'));A(await p.evaluate(()=>s.jt==='notes'&&document.activeElement?.id==='note-h'),'назад до нотаток'+tag)}
+      }
+      // Літопис: фільтр «Відкриття», перехід до знахідки й назад із тим самим фільтром.
+      await p.evaluate(()=>{act('tab','chron');render()});await p.waitForTimeout(150);
+      await hit(p.locator('#main .chr-f [data-i="disc"]'));
+      const kinds=await p.$$eval('#main .chr-c .chr-k',L=>[...new Set(L.map(e=>e.textContent))]);
+      A(kinds.every(k=>['відкриття','знахідка','набір'].includes(k)),'фільтр «Відкриття» лишає відкриття, знахідки й набори'+tag+' '+kinds);
+      const ln=p.locator('#main .chr-c [data-a="chronRef"]').first(),ref=await ln.getAttribute('data-i');
+      await hit(ln);
+      A(await p.evaluate(()=>s.tab==='journal'&&!!JN.sel)&&await p.locator('#main [data-a="artBack"]').innerText()==='До літопису','перехід із літопису до огляду'+tag);
+      await hit(p.locator('#main [data-a="artBack"]'));
+      A(await p.evaluate(r=>s.tab==='chron'&&chronF==='disc'&&document.activeElement?.dataset?.i===r,ref),'назад у літопис: фільтр і фокус на тому самому посиланні'+tag);
+      A(await ov(),'літопис без горизонтальної прокрутки сторінки'+tag);
+      // Велика колекція (усі OD): фізична полиця не закриває сусідів, у вікні є все, набір «Мартина» завершено.
+      await ld(FX('late'),"for(const k of Object.keys(OD))d.odd[k]=1");
+      // Діалог, що гра показує після завантаження (наступний такт), закриваємо штатно — він не предмет перевірки.
+      await p.waitForTimeout(300);await p.evaluate(()=>{while(s.dlg.length)act('dlgok');act('tab','tower');act('tt','cut');render()});await p.waitForTimeout(200);
+      const bad=await p.evaluate(()=>{const sc=document.querySelector('#stage .scn'),bad=[];for(const e of sc.querySelectorAll('button[data-k]')){e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const r=e.getBoundingClientRect(),t=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)?.closest('[data-k]');if(t!==e)bad.push(e.dataset.k)}return bad});
+      A(!bad.length,'полиця з великою колекцією не закриває точок зали'+tag+' '+bad);
+      await hit(p.locator('#stage [data-k="cl:shelf"]'));
+      A(await p.evaluate(()=>physItems().every(id=>!!document.querySelector('#popl [data-i="'+id+'"]'))),'у вікні полиці доступна кожна річ'+tag);
+      A((await p.locator('#popl .set.done').count())>=1&&!(await p.locator('#popl').innerText()).match(/\d+\s*\/\s*\d+/),'завершений набір позначено, лічильників немає'+tag);
+      await hit(p.locator('#popl [data-a="shelfMode"][data-i="docs"]'));
+      A(await p.evaluate(()=>docItems().every(id=>!!document.querySelector('#popl [data-i="'+id+'"]'))),'архів у вікні полиці має всі документи'+tag);
+      await p.reload();await p.waitForTimeout(400);
+      A(await p.evaluate(()=>physItems().length===Object.keys(OD).filter(k=>!OD[k].doc).length&&new Set(s.mom.filter(m=>m.ref).map(m=>m.ref)).size===s.mom.filter(m=>m.ref).length),'reload: колекція й літопис без дублів'+tag);
+      await p.close();
+    }
+  }
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});
@@ -1583,6 +1666,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     const logHint=async()=>{
       await tab('journal').click();
       await currentList.locator('[data-a="jt"][data-i="documents"]').click();
+      await currentList.locator('[data-a="artOpen"][data-i="logpage"]').click();
       const flip=currentList.locator('[data-a="navLog"]');
       await flip.focus();await p.keyboard.press('Enter');
       A(await currentList.locator('.nav-reverse').evaluate(e=>e===document.activeElement&&e.textContent.includes('те, що тримає судно')),
@@ -1800,6 +1884,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       await p.click('#dlg [data-a="dlgok"]');
       await p.reload();
       await shelf.click();
+      await p.click('.bpop [data-a="shelfMode"][data-i="docs"]');
       await p.click('.shelf-slot[data-i="logpage"]');
       await talk.click();
     } else {
@@ -1811,6 +1896,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.click('#dlg [data-a="dlgok"]');
     await p.reload();
     await shelf.click();
+    await p.click('.bpop [data-a="shelfMode"][data-i="docs"]');
     await p.click('.shelf-slot[data-i="logpage"]');
     A(await talk.count() === 0, 'розмова не повторюється після завантаження');
     A(await p.evaluate(() => document.documentElement.scrollWidth <= 390), 'полиця вміщається на телефоні');
@@ -1833,7 +1919,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     const panel=p.getByRole('dialog',{name:'Полиця хранителя'});
     const item=id=>panel.locator(`.shelf-slot[data-i="${id}"]`);
     const back=panel.getByRole('button',{name:'До полиці'});
-    A(await panel.locator('.shelf-slot').count()===13,'усі знахідки, зокрема після восьмої, доступні');
+    A(await panel.locator('.shelf-slot').count()===12,'усі речі, зокрема після восьмої, доступні; документ — в архіві');
     A(await item('seaglass').locator('img').getAttribute('src')!==await item('amberbit').locator('img').getAttribute('src'),
       'морське скло й бурштин мають власні піктограми');
     await item('woodhorse').click();
@@ -1841,6 +1927,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     A(!await panel.getByRole('button',{name:'Подарувати Петрикові'}).count()&&!await item('logpage').count(),
       'полиця не розкриває майбутню зустріч і невідомі предмети');
     await back.click();
+    await panel.locator('[data-a="shelfMode"][data-i="docs"]').click();
     await item('letter1').click();
     A(!await panel.getByText('Мамо, ми зимуємо',{exact:false}).count(),'непрочитаний лист не розкрито');
     await panel.getByRole('button',{name:'Прочитати',exact:true}).click();
@@ -1850,12 +1937,14 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     A(!await p.locator('[data-a="jt"][data-i="odd"]').count()&&!await p.locator('.jhead').getByText('дивин',{exact:false}).count(),
       'журнал не дублює колекцію');
     await p.click('[data-a="jt"][data-i="documents"]');
-    A(await p.locator('.notes').getByText('Мамо, ми зимуємо',{exact:false}).isVisible()&&!await p.locator('.notes .no').count(),
-      'текст доступний у журналі без номера записки Остапа');
+    await p.click('#main [data-a="artOpen"][data-i="letter1"]');
+    A(await p.locator('#main .art-detail').getByText('Мамо, ми зимуємо',{exact:false}).isVisible()&&!await p.locator('#main .art-detail .no').count(),
+      'текст доступний в архіві журналу без номера записки Остапа');
 
     await p.evaluate(()=>{s.f.horpyna=1;render()});
     await p.click('#tabs [data-i="tower"]');
     await shelf.click();
+    await panel.locator('[data-a="shelfMode"][data-i="items"]').click();
     await item('woodhorse').click();
     await panel.getByRole('button',{name:'Подарувати Петрикові'}).click();
     A(await p.locator('#dlg h2',{hasText:'Коник для Петрика'}).isVisible(),'передача дає реакцію Петрика');
