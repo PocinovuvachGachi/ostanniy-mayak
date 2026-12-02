@@ -692,6 +692,303 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await close('предмет А');A(!(await texts()).some(x=>/предмет А/.test(x)),'закрите не повертається старішою копією · '+width+' '+(await texts()).join('/'));
     await p.close();
   }
+  // P4.7.2 (#191): панель і рухоме світло в трюмі «Мартина». Вхід справжніми кліками зі збереження бота
+  // «перед першим входом у трюм»; миша, справжні дотики (CDP touch: дотик, перетягування плями, свайп сторінки),
+  // клавіатура (Tab/Enter/стрілки/Escape), resize, перехід між зонами, діалог, бій, reload, reduced motion.
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const PRE=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','explore','prehold.json.gz'))).toString();
+    for(const width of [360,390,1280]){
+      const mobile=width<500,p=await page(width,mobile?780:900,{hasTouch:mobile,isMobile:mobile});
+      const tag=' · '+width;
+      await p.emulateMedia({reducedMotion:width===360?'reduce':'no-preference'});
+      await p.evaluate(raw=>{const d=JSON.parse(raw),t0=performance.now();Date.now=()=>d.ts+Math.round(performance.now()-t0);localStorage.setItem(KEY,raw);load();
+        s.dlg=[];delete s.tutSeen.xlight;s.tutPending=[];s.lastAct=Date.now();render()},PRE);
+      await p.addStyleTag({content:'#toast{display:none!important}'});
+      await p.waitForTimeout(250);
+      const st=()=>p.evaluate(()=>({on:xlActive(),x:XL.x,y:XL.y,zone:localCurrent(),open:toolOpen('light'),xl:JSON.stringify(s.localProgress.hold?.xl||{}),
+        ribs:!!s.localProgress.hold?.ribs,wearX:!!s.localProgress.hold?.xlWear,log:s.log[0]?.id,cb:!!s.cb,fold:s.tools.fold,dlg:s.dlg.length,sy:scrollY,sw:document.documentElement.scrollWidth}));
+      const clickK=async k=>{const el=p.locator(`#stage [data-k="${k}"]`);await el.scrollIntoViewIfNeeded();if(mobile)await el.tap();else await el.click()};
+      const drainDlg=async()=>{await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});await p.waitForTimeout(150)};
+      // Справжній шлях: Берег → палуба → трюм.
+      await p.evaluate(()=>{act('tab','shore');render()});await p.waitForTimeout(150);
+      await clickK('zone:enter:deck');await p.waitForTimeout(150);
+      A(!await p.locator('.xlp').count(),'на палубі панелі немає'+tag);
+      await clickK('zone:enter:hold');await p.waitForTimeout(300);
+      let S=await st();
+      A(S.zone==='hold'&&S.open,'перший вхід у трюм відкриває ліхтар'+tag);
+      A(await p.locator('#dlg .k-tutorial').count()===1,'коротка довідка про ліхтар'+tag);
+      await drainDlg();
+      const panel=p.locator('.xlp');
+      A(await panel.count()===1,'панель під сценою'+tag);
+      const pb=await panel.boundingBox(),sb=await p.locator('#stage .scn').boundingBox();
+      A(pb.y>=sb.y+sb.height-2&&pb.x>=0&&pb.x+pb.width<=width+1,'панель не перекриває сцену й уміщується'+tag+' '+JSON.stringify([pb,sb]));
+      const btnH=await p.$$eval('.xlp button',L=>L.map(b=>Math.round(b.getBoundingClientRect().height)));
+      A(btnH.every(h=>h>=40),'кнопки панелі не нижчі за 40 px'+tag+' '+btnH);
+      A(await p.$$eval('.xlp button',L=>L.map(b=>b.textContent.trim()).join('|'))==='Інструменти▾|Руки|Каганець','лише руки й каганець'+tag);
+      A((await st()).sw<=width,'без горизонтальної прокрутки сторінки'+tag);
+      // Увімкнути ліхтар.
+      const lightBtn=p.locator('.xlp [data-a="xlTool"][data-i="light"]');
+      if(mobile)await lightBtn.tap();else await lightBtn.click();
+      await p.waitForTimeout(150);S=await st();
+      A(S.on&&await p.locator('#stage .xl-spot').count()===1,'пляма світла'+tag);
+      A(await p.locator('.xlp [data-i="light"][aria-pressed="true"]').count()===1,'видно активний режим'+tag);
+      const L2C=async(x,y)=>p.evaluate(([x,y])=>{const sc=document.querySelector('#stage .scn'),r=sc.getBoundingClientRect();return[r.left+sc.clientLeft+x/LZW*sc.clientWidth,r.top+sc.clientTop+y/LZH*sc.clientHeight]},[x,y]);
+      const wear=await p.evaluate(()=>{const t=xlTargets('hold').find(t=>t.k==='xlWear');return[t.x+t.w/2,t.y+t.h/2]});
+      const ribs=await p.evaluate(()=>{const o=localDef('hold').objects.ribs;return[o.x+8,o.y+30]});
+      const log0=(await st()).log;
+      if(!mobile){
+        const [cx,cy]=await L2C(...wear);await p.mouse.move(cx,cy,{steps:6});await p.waitForTimeout(120);S=await st();
+        A(Math.abs(S.x-wear[0])<=2&&Math.abs(S.y-wear[1])<=2,'пляма йде за курсором у логічних координатах'+tag+' '+[S.x,S.y,wear]);
+        A(S.xl.includes('xlWear')&&!S.ribs,'миша виявляє деталь, не запускаючи дій'+tag);await p.waitForTimeout(400);
+        A(await p.locator('#stage [data-k="zone:hold:xlWear"].xl-known').count()===1,'виявлена деталь стає кнопкою'+tag);
+        // Клік по порожньому місцю нічого не робить, по об'єкту — штатна дія.
+        const [ex,ey]=await L2C(160,140);await p.mouse.click(ex,ey);await p.waitForTimeout(100);
+        {const S3=await st();A(!S3.ribs&&!S3.wearX,'клік у порожнє місце не запускає дій'+tag)}
+        await p.locator('#stage [data-k="zone:hold:ribs"]').click();await p.waitForTimeout(100);
+        A((await st()).ribs,'клік по об’єкту — звичайний огляд'+tag);
+      }else{
+        const cdp=await p.context().newCDPSession(p);
+        const touch=async(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,radiusX:4,radiusY:4,force:1,id:1}]});
+        // Дотик у місце ставить пляму.
+        const [tx,ty]=await L2C(...wear);await p.touchscreen.tap(tx,ty);await p.waitForTimeout(150);S=await st();
+        A(Math.abs(S.x-wear[0])<=3&&Math.abs(S.y-wear[1])<=3&&S.xl.includes('xlWear'),'дотик ставить пляму й виявляє деталь'+tag+' '+[S.x,S.y]);
+        // Перетягування самої плями.
+        const [hx,hy]=await L2C(S.x,S.y),[bx,by]=await L2C(200,120),sy0=(await st()).sy;
+        await touch('touchStart',hx,hy);for(let i=1;i<=8;i++){await touch('touchMove',hx+(bx-hx)*i/8,hy+(by-hy)*i/8);await p.waitForTimeout(16)}await touch('touchEnd');await p.waitForTimeout(150);
+        S=await st();
+        A(Math.abs(S.x-200)<=4&&Math.abs(S.y-120)<=4,'перетягування плями пальцем'+tag+' '+[S.x,S.y]);
+        A(!S.wearX&&!S.ribs&&S.sy===sy0,'перетягування не запускає дій і не гортає сторінку'+tag);
+        // Свайп поза плямою гортає сторінку, пляма лишається.
+        const [wx,wy]=await L2C(40,40);
+        await touch('touchStart',wx,wy);for(let i=1;i<=10;i++){await touch('touchMove',wx,wy-26*i);await p.waitForTimeout(16)}await touch('touchEnd');await p.waitForTimeout(250);
+        const S2=await st();
+        A(S2.sy>S.sy&&S2.x===S.x&&S2.y===S.y,'свайп поза плямою гортає сторінку, а не світло'+tag+' '+[S.sy,S2.sy]);
+        await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(100);
+        // Дотик до об'єкта — штатна дія.
+        await p.locator('#stage [data-k="zone:hold:ribs"]').tap();await p.waitForTimeout(120);
+        A((await st()).ribs,'дотик до об’єкта — звичайний огляд'+tag);
+        // Дотик до плями над об'єктом без руху — дія того, що під нею (виявлена деталь), а не огляд плямою.
+        await p.evaluate(()=>{delete s.localProgress.hold.xlWear;const o=localDef('hold').objects.xlWear;xlMove(o.x+17,o.y+5);render()});await p.waitForTimeout(80);
+        const bar=await p.evaluate(()=>!!s.localProgress.hold.xlWear);
+        const [px,py]=await p.evaluate(()=>{const h=document.querySelector('.xl-h').getBoundingClientRect();return[h.left+h.width/2,h.top+h.height/2]});
+        await touch('touchStart',px,py);await touch('touchEnd');await p.waitForTimeout(150);
+        A(!bar&&await p.evaluate(()=>!!s.localProgress.hold.xlWear),'дотик до плями передає натискання об’єкту під нею'+tag);
+      }
+      // Resize: координати плями відповідають сцені.
+      await p.evaluate(()=>{xlMove(100,60)});await p.setViewportSize({width:mobile?width:900,height:mobile?700:800});await p.waitForTimeout(200);
+      const off=await p.evaluate(()=>{const sc=document.querySelector('#stage .scn'),r=sc.getBoundingClientRect(),sp=sc.querySelector('.xl-spot').getBoundingClientRect(),L=lightNow();
+        const ex=r.left+sc.clientLeft+(XL.x)/LZW*sc.clientWidth,ey=r.top+sc.clientTop+(XL.y)/LZH*sc.clientHeight;return Math.hypot(sp.left+sp.width/2-ex,sp.top+sp.height/2-ey)});
+      A(off<2,'після зміни розміру пляма там, де логічні координати'+tag+' '+off.toFixed(2));
+      await p.setViewportSize({width,height:mobile?780:900});await p.waitForTimeout(150);
+      // Клавіатура: вихід Escape, вхід з клавіатури, стрілки, Enter.
+      await p.keyboard.press('Escape');await p.waitForTimeout(150);
+      A(!(await st()).on&&await p.evaluate(()=>document.activeElement?.dataset?.i==='light'),'Escape вимикає ліхтар і повертає фокус на кнопку'+tag);
+      await p.keyboard.press('Enter');await p.waitForTimeout(200);
+      A((await st()).on&&await p.evaluate(()=>document.activeElement?.classList.contains('xl-h')),'Enter з клавіатури вмикає світло й фокусує пляму'+tag);
+      A(await p.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle!=='none'),'фокус плями видно'+tag);
+      await p.evaluate(()=>{const o=localDef('hold').objects.ribs;xlMove(o.x+8-30,o.y+30)});const x0=(await st()).x;
+      for(let i=0;i<5;i++)await p.keyboard.press('ArrowRight');
+      S=await st();A(S.x===x0+30,'стрілки рухають пляму'+tag+' '+[x0,S.x]);
+      const sy1=S.sy;await p.keyboard.press('ArrowDown');await p.keyboard.press('ArrowUp');
+      A((await st()).sy===sy1,'стрілки в режимі не гортають сторінку'+tag);
+      await p.evaluate(()=>{delete s.localProgress.hold.ribs});await p.keyboard.press('Enter');await p.waitForTimeout(120);
+      A(await p.evaluate(()=>!!s.localProgress.hold.ribs),'Enter оглядає освітлений об’єкт'+tag);
+      // Діалог: клавіші не перехоплюються.
+      await p.evaluate(()=>{dlg({k:'world',title:'Тест',body:'<p>…</p>'});render()});await p.waitForTimeout(120);
+      const xd=(await st()).x;await p.keyboard.press('ArrowLeft');
+      A((await st()).x===xd,'при діалозі стрілки не рухають світло'+tag);
+      await drainDlg();
+      // Згортання й reload.
+      await p.locator('.xlp .xlf').click();await p.waitForTimeout(100);
+      A((await st()).fold===1&&await p.locator('.xlp [data-a="xlTool"]').count()===0,'панель згортається'+tag);
+      await p.reload();await p.waitForTimeout(500);
+      await p.evaluate(()=>{s.dlg=[];render()});await p.waitForTimeout(150);
+      S=await st();
+      A(S.zone==='hold'&&!S.on&&S.fold===1&&!await p.locator('#stage .xl-spot').count(),'reload: згортання збережено, світло вимкнене'+tag);
+      await p.locator('.xlp .xlf').click();await p.waitForTimeout(100);
+      // Перехід у бій: режим вимкнено. Пацюки ще в трюмі (збереження до першого входу).
+      await p.locator('.xlp [data-i="light"]').click();await p.waitForTimeout(100);
+      A((await st()).on,'світло знову ввімкнено'+tag);
+      await p.evaluate(()=>{act('zoneAct','hold:rats');render()});await p.waitForTimeout(250);
+      S=await st();A(S.cb&&!S.on&&!await p.locator('.xlp').count(),'у бою режим і панель вимкнено'+tag);
+      await p.evaluate(()=>{s.cb=null;s.f.rats=1;render()});
+      // Перехід між зонами: режим не переходить разом із гравцем.
+      await p.evaluate(()=>{act('xlTool','light');act('zoneBack','hold');render()});await p.waitForTimeout(120);
+      S=await st();A(S.zone==='deck'&&!S.on,'перехід між зонами вимикає світло'+tag);
+      A((await st()).sw<=width,'без горизонтальної прокрутки наприкінці'+tag);
+      await p.close();
+    }
+  }
+  // P4.7.2, рев'ю #192: застарілі сенсорні жести. Дотик почався в одній сцені/сесії, а закінчився після виходу,
+  // зміни зони, діалогу, вимкнення світла чи завантаження — нічого не рухається, не натискається й не відкривається.
+  // Також pointercancel, швидкі незалежні дотики й курсор поза сценою під час утримання світла.
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const PRE=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','explore','prehold.json.gz'))).toString();
+    const boot=async(p)=>{await p.evaluate(raw=>{const d=JSON.parse(raw),t0=performance.now();Date.now=()=>d.ts+Math.round(performance.now()-t0);localStorage.setItem(KEY,raw);load();
+        s.dlg=[];s.tutSeen.xlight=1;s.tutPending=[];s.f.rats=1;s.localProgress.hold={visited:1,navDoor:1};act('tab','shore');s.localZone='hold';toolsSanitize();render()},PRE);
+      await p.addStyleTag({content:'#toast{display:none!important}'});await p.waitForTimeout(200)};
+    const fp=p=>p.evaluate(()=>JSON.stringify([s.localZone,s.localProgress,!!s.cb,s.dlg.length,XL.on,XL.x,XL.y,s.eq.light]));
+    const L2C=(p,x,y)=>p.evaluate(([x,y])=>{const sc=document.querySelector('#stage .scn'),r=sc.getBoundingClientRect();return[r.left+sc.clientLeft+x/LZW*sc.clientWidth,r.top+sc.clientTop+y/LZH*sc.clientHeight]},[x,y]);
+    for(const width of [360,390]){
+      const p=await page(width,780,{hasTouch:true,isMobile:true}),tag=' · '+width;await boot(p);
+      const cdp=await p.context().newCDPSession(p);
+      const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x,y,radiusX:4,radiusY:4,force:1,id:1}]});
+      // Пляму ставимо над входом у трюм, тобто над тим місцем палуби, де після виходу буде кнопка «Спуститися в трюм».
+      const lightOn=async(x,y)=>{await p.evaluate(([x,y])=>{if(!xlActive())act('xlTool','light');xlMove(x,y);render()},[x,y]);await p.waitForTimeout(120);
+        return p.evaluate(()=>{const h=document.querySelector('.xl-h').getBoundingClientRect();return[h.left+h.width/2,h.top+h.height/2]})};
+      const cases=[
+        ['вихід із трюму',()=>{act('zoneBack','hold');render()}],
+        ['діалог',()=>{dlg({k:'world',title:'Тест',body:'<p>…</p>'});render()}],
+        ['«Руки»',()=>{act('xlTool','hands');render()}],
+        ['завантаження збереження',()=>{save();load();render()}]
+      ];
+      for(const [name,fn] of cases){
+        await boot(p);
+        const [hx,hy]=await lightOn(131,75);
+        await touch('touchStart',hx,hy);
+        await p.evaluate(fn);await p.waitForTimeout(150);
+        const before=await fp(p);
+        await touch('touchMove',hx+30,hy+10);await touch('touchEnd');await p.waitForTimeout(250);
+        A(await fp(p)===before,'застарілий дотик після «'+name+'» нічого не рухає й не натискає'+tag+' '+before+' → '+await fp(p));
+        await p.evaluate(()=>{s.dlg=[];render()});
+      }
+      // Дотик без руху після виходу: та сама точка над входом у трюм.
+      await boot(p);{const [hx,hy]=await lightOn(131,75);await touch('touchStart',hx,hy);await p.evaluate(()=>{act('zoneBack','hold');render()});await p.waitForTimeout(150);
+        await touch('touchEnd');await p.waitForTimeout(250);
+        A(await p.evaluate(()=>s.localZone==='deck'),'нерухомий старий дотик не повертає в трюм'+tag)}
+      // Повтор у тому самому місці після скасованого жесту: новий незалежний дотик не поглинається —
+      // ні коли завершальний клік старого дотику прийшов, ні коли браузер його не надіслав.
+      await boot(p);{
+        const [hx,hy]=await lightOn(131,75);
+        await touch('touchStart',hx,hy);await p.evaluate(()=>{act('zoneBack','hold');render()});await p.waitForTimeout(150);
+        await touch('touchEnd');await p.waitForTimeout(80);
+        A(await p.evaluate(()=>s.localZone==='deck'),'старий дотик погашено'+tag);
+        await p.touchscreen.tap(hx,hy);await p.waitForTimeout(250);
+        A(await p.evaluate(()=>s.localZone==='hold'),'новий дотик у тому самому місці одразу після скасованого працює'+tag);
+        await p.evaluate(()=>{act('zoneBack','hold');render()});await p.waitForTimeout(150);
+        // Стан «клік не прийшов»: поглинання від мертвого жесту ще чекає саме в цій точці.
+        await p.evaluate(([x,y])=>{XLP.skip={gen:XL.gen,x,y,t:Date.now(),any:true}},[hx,hy]);
+        await p.touchscreen.tap(hx,hy);await p.waitForTimeout(250);
+        A(await p.evaluate(()=>s.localZone==='hold'&&!XLP.skip),'якщо старий клік не прийшов, новий дотик у тій самій точці все одно працює'+tag);
+      }
+      // pointercancel.
+      await boot(p);{const [hx,hy]=await lightOn(150,70),before=await fp(p);await touch('touchStart',hx,hy);await touch('touchCancel');await p.waitForTimeout(200);
+        A(await fp(p)===before,'скасований дотик нічого не робить'+tag)}
+      // Швидкі незалежні дотики: поставити пляму, одразу торкнутися об'єкта — дія виконується.
+      await boot(p);{
+        await lightOn(60,130);
+        const [ax,ay]=await L2C(p,175,125);await p.touchscreen.tap(ax,ay);await p.waitForTimeout(60);
+        const rb=await p.locator('#stage [data-k="zone:hold:ribs"]').boundingBox();
+        await p.touchscreen.tap(rb.x+rb.width/2,rb.y+rb.height*0.8);await p.waitForTimeout(200);
+        const S=await p.evaluate(()=>[XL.x,XL.y,!!s.localProgress.hold.ribs]);
+        A(Math.abs(S[0]-175)<=3&&S[2],'наступний незалежний дотик не поглинається'+tag+' '+S);
+        const [cx,cy]=await L2C(p,300,140);await p.touchscreen.tap(cx,cy);await p.waitForTimeout(120);
+        A(await p.evaluate(()=>Math.abs(XL.x-300)<=3),'повторний дотик знову ставить пляму'+tag);
+      }
+      await p.close();
+    }
+    // Курсор поза сценою під час утримання світла: час поза сценою не зараховується.
+    {
+      const p=await page(1280,900);await boot(p);
+      await p.evaluate(()=>{act('xlTool','light');render()});
+      const t=await p.evaluate(()=>{const t=xlTargets('hold').find(t=>t.k==='xlTally');return[t.x+t.w/2,t.y+t.h/2]});
+      const [tx,ty]=await L2C(p,...t);
+      await p.mouse.move(tx,ty);await p.waitForTimeout(200);
+      await p.mouse.move(tx,ty+600);await p.waitForTimeout(600);
+      A(await p.evaluate(()=>XL.away&&XL.on&&!s.localProgress.hold.xl?.xlTally),'курсор поза сценою: режим лишається, нічого не виявлено · 1280');
+      await p.mouse.move(tx,ty);await p.waitForTimeout(220);
+      A(await p.evaluate(()=>!s.localProgress.hold.xl?.xlTally),'повернення курсора починає відлік спочатку · 1280');
+      await p.waitForTimeout(350);
+      A(await p.evaluate(()=>s.localProgress.hold.xl?.xlTally===1),'0,4 с у сцені — риски виявлено · 1280');
+      // aria-live: стан після зупинки руху, виявлення й огляд — змістовні повідомлення.
+      await p.evaluate(()=>{XL.hold={};delete s.localProgress.hold.xl;delete s.localProgress.hold.xlWear;render()});
+      const sr=()=>p.evaluate(()=>document.getElementById('xlsr').textContent);
+      const ribsC=await p.evaluate(()=>{const o=localDef('hold').objects.ribs;return[o.x+8,o.y+30]});
+      {const [rx,ry]=await L2C(p,...ribsC);await p.mouse.move(rx,ry);await p.waitForTimeout(600);}
+      A(/Світло під шпангоутами/.test(await sr())&&/шпангоут/.test(await sr()),'після зупинки плями озвучується, що освітлено · 1280 '+await sr());
+      const wr=await p.evaluate(()=>{const t=xlTargets('hold').find(t=>t.k==='xlWear');return[t.x+t.w/2,t.y+t.h/2]});
+      {const [wx,wy]=await L2C(p,...wr);await p.mouse.move(wx,wy);await p.waitForTimeout(80);}
+      A(/світлі дошки біля трапа/.test(await sr()),'виявлення озвучується одразу · 1280 '+await sr());
+      await p.evaluate(()=>{act('xlTool','hands');render()});await p.waitForTimeout(100);
+      A(await sr()==='','вихід із режиму очищає aria-live · 1280');
+      await p.locator('.xlp [data-i="light"]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(150);
+      await p.evaluate(([x,y])=>xlMove(x,y),wr);await p.keyboard.press('Enter');await p.waitForTimeout(150);
+      A(/витерті до світлого дерева/.test(await sr()),'огляд Enter озвучує побачене · 1280 '+await sr());
+      // Діалог: озвучення очищено, утримання скинуто.
+      await p.evaluate(()=>{const o=localDef('hold').objects.ribs;xlMove(o.x+8,o.y+30);dlg({k:'world',title:'Тест',body:'<p>…</p>'});render()});await p.waitForTimeout(100);
+      A(await p.evaluate(()=>XL.paused&&document.getElementById('xlsr').textContent===''&&!document.getElementById('xlstat')?.textContent),'діалог призупиняє режим і очищає озвучення · 1280');
+      await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});
+      {const [rx,ry]=await L2C(p,...ribsC);await p.mouse.move(rx+3,ry);await p.waitForTimeout(600);}
+      A(!await p.evaluate(()=>XL.paused)&&/Світло/.test(await sr()),'після діалогу озвучення відновлюється · 1280 '+await sr());
+      await p.close();
+    }
+  }
+  // P4.7.2, рев'ю #192: штурманський відсік зі світлом справжнім введенням. Штормовий ліхтар береться кнопкою панелі,
+  // кільця — дотиками/кліками, двері відчиняються, у відсіку — миша/дотик/клавіатура, цятки, скринька, клікабельність, вихід.
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const PRE=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','explore','prehold.json.gz'))).toString();
+    for(const width of [360,390,1280]){
+      const mobile=width<500,p=await page(width,mobile?780:900,{hasTouch:mobile,isMobile:mobile}),tag=' · '+width;
+      await p.evaluate(raw=>{const d=JSON.parse(raw),t0=performance.now();Date.now=()=>d.ts+Math.round(performance.now()-t0);localStorage.setItem(KEY,raw);load();
+        s.dlg=[];s.tutSeen.xlight=1;s.tutPending=[];s.f.rats=1;giveI('storm');s.eq.light='lamp';act('tab','shore');s.localZone='deck';render()},PRE);
+      await p.addStyleTag({content:'#toast{display:none!important}'});await p.waitForTimeout(200);
+      const hit=async loc=>{const b=await loc.boundingBox();const x=b.x+b.width/2,y=b.y+b.height/2;if(mobile)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);await p.waitForTimeout(150)};
+      const zone=()=>p.evaluate(()=>localCurrent());
+      await hit(p.locator('#stage [data-k="zone:enter:hold"]'));
+      A(await zone()==='hold','у трюм справжнім натисканням'+tag);
+      // Пряме покращення штатною дією з панелі.
+      await hit(p.locator('.xlp [data-a="equip"][data-i="storm"]'));
+      A(await p.evaluate(()=>s.eq.light==='storm'&&has('lamp')),'штормовий ліхтар узято кнопкою панелі, каганець лишився'+tag);
+      await hit(p.locator('#stage [data-k="zone:hold:navDoor"]'));
+      await hit(p.locator('#stage [data-k="zone:hold:navMarks"]'));
+      A(await p.evaluate(()=>s.localProgress.hold.navMarks===1&&xlActive()),'огляд кілець вмикає світло й фіксує позначки'+tag);
+      A(await p.locator('#stage .xl-hid img').count()===0||await p.evaluate(()=>!document.querySelector('#stage .xl-hid')?.innerHTML.includes('navDoor')),'після огляду позначки — частина дверей, не шар маски'+tag);
+      // Кільця: якір (0), зірка (2), маяк (3); старт — хвиля (1). Натискання крізь пляму передаються кільцям.
+      for(const [r,n] of [[1,3],[2,1],[3,2]])for(let i=0;i<n;i++)await hit(p.locator(`#stage [data-k="zone:hold:ring${r}"]`));
+      A(await p.evaluate(()=>navRings(s.localProgress.hold).join()==='0,2,3'),'кільця виставлено справжніми натисканнями'+tag+' '+await p.evaluate(()=>navRings(s.localProgress.hold).join()));
+      await hit(p.locator('#stage [data-k="zone:hold:navTry"]'));
+      A(await p.evaluate(()=>s.localProgress.hold.navOpen===1),'засувка відчиняється чинним розв’язком'+tag);
+      await hit(p.locator('#stage [data-k="zone:enter:navigator"]'));
+      A(await zone()==='navigator'&&await p.evaluate(()=>!XL.on&&XL.zone===''),'у відсіку світло вимкнене, тимчасовий стан очищено'+tag);
+      A(await p.locator('.xlp [data-i="light"]').count()===1,'панель є й у відсіку'+tag);
+      // Клікабельність без режиму й у режимі: центри точок сцени належать їм.
+      const clickable=()=>p.evaluate(()=>{const sc=document.querySelector('#stage .scn'),bad=[];for(const b of sc.querySelectorAll('button[data-a]')){b.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+        const r=b.getBoundingClientRect(),cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2,t=document.elementFromPoint(cx,cy);
+        // На сенсорному екрані ручка плями передає дотик об'єкту під нею (перевірено окремо) — рахуємо наступний шар.
+        const u=t&&t.closest('.xl-h')?document.elementsFromPoint(cx,cy).find(n=>!n.closest('.xl-h')&&n.closest('[data-a]')):t;if(!b.contains(u))bad.push(b.dataset.k)}scrollTo(0,0);return bad});
+      A(!(await clickable()).length,'точки відсіку клікабельні без режиму'+tag);
+      await hit(p.locator('.xlp [data-i="light"]'));
+      A(await p.evaluate(()=>xlActive()&&lightNow().id==='storm'),'світло у відсіку ввімкнено з панелі'+tag);
+      const pins=await p.evaluate(()=>{const t=xlTargets('navigator').find(t=>t.k==='xlPins');return[t.x+t.w/2,t.y+t.h/2]});
+      const [px,py]=await p.evaluate(([x,y])=>{const sc=document.querySelector('#stage .scn'),r=sc.getBoundingClientRect();return[r.left+sc.clientLeft+x/LZW*sc.clientWidth,r.top+sc.clientTop+y/LZH*sc.clientHeight]},pins);
+      if(mobile)await p.touchscreen.tap(px,py);else await p.mouse.move(px,py,{steps:5});
+      await p.waitForTimeout(500);
+      A(await p.evaluate(()=>s.localProgress.navigator.xl?.xlPins===1&&!s.localProgress.navigator.xlPins),'світло виявляє цятки, суть ще невідома'+tag);
+      A(await p.locator('#stage [data-k="zone:navigator:xlPins"]').count()===1,'виявлена деталь стала точкою сцени'+tag);
+      A(!(await clickable()).length,'усі точки відсіку клікабельні в режимі світла'+tag+' '+(await clickable()).join());
+      // Клавіатура: Escape → кнопка ліхтаря → Enter → стрілки → Enter оглядає цятки.
+      await p.keyboard.press('Escape');await p.waitForTimeout(120);
+      A(await p.evaluate(()=>!XL.on&&document.activeElement?.dataset?.i==='light'),'Escape у відсіку повертає руки й фокус'+tag);
+      await p.keyboard.press('Enter');await p.waitForTimeout(150);
+      await p.evaluate(([x,y])=>xlMove(x-12,y),pins);
+      await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowRight');await p.keyboard.press('Enter');await p.waitForTimeout(200);
+      A(await p.evaluate(()=>s.localProgress.navigator.xlPins===1&&/цвяшків/.test(s.log[0].m)),'стрілки й Enter оглядають цятки'+tag);
+      // Скринька — чинна дія натисканням, незалежно від режиму.
+      await hit(p.locator('#stage [data-k="zone:navigator:navCache"]'));
+      await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});
+      A(await p.evaluate(()=>s.localProgress.navigator.navCache===1&&has('sextant')),'скринька відчиняється, секстант отримано'+tag);
+      // Вихід і повернення.
+      await hit(p.locator('#stage [data-k="zone:back:navigator"]'));
+      A(await zone()==='hold'&&await p.evaluate(()=>!XL.on),'вихід до трюму вимикає світло'+tag);
+      await hit(p.locator('#stage [data-k="zone:enter:navigator"]'));
+      A(await p.locator('#stage [data-k="zone:navigator:xlPins"].xl-known').count()===1,'оглянута деталь лишається після повернення'+tag);
+      A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'без горизонтальної прокрутки'+tag);
+      await p.close();
+    }
+  }
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});
@@ -1168,6 +1465,8 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.evaluate(()=>{
       s.f.gullrack=1;s.shf='zinovii';act('shfgo','zinovii');
       while(s.dlg.length)act('dlgok');
+      // Довідку про ліхтар (P4.7.2) при першому вході в трюм перевіряє окремий блок; тут — шлях до бою.
+      s.tutSeen.xlight=1;
       s.floors.work=1;s.tabs.tower=1;s.tabs.work=1;s.r.wood=40;s.r.scrap=36;
       render();save();
     });

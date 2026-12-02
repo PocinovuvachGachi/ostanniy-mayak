@@ -1218,6 +1218,32 @@ button.nw[data-q="opt"]::after{display:none}
 @keyframes ambLift{30%{transform:translateY(-6%)}60%{transform:translateY(2%)}}
 @keyframes ambToy{0%{opacity:1;transform:translate(-120%,40%) rotate(0)}45%{opacity:1;transform:translate(-260%,-120%) rotate(-200deg)}55%{opacity:0;transform:translate(-300%,60%)}80%{opacity:0}100%{opacity:1;transform:translate(0,40%) rotate(0)}}
 @keyframes ambSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+/* P4.7.2: рухоме світло й панель дослідницьких інструментів */
+.scn .xl-spot{position:absolute;pointer-events:none;z-index:952;mix-blend-mode:screen;image-rendering:pixelated}
+.scn .xl-hid{position:absolute;inset:0;pointer-events:none;z-index:300;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.scn .xl-hid img{position:absolute;image-rendering:pixelated}
+.scn .xl-hid img.xl-faint{opacity:.8}
+.scn .xl-h{position:absolute;z-index:960;margin:0;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;cursor:grab;min-width:0;min-height:0;box-shadow:none;pointer-events:none}
+/* Ручку плями тягнуть пальцем; для миші вона прозора, щоб не перекривати об'єкти під плямою. */
+@media (pointer:coarse){.scn .xl-h{pointer-events:auto}}
+.scn[data-xlin="touch"] .xl-h{pointer-events:auto}
+.scn .xl-h:focus-visible{outline:2px dashed #ffe1a8;outline-offset:1px}
+.scn[data-xlin="mouse"] .xl-h{pointer-events:none}
+.scn:has(.xl-spot){cursor:crosshair}
+.scn .ob.xl-known{opacity:.62;transition:opacity .25s}
+.scn .ob.xl-known.xl-lit,.scn .ob.xl-known:focus-visible{opacity:1}
+.xlp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:6px 8px;background:#ece4cf;border:2px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.35);color:var(--ink)}
+.xlp button{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0;padding:4px 10px 4px 6px;font-size:14px;line-height:1.1}
+.xlp button img{width:24px;height:24px;image-rendering:pixelated}
+.xlp .xlb[aria-pressed="true"]{background:var(--ink);color:#f6edd5;border-color:var(--ink)}
+.xlp.active .xlf{box-shadow:inset 0 0 0 1px var(--ink)}
+.xlp .xlfa{opacity:.8}
+.xlp .xl-sub{font-size:13px}
+.xlp .xl-stat{flex:1 1 100%;margin:2px 2px 0;font-size:13px;line-height:1.35;color:var(--ink);min-height:0}
+.xlp .xl-stat:empty{display:none}
+.xlp.fold .xl-stat{display:none}
+@media (max-width:480px){.xlp{gap:4px;padding:5px 6px}.xlp button{padding:4px 8px 4px 5px;font-size:13px}.xlp:not(.fold) .xlfn{display:none}}
+@media (prefers-reduced-motion:reduce){.scn .ob.xl-known{transition:none}}
 </style>
 </head>
 <body>
@@ -3935,7 +3961,7 @@ function fresh(){return{qj:questFresh(true),
   f:{},fishSpecies:{},hookWater:{gathers:0,pulls:0,wait:0,pending:null},rakeSand:{actions:0,searched:0,lastId:0,wait:0,dry:null,wet:null,wetDeferred:false},shfCyc:null,shfDeferred:{},musselCyc:null,c:{gather:0,fish:0,wins:0},cd:{},b:{},floors:{},rs:{},
   h:{lvl:1,xp:0,hp:25,pts:0,sp:0,fp:0,a:{str:2,dex:2,con:2,per:2,int:2},k:{melee:0,mech:0,stealth:0,speech:0,craft:0},ft:{}},
   eq:{weapon:'',ranged:'',armor:'',light:'',charm:''},inv:{},
-  pages:[],books:[],odd:{},oddRead:{},oddFate:{},zh:{},nh:{},pk:{},amber:{},shoreFindMiss:{},poolFindCyc:null,localZone:'',localProgress:{},met:{},seenE:{},kills:{},disc:{},done:{},visited:{},wrong:{},
+  pages:[],books:[],odd:{},oddRead:{},oddFate:{},zh:{},nh:{},pk:{},amber:{},shoreFindMiss:{},poolFindCyc:null,localZone:'',localProgress:{},tools:{open:{},fold:0},met:{},seenE:{},kills:{},disc:{},done:{},visited:{},wrong:{},
   chs:[],chv:2,bts:{},seenK:{},seenI:{},chSeen:0,at:'',cb:null,bell:[],bellFail:0,scans:0,jt:'goals',
   chest:[0,0,0],chestFail:0,stones:[0,1,3],stoneFail:0,mirrors:{A:'/',B:'/',C:'\\',D:'\\'},
   log:[{m:'Темрява. У долонях тліє жарина з великого вогню маяка.',t:'story'}],ts:Date.now(),t:0
@@ -5233,14 +5259,21 @@ const LOCAL_ZONES={
       barrels:{label:'Оглянути бочки',x:204,y:77,art:seen=>holdBarrelArt(seen),ready:()=>!!s.f.rats,
         text:'Обручі проїла сіль. На дні бочок осіла тільки волога потерть.'},
       ribs:{label:'Оглянути шпангоут',x:104,y:32,art:seen=>holdRibArt(seen),
-        text:'Між кривим ребром і обшивкою застрягла нитка старої паклі. Вода ще не пройшла крізь шов.'}
-,
+        text:'Між кривим ребром і обшивкою застрягла нитка старої паклі. Вода ще не пройшла крізь шов.'},
+      // Атмосферні деталі для рухомого світла (P4.7.2): з'являються в зоні лише після виявлення світлом.
+      xlWear:{label:'Оглянути витерті дошки',ready:p=>!!p.xl?.xlWear,x:46,y:112,art:seen=>xlWearArt(seen),
+        found:'Світло вихоплює світлі дошки біля трапа.',
+        text:'Дошки біля трапа витерті до світлого дерева. Тут роками ходили вгору й униз із вантажем на плечах.'},
+      xlTally:{label:'Оглянути риски на стійці',ready:p=>!!s.f.rats&&!!p.xl?.xlTally,x:268,y:74,art:seen=>xlTallyArt(seen),
+        found:'У світлі на стійці проступають вирізані риски.',
+        text:'На стійці вирізано короткі риски, по п’ять у гурті, і кожен гурт перекреслено. Так лічать бочки, коли спускають їх у трюм.'},
       navDoor:{label:'Оглянути зачинені двері',ready:p=>s.f.rats&&!p.navDoor&&!p.navOpen,
         x:258,y:11,art:()=>navigatorDoorArt(),next:'navMarks',text:'У засувці видно три кільця. Борозни забила сіль.',obsReady:p=>!p.navMarks,run:seeNavigatorDoor},
       navMarks:{label:'Роздивитися кільця',ready:p=>navDoorSeen()&&!p.navMarks&&holdLight()==='storm'&&!p.navOpen,
-        x:258,y:11,art:()=>navigatorDoorArt(true),next:'ring1',
+        x:258,y:11,art:()=>navigatorDoorArt(false),next:'ring1',
         text:()=>NAV_MARKS,obsReady:p=>navLockReady(p),
-        run(p){p.navMarks=1;say(NAV_MARKS,'world')}},
+        // Кнопка наводить штормове світло на кільця (P4.7.2); позначки фіксує сама дія, а не наведення.
+        run(p){xlAim('hold','navMarks');p.navMarks=1;say(NAV_MARKS,'world')}},
       ring1:navigatorRing(0,151),
       ring2:navigatorRing(1,192),
       ring3:navigatorRing(2,233),
@@ -5256,7 +5289,10 @@ const LOCAL_ZONES={
       navCache:{label:'Оглянути штурманську скриньку',ready:p=>!p.navCache,x:177,y:73,art:()=>navigatorChestArt(false),
         run:navigatorCache,text:'Чохол і запис уже з тобою. Кришка скриньки відкинута.'},
       table:{label:'Оглянути стіл',x:100,y:60,art:seen=>navigatorTableArt(seen),
-        text:'Край стільниці вкритий дрібними зарубками. Одна ніжка підперта тріскою, щоб стіл не хитався.'}
+        text:'Край стільниці вкритий дрібними зарубками. Одна ніжка підперта тріскою, щоб стіл не хитався.'},
+      xlPins:{label:p=>p.xlPins?'Оглянути сліди від цвяшків':'Оглянути темні цятки',ready:p=>!!p.xl?.xlPins,x:256,y:40,
+        art:seen=>xlPinsArt(seen),found:'У світлі на перегородці видно темні цятки.',
+        text:'Чотири дірочки від цвяшків, а між ними дерево світліше. Тут довго висів якийсь аркуш.'}
     }}
 };
 
@@ -5276,10 +5312,10 @@ function localState(id){
 }
 const localCanAct=()=>!s.cb&&!s.raid&&!MG&&(!s.dlg.length||s.bellHold&&s.dlg[0].k!=='fight');
 const localEntries=()=>Object.keys(LOCAL_ZONES).filter(id=>localContext(id)&&(LOCAL_ZONES[id].parent||'')===localCurrent());
-function localSwitch(id){deckHaulAt=0;s.localZone=id;popB='';dirty=1;save()}
+function localSwitch(id){deckHaulAt=0;if(typeof xlReset==='function')xlReset();s.localZone=id;popB='';dirty=1;save()}
 function localEnter(id){
   if(!localCanAct()||!localEntries().includes(id))return false;
-  localState(id).visited=1;localSwitch(id);return true;
+  localState(id).visited=1;localSwitch(id);xlOnEnter(id);return true;
 }
 function localBack(id){
   if(!localCanAct()||id!==localCurrent()||!localDef(id))return false;
@@ -5344,7 +5380,7 @@ function rLocalZone(){
   if(!z)return '';
   const p=localState(id);
   const desc=typeof z.desc==='function'?z.desc():z.desc;
-  let h='<section><h2>'+z.title()+'</h2><p>'+desc+'</p><div class="act">'+btn(localBackLabel(z),'zoneBack',id,{cls:'toggle'})+'</div>';
+  let h=xlPanelHTML()+'<section><h2>'+z.title()+'</h2><p>'+desc+'</p><div class="act">'+btn(localBackLabel(z),'zoneBack',id,{cls:'toggle'})+'</div>';
   for(const [k,o] of Object.entries(z.objects||{})){
     const action=!o.ready||o.ready(p)?btn(localLabel(o,p),'zoneAct',id+':'+k,o.ok?{ok:()=>o.ok(p)}:{}):'';
     const observation=p[k]&&o.text&&(!o.obsReady||o.obsReady(p))?'<p class="m">'+localObservation(o,p)+'</p>':'';
@@ -5690,6 +5726,274 @@ function zhKitchenText(){
   if(k.book)L.push('Поруч сохне розмокла книга рецептів із «Мартина».');
   if(k.pan)L.push('Біля вікна на цвяху висить мідна сковорідка.');
   return L.join(' ');
+}
+/* ============ ДОСЛІДНИЦЬКІ ІНСТРУМЕНТИ Й РУХОМЕ СВІТЛО (P4.7.2, #191) ============
+   Одна модель для всіх майбутніх ручних функцій інструментів:
+   - XTOOLS — реєстр інструментів панелі. Інструмент з'являється на панелі лише після відкриття його ручної функції
+     (s.tools.open[id]) і лише там, де ця функція справді діє (where()). «Руки» — звичайний режим, не окремий інструмент.
+   - LIGHT_SRC — декларативні властивості джерел світла. Вертикальний розвиток: джерело з base успадковує всі
+     можливості попереднього рівня й додає свої (каганець → штормовий ліхтар). Горизонтальний розвиток: LIGHT_MODS —
+     змінні модулі (лінзи тощо) з власними можливостями; реєстр навмисно порожній, модулі погоджують окремо.
+   - XL_ZONES — цілі світла в локальних зонах: стабільні ID, межі в логічних координатах сцени, спосіб виявлення.
+   Факти зберігаються в чинному s.localProgress[зона]: xl[id]=1 — деталь виявлено світлом, p[id]=1 — оглянуто
+   (так само, як для решти об'єктів зон). Пляма, режим, утримання, жести — лише в пам'яті (XL), після reload їх немає.
+   Ліхтар — чинний предмет у слоті «Світло» (IT.lamp, IT.storm). Світло нічого не витрачає. */
+
+const LIGHT_SRC={
+  lamp:{n:'Каганець',r:34,core:.62,c:[255,176,86],a:.95,cap:['plain','hold']},
+  storm:{n:'Штормовий ліхтар',base:'lamp',r:46,core:.62,c:[226,246,238],a:.86,cap:['fine']}
+};
+// Майбутні змінні модулі: {id:{n, cap:[...], r?:множник}}. Зараз жодного; s.eq/IT не змінюються.
+const LIGHT_MODS={};
+function lightProps(id,mods=[]){
+  const chain=[];const seen=new Set();
+  for(let k=id;k&&LIGHT_SRC[k]&&!seen.has(k);k=LIGHT_SRC[k].base){seen.add(k);chain.unshift(k)}
+  if(!chain.length)return null;
+  const out={id,n:'',r:0,core:.6,c:[255,255,255],a:1,cap:new Set(),tier:chain.length};
+  for(const k of chain){const L=LIGHT_SRC[k];out.n=L.n;out.r=Math.max(out.r,L.r||0);out.core=L.core??out.core;out.c=L.c||out.c;out.a=L.a??out.a;for(const c of L.cap||[])out.cap.add(c)}
+  for(const m of mods){const M=LIGHT_MODS[m];if(!M)continue;for(const c of M.cap||[])out.cap.add(c);if(M.r)out.r=Math.round(out.r*M.r)}
+  return out;
+}
+const lightNow=()=>{const id=holdLight();return id?lightProps(id):null};
+
+/* Цілі світла. kind: plain — видно одразу в плямі; hold — коротке утримання світла (XL_HOLD_MS, лише для таких деталей);
+   inspect — у плямі видно лише нейтральну зачіпку, суть відкриває свідомий огляд; fine — потрібна властивість світла.
+   look:1 — чинний об'єкт зони, який можна оглянути клавішею Enter, коли він освітлений. */
+const XL_HOLD_MS=400;
+const xlSet=(f,ms)=>typeof setTimeout==='function'?setTimeout(f,ms):0,xlClr=id=>{if(id&&typeof clearTimeout==='function')clearTimeout(id)};
+const XL_ZONES={
+  hold:{
+    areas:[{n:'біля трапа',x:0,y:30,w:90,h:120},{n:'під шпангоутами',x:60,y:0,w:130,h:70},{n:'посеред трюму',x:90,y:70,w:100,h:80},
+      {n:'біля бочок',x:185,y:60,w:70,h:90},{n:'біля дверей у кормі',x:235,y:0,w:85,h:55},{n:'біля правого борту',x:250,y:55,w:70,h:95}],
+    look:['ribs','barrels','navDoor','navMarks'],
+    details:{
+      xlWear:{kind:'plain',cue:'Біля трапа дошки здаються світлішими.'},
+      xlTally:{kind:'hold',cue:'На стійці біля борту в світлі темніють короткі риски.',ready:()=>!!s.f.rats}
+    }},
+  navigator:{
+    areas:[{n:'біля входу',x:0,y:0,w:80,h:150},{n:'над столом',x:70,y:0,w:110,h:75},{n:'біля столу',x:70,y:75,w:100,h:75},{n:'біля скриньки',x:165,y:50,w:80,h:100},{n:'під балками в кутку',x:240,y:0,w:80,h:150}],
+    look:['table'],
+    details:{xlPins:{kind:'inspect',cue:'На перегородці в світлі видно темні цятки.'}}}
+};
+// Позначки на кільцях — властивість штормового світла; факт огляду лишається чинним hold.navMarks.
+const XL_FINE={hold:{navMarks:{need:'fine'}}};
+
+/* ---- стан ---- */
+function toolsSanitize(){
+  // Режим, пляма й утримання не зберігаються: після завантаження завжди звичайні руки.
+  if(typeof XL!=='undefined')xlReset();
+  const t=s.tools;
+  const ok=t&&typeof t==='object'&&!Array.isArray(t);
+  const open={},src=ok&&t.open&&typeof t.open==='object'&&!Array.isArray(t.open)?t.open:{};
+  for(const k of Object.keys(XTOOLS))if(src[k])open[k]=1;
+  s.tools={open,fold:ok&&t.fold?1:0};
+  // Старі збереження: трюм уже відвідано або є його прогрес — ручна функція ліхтаря відкрита без нової сюжетної події.
+  const h=s.localProgress&&typeof s.localProgress==='object'?s.localProgress.hold:null;
+  if(!open.light&&(h&&typeof h==='object'&&Object.keys(h).length||s.localProgress?.navigator&&Object.keys(s.localProgress.navigator).length))open.light=1;
+  for(const id of Object.keys(XL_ZONES)){
+    const p=s.localProgress?.[id];
+    if(!p||typeof p!=='object'||Array.isArray(p))continue;
+    if(p.xl!==undefined){
+      const xl={},raw=p.xl&&typeof p.xl==='object'&&!Array.isArray(p.xl)?p.xl:{};
+      for(const k of Object.keys(XL_ZONES[id].details))if(raw[k])xl[k]=1;
+      if(Object.keys(xl).length)p.xl=xl;else delete p.xl;
+    }
+    for(const k of Object.keys(XL_ZONES[id].details))if(p[k]&&!p.xl?.[k]){p.xl={...(p.xl||{}),[k]:1}}
+  }
+}
+const xlName=(o,p)=>{const l=localLabel(o,p)||'';return l.replace(/^(Оглянути|Роздивитися)\s+/,'')};
+const xlKnown=(id,k)=>!!s.localProgress?.[id]?.xl?.[k];
+
+/* ---- інструменти панелі ---- */
+/* Спільний контракт інструмента панелі: n — назва, icon — ключ іконки, where() — функція діє тут,
+   active()/start()/stop() — власний режим. Панель і дія xlTool працюють лише через цей контракт;
+   вигляд і ввід режиму кожен інструмент реалізує сам (для світла — 44-xlight). */
+const XTOOLS={
+  light:{
+    n:()=>lightNow()?.n||'Світло',icon:()=>holdLight()||'lamp',
+    where:()=>!!XL_ZONES[localCurrent()]&&!!holdLight(),
+    active:()=>xlActive(),start:()=>xlStart(),stop:()=>xlStop()
+  }
+};
+const toolActive=()=>Object.keys(XTOOLS).find(k=>XTOOLS[k].active())||'';
+// «Руки» вимикають будь-який активний режим; повторне натискання інструмента — теж. Один режим за раз.
+function toolSelect(id){
+  const cur=toolActive();
+  if(id==='hands'){if(cur&&XTOOLS[cur].stop())XL.refocus=cur;return}
+  const T=XTOOLS[id];
+  if(!T||!toolOpen(id)||!T.where())return;
+  if(cur===id){if(T.stop())XL.refocus=id;return}
+  if(cur)XTOOLS[cur].stop();
+  T.start();
+}
+const toolOpen=id=>!!s.tools?.open?.[id];
+const panelTools=()=>Object.keys(XTOOLS).filter(id=>toolOpen(id)&&XTOOLS[id].where());
+const toolPanelShown=()=>!s.cb&&!s.raid&&panelTools().length>0;
+function toolUnlock(id){if(!XTOOLS[id]||toolOpen(id))return false;s.tools.open[id]=1;dirty=1;return true}
+// Пряме покращення: найкраще наявне світло, яке ще не в руці. Слабше не пропонуємо.
+function betterLightOwned(){
+  const cur=lightNow(),tier=cur?cur.tier:0;
+  return Object.keys(LIGHT_SRC).filter(k=>has(k)&&IT[k]?.slot==='light'&&s.eq.light!==k).map(k=>lightProps(k)).filter(L=>L.tier>tier).sort((a,b)=>b.tier-a.tier)[0]?.id||'';
+}
+
+/* ---- тимчасовий стан режиму ---- */
+const XL={kbd:false,on:false,zone:'',x:0,y:0,hold:{},timer:0,say:0,status:'',lastStatus:'',spoken:'',focus:0,refocus:'',paused:false,away:false,gen:0};
+/* Жести світла (дотик/перетягування) й поглинання синтетичного кліку. Кожен жест пам'ятає номер сесії XL.gen і
+   сцену, де почався; будь-яке скидання (вихід, зміна зони, завантаження, бій, діалог, втрата світла) збільшує gen,
+   тож застарілий pointerup нічого не рухає й нічого не натискає. */
+const XLP={drag:null,tap:null,skip:null,dead:null};
+function xlInputReset(){
+  const d=XLP.drag,t=XLP.tap;
+  // Скасований посередині дотик лишається «мертвим»: клік, яким браузер його завершить, буде погашено (44-xlight).
+  if(d||t)XLP.dead={id:(d||t).id,at:Date.now()};
+  XLP.drag=null;XLP.tap=null;XLP.skip=null;XL.gen++;
+  if(d?.el){try{d.el.releasePointerCapture(d.id)}catch(e){}}
+}
+function xlSilence(){
+  XL.status='';XL.lastStatus='';XL.spoken='';xlClr(XL.say);XL.say=0;
+  const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;
+  if(el)el.textContent='';
+}
+// Пауза: утримання світла починається спочатку, жести скасовано, застарілий стан не озвучується.
+function xlPause(){XL.hold={};xlClr(XL.timer);XL.timer=0;xlInputReset();xlSilence()}
+// Повне очищення тимчасового стану: режим, зона, пляма, фокус, утримання, таймери, жести, озвучення.
+function xlReset(){
+  Object.assign(XL,{on:false,zone:'',x:0,y:0,focus:0,refocus:'',paused:false,away:false});
+  xlPause();
+}
+const xlPausedNow=()=>!localCanAct()||(s.dlg||[]).length>0||(typeof MG!=='undefined'&&!!MG);
+function xlActive(){return XL.on&&XL.zone===localCurrent()&&!!lightNow()&&!s.cb&&!s.raid}
+function xlCenterOf(id){return [Math.round((typeof LZW!=='undefined'?LZW:320)/2),Math.round((typeof LZH!=='undefined'?LZH:150)/2)]}
+function xlStart(at){
+  const id=localCurrent();
+  if(!XL_ZONES[id]||!toolOpen('light')||!lightNow()||!localCanAct())return false;
+  const c=at||xlCenterOf(id);
+  xlReset();
+  Object.assign(XL,{on:true,zone:id,x:c[0],y:c[1],focus:XL.kbd?1:0});
+  dirty=1;xlScan();return true;
+}
+function xlStop(){if(!XL.on){xlInputReset();return false}xlReset();dirty=1;return true}
+// Захист: режим живе лише в тій зоні, де його ввімкнули, поки є світло й немає бою.
+function xlGuard(){
+  if(!XL.on){if(XLP.drag||XLP.tap)xlInputReset();return}
+  if(!xlActive()){xlStop();return}
+  const paused=xlPausedNow();
+  if(paused&&!XL.paused){XL.paused=true;xlPause()}
+  else if(!paused&&XL.paused){XL.paused=false;xlScan()}
+}
+
+/* ---- геометрія ---- */
+function xlTargets(id){
+  const z=localDef(id),X=XL_ZONES[id],p=localState(id),out=[];
+  if(!z||!X)return out;
+  for(const [k,o] of Object.entries(z.objects||{})){
+    const d=X.details[k],fine=XL_FINE[id]?.[k];
+    // Невиявлена деталь ще не має кнопки (ready лише після виявлення), але світло її вже може знайти.
+    if(!o.art||(d?d.ready&&!d.ready():o.ready&&!o.ready(p)))continue;
+    if(!d&&!fine&&!X.look.includes(k))continue;
+    const key=o.artKey?.(p)??Number(!!p[k]);
+    const spec=obURL('zone:obj:'+id+':'+k+':'+key,()=>HI(o.art)(!!p[k],p));
+    out.push({k,o,d,fine,x:o.x,y:o.y,w:spec[2],h:spec[3]});
+  }
+  return out;
+}
+function xlBoxHit(t,cx,cy,r){
+  const nx=Math.max(t.x,Math.min(cx,t.x+t.w)),ny=Math.max(t.y,Math.min(cy,t.y+t.h));
+  return Math.hypot(nx-cx,ny-cy)<=r;
+}
+const xlCore=L=>L.r*L.core;
+function xlArea(id,x,y){return (XL_ZONES[id]?.areas||[]).find(a=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h)?.n||''}
+function xlMove(x,y){
+  const W=typeof LZW!=='undefined'?LZW:320,H=typeof LZH!=='undefined'?LZH:150;
+  XL.x=Math.max(0,Math.min(W,Math.round(x)));XL.y=Math.max(0,Math.min(H,Math.round(y)));
+  xlScan();if(typeof xlSync==='function')xlSync();
+}
+
+/* ---- виявлення ---- */
+// Деталь виявляється лише світлом відповідних властивостей; поза ядром плями утримання скидається.
+function xlCanSee(t,L){
+  if(t.fine)return L.cap.has(t.fine.need);
+  if(t.d)return L.cap.has(t.d.kind==='inspect'?'plain':t.d.kind);
+  return true;
+}
+function xlScan(){
+  if(!xlActive()){XL.hold={};return}
+  const id=XL.zone,L=lightNow(),p=localState(id),core=xlCore(L),now=Date.now();
+  // Діалог, міні-гра чи курсор поза сценою: утримання не триває, нічого не виявляється.
+  if(XL.paused||XL.away||xlPausedNow()){XL.hold={};xlClr(XL.timer);XL.timer=0;return}
+  const paused=false;
+  const lit=[],cues=[];let next=0;
+  for(const t of xlTargets(id)){
+    const inCore=xlBoxHit(t,XL.x,XL.y,core);
+    if(!inCore){delete XL.hold[t.k];continue}
+    if(!xlCanSee(t,L)){delete XL.hold[t.k];continue}
+    if(t.d&&!p.xl?.[t.k]){
+      if(t.d.ready&&!t.d.ready())continue;
+      cues.push(t.d.cue);
+      if(paused){delete XL.hold[t.k];continue}
+      if(t.d.kind==='hold'){
+        XL.hold[t.k]=XL.hold[t.k]||now;
+        const left=XL.hold[t.k]+XL_HOLD_MS-now;
+        if(left>0){next=next?Math.min(next,left):left;continue}
+      }
+      xlReveal(id,t.k);
+    }
+    lit.push(xlName(t.o,p));
+  }
+  for(const k of Object.keys(XL.hold))if(!xlTargets(id).some(t=>t.k===k))delete XL.hold[k];
+  xlClr(XL.timer);
+  if(next){const g=XL.gen;XL.timer=xlSet(()=>{if(xlActive()&&XL.gen===g)xlScan(),typeof xlSync==='function'&&xlSync()},next+10)}
+  const area=xlArea(id,XL.x,XL.y);
+  XL.status=(area?'Світло '+area+'.':'')+(lit.length?' Освітлено: '+lit.join(', ')+'.':'')+(cues.length&&!lit.length?' '+cues[0]:'');
+}
+function xlReveal(id,k){
+  const p=localState(id);
+  if(!p||p.xl?.[k]||!XL_ZONES[id]?.details[k])return false;
+  p.xl={...(p.xl||{}),[k]:1};
+  delete XL.hold[k];
+  const o=localDef(id).objects[k];
+  const msg=o.found||('Світло вихоплює: '+xlName(o,p)+'.');
+  say(msg,'world');xlSpeak(msg);XL.lastStatus='';
+  dirty=1;save();return true;
+}
+// Enter: оглянути освітлений об'єкт, найближчий до центру плями. Бій, скриньку й замок Enter не запускає.
+function xlInspect(){
+  if(!xlActive()||!localCanAct())return false;
+  const id=XL.zone,L=lightNow(),p=localState(id),core=xlCore(L);
+  const cand=xlTargets(id).filter(t=>xlBoxHit(t,XL.x,XL.y,core)&&xlCanSee(t,L)&&(!t.d||p.xl?.[t.k]))
+    .sort((a,b)=>Math.hypot(a.x+a.w/2-XL.x,a.y+a.h/2-XL.y)-Math.hypot(b.x+b.w/2-XL.x,b.y+b.h/2-XL.y));
+  const t=cand[0];
+  if(!t){XL.status='Тут світло не вихоплює нічого, що варто оглянути.';xlAnnounce(true);return false}
+  const before=s.log[0]?.id,ok=localAct(id+':'+t.k);
+  // Огляд з клавіатури: те, що побачив хранитель, одразу звучить у тому самому aria-live.
+  if(ok&&s.log[0]&&s.log[0].id!==before){xlSpeak(s.log[0].m);XL.lastStatus=''}
+  return ok;
+}
+function xlAnnounce(force){
+  if(XL.paused||!XL.on)return;
+  if(!force&&XL.status===XL.lastStatus)return;
+  XL.lastStatus=XL.status;
+  xlSpeak(XL.status);
+}
+// Негайне озвучення події (виявлення, огляд) у тому самому aria-live; наступний стан руху озвучиться знову.
+function xlSpeak(text){
+  if(XL.paused||!XL.on||!text)return;
+  const t=String(text).replace(/<[^>]+>/g,'');XL.spoken=t;
+  const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;
+  if(el)el.textContent=t;
+}
+// Чинна кнопка огляду позначок вводить у режим і наводить світло на двері; сам огляд робить чинна дія.
+function xlAim(id,k){
+  const t=xlTargets(id).find(t=>t.k===k);
+  if(!t)return;
+  // Фокус лишається за чинною логікою зони (наступний об'єкт), пляму не фокусуємо.
+  if(!xlActive()){xlStart([t.x+t.w/2,t.y+t.h/2]);XL.focus=0}else xlMove(t.x+t.w/2,t.y+t.h/2);
+}
+// Перший фактичний вхід до трюму зі світлом відкриває ручну функцію ліхтаря й коротку довідку.
+function xlOnEnter(id){
+  if(id!=='hold'||!holdLight())return;
+  toolUnlock('light');
+  tutOffer('xlight');
 }
 /* ============ ЕТАП I: ІНСТРУМЕНТИ Й ПЕРШИЙ СЕКРЕТ ============
    Граблі — перший інструмент, що змінює берег: уламок віддає більше брухту.
@@ -7986,11 +8290,14 @@ function act0(a,i){
   if(a==='raidGo'||a==='raidHide'){(s.dlg||[]).shift();raidResolve(a==='raidGo');dirty=1;return}
   if(a==='reset'){resetAsk=1;dirty=1;return}
   if(a==='resetNo'){resetAsk=0;dirty=1;return}
-  if(a==='resetYes'){s=fresh();deckHaulAt=0;resetAsk=0;save();dirty=1;return}
+  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();resetAsk=0;save();dirty=1;return}
   if(s.cb)return;
   if(a==='zoneEnter'){localEnter(i);return}
   if(a==='zoneBack'){localBack(i);return}
   if(a==='zoneAct'){localAct(i);return}
+  if(a==='xlTool'){toolSelect(i);return}
+  if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
+  if(a==='xlInspect'){xlInspect();return}
   if(localCurrent()&&LOCAL_OUTDOOR_ACTIONS.has(a))return;
   const F=s.f;
   switch(a){
@@ -8806,7 +9113,7 @@ function restoreTideFocus(el,root){
   (match||fallback)?.focus({preventScroll:true});
 }
 function render(){
-  localSanitize();
+  localSanitize();xlGuard();
   if(popB===ZINOVII_CARD&&(!zinoviiCardContext()||s.cb||s.raid))popB='';
   if(nhCardId(popB)&&(!nhCardContext()||s.cb||s.raid))popB='';
   tideRenderTime=Date.now();
@@ -8814,10 +9121,10 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn','nhLook'].includes(action)||action?.startsWith('zone')||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn','nhLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   const el=keepFocus?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
   paintedTide=tide;
-  try{renderView();restoreTideFocus(el,root)}finally{tideRenderTime=null;paintingTide=false}
+  try{renderView();restoreTideFocus(el,root);xlSync()}finally{tideRenderTime=null;paintingTide=false}
 }
 function renderView(){B={};bn=0;
   const tl=TABS.filter(t=>s.tabs[t[0]]);
@@ -9909,9 +10216,11 @@ function localZoneScene(){
     const seen=!!p[k],key=o.artKey?.(p)??Number(seen);
     const art=obURL('zone:obj:'+id+':'+k+':'+key,()=>HI(o.art)(seen,p)),label=localLabel(o,p);
     const tip='<b>'+label+'</b>'+(seen&&o.text?'<br>'+localObservation(o,p):'');
-    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0}:{});
+    const xd=XL_ZONES[id]?.details?.[k]?{cls:'xl-known'}:{};
+    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0,...xd}:xd);
   }
   h+=localEntryHS(W,H);
+  h+=xlLayers(id);
   const light=z.lit?' data-light="'+holdLight()+'"':'';
   return '<div class="scn" data-scn="zone-'+id+'"'+light+' style="'+scnD()+'">'+h+'</div>';
 }
@@ -11496,6 +11805,242 @@ function villagePopHTML(id){const card=(nm,lv,body,act)=>`<div class="bpop" role
   if(id==='tr:sell'){const rows=SELL.filter(it=>!(it.r&&!s.seen[Object.keys(it.r)[0]])&&!(it.it&&!has(Object.keys(it.it)[0])));
     return card('Продати','',`<div class="rlist">${rows.length?rows.map(it=>`<div class="row"><span>${it.n}</span>${btn('Продати','sell',it.id,{ok:()=>afford(it.r,it.it)})}<span class="ccs">+${R('coin',sellG(it.g))}</span></div>`).join(''):'<p class="m">Нема чого продати.</p>'}</div>`,'')}
   return''}
+/* ============ РУХОМЕ СВІТЛО Й ПАНЕЛЬ ІНСТРУМЕНТІВ: ВИГЛЯД І ВВІД (P4.7.2) ============
+   Пляма — той самий растр, що й чинні вогні сцен (lightURL: смуги яскравості з дизерингом, mix-blend-mode: screen),
+   лише одне джерело розміром 2r×2r, яке рухається над базовим світлом зони (lightLayers лишається як було).
+   Невиявлені деталі малюються в шарі .xl-hid, видимому тільки крізь маску плями. Позиції в логічних координатах
+   сцени (LZW×LZH), тож не залежать від масштабу, прокрутки чи щільності пікселів. */
+
+Object.assign(ICO,{
+  xhand:['............','....d.d.....','...dedede...','...dedede.d.','...deeeedde.','...deeeeede.','..ddeeeeed..','..deeeeeed..','...deeeed...','....dddd....','............','............']
+});
+
+/* ---- піксельні деталі (палітра трюму) ---- */
+function xlWearArt(){
+  const b=pbuf(34,10);
+  for(const [x,y,w] of [[1,6,30],[4,3,26],[9,0,18]]){
+    pline(b,x,y+2,x+w,y,'d');pline(b,x+2,y+3,x+w-1,y+1,'e');
+    for(let i=4;i<w-3;i+=5)pset(b,x+i,y+2-Math.round(i/w*2),'b');
+  }
+  pset(b,6,8,'c');pset(b,20,6,'c');pset(b,27,4,'c');
+  return b;
+}
+function xlTallyArt(){
+  const b=pbuf(12,16);
+  for(const [gx,gy] of [[1,1],[1,9]]){
+    for(let i=0;i<4;i++){pline(b,gx+i*2,gy,gx+i*2,gy+5,'e');pset(b,gx+i*2+1,gy+5,'c')}
+    pline(b,gx-1,gy+5,gx+8,gy,'b');
+  }
+  return b;
+}
+function xlPinsArt(seen){
+  const b=pbuf(20,16);
+  ppoly(b,[[2,2],[18,1],[18,14],[2,15]],seen?'d':'c');
+  pline(b,2,15,18,14,'9');pline(b,18,1,18,14,'9');
+  for(const [x,y] of [[3,3],[16,2],[16,12],[3,13]]){pset(b,x,y,'0');pset(b,x+1,y,'8')}
+  return b;
+}
+
+/* ---- пляма й шари сцени ---- */
+const xlSpotKey=L=>'xls:'+L.id+':'+L.r;
+function xlSpotURL(L){return lightURL(xlSpotKey(L),[{x:L.r,y:L.r,r:L.r,c:L.c,a:L.a,n:4}],L.r*2,L.r*2)}
+// Маска видимості деталей: повністю непрозора в ядрі плями, з дизерингованим краєм у тій самій сітці, що й світло.
+const XLM={};
+function xlMaskURL(L){
+  const key=L.r+':'+L.core;if(XLM[key])return XLM[key];let u='';
+  try{const k=SK,w=Math.round(L.r*2*k),cv=document.createElement('canvas');if(!cv.getContext)return'';cv.width=cv.height=w;
+    const g=cv.getContext('2d'),im=g.createImageData(w,w),c=w/2;
+    for(let j=0;j<w;j++)for(let i=0;i<w;i++){const d=Math.hypot(i+.5-c,j+.5-c)/c,t=(1-d)/(1-L.core*.8);
+      if(t>=1||t>0&&t>bay(i,j))im.data[(j*w+i)*4+3]=255}
+    g.putImageData(im,0,0);u=cv.toDataURL('image/png')}catch(e){u=''}
+  return XLM[key]=u;
+}
+function xlHiddenHTML(id,L){
+  const p=localState(id),W=LZW,H=LZH;let h='';
+  const z=localDef(id),X=XL_ZONES[id];
+  for(const [k,d] of Object.entries(X.details)){
+    if(p.xl?.[k]||d.ready&&!d.ready())continue;
+    const o=z.objects[k];
+    if(!L.cap.has(d.kind==='inspect'?'plain':d.kind))continue;
+    const spec=obURL('zone:obj:'+id+':'+k+':0',()=>HI(o.art)(false,p));
+    h+=`<img class="xl-d${d.kind==='hold'?' xl-faint':''}" src="${spec[0]}" alt="" style="${PCT(o.x,o.y,spec[2],spec[3],W,H)}">`;
+  }
+  for(const [k,f] of Object.entries(XL_FINE[id]||{})){
+    const o=z.objects[k];
+    if(!o||o.ready&&!o.ready(p)||p[k]||!L.cap.has(f.need))continue;
+    if(k==='navMarks'){const spec=obURL('xl:fine:navDoor',()=>HI(navigatorDoorArt)(true));h+=`<img class="xl-d" src="${spec[0]}" alt="" style="${PCT(o.x,o.y,spec[2],spec[3],W,H)}">`}
+  }
+  return h;
+}
+// Шари режиму: маска з деталями, пляма й «ручка» для дотику/клавіатури. Підписи (data-sig) стабільні,
+// тож patchStage зберігає вузли між перерендерами й не губить захоплення вказівника.
+function xlLayers(id){
+  if(!xlActive()||XL.zone!==id)return '';
+  const L=lightNow(),W=LZW,H=LZH,u=xlSpotURL(L),m=xlMaskURL(L),hid=xlHiddenHTML(id,L);
+  const core=Math.max(14,xlCore(L));
+  return `<span class="xl-hid" data-sk="xlhid" data-sig="${hsh(hid+m)}" aria-hidden="true" style="-webkit-mask-image:url(${m});mask-image:url(${m})">${hid}</span>`+
+    `<img class="xl-spot" data-sk="xlspot" data-sig="${hsh(u)}" src="${u}" alt="" aria-hidden="true" style="${PCT(XL.x-L.r,XL.y-L.r,L.r*2,L.r*2,W,H)}">`+
+    `<span class="xl-h" data-sk="xlh" data-sig="xlh:${L.id}" tabindex="0" role="button" aria-label="Пляма світла: стрілки рухають, Enter оглядає освітлене, Escape повертає руки" aria-describedby="xlsr" style="${PCT(XL.x-core,XL.y-core,core*2,core*2,W,H)}"></span>`;
+}
+
+/* ---- панель ---- */
+function xlToolIcon(id){return id==='hands'?'xhand':XTOOLS[id].icon()}
+function xlPanelHTML(){
+  if(!toolPanelShown())return '';
+  const tools=panelTools(),cur=toolActive(),fold=!!s.tools.fold;
+  const curName=cur?XTOOLS[cur].n():'Руки';
+  const b=(id,name,pressed)=>`<button type="button" class="xlb${pressed?' on':''}" data-a="xlTool" data-i="${id}" aria-pressed="${pressed}">${pimg(icoURL(xlToolIcon(id)),24,24,'','')}<span>${name}</span></button>`;
+  let h=`<div class="xlp${fold?' fold':''}${cur?' active':''}" role="toolbar" aria-label="Дослідницькі інструменти">`+
+    `<button type="button" class="xlf" data-a="xlFold" data-i="" aria-expanded="${!fold}" aria-label="${fold?'Розгорнути інструменти':'Згорнути інструменти'}">${pimg(icoURL(xlToolIcon(cur||'hands')),24,24,'','')}<span class="xlfn">${fold?curName:'Інструменти'}</span><span class="xlfa" aria-hidden="true">${fold?'▸':'▾'}</span></button>`;
+  if(!fold){
+    h+=b('hands','Руки',!cur);
+    for(const id of tools)h+=b(id,XTOOLS[id].n(),cur===id);
+    // Контекстне налаштування світла: лише пряме покращення, штатною дією.
+    if(tools.includes('light')){const better=betterLightOwned();if(better)h+=btn('Взяти: '+IT[better].n.toLowerCase(),'equip',better,{cls:'xl-sub'})}
+  }
+  return h+`<p class="xl-stat" id="xlstat">${xlActive()&&!XL.paused?(XL.status||''):''}</p></div>`;
+}
+
+/* ---- синхронізація DOM із пам'яттю (без render) ---- */
+function xlScene(){return document.querySelector?.('#stage .scn[data-scn="zone-'+XL.zone+'"]')||null}
+function xlSync(){
+  if(typeof document==='undefined'||!document.querySelector)return;
+  let sr=document.getElementById('xlsr');
+  if(!sr&&document.body?.appendChild){sr=document.createElement('p');sr.id='xlsr';sr.className='sr';sr.setAttribute('role','status');sr.setAttribute('aria-live','polite');document.body.appendChild(sr)}
+  const stat=document.getElementById('xlstat');
+  if(!xlActive()){if(stat&&stat.textContent)stat.textContent='';if(XL.refocus){const id=XL.refocus;XL.refocus='';document.querySelector('[data-a="xlTool"][data-i="'+id+'"]')?.focus({preventScroll:true})}return}
+  const sc=xlScene();if(!sc)return;
+  const L=lightNow(),W=LZW,H=LZH,core=Math.max(14,xlCore(L));
+  const pct=(v,t)=>(v/t*100).toFixed(3)+'%';
+  const spot=sc.querySelector('.xl-spot'),hnd=sc.querySelector('.xl-h'),hid=sc.querySelector('.xl-hid');
+  if(spot){spot.style.left=pct(XL.x-L.r,W);spot.style.top=pct(XL.y-L.r,H)}
+  if(hnd){hnd.style.left=pct(XL.x-core,W);hnd.style.top=pct(XL.y-core,H)}
+  if(hid){
+    const cw=sc.clientWidth||1,ch=sc.clientHeight||1;
+    const size=`${(L.r*2/W*cw).toFixed(1)}px ${(L.r*2/H*ch).toFixed(1)}px`,pos=`${((XL.x-L.r)/W*cw).toFixed(1)}px ${((XL.y-L.r)/H*ch).toFixed(1)}px`;
+    for(const k of['maskSize','webkitMaskSize'])hid.style[k]=size;
+    for(const k of['maskPosition','webkitMaskPosition'])hid.style[k]=pos;
+  }
+  // Виявлені деталі поза плямою тьмяні, у плямі — повністю видимі.
+  const p=localState(XL.zone);
+  for(const el of sc.querySelectorAll('.ob.xl-known')){
+    const k=(el.dataset.i||'').split(':')[1],o=localDef(XL.zone).objects[k];
+    if(!o)continue;
+    const spec=obURL('zone:obj:'+XL.zone+':'+k+':'+Number(!!p[k]),()=>HI(o.art)(!!p[k],p));
+    el.classList.toggle('xl-lit',xlBoxHit({x:o.x,y:o.y,w:spec[2],h:spec[3]},XL.x,XL.y,L.r));
+  }
+  const shown=XL.paused?'':XL.status;
+  if(stat&&stat.textContent!==shown)stat.textContent=shown;
+  // Ненав'язливе озвучення руху: лише після короткої зупинки плями, без повторів; пауза й вихід його скасовують.
+  xlClr(XL.say);XL.say=XL.paused?0:xlSet(()=>{XL.say=0;xlAnnounce()},450);
+
+  if(XL.focus&&hnd){XL.focus=0;hnd.focus({preventScroll:true})}
+}
+
+/* ---- ввід ---- */
+function xlPoint(sc,e){
+  const r=sc.getBoundingClientRect(),cw=sc.clientWidth||r.width,ch=sc.clientHeight||r.height;
+  return [(e.clientX-r.left-(sc.clientLeft||0))/cw*LZW,(e.clientY-r.top-(sc.clientTop||0))/ch*LZH];
+}
+// Жест дійсний, лише поки та сама сесія (XL.gen), режим діє без паузи, а сцена, де він почався, на місці.
+const xlGestureOk=g=>!!g&&g.gen===XL.gen&&xlActive()&&!XL.paused&&!xlPausedNow()&&g.sc.isConnected&&xlScene()===g.sc;
+const XL_SKIP_MS=700,XL_SKIP_PX=16;
+if(typeof document!=='undefined'&&document.addEventListener){
+  document.addEventListener('pointermove',e=>{
+    if(!xlActive())return;
+    const sc=xlScene();
+    if(e.pointerType==='mouse'){
+      if(!sc||!e.target.closest?.('.scn')||e.target.closest('.scn')!==sc){
+        // Курсор поза сценою: пляма лишається, утримання не рахується, доки курсор не повернеться.
+        if(!XL.away){XL.away=true;XL.hold={};xlClr(XL.timer);XL.timer=0}
+        return;
+      }
+      XL.away=false;sc.dataset.xlin='mouse';const[x,y]=xlPoint(sc,e);xlMove(x,y);return;
+    }
+    const d=XLP.drag;
+    if(d&&d.id===e.pointerId){
+      if(!xlGestureOk(d)){xlInputReset();return}
+      if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>4)d.moved=true;
+      if(d.moved){XL.away=false;const[x,y]=xlPoint(d.sc,e);xlMove(x,y)}
+      e.preventDefault();return;
+    }
+    const t=XLP.tap;
+    if(t&&t.id===e.pointerId&&Math.hypot(e.clientX-t.sx,e.clientY-t.sy)>10)XLP.tap=null;
+  },{passive:false});
+  document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&!e.relatedTarget&&XL.on&&!XL.away){XL.away=true;XL.hold={};xlClr(XL.timer);XL.timer=0}});
+  document.addEventListener('pointerdown',e=>{
+    if(!xlActive()||XL.paused||e.pointerType==='mouse')return;
+    const sc=e.target.closest?.('.scn');
+    if(!sc||sc!==xlScene())return;
+    sc.dataset.xlin='touch';
+    const h=e.target.closest('.xl-h'),g={id:e.pointerId,sx:e.clientX,sy:e.clientY,gen:XL.gen,sc};
+    if(h){XLP.drag={...g,moved:false,el:h};try{h.setPointerCapture(e.pointerId)}catch(er){}return}
+    XLP.tap={...g,btn:!!e.target.closest('[data-a]')};
+  });
+  const end=(e,cancel)=>{
+    const dead=XLP.dead;
+    if(dead&&dead.id===e.pointerId){
+      XLP.dead=null;
+      if(!cancel)XLP.skip={gen:XL.gen,x:e.clientX,y:e.clientY,t:Date.now(),any:true};
+      return;
+    }
+    const d=XLP.drag;
+    if(d&&d.id===e.pointerId){
+      XLP.drag=null;
+      try{d.el.releasePointerCapture(e.pointerId)}catch(er){}
+      // Застарілий чи скасований жест нічого не рухає й не натискає.
+      if(cancel||!xlGestureOk(d))return;
+      XLP.skip={gen:d.gen,x:e.clientX,y:e.clientY,t:Date.now(),handle:true,sc:d.sc};
+      // Дотик до плями без руху — це дотик до того, що під нею, лише в межах тієї самої сцени.
+      if(!d.moved){
+        const under=document.elementsFromPoint?.(e.clientX,e.clientY)?.find(n=>n!==d.el&&!n.closest?.('.xl-h')&&n.closest?.('[data-a]')&&n.closest('.scn')===d.sc);
+        under?.closest('[data-a]')?.click();
+      }
+      return;
+    }
+    const t=XLP.tap;
+    if(t&&t.id===e.pointerId){
+      XLP.tap=null;
+      if(cancel||t.btn||!xlGestureOk(t))return;
+      // Клік, що браузер надішле саме після цього дотику, не має натиснути деталь, яку світло щойно виявило під пальцем.
+      XLP.skip={gen:t.gen,x:e.clientX,y:e.clientY,t:Date.now(),handle:false,sc:t.sc};
+      XL.away=false;
+      const[x,y]=xlPoint(t.sc,e);xlMove(x,y);
+    }
+  };
+  document.addEventListener('pointerup',e=>end(e,false));
+  document.addEventListener('pointercancel',e=>end(e,true));
+  document.addEventListener('lostpointercapture',e=>{if(XLP.drag&&XLP.drag.id===e.pointerId)end(e,true)});
+  // Гаситься лише синтетичний клік цього жесту: той самий сеанс, той самий палець (місце), за 0,7 с.
+  document.addEventListener('click',e=>{
+    const k=XLP.skip;if(!k)return;
+    const fresh=k.gen===XL.gen&&Date.now()-k.t<XL_SKIP_MS;
+    const same=fresh&&Math.hypot(e.clientX-k.x,e.clientY-k.y)<=XL_SKIP_PX&&(k.any||(k.handle?!!e.target.closest?.('.xl-h'):e.target.closest?.('.scn')===k.sc));
+    if(same){XLP.skip=null;e.preventDefault();e.stopImmediatePropagation();return}
+    if(!fresh||e.isTrusted)XLP.skip=null;
+  },true);
+  // Фокус на пляму переводимо лише тоді, коли режим увімкнули з клавіатури.
+  // Новий справжній дотик чи клік — нова послідовність: поглинання кліку від попереднього жесту більше не діє,
+  // а «мертвий» запис того самого вказівника (повторне використання pointerId) знято. Іншого пальця не чіпаємо.
+  document.addEventListener('pointerdown',e=>{XL.kbd=false;if(!e.isTrusted)return;XLP.skip=null;if(XLP.dead&&(XLP.dead.id===e.pointerId||Date.now()-XLP.dead.at>10000))XLP.dead=null},true);
+  document.addEventListener('keydown',e=>{XL.kbd=true},true);
+  document.addEventListener('keydown',e=>{
+    if(!XL.on||e.defaultPrevented)return;
+    if(!xlActive()){xlStop();return}
+    if(XL.paused)return;
+    const ae=document.activeElement,tag=(ae?.tagName||'').toLowerCase();
+    if(['input','textarea','select'].includes(tag)||ae?.closest?.('#dlg')||(s.dlg||[]).length||typeof MG!=='undefined'&&MG)return;
+    if(e.key==='Escape'){
+      if(popB)return;
+      xlStop();XL.refocus='light';e.preventDefault();if(typeof render==='function')render();return;
+    }
+    if(!ae?.classList?.contains('xl-h'))return;
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat){act('xlInspect');if(typeof render==='function')render()}return}
+    const step=e.shiftKey?18:6,M={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(M){e.preventDefault();XL.away=false;xlMove(XL.x+M[0]*step,XL.y+M[1]*step)}
+  },true);
+  if(typeof addEventListener==='function')addEventListener('resize',()=>{if(xlActive())xlSync()});
+}
 /* Присутність Зиновія визначають чинні стани маяка. Кадри існують лише в сцені. */
 const ZINOVII_CARD='cl:zinovii', ZIN_W=30, ZIN_H=36;
 const zinoviiPresent=()=>!!(s.f.zinovii||s.mst.zinovii);
@@ -12179,6 +12724,7 @@ const TUT={
   people:{n:'Поселенці',ready:()=>s.pop>0,body:'<p>Поселенців можна призначати на роботу через картки будівель у господарстві. Кожен додає до виробництва половину рівня будівлі; вільні працівники збирають плавник.</p><p>Усі мешканці споживають провізію, а голодні працюють удвічі гірше. Стеж за запасами їжі.</p>'},
   hookWater:{n:'Предмети на воді',ready:()=>s.hookWater.pulls>0,body:'<p>Натисни на предмет на воді або обери його в списку дій. Хранитель підтягне його багром. Якщо відійдеш, предмет дочекається повернення.</p>'},
   rakeSand:{n:'Нерівності на піску',ready:()=>s.rakeSand.searched>0,body:'<p>Ділянку нерівного піску можна розчистити зі сцени або зі списку дій. Хранитель сам скористається граблями.</p><p>Якщо вода накриє вологий пісок, повернися на наступному відпливі.</p>'},
+  xlight:{n:'Ліхтар у темряві',ready:()=>toolOpen('light'),body:'<p>Під сценою з’явилася панель інструментів. Кнопка ліхтаря вмикає спрямоване світло, «Руки» повертають звичайні дії.</p><p>Мишею: пляма йде за курсором. На сенсорному екрані: торкнися місця, куди посвітити, або потягни саму пляму пальцем; звичайний свайп гортає сторінку. З клавіатури: стрілки рухають пляму, Enter оглядає освітлене, Escape вимикає ліхтар.</p><p>Світло нічого не витрачає. Що ховається в тіні, кожен шукає сам.</p>'},
   fishBite:{n:'Незвичайне клювання',ready:()=>s.f.fishBiteSeen,body:'<p>Якщо поплавець пірнув або волосінь натяглася, натисни на вудку й обери «Витягнути улов». Ця дія є також у списку дій на березі.</p><p>Звичайний улов уже в кошику. Можеш залишити волосінь і повернутися пізніше, закинути знову або відпустити.</p>'},
   map:{n:'Мапа й подорожі',ready:()=>s.tabs.map,body:'<p>На вкладці «Мапа» натисни на відоме місце, щоб відкрити його картку і вирушити туди.</p><p>Розмовляй із людьми, досліджуй місцевість та повертайся до маяка. Нові напрямки з’являються за ходом подій.</p>'}
 };
@@ -12215,6 +12761,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   zhSanitize();
   nhSanitize();
   localSanitize();
+  toolsSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
   const migratedWinch=migrateWinch(d.winchMigrationV);
@@ -12271,7 +12818,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
   if(migratedFx||quietDone||migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
-  }catch(e){s=fresh()}}
+  }catch(e){s=fresh();if(typeof xlReset==='function')xlReset()}}
 
 let tipEl=null,lpT=0,lpF=0;
 function showTip(el,x,y){const t=el.getAttribute('data-tip'),d=$('tip');if(!t||!d)return;if(tipEl!==el){d.innerHTML=t;tipEl=el}d.style.display='block';const r=d.getBoundingClientRect();let px=x+14,py=y+16;

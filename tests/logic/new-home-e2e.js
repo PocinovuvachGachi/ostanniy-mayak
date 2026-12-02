@@ -30,7 +30,8 @@ const before=(H,a,b)=>H[a]!=null&&H[b]!=null&&H[a]<=H[b];
     for(const k of['look','offer','stage1','stage2','stage3','stage4','party','lesson','work','order','orderDone','trapUp','catch1','catch5','open','hint1','hint2','wrong','found','gave','play','chime'])A(HM[k]!=null,'досягнуто: '+k);
     A(HM.look<HM.offer,'хатину оглянуто ще до порятунку Горпини');
     A(before(HM,'stage1','stage2')&&before(HM,'stage2','stage3')&&before(HM,'stage3','stage4')&&before(HM,'stage4','party'),'стадії по черзі, новосілля після переселення');
-    A(before(HM,'lesson','work')&&before(HM,'work','order')&&before(HM,'order','orderDone'),'урок → робоче місце → замовлення → готово');
+    // Замовлення потребує і уроку, і робочого місця (nhOrdersOpen), між собою вони незалежні.
+    A(before(HM,'lesson','order')&&before(HM,'work','order')&&before(HM,'order','orderDone'),'урок і робоче місце → замовлення → готово');
     A(before(HM,'trapUp','catch1')&&before(HM,'catch1','catch5')&&before(HM,'catch5','open')&&before(HM,'open','hint1')&&before(HM,'hint1','hint2')&&before(HM,'hint2','wrong')&&before(HM,'wrong','found')&&before(HM,'found','gave'),'ятері → улови → пляшка з п’ятого → підказки → хибна ділянка → схованка → передача');
     A(before(HM,'play','chime'),'дзвіночок лише після першої гри');
     A(ST.tc.b===1&&ST.tc.n>=5&&ST.pk.gave&&ST.pk.hint===2&&ST.amber.chime&&ST.inv.homelight===1,'кінцевий стан: одна пляшка, обидві підказки, дзвіночок, один талісман');

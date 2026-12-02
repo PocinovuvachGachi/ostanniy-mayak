@@ -46,14 +46,21 @@ const LOCAL_ZONES={
       barrels:{label:'Оглянути бочки',x:204,y:77,art:seen=>holdBarrelArt(seen),ready:()=>!!s.f.rats,
         text:'Обручі проїла сіль. На дні бочок осіла тільки волога потерть.'},
       ribs:{label:'Оглянути шпангоут',x:104,y:32,art:seen=>holdRibArt(seen),
-        text:'Між кривим ребром і обшивкою застрягла нитка старої паклі. Вода ще не пройшла крізь шов.'}
-,
+        text:'Між кривим ребром і обшивкою застрягла нитка старої паклі. Вода ще не пройшла крізь шов.'},
+      // Атмосферні деталі для рухомого світла (P4.7.2): з'являються в зоні лише після виявлення світлом.
+      xlWear:{label:'Оглянути витерті дошки',ready:p=>!!p.xl?.xlWear,x:46,y:112,art:seen=>xlWearArt(seen),
+        found:'Світло вихоплює світлі дошки біля трапа.',
+        text:'Дошки біля трапа витерті до світлого дерева. Тут роками ходили вгору й униз із вантажем на плечах.'},
+      xlTally:{label:'Оглянути риски на стійці',ready:p=>!!s.f.rats&&!!p.xl?.xlTally,x:268,y:74,art:seen=>xlTallyArt(seen),
+        found:'У світлі на стійці проступають вирізані риски.',
+        text:'На стійці вирізано короткі риски, по п’ять у гурті, і кожен гурт перекреслено. Так лічать бочки, коли спускають їх у трюм.'},
       navDoor:{label:'Оглянути зачинені двері',ready:p=>s.f.rats&&!p.navDoor&&!p.navOpen,
         x:258,y:11,art:()=>navigatorDoorArt(),next:'navMarks',text:'У засувці видно три кільця. Борозни забила сіль.',obsReady:p=>!p.navMarks,run:seeNavigatorDoor},
       navMarks:{label:'Роздивитися кільця',ready:p=>navDoorSeen()&&!p.navMarks&&holdLight()==='storm'&&!p.navOpen,
-        x:258,y:11,art:()=>navigatorDoorArt(true),next:'ring1',
+        x:258,y:11,art:()=>navigatorDoorArt(false),next:'ring1',
         text:()=>NAV_MARKS,obsReady:p=>navLockReady(p),
-        run(p){p.navMarks=1;say(NAV_MARKS,'world')}},
+        // Кнопка наводить штормове світло на кільця (P4.7.2); позначки фіксує сама дія, а не наведення.
+        run(p){xlAim('hold','navMarks');p.navMarks=1;say(NAV_MARKS,'world')}},
       ring1:navigatorRing(0,151),
       ring2:navigatorRing(1,192),
       ring3:navigatorRing(2,233),
@@ -69,7 +76,10 @@ const LOCAL_ZONES={
       navCache:{label:'Оглянути штурманську скриньку',ready:p=>!p.navCache,x:177,y:73,art:()=>navigatorChestArt(false),
         run:navigatorCache,text:'Чохол і запис уже з тобою. Кришка скриньки відкинута.'},
       table:{label:'Оглянути стіл',x:100,y:60,art:seen=>navigatorTableArt(seen),
-        text:'Край стільниці вкритий дрібними зарубками. Одна ніжка підперта тріскою, щоб стіл не хитався.'}
+        text:'Край стільниці вкритий дрібними зарубками. Одна ніжка підперта тріскою, щоб стіл не хитався.'},
+      xlPins:{label:p=>p.xlPins?'Оглянути сліди від цвяшків':'Оглянути темні цятки',ready:p=>!!p.xl?.xlPins,x:256,y:40,
+        art:seen=>xlPinsArt(seen),found:'У світлі на перегородці видно темні цятки.',
+        text:'Чотири дірочки від цвяшків, а між ними дерево світліше. Тут довго висів якийсь аркуш.'}
     }}
 };
 
@@ -89,10 +99,10 @@ function localState(id){
 }
 const localCanAct=()=>!s.cb&&!s.raid&&!MG&&(!s.dlg.length||s.bellHold&&s.dlg[0].k!=='fight');
 const localEntries=()=>Object.keys(LOCAL_ZONES).filter(id=>localContext(id)&&(LOCAL_ZONES[id].parent||'')===localCurrent());
-function localSwitch(id){deckHaulAt=0;s.localZone=id;popB='';dirty=1;save()}
+function localSwitch(id){deckHaulAt=0;if(typeof xlReset==='function')xlReset();s.localZone=id;popB='';dirty=1;save()}
 function localEnter(id){
   if(!localCanAct()||!localEntries().includes(id))return false;
-  localState(id).visited=1;localSwitch(id);return true;
+  localState(id).visited=1;localSwitch(id);xlOnEnter(id);return true;
 }
 function localBack(id){
   if(!localCanAct()||id!==localCurrent()||!localDef(id))return false;
@@ -157,7 +167,7 @@ function rLocalZone(){
   if(!z)return '';
   const p=localState(id);
   const desc=typeof z.desc==='function'?z.desc():z.desc;
-  let h='<section><h2>'+z.title()+'</h2><p>'+desc+'</p><div class="act">'+btn(localBackLabel(z),'zoneBack',id,{cls:'toggle'})+'</div>';
+  let h=xlPanelHTML()+'<section><h2>'+z.title()+'</h2><p>'+desc+'</p><div class="act">'+btn(localBackLabel(z),'zoneBack',id,{cls:'toggle'})+'</div>';
   for(const [k,o] of Object.entries(z.objects||{})){
     const action=!o.ready||o.ready(p)?btn(localLabel(o,p),'zoneAct',id+':'+k,o.ok?{ok:()=>o.ok(p)}:{}):'';
     const observation=p[k]&&o.text&&(!o.obsReady||o.obsReady(p))?'<p class="m">'+localObservation(o,p)+'</p>':'';
