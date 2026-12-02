@@ -27,7 +27,7 @@ function act0(a,i){
   if(a==='zoneEnter'){localEnter(i);return}
   if(a==='zoneBack'){localBack(i);return}
   if(a==='zoneAct'){localAct(i);return}
-  if(a==='xlTool'){if(i==='hands'){if(xlStop())XL.refocus=1}else if(i==='light'){if(xlActive()){xlStop();XL.refocus=1}else xlStart()}return}
+  if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
   if(localCurrent()&&LOCAL_OUTDOOR_ACTIONS.has(a))return;

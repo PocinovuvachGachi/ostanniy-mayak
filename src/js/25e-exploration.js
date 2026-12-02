@@ -52,7 +52,7 @@ const XL_FINE={hold:{navMarks:{need:'fine'}}};
 /* ---- стан ---- */
 function toolsSanitize(){
   // Режим, пляма й утримання не зберігаються: після завантаження завжди звичайні руки.
-  if(typeof XL!=='undefined'){XL.on=false;XL.hold={}}
+  if(typeof XL!=='undefined')xlReset();
   const t=s.tools;
   const ok=t&&typeof t==='object'&&!Array.isArray(t);
   const open={},src=ok&&t.open&&typeof t.open==='object'&&!Array.isArray(t.open)?t.open:{};
@@ -76,12 +76,27 @@ const xlName=(o,p)=>{const l=localLabel(o,p)||'';return l.replace(/^(Оглян�
 const xlKnown=(id,k)=>!!s.localProgress?.[id]?.xl?.[k];
 
 /* ---- інструменти панелі ---- */
+/* Спільний контракт інструмента панелі: n — назва, icon — ключ іконки, where() — функція діє тут,
+   active()/start()/stop() — власний режим. Панель і дія xlTool працюють лише через цей контракт;
+   вигляд і ввід режиму кожен інструмент реалізує сам (для світла — 44-xlight). */
 const XTOOLS={
   light:{
     n:()=>lightNow()?.n||'Світло',icon:()=>holdLight()||'lamp',
-    where:()=>!!XL_ZONES[localCurrent()]&&!!holdLight()
+    where:()=>!!XL_ZONES[localCurrent()]&&!!holdLight(),
+    active:()=>xlActive(),start:()=>xlStart(),stop:()=>xlStop()
   }
 };
+const toolActive=()=>Object.keys(XTOOLS).find(k=>XTOOLS[k].active())||'';
+// «Руки» вимикають будь-який активний режим; повторне натискання інструмента — теж. Один режим за раз.
+function toolSelect(id){
+  const cur=toolActive();
+  if(id==='hands'){if(cur&&XTOOLS[cur].stop())XL.refocus=cur;return}
+  const T=XTOOLS[id];
+  if(!T||!toolOpen(id)||!T.where())return;
+  if(cur===id){if(T.stop())XL.refocus=id;return}
+  if(cur)XTOOLS[cur].stop();
+  T.start();
+}
 const toolOpen=id=>!!s.tools?.open?.[id];
 const panelTools=()=>Object.keys(XTOOLS).filter(id=>toolOpen(id)&&XTOOLS[id].where());
 const toolPanelShown=()=>!s.cb&&!s.raid&&panelTools().length>0;
@@ -93,19 +108,50 @@ function betterLightOwned(){
 }
 
 /* ---- тимчасовий стан режиму ---- */
-const XL={kbd:false,on:false,zone:'',x:0,y:0,hold:{},timer:0,status:'',lastStatus:'',input:''};
+const XL={kbd:false,on:false,zone:'',x:0,y:0,hold:{},timer:0,say:0,status:'',lastStatus:'',focus:0,refocus:'',paused:false,away:false,gen:0};
+/* Жести світла (дотик/перетягування) й поглинання синтетичного кліку. Кожен жест пам'ятає номер сесії XL.gen і
+   сцену, де почався; будь-яке скидання (вихід, зміна зони, завантаження, бій, діалог, втрата світла) збільшує gen,
+   тож застарілий pointerup нічого не рухає й нічого не натискає. */
+const XLP={drag:null,tap:null,skip:null,dead:null};
+function xlInputReset(){
+  const d=XLP.drag,t=XLP.tap;
+  // Скасований посередині дотик лишається «мертвим»: клік, яким браузер його завершить, буде погашено (44-xlight).
+  if(d||t)XLP.dead={id:(d||t).id,at:Date.now()};
+  XLP.drag=null;XLP.tap=null;XLP.skip=null;XL.gen++;
+  if(d?.el){try{d.el.releasePointerCapture(d.id)}catch(e){}}
+}
+function xlSilence(){
+  XL.status='';XL.lastStatus='';xlClr(XL.say);XL.say=0;
+  const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;
+  if(el)el.textContent='';
+}
+// Пауза: утримання світла починається спочатку, жести скасовано, застарілий стан не озвучується.
+function xlPause(){XL.hold={};xlClr(XL.timer);XL.timer=0;xlInputReset();xlSilence()}
+// Повне очищення тимчасового стану: режим, зона, пляма, фокус, утримання, таймери, жести, озвучення.
+function xlReset(){
+  Object.assign(XL,{on:false,zone:'',x:0,y:0,focus:0,refocus:'',paused:false,away:false});
+  xlPause();
+}
+const xlPausedNow=()=>!localCanAct()||(s.dlg||[]).length>0||(typeof MG!=='undefined'&&!!MG);
 function xlActive(){return XL.on&&XL.zone===localCurrent()&&!!lightNow()&&!s.cb&&!s.raid}
-function xlCenterOf(id){const z=localDef(id);return [Math.round((typeof LZW!=='undefined'?LZW:320)/2),Math.round((typeof LZH!=='undefined'?LZH:150)/2)]}
+function xlCenterOf(id){return [Math.round((typeof LZW!=='undefined'?LZW:320)/2),Math.round((typeof LZH!=='undefined'?LZH:150)/2)]}
 function xlStart(at){
   const id=localCurrent();
   if(!XL_ZONES[id]||!toolOpen('light')||!lightNow()||!localCanAct())return false;
-  const c=at||(XL.zone===id?[XL.x,XL.y]:xlCenterOf(id));
-  Object.assign(XL,{on:true,zone:id,x:c[0],y:c[1],hold:{},status:'',lastStatus:'',focus:XL.kbd?1:0});
+  const c=at||xlCenterOf(id);
+  xlReset();
+  Object.assign(XL,{on:true,zone:id,x:c[0],y:c[1],focus:XL.kbd?1:0});
   dirty=1;xlScan();return true;
 }
-function xlStop(){if(!XL.on)return false;XL.on=false;XL.hold={};xlClr(XL.timer);XL.status='';dirty=1;return true}
+function xlStop(){if(!XL.on){xlInputReset();return false}xlReset();dirty=1;return true}
 // Захист: режим живе лише в тій зоні, де його ввімкнули, поки є світло й немає бою.
-function xlGuard(){if(XL.on&&!xlActive())xlStop()}
+function xlGuard(){
+  if(!XL.on){if(XLP.drag||XLP.tap)xlInputReset();return}
+  if(!xlActive()){xlStop();return}
+  const paused=xlPausedNow();
+  if(paused&&!XL.paused){XL.paused=true;xlPause()}
+  else if(!paused&&XL.paused){XL.paused=false;xlScan()}
+}
 
 /* ---- геометрія ---- */
 function xlTargets(id){
@@ -144,7 +190,9 @@ function xlCanSee(t,L){
 function xlScan(){
   if(!xlActive()){XL.hold={};return}
   const id=XL.zone,L=lightNow(),p=localState(id),core=xlCore(L),now=Date.now();
-  const paused=!localCanAct()||(s.dlg||[]).length>0;
+  // Діалог, міні-гра чи курсор поза сценою: утримання не триває, нічого не виявляється.
+  if(XL.paused||XL.away||xlPausedNow()){XL.hold={};xlClr(XL.timer);XL.timer=0;return}
+  const paused=false;
   const lit=[],cues=[];let next=0;
   for(const t of xlTargets(id)){
     const inCore=xlBoxHit(t,XL.x,XL.y,core);
@@ -165,7 +213,7 @@ function xlScan(){
   }
   for(const k of Object.keys(XL.hold))if(!xlTargets(id).some(t=>t.k===k))delete XL.hold[k];
   xlClr(XL.timer);
-  if(next)XL.timer=xlSet(()=>{if(xlActive())xlScan(),typeof xlSync==='function'&&xlSync()},next+10);
+  if(next){const g=XL.gen;XL.timer=xlSet(()=>{if(xlActive()&&XL.gen===g)xlScan(),typeof xlSync==='function'&&xlSync()},next+10)}
   const area=xlArea(id,XL.x,XL.y);
   XL.status=(area?'Світло '+area+'.':'')+(lit.length?' Освітлено: '+lit.join(', ')+'.':'')+(cues.length&&!lit.length?' '+cues[0]:'');
 }
@@ -189,6 +237,7 @@ function xlInspect(){
   return localAct(id+':'+t.k);
 }
 function xlAnnounce(force){
+  if(XL.paused||!XL.on)return;
   if(!force&&XL.status===XL.lastStatus)return;
   XL.lastStatus=XL.status;
   const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;

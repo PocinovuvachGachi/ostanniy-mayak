@@ -5312,7 +5312,7 @@ function localState(id){
 }
 const localCanAct=()=>!s.cb&&!s.raid&&!MG&&(!s.dlg.length||s.bellHold&&s.dlg[0].k!=='fight');
 const localEntries=()=>Object.keys(LOCAL_ZONES).filter(id=>localContext(id)&&(LOCAL_ZONES[id].parent||'')===localCurrent());
-function localSwitch(id){deckHaulAt=0;s.localZone=id;popB='';dirty=1;save()}
+function localSwitch(id){deckHaulAt=0;if(typeof xlReset==='function')xlReset();s.localZone=id;popB='';dirty=1;save()}
 function localEnter(id){
   if(!localCanAct()||!localEntries().includes(id))return false;
   localState(id).visited=1;localSwitch(id);xlOnEnter(id);return true;
@@ -5781,7 +5781,7 @@ const XL_FINE={hold:{navMarks:{need:'fine'}}};
 /* ---- стан ---- */
 function toolsSanitize(){
   // Режим, пляма й утримання не зберігаються: після завантаження завжди звичайні руки.
-  if(typeof XL!=='undefined'){XL.on=false;XL.hold={}}
+  if(typeof XL!=='undefined')xlReset();
   const t=s.tools;
   const ok=t&&typeof t==='object'&&!Array.isArray(t);
   const open={},src=ok&&t.open&&typeof t.open==='object'&&!Array.isArray(t.open)?t.open:{};
@@ -5805,12 +5805,27 @@ const xlName=(o,p)=>{const l=localLabel(o,p)||'';return l.replace(/^(Оглян�
 const xlKnown=(id,k)=>!!s.localProgress?.[id]?.xl?.[k];
 
 /* ---- інструменти панелі ---- */
+/* Спільний контракт інструмента панелі: n — назва, icon — ключ іконки, where() — функція діє тут,
+   active()/start()/stop() — власний режим. Панель і дія xlTool працюють лише через цей контракт;
+   вигляд і ввід режиму кожен інструмент реалізує сам (для світла — 44-xlight). */
 const XTOOLS={
   light:{
     n:()=>lightNow()?.n||'Світло',icon:()=>holdLight()||'lamp',
-    where:()=>!!XL_ZONES[localCurrent()]&&!!holdLight()
+    where:()=>!!XL_ZONES[localCurrent()]&&!!holdLight(),
+    active:()=>xlActive(),start:()=>xlStart(),stop:()=>xlStop()
   }
 };
+const toolActive=()=>Object.keys(XTOOLS).find(k=>XTOOLS[k].active())||'';
+// «Руки» вимикають будь-який активний режим; повторне натискання інструмента — теж. Один режим за раз.
+function toolSelect(id){
+  const cur=toolActive();
+  if(id==='hands'){if(cur&&XTOOLS[cur].stop())XL.refocus=cur;return}
+  const T=XTOOLS[id];
+  if(!T||!toolOpen(id)||!T.where())return;
+  if(cur===id){if(T.stop())XL.refocus=id;return}
+  if(cur)XTOOLS[cur].stop();
+  T.start();
+}
 const toolOpen=id=>!!s.tools?.open?.[id];
 const panelTools=()=>Object.keys(XTOOLS).filter(id=>toolOpen(id)&&XTOOLS[id].where());
 const toolPanelShown=()=>!s.cb&&!s.raid&&panelTools().length>0;
@@ -5822,19 +5837,50 @@ function betterLightOwned(){
 }
 
 /* ---- тимчасовий стан режиму ---- */
-const XL={kbd:false,on:false,zone:'',x:0,y:0,hold:{},timer:0,status:'',lastStatus:'',input:''};
+const XL={kbd:false,on:false,zone:'',x:0,y:0,hold:{},timer:0,say:0,status:'',lastStatus:'',focus:0,refocus:'',paused:false,away:false,gen:0};
+/* Жести світла (дотик/перетягування) й поглинання синтетичного кліку. Кожен жест пам'ятає номер сесії XL.gen і
+   сцену, де почався; будь-яке скидання (вихід, зміна зони, завантаження, бій, діалог, втрата світла) збільшує gen,
+   тож застарілий pointerup нічого не рухає й нічого не натискає. */
+const XLP={drag:null,tap:null,skip:null,dead:null};
+function xlInputReset(){
+  const d=XLP.drag,t=XLP.tap;
+  // Скасований посередині дотик лишається «мертвим»: клік, яким браузер його завершить, буде погашено (44-xlight).
+  if(d||t)XLP.dead={id:(d||t).id,at:Date.now()};
+  XLP.drag=null;XLP.tap=null;XLP.skip=null;XL.gen++;
+  if(d?.el){try{d.el.releasePointerCapture(d.id)}catch(e){}}
+}
+function xlSilence(){
+  XL.status='';XL.lastStatus='';xlClr(XL.say);XL.say=0;
+  const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;
+  if(el)el.textContent='';
+}
+// Пауза: утримання світла починається спочатку, жести скасовано, застарілий стан не озвучується.
+function xlPause(){XL.hold={};xlClr(XL.timer);XL.timer=0;xlInputReset();xlSilence()}
+// Повне очищення тимчасового стану: режим, зона, пляма, фокус, утримання, таймери, жести, озвучення.
+function xlReset(){
+  Object.assign(XL,{on:false,zone:'',x:0,y:0,focus:0,refocus:'',paused:false,away:false});
+  xlPause();
+}
+const xlPausedNow=()=>!localCanAct()||(s.dlg||[]).length>0||(typeof MG!=='undefined'&&!!MG);
 function xlActive(){return XL.on&&XL.zone===localCurrent()&&!!lightNow()&&!s.cb&&!s.raid}
-function xlCenterOf(id){const z=localDef(id);return [Math.round((typeof LZW!=='undefined'?LZW:320)/2),Math.round((typeof LZH!=='undefined'?LZH:150)/2)]}
+function xlCenterOf(id){return [Math.round((typeof LZW!=='undefined'?LZW:320)/2),Math.round((typeof LZH!=='undefined'?LZH:150)/2)]}
 function xlStart(at){
   const id=localCurrent();
   if(!XL_ZONES[id]||!toolOpen('light')||!lightNow()||!localCanAct())return false;
-  const c=at||(XL.zone===id?[XL.x,XL.y]:xlCenterOf(id));
-  Object.assign(XL,{on:true,zone:id,x:c[0],y:c[1],hold:{},status:'',lastStatus:'',focus:XL.kbd?1:0});
+  const c=at||xlCenterOf(id);
+  xlReset();
+  Object.assign(XL,{on:true,zone:id,x:c[0],y:c[1],focus:XL.kbd?1:0});
   dirty=1;xlScan();return true;
 }
-function xlStop(){if(!XL.on)return false;XL.on=false;XL.hold={};xlClr(XL.timer);XL.status='';dirty=1;return true}
+function xlStop(){if(!XL.on){xlInputReset();return false}xlReset();dirty=1;return true}
 // Захист: режим живе лише в тій зоні, де його ввімкнули, поки є світло й немає бою.
-function xlGuard(){if(XL.on&&!xlActive())xlStop()}
+function xlGuard(){
+  if(!XL.on){if(XLP.drag||XLP.tap)xlInputReset();return}
+  if(!xlActive()){xlStop();return}
+  const paused=xlPausedNow();
+  if(paused&&!XL.paused){XL.paused=true;xlPause()}
+  else if(!paused&&XL.paused){XL.paused=false;xlScan()}
+}
 
 /* ---- геометрія ---- */
 function xlTargets(id){
@@ -5873,7 +5919,9 @@ function xlCanSee(t,L){
 function xlScan(){
   if(!xlActive()){XL.hold={};return}
   const id=XL.zone,L=lightNow(),p=localState(id),core=xlCore(L),now=Date.now();
-  const paused=!localCanAct()||(s.dlg||[]).length>0;
+  // Діалог, міні-гра чи курсор поза сценою: утримання не триває, нічого не виявляється.
+  if(XL.paused||XL.away||xlPausedNow()){XL.hold={};xlClr(XL.timer);XL.timer=0;return}
+  const paused=false;
   const lit=[],cues=[];let next=0;
   for(const t of xlTargets(id)){
     const inCore=xlBoxHit(t,XL.x,XL.y,core);
@@ -5894,7 +5942,7 @@ function xlScan(){
   }
   for(const k of Object.keys(XL.hold))if(!xlTargets(id).some(t=>t.k===k))delete XL.hold[k];
   xlClr(XL.timer);
-  if(next)XL.timer=xlSet(()=>{if(xlActive())xlScan(),typeof xlSync==='function'&&xlSync()},next+10);
+  if(next){const g=XL.gen;XL.timer=xlSet(()=>{if(xlActive()&&XL.gen===g)xlScan(),typeof xlSync==='function'&&xlSync()},next+10)}
   const area=xlArea(id,XL.x,XL.y);
   XL.status=(area?'Світло '+area+'.':'')+(lit.length?' Освітлено: '+lit.join(', ')+'.':'')+(cues.length&&!lit.length?' '+cues[0]:'');
 }
@@ -5918,6 +5966,7 @@ function xlInspect(){
   return localAct(id+':'+t.k);
 }
 function xlAnnounce(force){
+  if(XL.paused||!XL.on)return;
   if(!force&&XL.status===XL.lastStatus)return;
   XL.lastStatus=XL.status;
   const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('xlsr'):null;
@@ -8236,7 +8285,7 @@ function act0(a,i){
   if(a==='zoneEnter'){localEnter(i);return}
   if(a==='zoneBack'){localBack(i);return}
   if(a==='zoneAct'){localAct(i);return}
-  if(a==='xlTool'){if(i==='hands'){if(xlStop())XL.refocus=1}else if(i==='light'){if(xlActive()){xlStop();XL.refocus=1}else xlStart()}return}
+  if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
   if(localCurrent()&&LOCAL_OUTDOOR_ACTIONS.has(a))return;
@@ -11828,18 +11877,18 @@ function xlLayers(id){
 function xlToolIcon(id){return id==='hands'?'xhand':XTOOLS[id].icon()}
 function xlPanelHTML(){
   if(!toolPanelShown())return '';
-  const tools=panelTools(),on=xlActive(),fold=!!s.tools.fold;
-  const cur=on?'light':'hands',curName=on?XTOOLS.light.n():'Руки';
+  const tools=panelTools(),cur=toolActive(),fold=!!s.tools.fold;
+  const curName=cur?XTOOLS[cur].n():'Руки';
   const b=(id,name,pressed)=>`<button type="button" class="xlb${pressed?' on':''}" data-a="xlTool" data-i="${id}" aria-pressed="${pressed}">${pimg(icoURL(xlToolIcon(id)),24,24,'','')}<span>${name}</span></button>`;
-  let h=`<div class="xlp${fold?' fold':''}${on?' active':''}" role="toolbar" aria-label="Дослідницькі інструменти">`+
-    `<button type="button" class="xlf" data-a="xlFold" data-i="" aria-expanded="${!fold}" aria-label="${fold?'Розгорнути інструменти':'Згорнути інструменти'}">${pimg(icoURL(xlToolIcon(cur)),24,24,'','')}<span class="xlfn">${fold?curName:'Інструменти'}</span><span class="xlfa" aria-hidden="true">${fold?'▸':'▾'}</span></button>`;
+  let h=`<div class="xlp${fold?' fold':''}${cur?' active':''}" role="toolbar" aria-label="Дослідницькі інструменти">`+
+    `<button type="button" class="xlf" data-a="xlFold" data-i="" aria-expanded="${!fold}" aria-label="${fold?'Розгорнути інструменти':'Згорнути інструменти'}">${pimg(icoURL(xlToolIcon(cur||'hands')),24,24,'','')}<span class="xlfn">${fold?curName:'Інструменти'}</span><span class="xlfa" aria-hidden="true">${fold?'▸':'▾'}</span></button>`;
   if(!fold){
-    h+=b('hands','Руки',!on);
-    for(const id of tools)h+=b(id,XTOOLS[id].n(),on&&id==='light');
-    const better=betterLightOwned();
-    if(better)h+=btn('Взяти: '+IT[better].n.toLowerCase(),'equip',better,{cls:'xl-sub'});
+    h+=b('hands','Руки',!cur);
+    for(const id of tools)h+=b(id,XTOOLS[id].n(),cur===id);
+    // Контекстне налаштування світла: лише пряме покращення, штатною дією.
+    if(tools.includes('light')){const better=betterLightOwned();if(better)h+=btn('Взяти: '+IT[better].n.toLowerCase(),'equip',better,{cls:'xl-sub'})}
   }
-  return h+`<p class="xl-stat" id="xlstat">${on?(XL.status||''):''}</p></div>`;
+  return h+`<p class="xl-stat" id="xlstat">${xlActive()&&!XL.paused?(XL.status||''):''}</p></div>`;
 }
 
 /* ---- синхронізація DOM із пам'яттю (без render) ---- */
@@ -11849,7 +11898,7 @@ function xlSync(){
   let sr=document.getElementById('xlsr');
   if(!sr&&document.body?.appendChild){sr=document.createElement('p');sr.id='xlsr';sr.className='sr';sr.setAttribute('role','status');sr.setAttribute('aria-live','polite');document.body.appendChild(sr)}
   const stat=document.getElementById('xlstat');
-  if(!xlActive()){if(stat&&stat.textContent)stat.textContent='';if(XL.refocus){XL.refocus=0;document.querySelector('[data-a="xlTool"][data-i="light"]')?.focus({preventScroll:true})}return}
+  if(!xlActive()){if(stat&&stat.textContent)stat.textContent='';if(XL.refocus){const id=XL.refocus;XL.refocus='';document.querySelector('[data-a="xlTool"][data-i="'+id+'"]')?.focus({preventScroll:true})}return}
   const sc=xlScene();if(!sc)return;
   const L=lightNow(),W=LZW,H=LZH,core=Math.max(14,xlCore(L));
   const pct=(v,t)=>(v/t*100).toFixed(3)+'%';
@@ -11871,7 +11920,7 @@ function xlSync(){
     el.classList.toggle('xl-lit',xlBoxHit({x:o.x,y:o.y,w:spec[2],h:spec[3]},XL.x,XL.y,L.r));
   }
   if(stat&&stat.textContent!==XL.status)stat.textContent=XL.status;
-  xlClr(XL.say);XL.say=xlSet(()=>xlAnnounce(),450);
+
   if(XL.focus&&hnd){XL.focus=0;hnd.focus({preventScroll:true})}
 }
 
@@ -11880,44 +11929,58 @@ function xlPoint(sc,e){
   const r=sc.getBoundingClientRect(),cw=sc.clientWidth||r.width,ch=sc.clientHeight||r.height;
   return [(e.clientX-r.left-(sc.clientLeft||0))/cw*LZW,(e.clientY-r.top-(sc.clientTop||0))/ch*LZH];
 }
-const XLP={drag:null,tap:null,skip:false,tapEnd:0};
+// Жест дійсний, лише поки та сама сесія (XL.gen), режим діє без паузи, а сцена, де він почався, на місці.
+const xlGestureOk=g=>!!g&&g.gen===XL.gen&&xlActive()&&!XL.paused&&!xlPausedNow()&&g.sc.isConnected&&xlScene()===g.sc;
+const XL_SKIP_MS=700,XL_SKIP_PX=16;
 if(typeof document!=='undefined'&&document.addEventListener){
   document.addEventListener('pointermove',e=>{
     if(!xlActive())return;
-    const sc=e.target.closest?.('.scn');
+    const sc=xlScene();
     if(e.pointerType==='mouse'){
-      if(!sc||sc!==xlScene())return;
-      sc.dataset.xlin='mouse';const[x,y]=xlPoint(sc,e);xlMove(x,y);return;
+      if(!sc||!e.target.closest?.('.scn')||e.target.closest('.scn')!==sc){
+        // Курсор поза сценою: пляма лишається, утримання не рахується, доки курсор не повернеться.
+        if(!XL.away){XL.away=true;XL.hold={};xlClr(XL.timer);XL.timer=0}
+        return;
+      }
+      XL.away=false;sc.dataset.xlin='mouse';const[x,y]=xlPoint(sc,e);xlMove(x,y);return;
     }
     const d=XLP.drag;
     if(d&&d.id===e.pointerId){
+      if(!xlGestureOk(d)){xlInputReset();return}
       if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>4)d.moved=true;
-      if(d.moved){const s0=xlScene();if(s0){const[x,y]=xlPoint(s0,e);xlMove(x,y)}}
+      if(d.moved){XL.away=false;const[x,y]=xlPoint(d.sc,e);xlMove(x,y)}
       e.preventDefault();return;
     }
     const t=XLP.tap;
     if(t&&t.id===e.pointerId&&Math.hypot(e.clientX-t.sx,e.clientY-t.sy)>10)XLP.tap=null;
   },{passive:false});
+  document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&!e.relatedTarget&&XL.on&&!XL.away){XL.away=true;XL.hold={};xlClr(XL.timer);XL.timer=0}});
   document.addEventListener('pointerdown',e=>{
-    if(!xlActive()||e.pointerType==='mouse')return;
+    if(!xlActive()||XL.paused||e.pointerType==='mouse')return;
     const sc=e.target.closest?.('.scn');
     if(!sc||sc!==xlScene())return;
     sc.dataset.xlin='touch';
-    const h=e.target.closest('.xl-h');
-    if(h){XLP.drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,moved:false};try{h.setPointerCapture(e.pointerId)}catch(er){}return}
-    XLP.tap={id:e.pointerId,sx:e.clientX,sy:e.clientY,btn:!!e.target.closest('[data-a]')};
+    const h=e.target.closest('.xl-h'),g={id:e.pointerId,sx:e.clientX,sy:e.clientY,gen:XL.gen,sc};
+    if(h){XLP.drag={...g,moved:false,el:h};try{h.setPointerCapture(e.pointerId)}catch(er){}return}
+    XLP.tap={...g,btn:!!e.target.closest('[data-a]')};
   });
   const end=(e,cancel)=>{
+    const dead=XLP.dead;
+    if(dead&&dead.id===e.pointerId){
+      XLP.dead=null;
+      if(!cancel)XLP.skip={gen:XL.gen,x:e.clientX,y:e.clientY,t:Date.now(),any:true};
+      return;
+    }
     const d=XLP.drag;
     if(d&&d.id===e.pointerId){
       XLP.drag=null;
-      const h=document.querySelector('.xl-h');
-      try{h?.releasePointerCapture(e.pointerId)}catch(er){}
-      if(cancel)return;
-      XLP.skip=true;
-      // Дотик до плями без руху — це дотик до того, що під нею: звичайна дія, а не огляд.
+      try{d.el.releasePointerCapture(e.pointerId)}catch(er){}
+      // Застарілий чи скасований жест нічого не рухає й не натискає.
+      if(cancel||!xlGestureOk(d))return;
+      XLP.skip={gen:d.gen,x:e.clientX,y:e.clientY,t:Date.now(),handle:true,sc:d.sc};
+      // Дотик до плями без руху — це дотик до того, що під нею, лише в межах тієї самої сцени.
       if(!d.moved){
-        const under=document.elementsFromPoint?.(e.clientX,e.clientY)?.find(n=>n!==h&&!n.closest?.('.xl-h')&&n.closest?.('.scn [data-a]'));
+        const under=document.elementsFromPoint?.(e.clientX,e.clientY)?.find(n=>n!==d.el&&!n.closest?.('.xl-h')&&n.closest?.('[data-a]')&&n.closest('.scn')===d.sc);
         under?.closest('[data-a]')?.click();
       }
       return;
@@ -11925,19 +11988,23 @@ if(typeof document!=='undefined'&&document.addEventListener){
     const t=XLP.tap;
     if(t&&t.id===e.pointerId){
       XLP.tap=null;
-      if(cancel||t.btn||!xlActive())return;
-      const sc=xlScene();if(!sc)return;
-      // Клік, що браузер надішле після цього дотику, не має натиснути деталь, яку світло щойно виявило під пальцем.
-      XLP.tapEnd=Date.now();
-      const[x,y]=xlPoint(sc,e);xlMove(x,y);
+      if(cancel||t.btn||!xlGestureOk(t))return;
+      // Клік, що браузер надішле саме після цього дотику, не має натиснути деталь, яку світло щойно виявило під пальцем.
+      XLP.skip={gen:t.gen,x:e.clientX,y:e.clientY,t:Date.now(),handle:false,sc:t.sc};
+      XL.away=false;
+      const[x,y]=xlPoint(t.sc,e);xlMove(x,y);
     }
   };
   document.addEventListener('pointerup',e=>end(e,false));
   document.addEventListener('pointercancel',e=>end(e,true));
-  // Клік після перетягування чи дотику до плями не стає ще й оглядом.
+  document.addEventListener('lostpointercapture',e=>{if(XLP.drag&&XLP.drag.id===e.pointerId)end(e,true)});
+  // Гаситься лише синтетичний клік цього жесту: той самий сеанс, той самий палець (місце), за 0,7 с.
   document.addEventListener('click',e=>{
-    if(XLP.skip&&e.target.closest?.('.xl-h')||XLP.tapEnd&&Date.now()-XLP.tapEnd<700&&e.target.closest?.('.scn')){XLP.skip=false;XLP.tapEnd=0;e.preventDefault();e.stopImmediatePropagation();return}
-    XLP.skip=false;XLP.tapEnd=0;
+    const k=XLP.skip;if(!k)return;
+    const fresh=k.gen===XL.gen&&Date.now()-k.t<XL_SKIP_MS;
+    const same=fresh&&Math.hypot(e.clientX-k.x,e.clientY-k.y)<=XL_SKIP_PX&&(k.any||(k.handle?!!e.target.closest?.('.xl-h'):e.target.closest?.('.scn')===k.sc));
+    if(same){XLP.skip=null;e.preventDefault();e.stopImmediatePropagation();return}
+    if(!fresh||e.isTrusted)XLP.skip=null;
   },true);
   // Фокус на пляму переводимо лише тоді, коли режим увімкнули з клавіатури.
   document.addEventListener('pointerdown',()=>{XL.kbd=false},true);
@@ -11945,16 +12012,17 @@ if(typeof document!=='undefined'&&document.addEventListener){
   document.addEventListener('keydown',e=>{
     if(!XL.on||e.defaultPrevented)return;
     if(!xlActive()){xlStop();return}
+    if(XL.paused)return;
     const ae=document.activeElement,tag=(ae?.tagName||'').toLowerCase();
     if(['input','textarea','select'].includes(tag)||ae?.closest?.('#dlg')||(s.dlg||[]).length||typeof MG!=='undefined'&&MG)return;
     if(e.key==='Escape'){
       if(popB)return;
-      xlStop();XL.refocus=1;e.preventDefault();if(typeof render==='function')render();return;
+      xlStop();XL.refocus='light';e.preventDefault();if(typeof render==='function')render();return;
     }
     if(!ae?.classList?.contains('xl-h'))return;
     if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat){act('xlInspect');if(typeof render==='function')render()}return}
     const step=e.shiftKey?18:6,M={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-    if(M){e.preventDefault();xlMove(XL.x+M[0]*step,XL.y+M[1]*step)}
+    if(M){e.preventDefault();XL.away=false;xlMove(XL.x+M[0]*step,XL.y+M[1]*step)}
   },true);
   if(typeof addEventListener==='function')addEventListener('resize',()=>{if(xlActive())xlSync()});
 }

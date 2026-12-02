@@ -145,6 +145,48 @@ A(!xlActive()&&localDef('hold').objects.rats.ready(),'бій із пацюкам
 act('zoneAct','hold:rats');drain();A(s.cb&&s.cb.win===MARTIN_RATS_WIN&&!xlActive(),'бій починається штатно, режим не діє');
 render();A(!xlActive(),'у бою режим не діє');
 
+/* 13. Повне очищення тимчасового стану (рев'ю #192): вихід, зміна зони, завантаження, бій. */
+const dirtyXL=()=>{XL.hold={xlTally:now};XL.status='щось';XL.lastStatus='щось';XL.focus=1;XL.refocus='light';XL.away=true;
+  XLP.drag={id:7,gen:XL.gen,sc:{isConnected:true},el:null,moved:false};XLP.tap={id:8,gen:XL.gen};XLP.skip={gen:XL.gen,t:now}};
+const clean=()=>!XL.on&&XL.zone===''&&XL.x===0&&XL.y===0&&!Object.keys(XL.hold).length&&XL.status===''&&XL.lastStatus===''&&!XL.focus&&!XL.away&&!XL.paused&&!XLP.drag&&!XLP.tap&&!XLP.skip;
+base('lamp',{rats:1});hold();drain();act('xlTool','light');at(200,90);dirtyXL();let g0=XL.gen;
+act('zoneBack','hold');
+A(clean()&&XL.gen>g0,'зміна зони очищає режим, пляму, утримання, жести й озвучення');
+base('lamp',{rats:1});hold();drain();act('xlTool','light');at(200,90);dirtyXL();g0=XL.gen;reload();
+A(clean()&&XL.gen>g0,'завантаження збереження нічого не успадковує від попередньої гри');
+base('lamp');hold();drain();act('xlTool','light');at(200,90);dirtyXL();g0=XL.gen;
+act('zoneAct','hold:rats');render();
+A(clean()&&XL.gen>g0&&s.cb,'початок бою очищає тимчасовий стан');
+base('lamp',{rats:1});hold();drain();act('xlTool','light');at(200,90);dirtyXL();g0=XL.gen;
+act('xlTool','hands');
+A(!XL.on&&XL.gen>g0&&!XLP.drag&&!XLP.tap&&!XLP.skip&&!Object.keys(XL.hold).length&&XL.refocus==='light','«Руки» вимикають режим, скасовують жести й повертають фокус');
+xlInputReset();g0=XL.gen;XLP.drag={id:1,gen:XL.gen};xlStop();
+A(!XLP.drag&&XL.gen>g0,'вихід поза режимом теж скасовує незавершений жест');
+
+/* 14. Пауза на діалог: утримання не зараховує час діалогу. */
+base('lamp',{rats:1});s.localProgress.hold={navDoor:1};hold();drain();act('xlTool','light');
+const tl=box('hold','xlTally');at(...centre(tl));
+now+=200;dlg({k:'world',title:'Тест',body:'<p>…</p>'});render();
+A(XL.paused&&!Object.keys(XL.hold).length,'діалог призупиняє режим і скидає утримання');
+now+=1000;xlScan();A(!s.localProgress.hold.xl?.xlTally,'під час діалогу нічого не виявляється');
+drain();render();A(!XL.paused&&XL.on,'після діалогу режим продовжується');
+now+=250;xlScan();A(!s.localProgress.hold.xl?.xlTally,'час до діалогу не зараховано (200 + 250 мс < нового відліку)');
+now+=200;xlScan();A(s.localProgress.hold.xl?.xlTally===1,'після паузи потрібні повні 0,4 с світла');
+
+/* 15. Курсор поза сценою: пляма лишається, утримання не триває. */
+base('lamp',{rats:1});s.localProgress.hold={navDoor:1};hold();drain();act('xlTool','light');
+at(...centre(box('hold','xlTally')));now+=200;XL.away=true;XL.hold={};
+now+=600;xlScan();A(!s.localProgress.hold.xl?.xlTally&&XL.on,'поза сценою нічого не виявляється, режим лишається');
+XL.away=false;xlMove(XL.x,XL.y);now+=200;xlScan();A(!s.localProgress.hold.xl?.xlTally,'повернення починає відлік спочатку');
+now+=250;xlScan();A(s.localProgress.hold.xl?.xlTally===1,'0,4 с у сцені — виявлено');
+
+/* 16. Спільний диспетчер інструментів. */
+base('lamp',{rats:1});hold();drain();
+A(toolActive()===''&&/data-i="hands" aria-pressed="true"/.test(xlPanelHTML())&&/data-i="light" aria-pressed="false"/.test(xlPanelHTML()),'без режиму натиснуто «Руки»');
+toolSelect('light');A(toolActive()==='light','інструмент вмикається через контракт XTOOLS');
+toolSelect('light');A(toolActive()===''&&XL.refocus==='light','повторне натискання вимикає');
+s.tools.open={};toolSelect('light');A(toolActive()==='','невідкритий інструмент не вмикається');
+
 console.log('fails',fails);
 })();
 `);
