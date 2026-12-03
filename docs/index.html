@@ -1283,8 +1283,7 @@ button.nw[data-q="opt"]::after{display:none}
 .jnav .jsb.on{border-bottom-color:var(--jgc);color:var(--jgc)}
 .jnav button:focus-visible{outline:2px solid #22313a;outline-offset:2px}
 @media (max-width:560px){.jnav .jg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.jnav .jgb{flex-direction:column;justify-content:center;gap:2px;padding:4px 2px 2px;font-size:12px;min-height:48px}.jnav .js{gap:2px 12px;padding:4px 8px}
-  .qj .qfil{gap:4px}.qj .qfb{padding:2px 7px 2px 4px;font-size:12px;min-height:36px}}
-@media (max-width:430px){.qj .qfb .qfn{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+  }
 .qc-main{--qc:var(--qc-main)}.qc-side{--qc:var(--qc-side)}.qc-task{--qc:var(--qc-task)}.qc-personal{--qc:var(--qc-personal)}
 .qj .qfil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .qj .qfb{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:3px 10px 3px 6px;background:rgba(255,255,255,.45);color:#22313a;border:1px solid #8a9aa0;border-left:4px solid var(--qc,#8a9aa0);font:600 12px var(--mono);cursor:pointer}
@@ -1328,6 +1327,10 @@ button.nw[data-q="opt"]::after{display:none}
   .qj .qdet{position:sticky;top:8px}
 }
 .qj .stt.dn{color:#2f5a1f;border-color:currentColor;background:none}.qj .stt.on{color:#8f2f2b;border-color:currentColor;background:none}
+@media (max-width:560px){.qj .qfil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  /* Телефон: фільтри — сітка 3×2; у кнопці піктограма й кількість зверху, назва типу знизу (завжди видима). */
+  .qj .qfb{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:1px 4px;padding:3px 2px;font-size:11px;min-height:44px;min-width:0}
+  .qj .qfb img{grid-row:1;width:16px;height:16px}.qj .qfb b{grid-row:1}.qj .qfb span{grid-row:2;grid-column:1/3;text-align:center;overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -6110,6 +6113,7 @@ function jnReset(){
   JN.sel='';JN.note='';JN.stack=[];JN.chronX=null;JN.focus='';
   shelfSelected='';shelfMode='items';
   if(typeof QJ!=='undefined')QJ.sel='';
+  if(typeof JGLAST!=='undefined')for(const k of Object.keys(JGLAST))delete JGLAST[k];
   if(typeof chronF!=='undefined')chronF='all';
 }
 // Кадр поточного місця: куди повернутися й на чому поставити фокус.
@@ -6148,7 +6152,10 @@ const DOC_GROUPS=[
 ];
 const DOC_OTHER={id:'other',n:'Інші записи'};
 const isDoc=id=>!!OD[id]?.doc;
-const oddKnown=id=>!!(OD[id]&&s.odd[id]);
+// Лише власні ключі: ідентифікатори з сейву (зокрема зіпсованого чи імпортованого) не повинні влучати в Object.prototype
+// («constructor», «__proto__», «toString»).
+const own=(o,k)=>!!o&&typeof o==='object'&&typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
+const oddKnown=id=>own(OD,id)&&own(s.odd,id)&&!!s.odd[id];
 // Порядок знахідок = порядок ключів s.odd (так само, як на чинній полиці).
 const physItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&!isDoc(id));
 const docItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&isDoc(id));
@@ -6292,17 +6299,18 @@ function notesHTML(sel){
 // open(id) — куди веде кнопка «Переглянути» (лише якщо ціль уже відкрита); місця мапи й звитяги посилання не мають.
 const CHRON_REF={
   odd:{valid:id=>oddKnown(id),open:id=>{jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id}},
-  set:{valid:st=>!!OSET[st]&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
+  set:{valid:st=>own(OSET,st)&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
   zone:{valid:id=>id==='navigator'&&!!s.localProgress?.hold?.navOpen,topic:()=>'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
-  loc:{valid:id=>!!LOC[id]&&!!s.disc[id]},
-  boss:{valid:t=>!!EN[t]?.boss}
+  loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
+  boss:{valid:t=>own(EN,t)&&!!EN[t].boss}
 };
 const refSplit=ref=>{const i=typeof ref==='string'?ref.indexOf(':'):-1;return i<1?null:[ref.slice(0,i),ref.slice(i+1)]};
-function refValid(ref){const r=refSplit(ref);const T=r&&CHRON_REF[r[0]];return !!T&&!!T.valid(r[1])}
+const refType=r=>r&&own(CHRON_REF,r[0])?CHRON_REF[r[0]]:null;
+function refValid(ref){const T=refType(refSplit(ref));return !!T&&!!T.valid(refSplit(ref)[1])}
 // Тема нотаток, до якої веде запис (для прихованих місць — тема їхнього дослідження), лише якщо вона вже відома.
-function refTopic(ref){const r=refSplit(ref);const T=r&&CHRON_REF[r[0]];const t=T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
-const refLinkable=ref=>refValid(ref)&&(!!CHRON_REF[refSplit(ref)[0]].open||!!refTopic(ref));
+function refTopic(ref){const r=refSplit(ref),T=refType(r);const t=T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
+const refLinkable=ref=>refValid(ref)&&(!!refType(refSplit(ref)).open||!!refTopic(ref));
 
 /* ---- дії журналу й літопису ---- */
 function artOpen(id){
@@ -6335,7 +6343,7 @@ function noteOpen(t){
 function chronRef(ref){
   if(s.tab!=='chron'||!refLinkable(ref))return;
   jnPush('act:chronRef:'+ref);
-  const [k,id]=refSplit(ref),T=CHRON_REF[k];
+  const id=refSplit(ref)[1],T=refType(refSplit(ref));
   if(T.open)T.open(id);else{jnGo('journal','notes');JN.note=refTopic(ref);JN.sel='';JN.focus='note-h'}
 }
 // Після перерендеру: повернути прокрутку стрічки й фокус туди, куди вела навігація.
@@ -13098,7 +13106,7 @@ const NAV_ZONE_REC={k:'disc',n:'Штурманський відсік',d:'За �
 const CHRON_NOTES={stones:'stones.cache'};
 const chronNoteRec=t=>({k:'note',n:NOTE_TOPICS.find(x=>x.id===t).n,d:CLUE[CHRON_NOTES[t]].text(),img:null,mj:1,ref:'note:'+t});
 function chronRec(r){mom(r.k,r.n,r.d,r.img,r.mj,null,r.ref)}
-function chronFind(id){if(OD[id]&&s.odd[id])chronRec(chronFindRec(id))}
+function chronFind(id){if(oddKnown(id))chronRec(chronFindRec(id))}
 function chronNote(t){if(CHRON_NOTES[t]&&CLUE[CHRON_NOTES[t]].known())chronRec(chronNoteRec(t))}
 /* Санітизація й міграція (при кожному завантаженні, ідемпотентно; true — щось змінено, сейв треба записати):
    1. Відкидає непридатні записи (не об'єкт, без виду чи назви); виправляє поля, не чіпаючи наявних дат (зіпсована дата —
@@ -13116,7 +13124,7 @@ function chronMigrate(){
   const L0=s.mom.length;s.mom=s.mom.filter(ok);if(s.mom.length!==L0)ch=true;
   for(const m of s.mom){
     if(!Number.isFinite(m.t)){m.t=0;m.nd=1;ch=true}
-    if(!Number.isInteger(m.e)||m.e<0){m.e=0;ch=true}
+    if(!Number.isInteger(m.e)||m.e<0||m.e>=ERA.length){m.e=Number.isInteger(m.e)&&m.e>0?ERA.length-1:0;ch=true}
     if(typeof m.d!=='string'){m.d='';ch=true}
     if('ref' in m&&!refValid(m.ref)){delete m.ref;ch=true}
   }
@@ -13124,19 +13132,20 @@ function chronMigrate(){
   for(const m of s.mom)if(m.ref){const b=best[m.ref];if(!b||(b.nd&&!m.nd)||(!b.nd===!m.nd&&m.t<b.t))best[m.ref]=m}
   const L1=s.mom.length;s.mom=s.mom.filter(m=>!m.ref||best[m.ref]===m);if(s.mom.length!==L1)ch=true;
   const has=new Set(s.mom.map(m=>m.ref).filter(Boolean));
-  const byName={};for(const id of Object.keys(LOC))(byName[LOC[id].n]=byName[LOC[id].n]||[]).push(id);
-  const bossBy={};for(const t of Object.keys(EN))if(EN[t].boss)bossBy[`Переможено: ${EN[t].n}`]=t;
+  // Map, а не звичайні об'єкти: назва запису з сейву може бути «__proto__» чи «constructor».
+  const byName=new Map();for(const id of Object.keys(LOC)){const n=LOC[id].n;byName.set(n,[...(byName.get(n)||[]),id])}
+  const bossBy=new Map();for(const t of Object.keys(EN))if(EN[t].boss)bossBy.set(`Переможено: ${EN[t].n}`,t);
   for(const m of s.mom)if(!m.ref){
     let r='';
-    if(m.k==='disc'){const L=(byName[m.n]||[]).filter(id=>s.disc[id]);if(L.length===1)r='loc:'+L[0]}
-    else if(m.k==='boss'&&bossBy[m.n])r='boss:'+bossBy[m.n];
+    if(m.k==='disc'){const L=(byName.get(m.n)||[]).filter(id=>own(s.disc,id)&&s.disc[id]);if(L.length===1)r='loc:'+L[0]}
+    else if(m.k==='boss'&&bossBy.has(m.n))r='boss:'+bossBy.get(m.n);
     if(r&&!has.has(r)){m.ref=r;has.add(r);ch=true}
   }
   if(s.f.martinSet&&!(s.oset||{}).martin){s.oset={...(s.oset||{}),martin:1};ch=true}
   const e=Math.max(0,(s.eraT||[0]).length-1),t=Math.round(s.play||0);
   const add=r=>{if(has.has(r.ref))return;s.mom.push({t,k:r.k,n:r.n,d:r.d,img:r.img||null,mj:r.mj?1:0,e,ref:r.ref,nd:1});has.add(r.ref);ch=true};
-  for(const id of Object.keys(s.disc||{}))if(LOC[id]&&s.disc[id])add(chronLocRec(id));
-  for(const id of Object.keys(s.odd||{}))if(OD[id]&&s.odd[id])add(chronFindRec(id));
+  for(const id of Object.keys(s.disc||{}))if(own(LOC,id)&&s.disc[id])add(chronLocRec(id));
+  for(const id of Object.keys(s.odd||{}))if(oddKnown(id))add(chronFindRec(id));
   for(const st of Object.keys(OSET))if(setDone(st))add(chronSetRec(st));
   if(s.localProgress?.hold?.navOpen)add(NAV_ZONE_REC);
   for(const tp of Object.keys(CHRON_NOTES))if(CLUE[CHRON_NOTES[tp]].known())add(chronNoteRec(tp));

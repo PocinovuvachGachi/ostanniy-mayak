@@ -35,7 +35,7 @@ const NAV_ZONE_REC={k:'disc',n:'Штурманський відсік',d:'За �
 const CHRON_NOTES={stones:'stones.cache'};
 const chronNoteRec=t=>({k:'note',n:NOTE_TOPICS.find(x=>x.id===t).n,d:CLUE[CHRON_NOTES[t]].text(),img:null,mj:1,ref:'note:'+t});
 function chronRec(r){mom(r.k,r.n,r.d,r.img,r.mj,null,r.ref)}
-function chronFind(id){if(OD[id]&&s.odd[id])chronRec(chronFindRec(id))}
+function chronFind(id){if(oddKnown(id))chronRec(chronFindRec(id))}
 function chronNote(t){if(CHRON_NOTES[t]&&CLUE[CHRON_NOTES[t]].known())chronRec(chronNoteRec(t))}
 /* Санітизація й міграція (при кожному завантаженні, ідемпотентно; true — щось змінено, сейв треба записати):
    1. Відкидає непридатні записи (не об'єкт, без виду чи назви); виправляє поля, не чіпаючи наявних дат (зіпсована дата —
@@ -53,7 +53,7 @@ function chronMigrate(){
   const L0=s.mom.length;s.mom=s.mom.filter(ok);if(s.mom.length!==L0)ch=true;
   for(const m of s.mom){
     if(!Number.isFinite(m.t)){m.t=0;m.nd=1;ch=true}
-    if(!Number.isInteger(m.e)||m.e<0){m.e=0;ch=true}
+    if(!Number.isInteger(m.e)||m.e<0||m.e>=ERA.length){m.e=Number.isInteger(m.e)&&m.e>0?ERA.length-1:0;ch=true}
     if(typeof m.d!=='string'){m.d='';ch=true}
     if('ref' in m&&!refValid(m.ref)){delete m.ref;ch=true}
   }
@@ -61,19 +61,20 @@ function chronMigrate(){
   for(const m of s.mom)if(m.ref){const b=best[m.ref];if(!b||(b.nd&&!m.nd)||(!b.nd===!m.nd&&m.t<b.t))best[m.ref]=m}
   const L1=s.mom.length;s.mom=s.mom.filter(m=>!m.ref||best[m.ref]===m);if(s.mom.length!==L1)ch=true;
   const has=new Set(s.mom.map(m=>m.ref).filter(Boolean));
-  const byName={};for(const id of Object.keys(LOC))(byName[LOC[id].n]=byName[LOC[id].n]||[]).push(id);
-  const bossBy={};for(const t of Object.keys(EN))if(EN[t].boss)bossBy[`Переможено: ${EN[t].n}`]=t;
+  // Map, а не звичайні об'єкти: назва запису з сейву може бути «__proto__» чи «constructor».
+  const byName=new Map();for(const id of Object.keys(LOC)){const n=LOC[id].n;byName.set(n,[...(byName.get(n)||[]),id])}
+  const bossBy=new Map();for(const t of Object.keys(EN))if(EN[t].boss)bossBy.set(`Переможено: ${EN[t].n}`,t);
   for(const m of s.mom)if(!m.ref){
     let r='';
-    if(m.k==='disc'){const L=(byName[m.n]||[]).filter(id=>s.disc[id]);if(L.length===1)r='loc:'+L[0]}
-    else if(m.k==='boss'&&bossBy[m.n])r='boss:'+bossBy[m.n];
+    if(m.k==='disc'){const L=(byName.get(m.n)||[]).filter(id=>own(s.disc,id)&&s.disc[id]);if(L.length===1)r='loc:'+L[0]}
+    else if(m.k==='boss'&&bossBy.has(m.n))r='boss:'+bossBy.get(m.n);
     if(r&&!has.has(r)){m.ref=r;has.add(r);ch=true}
   }
   if(s.f.martinSet&&!(s.oset||{}).martin){s.oset={...(s.oset||{}),martin:1};ch=true}
   const e=Math.max(0,(s.eraT||[0]).length-1),t=Math.round(s.play||0);
   const add=r=>{if(has.has(r.ref))return;s.mom.push({t,k:r.k,n:r.n,d:r.d,img:r.img||null,mj:r.mj?1:0,e,ref:r.ref,nd:1});has.add(r.ref);ch=true};
-  for(const id of Object.keys(s.disc||{}))if(LOC[id]&&s.disc[id])add(chronLocRec(id));
-  for(const id of Object.keys(s.odd||{}))if(OD[id]&&s.odd[id])add(chronFindRec(id));
+  for(const id of Object.keys(s.disc||{}))if(own(LOC,id)&&s.disc[id])add(chronLocRec(id));
+  for(const id of Object.keys(s.odd||{}))if(oddKnown(id))add(chronFindRec(id));
   for(const st of Object.keys(OSET))if(setDone(st))add(chronSetRec(st));
   if(s.localProgress?.hold?.navOpen)add(NAV_ZONE_REC);
   for(const tp of Object.keys(CHRON_NOTES))if(CLUE[CHRON_NOTES[tp]].known())add(chronNoteRec(tp));

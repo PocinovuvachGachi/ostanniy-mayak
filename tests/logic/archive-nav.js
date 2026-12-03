@@ -58,6 +58,24 @@ A(s.f.looked===1&&Array.isArray(s.mom)&&s.mom[0].k==='start','літопис-н�
 base();s.odd.seaglass=1;s.mom=[{...START},{t:900,k:'find',n:'a',d:'',e:0,ref:'odd:seaglass',nd:1},{t:300,k:'find',n:'b',d:'',e:0,ref:'odd:seaglass'},{t:200,k:'find',n:'c',d:'',e:0,ref:'odd:seaglass'}];
 chronMigrate();A(R('odd:seaglass').length===1&&R('odd:seaglass')[0].t===200,'дублікати ref злито в найраніший запис');
 
+/* 4б. Рев'ю #194 (повторне): ключі з Object.prototype у ref, назвах і ідентифікаторах не скидають сейв. */
+for(const bad of ['constructor','__proto__','toString','hasOwnProperty']){
+  base();s.play=6543;s.f.looked=1;s.disc.village=1;s.odd.seaglass=1;s.h.xpb=77;s.r.wood=13;
+  s.mom=[{...START},
+    {t:20,k:'find',n:'old',e:0,d:'',ref:bad+':abc'},{t:21,k:'find',n:'old2',e:0,d:'',ref:'odd:'+bad},{t:22,k:'set',n:'s',e:0,d:'',ref:'set:'+bad},
+    {t:23,k:'disc',n:'l',e:0,d:'',ref:'loc:'+bad},{t:24,k:'boss',n:'b',e:0,d:'',ref:'boss:'+bad},{t:25,k:'note',n:'n',e:0,d:'',ref:'note:'+bad},
+    {t:26,k:'disc',n:bad,e:0,d:''},{t:27,k:'boss',n:bad,e:0,d:''},{t:28,k:'lvl',n:'Рівень',e:999,d:''}];
+  const raw0=JSON.parse(JSON.stringify(s));raw0.odd[bad]=1;raw0.disc[bad]=1;raw=JSON.stringify(raw0);
+  let err='';try{load()}catch(e){err=e.message}
+  A(!err&&s.play===6543&&s.f.looked===1&&s.h.xpb===77&&s.r.wood===13,bad+': сейв завантажено без скидання '+err);
+  A(s.mom.length>=10&&s.mom.filter(m=>m.ref).every(m=>refValid(m.ref)),bad+': записи лишилися, недійсні ref знято');
+  A(R('loc:village').length===1&&R('odd:seaglass').length===1&&!R('odd:'+bad).length&&!R('loc:'+bad).length,bad+': відомі факти відновлено, сторонні ключі — ні');
+  A(!refValid(bad+':abc')&&!refValid('odd:'+bad)&&!refLinkable('set:'+bad)&&!oddKnown(bad),bad+': ref із ключем прототипу недійсний');
+  A(s.mom.find(m=>m.n==='Рівень').e===ERA.length-1,bad+': доба поза межами обмежена');
+  act('tab','chron');let H='';try{H=rChron()}catch(e){H='ERR '+e.message}A(!H.startsWith('ERR'),bad+': літопис рендериться '+H.slice(0,60));
+  act('chronRef',bad+':abc');A(s.tab==='chron',bad+': перехід за таким ref нічого не робить');
+}
+
 /* 5. Звитяги: перша перемога над ватажком захищена, повторні — звичайний буфер. */
 base();s.mom=[{...START},{t:10,k:'boss',n:'Переможено: '+EN.gnat.n,d:'',e:0},{t:20,k:'boss',n:'Переможено: '+EN.gnat.n,d:'',e:0}];
 chronMigrate();A(R('boss:gnat').length===1&&R('boss:gnat')[0].t===10&&s.mom.filter(m=>m.k==='boss').length===2,'стара звитяга отримала ref, повтор лишився звичайним');
@@ -123,6 +141,11 @@ JN.stack=[{v:'chron'}];JN.sel='seaglass';chronF='disc';shelfSelected='seaglass';
 act('reset');act('resetYes');
 A(!JN.stack.length&&!JN.sel&&chronF==='all'&&!shelfSelected&&shelfMode==='items','нова гра скидає тимчасову навігацію');
 A(!raw.includes('"stack"')&&!('JN' in s),'навігація не потрапляє в сейв');
+
+/* 11б. Розділ журналу пам'ятає підвкладку лише до завантаження чи нової гри. */
+base();act('tab','journal');act('jt','foes');act('jt','goals');A(JGLAST.world==='foes','розділ пам’ятає підвкладку');
+reload();A(!Object.keys(JGLAST).length,'завантаження скидає пам’ять розділів');
+act('jt','foes');act('reset');act('resetYes');A(!Object.keys(JGLAST).length,'нова гра скидає пам’ять розділів');
 
 /* 12. Кнопки лише для відкритих цілей. */
 base();s.mom=[{...START},{t:5,k:'find',n:'x',d:'',e:0,ref:'odd:medallion'}];act('tab','chron');

@@ -19,6 +19,7 @@ function jnReset(){
   JN.sel='';JN.note='';JN.stack=[];JN.chronX=null;JN.focus='';
   shelfSelected='';shelfMode='items';
   if(typeof QJ!=='undefined')QJ.sel='';
+  if(typeof JGLAST!=='undefined')for(const k of Object.keys(JGLAST))delete JGLAST[k];
   if(typeof chronF!=='undefined')chronF='all';
 }
 // Кадр поточного місця: куди повернутися й на чому поставити фокус.
@@ -57,7 +58,10 @@ const DOC_GROUPS=[
 ];
 const DOC_OTHER={id:'other',n:'Інші записи'};
 const isDoc=id=>!!OD[id]?.doc;
-const oddKnown=id=>!!(OD[id]&&s.odd[id]);
+// Лише власні ключі: ідентифікатори з сейву (зокрема зіпсованого чи імпортованого) не повинні влучати в Object.prototype
+// («constructor», «__proto__», «toString»).
+const own=(o,k)=>!!o&&typeof o==='object'&&typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
+const oddKnown=id=>own(OD,id)&&own(s.odd,id)&&!!s.odd[id];
 // Порядок знахідок = порядок ключів s.odd (так само, як на чинній полиці).
 const physItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&!isDoc(id));
 const docItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&isDoc(id));
@@ -201,17 +205,18 @@ function notesHTML(sel){
 // open(id) — куди веде кнопка «Переглянути» (лише якщо ціль уже відкрита); місця мапи й звитяги посилання не мають.
 const CHRON_REF={
   odd:{valid:id=>oddKnown(id),open:id=>{jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id}},
-  set:{valid:st=>!!OSET[st]&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
+  set:{valid:st=>own(OSET,st)&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
   zone:{valid:id=>id==='navigator'&&!!s.localProgress?.hold?.navOpen,topic:()=>'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
-  loc:{valid:id=>!!LOC[id]&&!!s.disc[id]},
-  boss:{valid:t=>!!EN[t]?.boss}
+  loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
+  boss:{valid:t=>own(EN,t)&&!!EN[t].boss}
 };
 const refSplit=ref=>{const i=typeof ref==='string'?ref.indexOf(':'):-1;return i<1?null:[ref.slice(0,i),ref.slice(i+1)]};
-function refValid(ref){const r=refSplit(ref);const T=r&&CHRON_REF[r[0]];return !!T&&!!T.valid(r[1])}
+const refType=r=>r&&own(CHRON_REF,r[0])?CHRON_REF[r[0]]:null;
+function refValid(ref){const T=refType(refSplit(ref));return !!T&&!!T.valid(refSplit(ref)[1])}
 // Тема нотаток, до якої веде запис (для прихованих місць — тема їхнього дослідження), лише якщо вона вже відома.
-function refTopic(ref){const r=refSplit(ref);const T=r&&CHRON_REF[r[0]];const t=T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
-const refLinkable=ref=>refValid(ref)&&(!!CHRON_REF[refSplit(ref)[0]].open||!!refTopic(ref));
+function refTopic(ref){const r=refSplit(ref),T=refType(r);const t=T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
+const refLinkable=ref=>refValid(ref)&&(!!refType(refSplit(ref)).open||!!refTopic(ref));
 
 /* ---- дії журналу й літопису ---- */
 function artOpen(id){
@@ -244,7 +249,7 @@ function noteOpen(t){
 function chronRef(ref){
   if(s.tab!=='chron'||!refLinkable(ref))return;
   jnPush('act:chronRef:'+ref);
-  const [k,id]=refSplit(ref),T=CHRON_REF[k];
+  const id=refSplit(ref)[1],T=refType(refSplit(ref));
   if(T.open)T.open(id);else{jnGo('journal','notes');JN.note=refTopic(ref);JN.sel='';JN.focus='note-h'}
 }
 // Після перерендеру: повернути прокрутку стрічки й фокус туди, куди вела навігація.

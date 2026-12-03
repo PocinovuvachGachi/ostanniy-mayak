@@ -1119,6 +1119,10 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       const cols=await p.$$eval('#main .qlist .qrow',L=>[...new Set(L.map(r=>r.className.match(/qc-(\w+)/)[1]+'='+getComputedStyle(r).borderLeftColor))]);
       A(new Set(cols.map(c=>c.split('=')[1])).size===4,'тематичні кольори типів різні'+tag+' '+cols);
       A(await p.evaluate(()=>{const v=QUESTS.filter(q=>qLineVis(q));return QCATS.every(([c])=>!!document.querySelector('#main .qfb[data-i="'+c+'"]')===v.some(q=>q.cat===c&&qState(q)!=='done'))}),'фільтри лише для типів із записами'+tag);
+      // Назви типів у фільтрах видимі на кожній ширині (колір + піктограма + текст), за потреби в два ряди, без прокрутки.
+      const fb=await p.$$eval('#main .qfil .qfb',L=>L.map(b=>{const t=b.querySelector('span'),r=t.getBoundingClientRect();return [b.dataset.i,t.innerText.trim(),r.width>8&&r.height>8,!!b.querySelector('img')||!/^(main|side|task|personal)$/.test(b.dataset.i),Math.round(b.getBoundingClientRect().top)]}));
+      A(fb.every(x=>x[1].length>2&&x[2]&&x[3]),'фільтри: видима назва типу й піктограма'+tag+' '+JSON.stringify(fb));
+      A(new Set(fb.map(x=>x[4])).size<=2&&await ov(),'фільтри щонайбільше у два ряди'+tag);
       // Компактні рядки: без описів і етапів у списку.
       A(!await p.locator('#main .qlist .goals, #main .qlist .qd').count(),'список без розгорнутих описів'+tag);
       A(await p.evaluate(()=>[...document.querySelectorAll('#main .qrow b')].every(b=>parseFloat(getComputedStyle(b).fontSize)>=14)),'назви в рядках читабельні'+tag);
