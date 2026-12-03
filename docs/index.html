@@ -1362,6 +1362,9 @@ button.nw[data-q="opt"]::after{display:none}
   .kl-btns{flex-direction:column;gap:4px}
   .kl-gear{width:16px;margin-top:22vw}
 }
+/* Кімната за дверима (P4.7.5): ілюстрація креслення в архіві. */
+.ks-sketch{display:block;margin:8px 0}
+.art-detail .shelf-item .ks-sketch img{width:min(100%,288px);height:auto;border:1px solid #a89c82;background:none}
 </style>
 </head>
 <body>
@@ -3178,7 +3181,7 @@ const RC=[
   {id:'winchRestore',n:'Відновлення лебідки',action:'Відновити лебідку',src:'Зиновій показав, як випрямити руків’я й замінити зламані зубці.',d:'Один переносний механізм для міцних точок кріплення.',c:{wood:32,scrap:18},tool:1},
   {id:'rodUp',src:'Котушка віддає волосінь рівно. З нею можна докинути за мілину.',n:'Вудка з котушкою',d:'Відкриває риболовлю на глибшій воді.',c:{wood:60,scrap:24},tool:1},
   {id:'sling',src:'Після сутички з крабом ти думаєш, як бити здалеку.',out:'sling',c:{wood:14,fish:3}},
-  {id:'lamp',src:'У трюмах і печерах темно. Без світла туди не спуститися.',out:'lamp',c:{scrap:12,oil:6},req:()=>legacyLampPlan()||holdDarkSeen()},
+  {id:'lamp',src:'У трюмах і печерах темно. Без світла туди не спуститися.',out:'lamp',c:{scrap:12,oil:6},req:()=>legacyLampPlan()||holdDarkSeen()||kstudyDarkSeen()},
   {id:'pack1',src:'З оглядової видно, як далеко доведеться ходити. Знадобиться ранець.',n:'Ранець',d:'Рюкзак на 4 зброї й +3 до вантажопідйомності.',c:{wood:20,tar:5},tool:1,req:()=>s.floors.gallery},
   {id:'pack2',src:'Металургія підказує, як зробити міцний каркас для більшого ранця.',n:'Ранець мандрівника',d:'Рюкзак на 5 зброї й ще +3 до вантажопідйомності.',c:{iron:4,tar:6},tool:1,req:()=>s.f.pack>=1&&s.rs.metal},
   {id:'belt1',src:'Щоб ліки були під рукою в бою, потрібні кишені на поясі.',n:'Пояс із кишенями',d:'Пояс на 4 предмети замість 2.',c:{wood:12,tar:4},tool:1,req:()=>s.floors.gallery},
@@ -5443,7 +5446,7 @@ const localEntries=()=>Object.keys(LOCAL_ZONES).filter(id=>localContext(id)&&(LO
 function localSwitch(id){deckHaulAt=0;if(typeof xlReset==='function')xlReset();s.localZone=id;popB='';dirty=1;save()}
 function localEnter(id){
   if(!localCanAct()||!localEntries().includes(id))return false;
-  localState(id).visited=1;localSwitch(id);xlOnEnter(id);return true;
+  localState(id).visited=1;localSwitch(id);xlOnEnter(id);localDef(id).onEnter?.(localState(id));return true;
 }
 function localBack(id){
   if(!localCanAct()||id!==localCurrent()||!localDef(id))return false;
@@ -5526,7 +5529,7 @@ function martinHoldReady(){return holdDarkSeen()&&!!holdLight()}
 function martinRatsReady(){return !s.f.rats&&martinHoldReady()}
 const legacyLampPlan=()=>!!(s.disc.chaika||s.disc.cave);
 const holdOilNeeded=()=>rcCost(RC.find(r=>r.id==='lamp')).oil;
-const holdOilReady=()=>!!(holdDarkSeen()&&s.f.zinovii&&!holdOwnedLight()&&s.r.oil<holdOilNeeded());
+const holdOilReady=()=>!!((holdDarkSeen()||kstudyDarkSeen())&&s.f.zinovii&&!holdOwnedLight()&&s.r.oil<holdOilNeeded());
 
 function holdOil(){
   if(!zinoviiInteractionHere()||s.at||!localCanAct()||!holdOilReady()||s.r.fish<1)return;
@@ -6120,7 +6123,7 @@ function xlAim(id,k){
 }
 // Перший фактичний вхід до трюму зі світлом відкриває ручну функцію ліхтаря й коротку довідку.
 function xlOnEnter(id){
-  if(id!=='hold'||!holdLight())return;
+  if(!['hold','kstudy'].includes(id)||!holdLight())return;
   toolUnlock('light');
   tutOffer('xlight');
 }
@@ -6184,7 +6187,8 @@ const SHELF_OTHER={id:'other',n:'Інші пам’ятні речі'};
 const DOC_GROUPS=[
   {id:'martin',n:'Папери з «Мартина»',ids:['logpage','navnote','mrecipes','mdiary']},
   {id:'sea',n:'Принесене морем',ids:['letter1']},
-  {id:'keeper',n:'Записи хранителя',ids:['keeperbook']}
+  {id:'keeper',n:'Записи хранителя',ids:['keeperbook']},
+  {id:'legacy',n:'Спадщина хранителів',ids:['kdiary','kreg','kobs','kdraw']}
 ];
 const DOC_OTHER={id:'other',n:'Інші записи'};
 const isDoc=id=>!!OD[id]?.doc;
@@ -6279,7 +6283,8 @@ function archiveHTML(act){
 const NOTE_TOPICS=[
   {id:'martin',n:'«Мартин»'},
   {id:'stones',n:'Камені з написами'},
-  {id:'keeper',n:'Сховок хранителя'}
+  {id:'keeper',n:'Сховок хранителя'},
+  {id:'legacy',n:'Спадщина хранителів'}
 ];
 const NOTE_KINDS={fact:'Встановлено',obs:'Спостереження',found:'Виявлено, ще не оглянуто',part:'Прочитане',say:'Свідчення',doc:'Документи',item:'Речі',hyp:'Припущення'};
 const MARTIN_ZONES=['deck','hold','navigator','galley'];
@@ -6312,12 +6317,12 @@ const CLUE={
 };
 // Три камені: прочитаний напис — чинний факт s.runes, текст — чинний опис RUNE (обставини), замальовка — спрайт цього каменя.
 for(const k of ['a','b','c'])CLUE['stones.rune.'+k]={topic:'stones',kind:'obs',known:()=>!!(s.runes||{})[k],text:()=>RUNE[k]?.d||'',img:()=>runeSketchURL(k)};
-const TOPIC_ITEMS={martin:['mplate','mbell','mladle','mboat','mpan','logpage','navnote','mrecipes','mdiary'],stones:['keeperkey'],keeper:['keeperkey','keeperbook']};
+const TOPIC_ITEMS={martin:['mplate','mbell','mladle','mboat','mpan','logpage','navnote','mrecipes','mdiary'],stones:['keeperkey'],keeper:['keeperkey','keeperbook'],legacy:['kdiary','kreg','kobs','kdraw']};
 // Усі відомі факти теми: спершу реєстр CLUE, далі похідні спостереження зон, далі посилання на відомі речі й документи.
 function topicFacts(tid){
   const out=[];
   if(tid==='martin')out.push(...zoneFacts());
-  for(const [id,c] of Object.entries(CLUE))if(c.topic===tid&&c.known())out.push({id,kind:c.kind,text:c.text(),ref:c.ref,img:c.img?.()});
+  for(const [id,c] of Object.entries(CLUE))if(c.topic===tid&&c.known())out.push({id,kind:c.kind,text:c.text(),ref:c.ref,img:c.img?.(),iw:c.iw,ih:c.ih});
   for(const k of TOPIC_ITEMS[tid]||[])if(oddKnown(k))out.push({id:'odd:'+k,kind:isDoc(k)?'doc':'item',ref:'odd:'+k,text:OD[k].n});
   return out;
 }
@@ -6335,7 +6340,7 @@ function notesHTML(sel){
     const F=facts.filter(f=>f.kind===kind);if(!F.length)continue;
     h+=`<h4>${NOTE_KINDS[kind]}</h4><ul class="notes-l">${F.map(f=>{
       const link=f.ref&&f.ref.startsWith('odd:')&&oddKnown(f.ref.slice(4))?btn(kind==='doc'||kind==='item'?f.text:'Відкрити','artOpen',f.ref.slice(4),{cls:'set-link'}):'';
-      return `<li>${f.img?`<span class="note-img">${pimg(f.img,54,34,'','')}</span>`:''}${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
+      return `<li>${f.img?`<span class="note-img">${pimg(f.img,f.iw||54,f.ih||34,'','')}</span>`:''}${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
   }
   return h+'</div>';
 }
@@ -6348,8 +6353,9 @@ const CHRON_REF={
   odd:{valid:id=>oddKnown(id),open:id=>{jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id}},
   set:{valid:st=>own(OSET,st)&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
   // Приховані місця: відсік «Мартина» й прохід у нижній залі маяка (P4.7.4); перехід — до теми їхнього дослідження.
-  zone:{valid:id=>id==='navigator'?!!s.localProgress?.hold?.navOpen:id==='keeper'?!!s.localProgress?.hall?.open:false,
-    topic:id=>id==='keeper'?'keeper':'martin'},
+  zone:{valid:id=>id==='navigator'?!!s.localProgress?.hold?.navOpen:id==='keeper'?!!s.localProgress?.hall?.open:
+      id==='kstudy'?!!s.localProgress?.hall?.open&&!!s.localProgress?.kstudy?.visited:false,
+    topic:id=>id==='keeper'?'keeper':id==='kstudy'?'legacy':'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
   loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
   boss:{valid:t=>own(EN,t)&&!!EN[t].boss}
@@ -6488,8 +6494,8 @@ LOCAL_ZONES.keeper={tab:'tower',at:'',parent:'hall',title:()=>'Прохід за
   objects:{
     steps:{label:'Оглянути сходинки',x:150,y:96,art:seen=>keeperStepsArt(seen),
       text:'Сходинки стерті посередині — ними ходили часто й довго.'},
-    door:{label:'Оглянути двері',x:236,y:40,art:seen=>keeperDoorArt(seen),
-      text:'Двері з товстих дощок, оббиті смугами заліза. Вони не замкнені, але за ними темно й тихо.'}
+    // Двері в сцені — сам вхід до кімнати (P4.7.5, дочірня зона kstudy); огляд — у списку.
+    door:{label:'Оглянути двері',text:'Двері з товстих дощок, оббиті смугами заліза. Вони не замкнені — лише важко подаються.'}
   }};
 
 // Підняти плиту: передумови перевіряє сам cacheOpen за станом зали (переданому аргументу не довіряємо).
@@ -6596,6 +6602,130 @@ function klPanelHTML(p){
     ${p.stuck?`<p class="m" role="status">${KL_STUCK}</p>`:''}
     <div class="act">${btn('Перевірити засувку','klCheck','',{cls:'main'})}${btn('Скинути кільця','klReset','',{cls:'toggle'})}${links}</div></div>`;
 }
+/* ============ КІМНАТА ЗА ДВЕРИМА: ТАЄМНИЙ КАБІНЕТ ХРАНИТЕЛІВ, ПЕРШЕ ДОСЛІДЖЕННЯ (P4.7.5, #197) ============
+   Дочірня локальна зона `kstudy` за порогом `keeper` (P4.7.4); доступна лише після відкриття механічного проходу.
+   Не плутати зі звичайним кабінетом Остапа (`study`, ключ Ганни) — дерево досліджень і `study` не змінюються.
+   Етап I: огляд кімнати, чотири документи, стара карта, невідомий прилад і невідомий знак. Без ремонту, запуску,
+   експериментів, нових вузлів знань, ресурсів, досвіду й пасивних бонусів (документи xp:0, не книги s.books).
+   Стан: s.localProgress.kstudy (огляди об'єктів; xl — виявлене світлом; intro — вступ показано), документи — s.odd /
+   s.oddRead (одне джерело володіння й прочитання, як інші документи архіву). Фази II–V (прибирання, ремонт,
+   експерименти, зв'язок зі спорудами) — лише зачіпки: KSTUDY_FUTURE нічого не робить. */
+const KSTUDY_INTRO='За кам’яною стіною відкривається невелика кімната. На полицях стоять книги, на столі лежать пожовклі аркуші. У повітрі пахне воском, старим деревом та сирим каменем. Здається, останній відвідувач залишив це місце поспіхом.';
+const KS_DOCS=['kdiary','kreg','kobs','kdraw'];
+const kstudyP=()=>s.localProgress?.kstudy&&typeof s.localProgress.kstudy==='object'?s.localProgress.kstudy:{};
+const kstudyDarkSeen=()=>!!kstudyP().visited;
+// Що кабінет успадковано від поколінь хранителів — лише після прочитаного реєстру чи щоденника.
+const kstudyLegacyKnown=()=>!!(s.oddRead.kreg&&s.odd.kreg||s.oddRead.kdiary&&s.odd.kdiary);
+// Документ стає знахідкою архіву після явного огляду свого місця; без досвіду й без спливного тексту.
+function kstudyTake(id,line){
+  if(!KS_DOCS.includes(id)||s.odd[id])return;
+  s.odd[id]=1;s.oddNew=(s.oddNew||0)+1;chronFind(id);
+  say(line+` «${OD[id].n}» тепер в архіві.`,'find');
+}
+Object.assign(OD,{
+  kdiary:{doc:1,xp:0,n:'Особистий щоденник Остапа',
+    d:'«Сьогодні знову розбирав речі попередників. Дивно, скільки всього можна успадкувати, не розуміючи справжньої цінності».</p><p>«Старий прилад мовчить. Однієї деталі явно бракує, а призначення інших мені невідоме. Креслення, залишені попередником, неповні».</p><p>«Сива смуга над морем з’явилася раніше, ніж я очікував. Треба підняти старі журнали. Можливо, хранителі вже бачили щось подібне».'},
+  kreg:{doc:1,xp:0,n:'Реєстр хранителів',
+    d:'На першій сторінці: «Приймаючи вогонь, хранитель приймає також пам’ять тих, хто беріг його раніше. Записи належить зберігати, навіть якщо їхній зміст здається незрозумілим».</p><p>Далі — сторінки про передавання: хто приймав обов’язки, кому переходили ключі й майно маяка. Почерки змінюються з розділу в розділ. Найстаріші аркуші взялися хвилями від вологи — чорнило розпливлося, і прочитати їх уже не можна.'},
+  kobs:{doc:1,xp:0,n:'Журнал спостережень',
+    d:'Короткі записи різними почерками й різним чорнилом — його вели не один хранитель.</p><p>«Туман рухався проти вітру».</p><p>«Тихої ночі вода біля скель світилася».</p><p>«Далекі вогні в морі. Звідки — не встановлено».</p><p>«Стрілка приладу змістилася без видимої причини».</p><p>Пояснень ніде немає — лише те, що бачили.'},
+  kdraw:{doc:1,xp:0,n:'Незавершене креслення',
+    d:'Схематичне креслення приладу; окремі частини винесено збоку. Примітки на полях: «Кільця можна повертати незалежно». «Скло не схоже на звичайне». «Порожнє гніздо — призначення невідоме». Креслення не закінчене.',
+    more:()=>s.oddRead.kdraw?`<span class="ks-sketch">${pimg(pxURL('ks:draw',()=>HI(kstudyDrawingArt)()),192,144,'','Креслення приладу')}</span>`:''}
+});
+Object.assign(ODI,{kdiary:'kdiary',kreg:'kreg',kobs:'kobs',kdraw:'kdraw'});
+
+const KS_TXT={
+  shelf:'Полиці вгинаються під книгами в потертих оправах; більшість корінців вицвіли. Окремо стоїть товста книга в шкіряній палітурці — реєстр.',
+  shelfLow:'На нижній полиці — зошит у полотняній обкладинці, весь списаний різними почерками.',
+  desk:'На столі — розкладені аркуші, засохле перо й огарок свічки. Під аркушами лежить зошит — знайомий почерк Остапа.',
+  cabinet:'У шафі — потемнілі циркулі, лупа з тріснутим ободом, коробочка з дрібними гвинтами. Пил лежить рівно, наче до шафи давно ніхто не торкався. Між дверцятами затиснуто згорнутий аркуш.',
+  cabinetAgain:'Циркулі, лупа, коробочка з гвинтами — усе під пилом. Нічого з цього зараз не стане в пригоді.',
+  map:'Стара паперова карта, пожовкла по краях. Знайомі обриси берега й шхер — без жодної назви. Від маяка в море тягнуться тонкі пунктири, а подекуди стоять кружечки й хрестики, яких ти не розумієш.',
+  device:'На дерев’яній основі — металевий корпус незвичного темного сплаву. Довкола — кілька тонких кілець із поділками, частина з них заклинила. Посередині — кругле синювате скло з тріщиною, а внизу — маленьке порожнє гніздо.',
+  glass:'Скло не схоже на звичайне: у ньому ніби застигла глибина. Тріщина йде від краю майже до середини.',
+  socket:'Невелике гніздо з тонкими пазами. Що мало в ньому стояти — не зрозуміти.',
+  rings:'Два кільця ледь зрушують, решта заклинили. Ти не наважуєшся тиснути сильніше.',
+  plate:'Мала латунна табличка в основі приладу. На ній вибито знак: ромб, перетятий віссю, усередині — двосхилий контур і точка трохи нижче середини. Такого знака ти ще не бачив.',
+  xlWax:'На краю стола застиглі патьоки воску — свічку тут не раз лишали догоряти.'
+};
+LOCAL_ZONES.kstudy={tab:'tower',at:'',parent:'keeper',title:()=>kstudyLegacyKnown()?'Кабінет хранителів':'Кімната за дверима',
+  entry:'Відчинити двері',entryCalm:1,ready:()=>!!LOCAL_ZONES.keeper.ready(),backLabel:'На поріг',
+  entryArt:()=>keeperDoorArt(false),entryX:236,entryY:40,
+  desc:()=>'Пил на полицях, потемнілі прилади, пожовклі аркуші на столі. Пахне воском і старим деревом.'+(holdLight()?'':' У кутках темно — дрібниць без світла не розгледіти.'),
+  background:()=>kstudyBg(),exitArt:()=>kstudyExitArt(),exitY:100,lit:1,
+  onEnter:p=>kstudyOnEnter(p),extra:()=>kstudyFoundHTML(),
+  objects:{
+    shelf:{label:'Оглянути книжкову шафу',x:62,y:20,art:seen=>kstudyShelfArt(seen,!!s.odd.kobs),
+      text:KS_TXT.shelf,run(p){p.shelf=1;say(KS_TXT.shelf,'world');kstudyTake('kreg','Ти береш реєстр.')}},
+    shelfLow:{label:'Оглянути нижню полицю',ready:p=>!!p.shelf,
+      text:KS_TXT.shelfLow,run(p){p.shelfLow=1;say(KS_TXT.shelfLow,'world');kstudyTake('kobs','Ти береш зошит.')}},
+    map:{label:'Оглянути карту на стіні',x:118,y:16,art:seen=>kstudyMapArt(seen),text:KS_TXT.map},
+    device:{label:'Оглянути невідомий прилад',x:176,y:44,art:seen=>kstudyDeviceArt(seen),text:KS_TXT.device},
+    glass:{label:'Роздивитися скло приладу',ready:p=>!!p.device,text:KS_TXT.glass},
+    socket:{label:'Оглянути порожнє гніздо',ready:p=>!!p.device,text:KS_TXT.socket},
+    rings:{label:'Спробувати повернути кільця',ready:p=>!!p.device,text:KS_TXT.rings},
+    // Табличку в основі приладу вихоплює рухоме світло (каганця досить); далі — свідомий огляд.
+    plate:{label:'Оглянути табличку',ready:p=>!!p.xl?.plate,x:190,y:107,art:seen=>kstudyPlateArt(seen),
+      found:'Світло вихоплює в основі приладу маленьку табличку.',text:KS_TXT.plate},
+    xlWax:{label:'Оглянути патьоки воску',ready:p=>!!p.xl?.xlWax,x:232,y:62,art:seen=>kstudyWaxArt(seen),
+      found:'Світло вихоплює застиглі патьоки на краю стола.',text:KS_TXT.xlWax},
+    desk:{label:'Оглянути письмовий стіл',x:226,y:70,art:seen=>kstudyDeskArt(seen),
+      text:KS_TXT.desk,run(p){p.desk=1;say(KS_TXT.desk,'world');kstudyTake('kdiary','Ти береш зошит Остапа.')}},
+    cabinet:{label:'Оглянути шафу з інструментами',x:282,y:24,art:seen=>kstudyCabinetArt(seen),
+      text:p=>p.cabinet&&s.odd.kdraw?KS_TXT.cabinetAgain:KS_TXT.cabinet,
+      run(p){const again=p.cabinet&&s.odd.kdraw;p.cabinet=1;say(again?KS_TXT.cabinetAgain:KS_TXT.cabinet,'world');kstudyTake('kdraw','Ти розгортаєш аркуш.')}}
+  }};
+XL_ZONES.kstudy={
+  areas:[{n:'біля виходу',x:0,y:80,w:60,h:70},{n:'біля книжкової шафи',x:50,y:0,w:65,h:150},{n:'під картою',x:110,y:0,w:65,h:80},
+    {n:'біля приладу',x:170,y:30,w:55,h:120},{n:'над столом',x:220,y:40,w:60,h:110},{n:'біля шафи з інструментами',x:275,y:0,w:45,h:150}],
+  look:['shelf','map','device','desk','cabinet'],
+  details:{plate:{kind:'plain',cue:'В основі приладу в світлі щось тьмяно блищить.'},xlWax:{kind:'plain',cue:'Край стола в світлі здається нерівним.'}}};
+
+// Знайдене в кімнаті — посилання в архів (повернення — сюди ж); непрочитане позначено, без тексту.
+function kstudyFoundHTML(){
+  const L=KS_DOCS.filter(id=>s.odd[id]);if(!L.length)return '';
+  return `<div class="act ks-found" role="group" aria-label="Знайдене тут">${L.map(id=>btn(OD[id].n+(s.oddRead[id]?'':' · не прочитано'),'artOpen',id,{cls:'toggle'})).join('')}</div>`;
+}
+function kstudyOnEnter(p){
+  if(p.intro)return;
+  p.intro=1;
+  chronRec(KSTUDY_REC);
+  dlg({k:'find',title:'Кімната за дверима',body:`<p>${KSTUDY_INTRO}</p>`});
+}
+const KSTUDY_REC={k:'disc',n:'Кімната за дверима',d:'За кам’яною стіною нижньої зали — невелика кімната з книгами, приладами й пожовклими аркушами.',img:null,mj:1,ref:'zone:kstudy'};
+// Зачіпки для майбутніх фаз (II прибирання й архів, III майстерня й ремонт, IV–V зв'язок зі спорудами). Зараз порожньо.
+const KSTUDY_FUTURE={};
+
+// Санітизація (без міграцій старих версій): прапорці 0/1, огляди тримають свої знахідки, без кімнати — без стану.
+function kstudySanitize(){
+  const p=s.localProgress?.kstudy;if(!p||typeof p!=='object'||Array.isArray(p))return;
+  for(const k of ['visited','intro','shelf','shelfLow','map','device','glass','socket','rings','plate','xlWax','desk','cabinet'])if(k in p){if(p[k])p[k]=1;else delete p[k]}
+  if(!s.localProgress?.hall?.open){for(const k of Object.keys(p))delete p[k];return}
+  if(p.shelfLow&&!p.shelf)delete p.shelfLow;
+  for(const k of ['glass','socket','rings'])if(p[k]&&!p.device)delete p[k];
+  for(const k of ['plate','xlWax'])if(p[k]&&!p.xl?.[k])p.xl={...(p.xl||{}),[k]:1};
+  const own={shelf:'kreg',shelfLow:'kobs',desk:'kdiary',cabinet:'kdraw'};
+  for(const [k,id] of Object.entries(own))if(p[k]&&!s.odd[id]){s.odd[id]=1}
+}
+
+/* ---- нотатки «Спадщина хранителів»: лише фактично прочитане й оглянуте ---- */
+Object.assign(CLUE,{
+  'legacy.gen':{topic:'legacy',kind:'fact',known:()=>kstudyLegacyKnown(),
+    text:()=>'Кабінет не Остапів: його успадковували хранителі один від одного разом із вогнем — кілька поколінь.',ref:'odd:kreg'},
+  'legacy.ostap':{topic:'legacy',kind:'fact',known:()=>!!(s.oddRead.kdiary&&s.odd.kdiary),
+    text:()=>'Остап пробував розібратися в старому приладі, але не завершив: однієї деталі бракувало, а креслення попередника були неповні.',ref:'odd:kdiary'},
+  'legacy.obs':{topic:'legacy',kind:'part',known:()=>!!(s.oddRead.kobs&&s.odd.kobs),
+    text:()=>'У журналі спостережень різні хранителі записували дивне: туман проти вітру, світіння води біля скель, далекі вогні, зміщену стрілку приладу. Пояснень немає.',ref:'odd:kobs'},
+  'legacy.map':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().map,text:()=>KS_TXT.map,img:()=>pxURL('ks:mapsk',()=>HI(kstudyMapSketch)()),iw:160,ih:108},
+  'legacy.device':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().device,text:()=>'Невідомий прилад: '+KS_TXT.device.replace(/^./,c=>c.toLowerCase()),
+    img:()=>pxURL('ks:devsk',()=>HI(kstudyDeviceSketch)()),iw:120,ih:120},
+  'legacy.glass':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().glass,text:()=>KS_TXT.glass},
+  'legacy.socket':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().socket,text:()=>KS_TXT.socket},
+  'legacy.plateFound':{topic:'legacy',kind:'found',known:()=>!!kstudyP().xl?.plate&&!kstudyP().plate,text:()=>'Табличка в основі приладу.'},
+  'legacy.plate':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().plate,text:()=>'Невідомий знак на табличці приладу: '+KS_TXT.plate.split('На ній вибито знак: ')[1],
+    img:()=>pxURL('ks:sign',()=>HI(keeperSignArt)(48)),iw:96,ih:96}
+});
 /* ============ ЕТАП I: ІНСТРУМЕНТИ Й ПЕРШИЙ СЕКРЕТ ============
    Граблі — перший інструмент, що змінює берег: уламок віддає більше брухту.
    Три камені з вибитими літерами (P4.7.4, #195): перший — на піску біля маяка, другий виходить із води на відпливі,
@@ -10324,7 +10454,7 @@ function klGearArt(){
 }
 // Замальовка ключа для нотаток: голівка з маяком, три уступи борідки.
 function keeperKeySketch(){
-  const b=pbuf(36,22);polyFill(b,Array.from({length:14},(_,a)=>[9+Math.cos(a/14*6.283)*7,11+Math.sin(a/14*6.283)*7]),(x,y)=>pset(b,x,y,'9'));
+  const b=pbuf(36,22);b.ng=1;polyFill(b,Array.from({length:14},(_,a)=>[9+Math.cos(a/14*6.283)*7,11+Math.sin(a/14*6.283)*7]),(x,y)=>pset(b,x,y,'9'));
   prect(b,8,7,2,8,'g');pset(b,8,6,'h');prect(b,16,10,18,3,'9');prect(b,26,13,2,3,'9');prect(b,29,13,2,5,'9');prect(b,32,13,2,7,'9');return b;
 }
 ICO.kbook=['............','.cccccccccc.','.c9bbbbbbbc.','.c9b77777bc.','.c9bbbbbbbc.','.c9b7777bbc.','.c9bbbbbbbc.','.c9b777bbbc.','.c9bbbbbbbc.','.cccccccccc.','...dd.......','...d........'];
@@ -10343,6 +10473,133 @@ function keeperStairsBg(){
 function keeperStepsArt(seen){const b=pbuf(60,24);for(let i=0;i<3;i++){prect(b,i*6,i*8,60-i*12,4,'a');prect(b,i*6,i*8,60-i*12,1,seen?'b':'q');prect(b,24,i*8+1,12-i*2,2,'b')}return b}
 function keeperDoorArt(seen){const b=pbuf(40,56);ppoly(b,[[2,56],[2,8],[8,2],[32,2],[38,8],[38,56]],'9');ppoly(b,[[6,56],[6,10],[10,6],[30,6],[34,10],[34,56]],'c');
   for(let x=10;x<34;x+=6)pline(b,x,8,x,56,'8');for(const y of[16,40])prect(b,6,y,28,2,'p');pset(b,28,30,seen?'g':'a');return b}
+/* Кімната за дверима (P4.7.5): занедбаний кабінет хранителів — кладка, пил, старе дерево, потемнілі прилади, папери.
+   Піксель-арт кодом у PAL. Знак таблички — одна функція drawKeeperSign для таблички, замальовки й креслення. */
+// Знак за погодженим ескізом (референс 280×185): ромб M140 25 L204 92 L140 159 L76 92 Z; вісь M140 48 V136;
+// двосхилий контур M104 112 V91 L140 64 L176 91 V112; відгалуження M95 92 H76 і M185 92 H204; точка cx140 cy100 r10.
+function drawKeeperSign(b,ox,oy,sc,c,dot){
+  const P=(x,y)=>[ox+(x-76)*sc,oy+(y-25)*sc],L=(a,b2,c2,d)=>{const p=P(a,b2),q=P(c2,d);pline(b,Math.round(p[0]),Math.round(p[1]),Math.round(q[0]),Math.round(q[1]),c)};
+  L(140,25,204,92);L(204,92,140,159);L(140,159,76,92);L(76,92,140,25);
+  L(140,48,140,136);
+  L(104,112,104,91);L(104,91,140,64);L(140,64,176,91);L(176,91,176,112);
+  L(95,92,76,92);L(185,92,204,92);
+  const [cx,cy]=P(140,100),r=Math.max(1,10*sc);
+  polyFill(b,Array.from({length:12},(_,a)=>[cx+Math.cos(a/12*6.283)*r,cy+Math.sin(a/12*6.283)*r]),(x,y)=>pset(b,x,y,dot||c));
+}
+// Окрема замальовка знака (нотатки): папір і знак чорнилом; size — ширина в пікселях.
+function keeperSignArt(size){
+  const sc=size/128,w=Math.ceil(128*sc)+6,h=Math.ceil(134*sc)+6,b=pbuf(w,h);b.ng=1; // папір: без відтінку доби
+  prect(b,0,0,w,h,'b');pline(b,0,h-1,w,h-1,'a');pline(b,w-1,0,w-1,h,'a');
+  drawKeeperSign(b,3,3,sc,'c','8');return b;
+}
+function kstudyBg(){
+  const b=pbuf(LZW,LZH,'8');
+  for(let row=0;row<15;row++){const y=row*8,off=(row%2)*9;
+    for(let x=-off;x<LZW;x+=18){const n=hh2(x+row*5,row);prect(b,x+1,y+1,16,6,n<.3?'8':n<.75?'9':'a');if(n>.85)pline(b,x+2,y+1,x+12,y+1,'a')}}
+  // Балка під стелею й павутиння в кутах.
+  prect(b,0,0,LZW,6,'c');pline(b,0,6,LZW,6,'0');for(let x=0;x<LZW;x+=40)prect(b,x,0,4,7,'d');
+  for(const [x0,dir] of [[0,1],[LZW-1,-1]])for(let i=0;i<14;i++){pset(b,x0+dir*i,7+i,'6');pset(b,x0+dir*(i>>1),7+i,'5');if(i%4===0)pline(b,x0,7+i,x0+dir*i,7,'5')}
+  // Дерев'яна підлога з пилом.
+  for(let y=112;y<LZH;y++)for(let x=0;x<LZW;x++)pset(b,x,y,(Math.floor((y-112)/6))%2?'c':'d');
+  for(let y=112;y<LZH;y+=6)pline(b,0,y,LZW,y,'8');
+  for(let i=0;i<220;i++){const x=Math.floor(hh2(i,3)*LZW),y=112+Math.floor(hh2(i,9)*38);pset(b,x,y,'a')}
+  // Темніші краї кімнати.
+  for(let y=0;y<LZH;y++)for(let x=0;x<14;x++)if(hh2(x,y)<(14-x)/16){pset(b,x,y,'0');pset(b,LZW-1-x,y,'0')}
+  // Підставка приладу з тьмяною табличкою (видно й без світла; світло лише виявляє її як деталь).
+  prect(b,178,102,40,10,'c');pline(b,178,102,217,102,'d');prect(b,192,104,12,6,'9');pset(b,193,105,'a');
+  return b;
+}
+function kstudyExitArt(){const b=pbuf(30,40);ppoly(b,[[2,40],[2,8],[8,2],[22,2],[28,8],[28,40]],'9');ppoly(b,[[6,40],[6,10],[10,6],[20,6],[24,10],[24,40]],'0');
+  for(let i=0;i<4;i++)prect(b,7+i*2,30-i*7,16-i*4,2,'a');return b}
+function kstudyShelfArt(seen,lowTaken){
+  const b=pbuf(46,86);prect(b,0,0,46,86,'c');prect(b,2,2,42,82,'8');pline(b,0,0,45,0,'d');pline(b,0,0,0,85,'d');
+  const C=['i','k','e','o','t','d','n','3'];
+  for(let r=0;r<4;r++){const y=4+r*20;prect(b,2,y+16,42,2,'d');
+    for(let x=3,i=0;x<42;i++){const w=2+((i+r)%3),h=10+((i*7+r)%6);
+      if(r===1&&i===4&&s.odd.kreg){x+=5;continue}
+      if(r===3&&i===2&&lowTaken){x+=6;continue}
+      prect(b,x,y+16-h,w,h,C[(i*3+r)%C.length]);pset(b,x,y+16-h,'a');x+=w+(i%4===3?2:0)}}
+  for(let i=0;i<40;i++)pset(b,2+Math.floor(hh2(i,1)*42),Math.floor(hh2(i,2)*84),'a');
+  if(seen)pline(b,1,1,44,1,'e');return b}
+// Стара карта на стіні: папір, обриси суходолу (за чинною мапою гри), пунктири й незрозумілі позначки, кнопки.
+function kstudyMapArt(seen){
+  const b=pbuf(50,34);prect(b,0,0,50,34,'b');prect(b,1,1,48,32,'m');pline(b,0,33,49,33,'n');
+  const L=kstudyLand();for(let y=0;y<30;y++)for(let x=0;x<46;x++){const l=L(x/46*160,y/30*108);if(l&&(!L((x-1)/46*160,y/30*108)||!L(x/46*160,(y-1)/30*108)))pset(b,2+x,2+y,'c')}
+  for(let i=0;i<6;i++)pset(b,22+i*2,28-i*2,'n');
+  for(const[x,y]of[[9,8],[38,6],[42,22]]){pset(b,x,y,'i');pset(b,x+1,y+1,'i');pset(b,x+1,y,'i');pset(b,x,y+1,'i')}
+  for(const[x,y]of[[1,1],[48,1],[1,32],[48,32]])pset(b,x,y,'9');if(seen)pline(b,2,1,47,1,'h');return b}
+let KS_LAND=null;
+function kstudyLand(){
+  if(!KS_LAND){const o=PK;PK=1;const all={};for(const k of Object.keys(LOC))all[k]=1;const m=mapBuf({disc:all,visited:{},boat:0,won:0,gnat:0});PK=o;KS_LAND=m}
+  const m=KS_LAND;return(x,y)=>{x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=m.w||y>=m.h)return false;return !'234'.includes(m.p[y*m.w+x])};
+}
+// Замальовка карти в нотатках: обриси без назв, пунктири від маяка, кілька позначок без пояснень.
+function kstudyMapSketch(){
+  const W=160,H=108,b=pbuf(W,H);b.ng=1;prect(b,0,0,W,H,'b');
+  const L=kstudyLand();
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(L(x,y)){if(!L(x-1,y)||!L(x+1,y)||!L(x,y-1)||!L(x,y+1))pset(b,x,y,'c');else if((x+y)%5===0)pset(b,x,y,'m')}else if((x*3+y*7)%41===0)pset(b,x,y,'a')}
+  const [tx,ty]=MAPPT.tower;prect(b,tx-1,ty-4,3,5,'c');pset(b,tx,ty-5,'f');
+  for(const [dx,dy,n] of [[1.6,-1,26],[-1.4,-.6,22],[.3,1,6]])for(let i=2;i<n;i+=2)pset(b,tx+dx*i,ty+dy*i,'n');
+  for(const[x,y,k]of[[57,28,'o'],[117,62,'x'],[150,98,'o'],[8,14,'x']]){if(k==='x'){pline(b,x-2,y-2,x+2,y+2,'i');pline(b,x+2,y-2,x-2,y+2,'i')}else for(let a=0;a<8;a++)pset(b,x+Math.round(Math.cos(a/8*6.283)*2.5),y+Math.round(Math.sin(a/8*6.283)*2.5),'i')}
+  for(let i=0;i<W;i++){pset(b,i,0,'a');pset(b,i,H-1,'a')}for(let j=0;j<H;j++){pset(b,0,j,'a');pset(b,W-1,j,'a')}
+  return b;
+}
+// Невідомий прилад: дерев'яна основа, темний металевий корпус, нахилені кільця з поділками, синювате скло з тріщиною, гніздо.
+function kstudyDevice(b,ox,oy,sc,ink){
+  const S=v=>v*sc,X=x=>ox+S(x),Y=y=>oy+S(y);
+  const fill=(pts,c)=>ppoly(b,pts.map(([x,y])=>[X(x),Y(y)]),ink?null:c);
+  if(!ink){fill([[2,50],[42,50],[44,58],[0,58]],'c');pline(b,X(2),Y(50),X(42),Y(50),'d');
+    fill([[16,40],[28,40],[30,50],[14,50]],'9');pline(b,X(16),Y(40),X(28),Y(40),'q')}
+  else{for(const[a,c2,d,e]of[[2,50,42,50],[42,50,44,58],[44,58,0,58],[0,58,2,50],[16,40,28,40],[28,40,30,50],[14,50,16,40]])pline(b,X(a),Y(c2),X(d),Y(e),'c')}
+  // Кільця (еліпси під різними нахилами).
+  const ring=(rx,ry,tilt,c,ticks)=>{for(let a=0;a<64;a++){const t=a/64*6.283,x=Math.cos(t)*rx,y=Math.sin(t)*ry,xx=x*Math.cos(tilt)-y*Math.sin(tilt),yy=x*Math.sin(tilt)+y*Math.cos(tilt);
+    pset(b,X(22+xx),Y(22+yy),c);if(ticks&&a%8===0)pset(b,X(22+xx*1.12),Y(22+yy*1.12),c)}};
+  ring(20,8,-.35,ink?'c':'e',1);ring(17,17,0,ink?'c':'a',1);ring(19,6,.6,ink?'c':'d',0);
+  // Скло.
+  if(!ink){polyFill(b,Array.from({length:16},(_,a)=>[X(22)+Math.cos(a/16*6.283)*S(8),Y(22)+Math.sin(a/16*6.283)*S(8)]),(x,y)=>pset(b,x,y,y<Y(19)?'5':y<Y(25)?'4':'3'));
+    pset(b,X(19),Y(18),'7');pset(b,X(20),Y(17),'6')}
+  else for(let a=0;a<24;a++)pset(b,X(22)+Math.cos(a/24*6.283)*S(8),Y(22)+Math.sin(a/24*6.283)*S(8),'3');
+  pline(b,X(16),Y(17),X(22),Y(23),'0');pline(b,X(22),Y(23),X(24),Y(28),'0');
+  // Гніздо.
+  prect(b,X(31),Y(44),Math.max(2,S(5)),Math.max(2,S(4)),'0');pline(b,X(31),Y(44),X(36),Y(44),ink?'c':'a');
+}
+function kstudyDeviceArt(seen){const b=pbuf(44,58);kstudyDevice(b,0,0,1,false);if(seen)pset(b,4,51,'e');return b}
+function kstudyDeviceSketch(){const b=pbuf(60,60);b.ng=1;prect(b,0,0,60,60,'b');kstudyDevice(b,8,0,.95,true);return b}
+// Табличка: латунь із вибитим знаком (виявлена світлом — помітніша; оглянута — блищить).
+function kstudyPlateArt(seen){const b=pbuf(16,9);prect(b,0,0,16,9,'c');prect(b,3,1,10,7,seen?'g':'e');pline(b,3,1,12,1,seen?'h':'g');
+  drawKeeperSign(b,5,1.5,.045,'c','8');return b}
+function kstudyWaxArt(seen){const b=pbuf(14,7);for(const[x,h]of[[1,4],[4,6],[7,3],[10,5]]){prect(b,x,0,2,h,seen?'h':'g');pset(b,x,h,'g')}return b}
+function kstudyDeskArt(seen){
+  const b=pbuf(50,40);prect(b,0,10,50,4,'d');pline(b,0,10,49,10,'e');prect(b,2,14,3,26,'c');prect(b,45,14,3,26,'c');prect(b,4,18,42,2,'c');
+  for(const[x,y,w,h]of[[6,6,12,4],[16,7,10,3],[28,5,9,5]])prect(b,x,y,w,h,'7'),pline(b,x,y+h-1,x+w-1,y+h-1,'b');
+  pline(b,8,7,14,7,'a');pline(b,30,6,35,6,'a');
+  if(!seen){prect(b,18,6,9,4,'c');pline(b,18,6,26,6,'d')}
+  prect(b,40,4,3,6,'h');pset(b,41,3,'0');prect(b,38,9,7,1,'g');prect(b,33,7,3,3,'0');pline(b,34,2,36,7,'a');
+  return b}
+function kstudyCabinetArt(seen){
+  const b=pbuf(34,86);prect(b,0,0,34,86,'c');prect(b,2,2,30,82,'8');pline(b,0,0,33,0,'d');pline(b,16,2,16,84,'c');
+  for(let r=0;r<3;r++){const y=8+r*26;prect(b,2,y+18,30,2,'c');
+    for(const[x,h,c]of[[4,12,'p'],[8,8,'q'],[12,10,'a'],[19,12,'p'],[24,6,'q'],[28,9,'a']])prect(b,x,y+18-h,2,h,c);}
+  pset(b,13,40,'e');pset(b,19,40,'e');
+  if(seen){ppoly(b,[[17,2],[30,6],[30,82],[17,84]],'d');pline(b,17,2,30,6,'e')}
+  else for(let y=4;y<84;y+=6)pset(b,24+(y%12?1:0),y,'5');
+  return b}
+// Ілюстрація документа «Незавершене креслення»: прилад і винесені частини, тонким чорнилом.
+function kstudyDrawingArt(){
+  const b=pbuf(96,72);b.ng=1;prect(b,0,0,96,72,'7');for(let y=6;y<72;y+=6)for(let x=0;x<96;x+=2)pset(b,x,y,'6');
+  kstudyDevice(b,6,6,.95,true);
+  // Винесені частини: кільце з поділками, скло, гніздо; деякі лінії обриваються (креслення не закінчене).
+  for(let a=0;a<40;a++){const t=a/40*6.283;pset(b,76+Math.cos(t)*10,18+Math.sin(t)*4,'c');if(a%5===0)pset(b,76+Math.cos(t)*12,18+Math.sin(t)*5,'c')}
+  for(let a=0;a<20;a++){const t=a/20*6.283;if(a<14)pset(b,76+Math.cos(t)*5,40+Math.sin(t)*5,'3')}
+  prect(b,72,56,6,4,'c');pline(b,64,58,71,58,'a');pline(b,60,18,66,18,'a');pline(b,60,40,70,40,'a');
+  for(const[x,y]of[[84,30],[86,48],[82,64]])pline(b,x,y,x+8,y,'a');
+  return b}
+Object.assign(ICO,{
+  kdiary:['............','.ccccccccc..','.cdddddddc..','.cd77777dc..','.cdddddddc..','.cd7777ddc..','.cdddddddc..','.cd777dddc..','.cdddddddc..','.ccccccccc..','..h.........','..h.........'],
+  kreg:['............','.ccccccccccc','.c9bbbbbbbbc','.c9b88888bbc','.c9bbbbbbbbc','.c9b8888bbbc','.c9bbbbbbbbc','.c9b88888bbc','.c9bbbbbbbbc','.c9bbbbbbbbc','.ccccccccccc','............'],
+  kobs:['............','.33333333333','.3b77777777b','.3b7..4..77b','.3b7.4.4.77b','.3b74...4.7b','.3b77777777b','.3b7888877.b','.3b77777777b','.33333333333','............','............'],
+  kdraw:['............','.77777777777','.7....c....7','.7..ccccc..7','.7.c.333.c.7','.7.c.3.3.c.7','.7.c.333.c.7','.7..ccccc..7','.7...c.c...7','.7.ccccccc.7','.77777777777','............']
+});
 /* ============ ЛІХТАРНЯ: дзеркала й промінь у картці поверху ============
    Поки маяк не горить — план ліхтарні згори: жаровня, дзеркала-кнопки, світло, що б'ється об стіни, вікно на море.
    Коли горить — морська карта навколо маяка з шістьма секторами: промінь повертається туди, де лунає ріжок. */
@@ -10962,7 +11219,7 @@ function localEntryHS(W,H){
   return localEntries().map(id=>{
     const z=localDef(id);
     if(!z.entryArt)return '';
-    return ob('zone:enter:'+id,'zoneEnter',id,obURL('zone:entry:'+id,()=>HI(z.entryArt)()),z.entryX,z.entryY,W,H,z.entry,'<b>'+z.entry+'</b>',{pulse:1});
+    return ob('zone:enter:'+id,'zoneEnter',id,obURL('zone:entry:'+id,()=>HI(z.entryArt)()),z.entryX,z.entryY,W,H,z.entry,'<b>'+z.entry+'</b>',{pulse:z.entryCalm?0:1});
   }).join('');
 }
 const DECK_HAUL_MS=950;
@@ -13696,6 +13953,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   nhSanitize();
   localSanitize();
   hallSanitize();
+  kstudySanitize();
   toolsSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
@@ -13850,6 +14108,9 @@ const DBG=[
   ['Камені: умови',()=>{Object.assign(s.f,{crab1:1,rats:1,horpyna:1});s.dbgTide='low';s.tabs.shore=1;s.localZone='';s.tab='shore'}],
   ['Нижня зала зблизька',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';localState('hall').visited=1}],
   ['Панель хранителя',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';const p=localState('hall');p.plate=1;p.plateTest=1;p.seam=1;p.panel=1;if(!s.f.cache)cacheOpen()}],
+  // P4.7.5: вхід до кімнати за дверима з валідним відкритим проходом; знахідок не бере й не читає.
+  ['Кімната за дверима',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';const p=localState('hall');
+    Object.assign(p,{plate:1,plateTest:1,seam:1,panel:1});if(!s.f.cache)cacheOpen();s.dlg=s.dlg.filter(d=>d.title!=='Сховок під вогнищем');Object.assign(p,{keyIn:1,open:1,rings:KL_GOAL.slice()});chronRec(KL_ZONE_REC);s.localZone='keeper';localState('keeper').visited=1}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */

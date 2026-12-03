@@ -262,7 +262,7 @@ function xlAim(id,k){
 }
 // Перший фактичний вхід до трюму зі світлом відкриває ручну функцію ліхтаря й коротку довідку.
 function xlOnEnter(id){
-  if(id!=='hold'||!holdLight())return;
+  if(!['hold','kstudy'].includes(id)||!holdLight())return;
   toolUnlock('light');
   tutOffer('xlight');
 }

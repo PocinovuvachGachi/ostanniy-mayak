@@ -1293,12 +1293,86 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       A(!await p.locator('#main .kl').count()&&await onTop('zone:enter:keeper')==='ok'&&await foc()==='zoneEnter:keeper','механізм більше не керується; прохід у сцені, фокус на вході'+tag);
       await hit(p.locator('#main [data-a="zoneEnter"][data-i="keeper"]'));
       A(await p.evaluate(()=>localCurrent()==='keeper'),'поріг за стіною'+tag);
-      await hitAt('zone:keeper:door');
+      await hit(p.locator('#main [data-a="zoneAct"][data-i="keeper:door"]'));
+      A(await onTop('zone:enter:kstudy')==='ok','двері порогу — вхід до кімнати, не перекриті'+tag);
       await hit(p.locator('#main [data-a="zoneBack"][data-i="keeper"]'));
       A(await p.evaluate(()=>localCurrent()==='hall'),'назад до зали'+tag);
       await p.reload();await p.waitForTimeout(400);await calm();
       A(await p.evaluate(()=>s.localProgress.hall.open===1&&klRings(s.localProgress.hall).join('')==='231'&&s.mom.filter(m=>m.ref==='zone:keeper').length===1),'reload: прохід відчинений, без дублів'+tag);
       A(await ov(),'зала без горизонтальної прокрутки'+tag);
+      await p.close();
+    }
+  }
+  // P4.7.5 (#197): кімната за дверима — перше дослідження. Справжні дотики/кліки/клавіатура на 360/390/1280.
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
+    for(const width of [360,390,1280]){
+      const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch}),tag=' · '+width;
+      await p.addStyleTag({content:'#toast{display:none!important}'});
+      const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
+      const retry=async f=>{for(let n=0;;n++){await calm();try{await f();break}catch(e){if(n>=4)throw e}}await p.waitForTimeout(150)};
+      const hit=loc=>retry(()=>touch?loc.tap({timeout:4000}):loc.click({timeout:4000}));
+      const key=loc=>retry(async()=>{await loc.focus({timeout:4000});await p.keyboard.press('Enter')});
+      const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+      const foc=()=>p.evaluate(()=>{const e=document.activeElement;return e?.dataset?.a?e.dataset.a+':'+e.dataset.i:e?.id||''});
+      const onTop=k=>p.evaluate(k=>{const e=document.querySelector(`#stage [data-k="${k}"]`);if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return t&&(t===e||e.contains(t))?'ok':'covered:'+(t?.dataset?.k||t?.className)},k);
+      const hitAt=async k=>{await calm();const ok=await onTop(k);if(ok!=='ok')throw new Error(k+' '+ok);const c=await p.evaluate(k=>{const r=document.querySelector(`#stage [data-k="${k}"]`).getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},k);
+        if(touch)await p.touchscreen.tap(c[0],c[1]);else await p.mouse.click(c[0],c[1]);await p.waitForTimeout(150)};
+      await p.evaluate(raw=>{const d=JSON.parse(raw);Date.now=()=>d.ts;d.eq.light='';delete d.inv.lamp;delete d.inv.storm;for(const k of['kdiary','kreg','kobs','kdraw'])delete d.odd[k];
+        localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];popB='';
+        DBG.find(x=>x[0]==='Кімната за дверима')[1]();s.dlg=[];render()},FX('play'));
+      await p.waitForTimeout(300);await calm();
+      A(await p.evaluate(()=>localCurrent()==='keeper'),'debug: поріг із відкритим проходом'+tag);
+      // Двері порогу — вхід (без пульсу); вступ один раз.
+      A(await onTop('zone:enter:kstudy')==='ok'&&!await p.locator('#stage [data-k="zone:enter:kstudy"]').evaluate(e=>/\bnw\b/.test(e.className)),'двері — вхід без пульсу'+tag);
+      await hitAt('zone:enter:kstudy');
+      A(await p.evaluate(()=>localCurrent()==='kstudy')&&(await p.locator('#dlg').innerText()).includes('останній відвідувач залишив це місце поспіхом'),'вступ до кімнати'+tag);
+      await calm();
+      for(const k of ['shelf','map','device','desk','cabinet'])A(await onTop('zone:kstudy:'+k)==='ok','«'+k+'» доступний у сцені'+tag);
+      A(await onTop('zone:back:kstudy')==='ok','вихід на поріг доступний'+tag);
+      A(await p.$$eval('#stage [data-k^="zone:kstudy:"]',L=>L.every(e=>(e.getAttribute('aria-label')||'').startsWith('Оглянути'))&&L.every(e=>{const r=e.getBoundingClientRect();return r.width>=24&&r.height>=16})),'доступні назви й достатні зони натискання'+tag);
+      A(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#main section p')).fontSize)>=15),'опис кімнати читабельний'+tag);
+      // Огляди: сцена (дотик/клік) і клавіатура.
+      await hitAt('zone:kstudy:desk');
+      A(await p.evaluate(()=>s.odd.kdiary===1&&!s.oddRead.kdiary),'стіл — щоденник Остапа'+tag);
+      await key(p.locator('#main [data-a="zoneAct"][data-i="kstudy:shelf"]'));
+      await hit(p.locator('#main [data-a="zoneAct"][data-i="kstudy:shelfLow"]'));
+      await hitAt('zone:kstudy:cabinet');await hitAt('zone:kstudy:map');await hitAt('zone:kstudy:device');
+      A(await p.evaluate(()=>['kdiary','kreg','kobs','kdraw'].every(k=>s.odd[k]===1)&&s.localProgress.kstudy.map===1&&s.localProgress.kstudy.device===1),'усі документи знайдено, карту й прилад оглянуто'+tag);
+      // Документ → архів → назад у кімнату.
+      await hit(p.locator('#main .ks-found [data-a="artOpen"][data-i="kdiary"]'));
+      A(await p.evaluate(()=>s.tab==='journal'&&JN.sel==='kdiary')&&!(await p.locator('#main').innerText()).includes('розбирав речі попередників'),'щоденник в архіві, текст — лише після читання'+tag);
+      await hit(p.locator('#main [data-a="artRead"][data-i="kdiary"]'));
+      A((await p.locator('#main .art-detail').innerText()).includes('Сьогодні знову розбирав речі попередників'),'щоденник прочитано'+tag);
+      await hit(p.locator('#main [data-a="artBack"]'));
+      A(await p.evaluate(()=>localCurrent()==='kstudy')&&await foc()==='artOpen:kdiary','назад у кімнату, фокус на тому самому посиланні'+tag);
+      A((await p.locator('#main section h2').first().innerText()).includes('Кабінет хранителів'),'після щоденника — кабінет хранителів'+tag);
+      // Креслення: ілюстрація після читання.
+      await hit(p.locator('#main .ks-found [data-a="artOpen"][data-i="kdraw"]'));await hit(p.locator('#main [data-a="artRead"][data-i="kdraw"]'));
+      A(await p.locator('#main .art-detail .ks-sketch img').evaluate(e=>e.getBoundingClientRect().width>=150&&e.naturalWidth>0),'креслення з піксельною ілюстрацією'+tag);
+      await hit(p.locator('#main [data-a="artBack"]'));
+      // Світло: каганець виявляє табличку; огляд — окремо.
+      await p.evaluate(()=>{s.inv.lamp=1;s.eq.light='lamp';act('zoneBack','kstudy');act('zoneEnter','kstudy');render()});await p.waitForTimeout(200);await calm();
+      await hit(p.locator('[data-a="xlTool"][data-i="light"]'));
+      A(await p.evaluate(()=>xlActive()),'ручне світло в кімнаті'+tag);
+      await p.evaluate(()=>{xlMove(198,108);render()});await p.waitForTimeout(150);
+      A(await p.evaluate(()=>s.localProgress.kstudy.xl?.plate===1&&!s.localProgress.kstudy.plate),'світло виявило табличку'+tag);
+      await hit(p.locator('[data-a="xlTool"][data-i="hands"]'));
+      A(await onTop('zone:kstudy:plate')==='ok','табличка — видима зона натискання'+tag);
+      await hitAt('zone:kstudy:plate');
+      A(await p.evaluate(()=>s.localProgress.kstudy.plate===1),'табличку оглянуто'+tag);
+      // Нотатки із замальовками й повернення.
+      await hit(p.locator('#main [data-a="zoneBack"][data-i="kstudy"]'));
+      await p.evaluate(()=>{act('tab','journal');act('jg','know');act('jt','notes');act('noteOpen','legacy');render()});await p.waitForTimeout(150);
+      const imgs=await p.$$eval('#main .notes-p .note-img img',L=>L.map(e=>e.naturalWidth));
+      A(imgs.length>=3&&imgs.every(w=>w>0),'нотатки: замальовки карти, приладу й знака'+tag);
+      A(!(await p.locator('#main .notes-p').innerText()).match(/ремонт|орден|цивіліз/i),'без спойлерів у нотатках'+tag);
+      // Reload і повторний вхід.
+      await p.reload();await p.waitForTimeout(400);await calm();
+      await p.evaluate(()=>{act('tab','tower');act('tt','cut');act('zoneEnter','hall');act('zoneEnter','keeper');act('zoneEnter','kstudy');render()});await p.waitForTimeout(200);
+      A(await p.evaluate(()=>localCurrent()==='kstudy'&&!s.dlg.length&&s.mom.filter(m=>m.ref==='zone:kstudy').length===1&&s.localProgress.kstudy.plate===1),'reload і повторний вхід — без вступу й дублів'+tag);
+      A(await ov(),'без горизонтальної прокрутки'+tag);
       await p.close();
     }
   }

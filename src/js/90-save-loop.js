@@ -8,6 +8,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   nhSanitize();
   localSanitize();
   hallSanitize();
+  kstudySanitize();
   toolsSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();

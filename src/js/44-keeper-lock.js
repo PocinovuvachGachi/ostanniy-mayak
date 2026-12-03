@@ -102,7 +102,7 @@ function klGearArt(){
 }
 // Замальовка ключа для нотаток: голівка з маяком, три уступи борідки.
 function keeperKeySketch(){
-  const b=pbuf(36,22);polyFill(b,Array.from({length:14},(_,a)=>[9+Math.cos(a/14*6.283)*7,11+Math.sin(a/14*6.283)*7]),(x,y)=>pset(b,x,y,'9'));
+  const b=pbuf(36,22);b.ng=1;polyFill(b,Array.from({length:14},(_,a)=>[9+Math.cos(a/14*6.283)*7,11+Math.sin(a/14*6.283)*7]),(x,y)=>pset(b,x,y,'9'));
   prect(b,8,7,2,8,'g');pset(b,8,6,'h');prect(b,16,10,18,3,'9');prect(b,26,13,2,3,'9');prect(b,29,13,2,5,'9');prect(b,32,13,2,7,'9');return b;
 }
 ICO.kbook=['............','.cccccccccc.','.c9bbbbbbbc.','.c9b77777bc.','.c9bbbbbbbc.','.c9b7777bbc.','.c9bbbbbbbc.','.c9b777bbbc.','.c9bbbbbbbc.','.cccccccccc.','...dd.......','...d........'];

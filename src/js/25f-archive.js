@@ -58,7 +58,8 @@ const SHELF_OTHER={id:'other',n:'Інші пам’ятні речі'};
 const DOC_GROUPS=[
   {id:'martin',n:'Папери з «Мартина»',ids:['logpage','navnote','mrecipes','mdiary']},
   {id:'sea',n:'Принесене морем',ids:['letter1']},
-  {id:'keeper',n:'Записи хранителя',ids:['keeperbook']}
+  {id:'keeper',n:'Записи хранителя',ids:['keeperbook']},
+  {id:'legacy',n:'Спадщина хранителів',ids:['kdiary','kreg','kobs','kdraw']}
 ];
 const DOC_OTHER={id:'other',n:'Інші записи'};
 const isDoc=id=>!!OD[id]?.doc;
@@ -153,7 +154,8 @@ function archiveHTML(act){
 const NOTE_TOPICS=[
   {id:'martin',n:'«Мартин»'},
   {id:'stones',n:'Камені з написами'},
-  {id:'keeper',n:'Сховок хранителя'}
+  {id:'keeper',n:'Сховок хранителя'},
+  {id:'legacy',n:'Спадщина хранителів'}
 ];
 const NOTE_KINDS={fact:'Встановлено',obs:'Спостереження',found:'Виявлено, ще не оглянуто',part:'Прочитане',say:'Свідчення',doc:'Документи',item:'Речі',hyp:'Припущення'};
 const MARTIN_ZONES=['deck','hold','navigator','galley'];
@@ -186,12 +188,12 @@ const CLUE={
 };
 // Три камені: прочитаний напис — чинний факт s.runes, текст — чинний опис RUNE (обставини), замальовка — спрайт цього каменя.
 for(const k of ['a','b','c'])CLUE['stones.rune.'+k]={topic:'stones',kind:'obs',known:()=>!!(s.runes||{})[k],text:()=>RUNE[k]?.d||'',img:()=>runeSketchURL(k)};
-const TOPIC_ITEMS={martin:['mplate','mbell','mladle','mboat','mpan','logpage','navnote','mrecipes','mdiary'],stones:['keeperkey'],keeper:['keeperkey','keeperbook']};
+const TOPIC_ITEMS={martin:['mplate','mbell','mladle','mboat','mpan','logpage','navnote','mrecipes','mdiary'],stones:['keeperkey'],keeper:['keeperkey','keeperbook'],legacy:['kdiary','kreg','kobs','kdraw']};
 // Усі відомі факти теми: спершу реєстр CLUE, далі похідні спостереження зон, далі посилання на відомі речі й документи.
 function topicFacts(tid){
   const out=[];
   if(tid==='martin')out.push(...zoneFacts());
-  for(const [id,c] of Object.entries(CLUE))if(c.topic===tid&&c.known())out.push({id,kind:c.kind,text:c.text(),ref:c.ref,img:c.img?.()});
+  for(const [id,c] of Object.entries(CLUE))if(c.topic===tid&&c.known())out.push({id,kind:c.kind,text:c.text(),ref:c.ref,img:c.img?.(),iw:c.iw,ih:c.ih});
   for(const k of TOPIC_ITEMS[tid]||[])if(oddKnown(k))out.push({id:'odd:'+k,kind:isDoc(k)?'doc':'item',ref:'odd:'+k,text:OD[k].n});
   return out;
 }
@@ -209,7 +211,7 @@ function notesHTML(sel){
     const F=facts.filter(f=>f.kind===kind);if(!F.length)continue;
     h+=`<h4>${NOTE_KINDS[kind]}</h4><ul class="notes-l">${F.map(f=>{
       const link=f.ref&&f.ref.startsWith('odd:')&&oddKnown(f.ref.slice(4))?btn(kind==='doc'||kind==='item'?f.text:'Відкрити','artOpen',f.ref.slice(4),{cls:'set-link'}):'';
-      return `<li>${f.img?`<span class="note-img">${pimg(f.img,54,34,'','')}</span>`:''}${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
+      return `<li>${f.img?`<span class="note-img">${pimg(f.img,f.iw||54,f.ih||34,'','')}</span>`:''}${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
   }
   return h+'</div>';
 }
@@ -222,8 +224,9 @@ const CHRON_REF={
   odd:{valid:id=>oddKnown(id),open:id=>{jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id}},
   set:{valid:st=>own(OSET,st)&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
   // Приховані місця: відсік «Мартина» й прохід у нижній залі маяка (P4.7.4); перехід — до теми їхнього дослідження.
-  zone:{valid:id=>id==='navigator'?!!s.localProgress?.hold?.navOpen:id==='keeper'?!!s.localProgress?.hall?.open:false,
-    topic:id=>id==='keeper'?'keeper':'martin'},
+  zone:{valid:id=>id==='navigator'?!!s.localProgress?.hold?.navOpen:id==='keeper'?!!s.localProgress?.hall?.open:
+      id==='kstudy'?!!s.localProgress?.hall?.open&&!!s.localProgress?.kstudy?.visited:false,
+    topic:id=>id==='keeper'?'keeper':id==='kstudy'?'legacy':'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
   loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
   boss:{valid:t=>own(EN,t)&&!!EN[t].boss}

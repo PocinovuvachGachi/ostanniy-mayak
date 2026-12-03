@@ -1348,3 +1348,6 @@ button.nw[data-q="opt"]::after{display:none}
   .kl-btns{flex-direction:column;gap:4px}
   .kl-gear{width:16px;margin-top:22vw}
 }
+/* Кімната за дверима (P4.7.5): ілюстрація креслення в архіві. */
+.ks-sketch{display:block;margin:8px 0}
+.art-detail .shelf-item .ks-sketch img{width:min(100%,288px);height:auto;border:1px solid #a89c82;background:none}
