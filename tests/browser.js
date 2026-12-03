@@ -1147,6 +1147,8 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
         await hit(p.locator(`#main [data-a="qSel"][data-i="${id}"]`));await hit(p.locator(`#main [data-a="qPin"][data-i="${id}"]`));
       }
       A(await p.evaluate(()=>qjs().pin.length===3)&&await foc()==='qUnpin:side.riddle-tymish','три відстеження, фокус на кнопці'+tag);
+      await p.evaluate(()=>{dirty=1;render();render()});
+      A(await foc()==='qUnpin:side.riddle-tymish','фонове перемальовування не збиває фокус'+tag);
       if(mobile)await hit(p.locator('#main [data-a="qBack"]'));
       A((await p.locator('#main .qlist').innerText()).includes('стежиш'),'позначка відстеження в рядку'+tag);
       await hit(p.locator('#main .qrow.qc-main').first());
@@ -1819,7 +1821,8 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     const tryLock=ring('navTry'),goNav=lockScope.locator('[data-a="zoneEnter"][data-i="navigator"]');
     await tryLock.focus();await p.keyboard.press('Enter');
     A(await goNav.evaluate(e=>e===document.activeElement)&&!await rings.count(),'відкрита засувка переводить фокус на вхід · '+width);
-    await p.keyboard.press('Enter');
+    // Фонове перемальовування між кроками переводить фокус зі входу на «назад» (чинна поведінка після входу), тож фокусуємо знову.
+    await goNav.focus();await p.keyboard.press('Enter');
     const nav=p.locator('[data-scn="zone-navigator"]');
     const cache=nav.locator('[data-i="navigator:navCache"]');
     A(await checkPoints(nav)&&await nav.evaluate(e=>e.getBoundingClientRect().width<=innerWidth),

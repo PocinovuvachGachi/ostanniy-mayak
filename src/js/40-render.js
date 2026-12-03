@@ -540,6 +540,7 @@ function tideViewKey(){
 }
 function restoreTideFocus(el,root){
   if(!root||el.isConnected||document.activeElement!==document.body)return;
+  if(el.id&&!el.dataset?.a&&el.closest('section.jr,section.chr,.shelf-pop')){const t=document.getElementById(el.id);if(t){t.focus({preventScroll:true});return}}
   const match=el.tagName==='SUMMARY'?root.querySelector('summary'):[...root.querySelectorAll('[data-a]')].find(b=>!b.disabled&&
     (el.dataset.sk?b.dataset.sk===el.dataset.sk:b.dataset.a===el.dataset.a&&b.dataset.i===el.dataset.i));
   if(el.closest('#kitchen-orders')){
@@ -549,6 +550,8 @@ function restoreTideFocus(el,root){
   }
   if(el.dataset.a==='navLog'){root.querySelector('.nav-reverse')?.focus();return}
   if(el.dataset.a==='zoneEnter'){
+    // Перемальовування без входу (фонове) лишає фокус на тому самому вході; після входу — на «назад».
+    if(localCurrent()!==el.dataset.i&&match){match.focus({preventScroll:true});return}
     root.querySelector('[data-a="zoneBack"]')?.focus();
     return;
   }
@@ -584,7 +587,9 @@ function render(){
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
   const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn','nhLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
-  const el=keepFocus?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
+  // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
+  const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
+  const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
   paintedTide=tide;
   try{renderView();restoreTideFocus(el,root);xlSync();jnRestore()}finally{tideRenderTime=null;paintingTide=false}
 }
