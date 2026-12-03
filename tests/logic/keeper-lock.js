@@ -32,7 +32,7 @@ A(['a','b','c'].every(k=>typeof CLUE['stones.rune.'+k].img==='function')&&new Se
 A(!F.some(f=>f.id==='stones.link'||f.id==='stones.cache'),'до сховку жодного висновку');
 // Камені й після прочитання на місці (повторний огляд), без пульсу й постійних підказок.
 s.tab='shore';const hs=shoreRuneHS(432,300);
-A(!/\bnw\b/.test(hs)&&!hs.includes('rune:a'),'камені без пульсу; прочитаний зі сцени зник');
+A(!/\bnw\b/.test(hs)&&!hs.includes('data-k="rune:'),'прочитані камені без зони натискання (декорацію сцени перевіряє браузер)');
 A(shoreRuneList().includes('data-i="a"')&&shoreRuneList().includes('data-i="c"'),'камені доступні й списком');
 A(!pkPlacesText().includes('склалися'),'Петрик не складає слів');
 
@@ -59,11 +59,31 @@ for(let mask=0;mask<8;mask++){
   act('zoneBack','hall');act('tab','shore');const m0=s.mom.length;ks.forEach(k=>act('rune',k));goHall();
   A(runesAll()&&s.mom.length===m0&&topicFacts('stones').some(f=>f.id==='stones.link'),'дочитано після відкриття: зв’язок, без дубля літопису · '+mask);
   Z('niche');A(hp().niche===1&&s.f.cache,'порожня ніша лишається для повторного огляду · '+mask);
+  {const H=rLocalZone();A(H.includes('data-a="artOpen" data-i="keeperkey"')&&H.includes('data-a="noteOpen" data-i="keeper"'),'біля ніші — переходи до ключа й нотаток · '+mask)}
   reload();A(s.f.cache&&hp().plateTest===1&&localDef('hall').objects.niche.ready(hp())&&!localDef('hall').objects.plateLift.ready(hp()),'після reload — лише ніша · '+mask);
 }
 // Стара дія «cache» і прямий виклик без огляду не відкривають сховок.
-base();act('cache');cacheOpen.call&&cacheLift({plateTest:1});A(!s.f.cache,'без огляду плити в залі сховку немає');
+// Єдина точка відкриття захищена сама: прямі виклики без фактичних передумов нічого не видають.
+const snap=()=>JSON.stringify([s.f.cache||0,s.h.sp||0,s.h.xp,s.h.xpb||0,s.h.lvl,!!s.odd.keeperkey,s.books.includes('keeper'),s.mom.filter(m=>/^(note:stones|odd:keeperkey)$/.test(m.ref||'')).length]);
+base();let sn=snap();act('cache');A(cacheOpen()===false&&snap()===sn,'свіжий стан: прямий cacheOpen() нічого не видає');
+cacheLift({plateTest:1,plate:1});A(snap()===sn,'cacheLift із підробленим станом поза залою нічого не видає');
+goHall();sn=snap();A(localCurrent()==='hall'&&cacheOpen()===false&&snap()===sn,'у залі без огляду плити — нічого');
+cacheLift({plate:1,plateTest:1});A(snap()===sn,'у залі cacheLift з підробленим аргументом — нічого');
+Z('plate');A(cacheOpen()===false&&snap()===sn,'оглянуто, але не перевірено — нічого');
+s.dlg.push({k:'info',title:'x',body:''});Z('plateTest');s.localProgress.hall.plateTest=1;A(cacheOpen()===false&&snap()===sn,'поки відкрито діалог — нічого');
+s.dlg=[];act('tab','shore');A(cacheOpen()===false&&snap()===sn,'поза залою — нічого');
+goHall();s.on.hearth=false;s.b.hearth=0;A(cacheOpen()===false&&snap()===sn,'без вогнища — нічого');s.b.hearth=1;delete s.on.hearth;goHall();
+A(cacheOpen()===true&&s.f.cache===1&&s.odd.keeperkey&&s.books.includes('keeper')&&s.mom.filter(m=>m.ref==='note:stones').length===1,'після справжньої послідовності — відкрито');
+drain();sn=snap();A(cacheOpen()===false&&snap()===sn,'повторний виклик після відкриття — нічого');
+// Debug-сценарій створює ті самі передумови й відкриває штатно.
+base();DBG.find(d=>d[0]==='Панель хранителя')[1]();A(s.f.cache&&hp().panel&&localCurrent()==='hall','debug «Панель хранителя» відкриває сховок через ті самі передумови');
 base();A(!localDef('hall').ready()||s.b.hearth,'передумова');s.b.hearth=0;act('tab','tower');act('zoneEnter','hall');A(localCurrent()!=='hall','без вогнища зали зблизька немає');
+
+/* 2б. Від ніші до ключа й назад до зали. */
+base();openCache();Z('niche');act('artOpen','keeperkey');A(s.tab==='journal'&&JN.sel==='keeperkey','від ніші — до ключа');
+act('artBack');A(localCurrent()==='hall'&&JN.focus==='act:artOpen:keeperkey','назад до зали, фокус на тій самій кнопці');
+act('noteOpen','keeper');A(s.jt==='notes'&&JN.note==='keeper','від ніші — до нотаток');act('artBack');A(localCurrent()==='hall','і назад');
+const sp2=s.h.sp;Z('niche');A(s.h.sp===sp2,'без нової винагороди');
 
 /* 3. Ключ: огляд на полиці/в журналі, одна ознака, без досвіду й NPC; не витрачається. */
 base();openCache();act('zoneBack','hall');
@@ -128,8 +148,10 @@ for(const bad of ['3:cw','0:up','x','',null,'constructor'])act('klTurn',bad);A(k
 // Перехід до зошита й назад: позиції ті самі.
 act('klTurn','2:ccw');const mid=key(klRings(hp()));
 act('artOpen','keeperbook');A(s.tab==='journal'&&JN.sel==='keeperbook','з механізму — до зошита');
-reload();A(s.tab==='journal','reload у журналі');
-s.tab='journal';JN.stack=[{v:'zone',tab:'tower',zone:'hall',focus:'act:klCheck:'}];act('artBack');A(s.tab==='tower'&&localCurrent()==='hall'&&key(klRings(hp()))===mid,'назад до панелі, позиції збережено');
+act('artBack');A(s.tab==='tower'&&localCurrent()==='hall'&&key(klRings(hp()))===mid,'назад до панелі, позиції збережено');
+// Reload у журналі: стек повернення тимчасовий і не зберігається; звичайне повторне відкриття зали — ті самі позиції.
+act('artOpen','keeperbook');reload();A(s.tab==='journal'&&!JN.stack.length,'reload у журналі скидає тимчасовий стек');
+goHall();A(localCurrent()==='hall'&&key(klRings(hp()))===mid&&hp().keyIn===1,'повторне відкриття зали після reload — позиції на місці');
 act('noteOpen','keeper');A(s.jt==='notes'&&JN.note==='keeper','з механізму — до нотаток');act('artBack');A(localCurrent()==='hall','назад із нотаток');
 // Розв'язання за знайденим шляхом.
 act('klReset');const r3=JSON.stringify(s.r),x3=XP();

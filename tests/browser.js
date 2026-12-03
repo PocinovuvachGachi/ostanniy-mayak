@@ -1216,7 +1216,9 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       await hitAt('rune:a');
       const xa=await p.evaluate(()=>[s.h.xp,s.h.xpb,s.h.lvl].join());
       A(await p.evaluate(()=>s.runes.a===1),'камінь на піску прочитано дотиком/кліком'+tag);
-      A(!await p.locator('#stage [data-k="rune:a"]').count(),'прочитаний камінь зі сцени зникає'+tag);
+      A(!await p.locator('#stage [data-k="rune:a"]').count(),'прочитаний камінь більше не точка натискання'+tag);
+      A(await p.evaluate(()=>{const e=document.querySelector('#stage [data-sk="runeRead:a"]');if(!e)return false;const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return e.getAttribute('aria-hidden')==='true'&&!e.dataset.a&&getComputedStyle(e).pointerEvents==='none'&&r.width>8&&t!==e&&!e.contains(t)}),'прочитаний камінь лишається в сцені слідом, нічого не перекриває'+tag);
       if(!await p.locator('#main [data-a="rune"][data-i="a"]').isVisible())await hit(p.locator('#main .shore-alist > summary'));
       await hit(p.locator('#main [data-a="rune"][data-i="a"]'));
       A(await p.evaluate(()=>[s.h.xp,s.h.xpb,s.h.lvl].join())===xa,'повторний огляд списком без досвіду'+tag);
@@ -1239,6 +1241,15 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       await calm();const sp=await p.evaluate(()=>s.h.sp);
       await hitAt('zone:hall:niche');
       A(await p.evaluate(sp=>s.h.sp===sp&&s.mom.filter(m=>m.ref==='note:stones').length===1,sp),'порожня ніша — без повторної винагороди'+tag);
+      // Від ніші — до ключа й назад у залу, фокус на тій самій кнопці.
+      await hit(p.locator('#main .hall-niche-links [data-a="artOpen"][data-i="keeperkey"]'));
+      A(await p.evaluate(()=>s.tab==='journal'&&JN.sel==='keeperkey'),'від ніші до ключа'+tag);
+      await hit(p.locator('#main [data-a="artBack"]'));
+      A(await p.evaluate(()=>localCurrent()==='hall')&&await foc()==='artOpen:keeperkey','назад у залу, фокус на «Ключ хранителя»'+tag);
+      await hit(p.locator('#main .hall-niche-links [data-a="noteOpen"][data-i="keeper"]'));
+      A(await p.evaluate(()=>s.jt==='notes'&&JN.note==='keeper'),'від ніші до нотаток'+tag);
+      await hit(p.locator('#main [data-a="artBack"]'));
+      A(await p.evaluate(sp=>localCurrent()==='hall'&&s.h.sp===sp,sp),'назад у залу без нових винагород'+tag);
       // Кладка → камінь → панель → ключ.
       await hitAt('zone:hall:seam');
       await hitAt('zone:hall:panelOpen');

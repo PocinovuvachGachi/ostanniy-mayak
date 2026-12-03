@@ -44,7 +44,7 @@ LOCAL_ZONES.hall={tab:'tower',at:'',parent:'',title:()=>'Нижня зала',
   entry:'Оглянути залу',ready:hallReady,backLabel:'До маяка',
   desc:()=>s.on.hearth!==false?'Вогнище тихо потріскує. Біля сходів лежать дрова, кам’яна кладка тепла від жару.':'Вогнище пригасло. Кам’яна кладка ще тримає тепло.',
   background:()=>hallBg(),bgKey:()=>s.on.hearth!==false?'lit':'dim',scenery:p=>hallScenery(p),exitArt:()=>hallExitArt(),exitY:38,
-  extra:p=>klPanelHTML(p),
+  extra:p=>hallNicheLinksHTML(p)+klPanelHTML(p),
   objects:{
     plate:{label:'Оглянути плиту біля вогнища',ready:p=>!s.f.cache&&!p.plate,x:150,y:118,art:()=>hallPlateArt(0),next:'plateTest',text:HALL_TXT.plate,obsReady:()=>!s.f.cache},
     plateTest:{label:'Перевірити, чи плита рухається',ready:p=>!s.f.cache&&!!p.plate&&!p.plateTest,x:150,y:118,art:()=>hallPlateArt(0),next:'plateLift',
@@ -74,9 +74,10 @@ LOCAL_ZONES.keeper={tab:'tower',at:'',parent:'hall',title:()=>'Прохід за
       text:'Двері з товстих дощок, оббиті смугами заліза. Вони не замкнені, але за ними темно й тихо.'}
   }};
 
-function cacheLift(p){
-  if(localCurrent()!=='hall'||!p?.plateTest||s.f.cache)return;
-  p.niche=1;sfx('tap');cacheOpen();
+// Підняти плиту: передумови перевіряє сам cacheOpen за станом зали (переданому аргументу не довіряємо).
+function cacheLift(){
+  if(!cacheOpen())return;
+  localState('hall').niche=1;sfx('tap');
 }
 // Механізм: усі дії — лише в нижній залі, з активованим ключем і до відкриття.
 const klCan=()=>localCurrent()==='hall'&&localCanAct()&&klActive(hallP());
@@ -139,6 +140,15 @@ Object.assign(CLUE,{
   'keeper.keyIn':{topic:'keeper',kind:'fact',known:()=>!!hallP().keyIn,text:()=>'Ключ хранителя підходить до щілини в панелі: з ним кільця обертаються.'},
   'keeper.open':{topic:'keeper',kind:'fact',known:()=>!!hallP().open,text:()=>'Кільця стали на хвилю, зірку й вогонь — засувка відійшла, і в нижній залі відкрився прохід.'}
 });
+
+/* ---- після огляду ніші: перехід до вже відомих ключа й нотаток (без нових винагород); повернення — до зали ---- */
+function hallNicheLinksHTML(p){
+  if(!s.f.cache||!p.niche||klActive(p))return '';
+  const L=[oddKnown('keeperkey')?btn('Ключ хранителя','artOpen','keeperkey',{cls:'toggle'}):'',
+    oddKnown('keeperbook')?btn('Зошит Остапа','artOpen','keeperbook',{cls:'toggle'}):'',
+    topicKnown('keeper')?btn('Нотатки: Сховок хранителя','noteOpen','keeper',{cls:'toggle'}):''].join('');
+  return L?`<div class="act hall-niche-links" role="group" aria-label="Знахідки зі сховку">${L}</div>`:'';
+}
 
 /* ---- панель механізму (список під сценою): великі кільця, кнопки обох напрямків, перевірка, скидання ---- */
 function klRingHTML(p,i,r){
