@@ -391,12 +391,12 @@ function rTradeList(){let h=`<section class="spot">${pimg(faceURL('yarema'),64,6
   return h+`</section>`}
 
 function ago(at){if(!at)return'';const m=Math.floor((Date.now()-at)/60000);return m<1?'щойно':m<60?`${m} хв тому`:`${Math.floor(m/60)} год тому`}
-function rJournal(){const documents=oddDocumentIds(),kills=Object.values(s.kills).reduce((a,b)=>a+b,0);
-  const sub=[['goals','Квести',1],['story','Сюжет',s.chs.length||Object.keys(s.bts||{}).length],['pages','Записи Остапа',s.pages.length],['chars','Персонажі',Object.keys(s.met).length],['foes','Бестіарій',Object.keys(s.seenE).filter(k=>EN[k]&&!EN[k].obj&&!EN[k].ally).length],['documents','Прочитані документи',documents.length],['cook','Кулінарна книга',Object.keys(s.rcp||{}).length],['gloss','Словник',Object.keys(s.glSeen||{}).length],['log','Події',1],['help','Довідник',tutIds().length]].filter(x=>x[2]);
+function rJournal(){const kills=Object.values(s.kills).reduce((a,b)=>a+b,0);
+  const sub=journalSubs();
   if(!sub.some(x=>x[0]===s.jt))s.jt='goals';
   let h=`<section class="jr"><div class="jhead"><div><h2>Журнал хранителя</h2><span class="hand">Записано рукою того, хто береже вогонь</span></div>
   <div class="chips"><span class="chip">розділів пройдено <b>${s.chs.length}</b></span><span class="chip">записок <b>${s.pages.length}</b></span><span class="chip">перемог <b>${kills}</b></span></div></div>
-  <div class="bm" role="tablist">${sub.map(x=>btn(x[1],'jt',x[0],{cls:s.jt===x[0]?'on':''})).join('')}</div>`;
+  ${journalNavHTML(sub)}`;
   if(s.jt==='goals')h+=questsHTML();
   if(s.jt==='story'){const st0=CH.map((c,ix)=>ix).filter(chStarted);
     h+=`<ol class="tl">${st0.map(ix=>{const c=CH[ix],dn=chDone(ix),bd=c.beats.filter(b=>s.bts[b[0]]),left=c.beats.length-bd.length;
@@ -408,7 +408,9 @@ function rJournal(){const documents=oddDocumentIds(),kills=Object.values(s.kills
     <div class="stats"><span>здоров’я<b>${e.hp}</b></span><span>броня<b>${e.arm}</b></span><span>ухилення<b>${e.eva}%</b></span><span>хід<b>${e.mv}${e.fly?' лет':''}${e.swim?' вода':''}</b></span></div>
     <div>${e.p.map(x=>`<span class="habit">${x[2].toLowerCase()}${x[1]&&x[0]!=='heal'?' '+x[1]:''}</span>`).join('')}</div><p class="m" style="margin:6px 0 0">Переможено: ${s.kills[k]||0}</p></div>`}).join('')}</div>`;
   if(s.jt==='cook')h+=cookbookHTML();
-  if(s.jt==='documents')h+=`<div class="notes">${documents.map(id=>`<article class="note"><h3>${OD[id].n}</h3><p>${OD[id].d}</p>${id==='logpage'?navLogHTML():''}</article>`).join('')}</div>`;
+  if(s.jt==='shelf')h+=journalArtHTML('shelf');
+  if(s.jt==='documents')h+=journalArtHTML('documents');
+  if(s.jt==='notes')h+=notesHTML(JN.note);
   if(s.jt==='gloss')h+=`<p class="m ink">Старі морські слова, які трапляються в записах. У тексті вони підкреслені пунктиром: наведи курсор або торкнися, щоб побачити пояснення.</p><dl class="gloss">${GLOS.filter(g=>(s.glSeen||{})[g[0]]).map(g=>`<dt><b>${g[1]}</b></dt><dd class="ink">${g[2].charAt(0).toUpperCase()+g[2].slice(1)}</dd>`).join('')}</dl>`;
   if(s.jt==='help')h+='<p class="m">Пояснення вже відкритих механік.</p>'+tutListHTML();
   if(s.jt==='log')h+=`<ul class="logl">${s.log.slice(0,40).map(x=>{x=logOf(x);return`<li><span class="tag t-${x.t}">${TAGN[x.t]}</span><span class="ev-text">${x.m}</span><time>${ago(x.at)}</time></li>`}).join('')}</ul>`;
@@ -538,6 +540,7 @@ function tideViewKey(){
 }
 function restoreTideFocus(el,root){
   if(!root||el.isConnected||document.activeElement!==document.body)return;
+  if(el.id&&!el.dataset?.a&&el.closest('section.jr,section.chr,.shelf-pop')){const t=document.getElementById(el.id);if(t){t.focus({preventScroll:true});return}}
   const match=el.tagName==='SUMMARY'?root.querySelector('summary'):[...root.querySelectorAll('[data-a]')].find(b=>!b.disabled&&
     (el.dataset.sk?b.dataset.sk===el.dataset.sk:b.dataset.a===el.dataset.a&&b.dataset.i===el.dataset.i));
   if(el.closest('#kitchen-orders')){
@@ -547,6 +550,8 @@ function restoreTideFocus(el,root){
   }
   if(el.dataset.a==='navLog'){root.querySelector('.nav-reverse')?.focus();return}
   if(el.dataset.a==='zoneEnter'){
+    // Перемальовування без входу (фонове) лишає фокус на тому самому вході; після входу — на «назад».
+    if(localCurrent()!==el.dataset.i&&match){match.focus({preventScroll:true});return}
     root.querySelector('[data-a="zoneBack"]')?.focus();
     return;
   }
@@ -582,9 +587,11 @@ function render(){
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
   const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn','nhLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
-  const el=keepFocus?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
+  // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
+  const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
+  const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
   paintedTide=tide;
-  try{renderView();restoreTideFocus(el,root);xlSync()}finally{tideRenderTime=null;paintingTide=false}
+  try{renderView();restoreTideFocus(el,root);xlSync();jnRestore()}finally{tideRenderTime=null;paintingTide=false}
 }
 function renderView(){B={};bn=0;
   const tl=TABS.filter(t=>s.tabs[t[0]]);

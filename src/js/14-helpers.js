@@ -43,14 +43,14 @@ function book(id){if(!s.books.includes(id)){s.books.push(id);dirty=1}}
 function odd(id,pre,{popup=true}={}){
   const item=OD[id];
   if(!item||s.odd[id])return;
-  s.odd[id]=1;s.oddNew=(s.oddNew||0)+1;
+  s.odd[id]=1;s.oddNew=(s.oddNew||0)+1;chronFind(id);
   const reward=item.xp??20;
   if(reward)xp(reward);
   const line=(pre?pre+' ':'')+`Дивина: ${I(item.n)}.`;
   say(reward?`${line} +${Math.round(reward*XPST[stageNo()])} досвіду.`:line,'find');
   if(popup)dlg({k:'find',odd:id,title:`Дивина: ${item.n}`,img:{t:'icon',id:ODI[id]},body:`<p>${pre?pre+' ':''}${item.d}</p>`,gains:reward?[`+${reward} досвіду`]:[],btns:item.btns?.()});
 }
-function reveal(id,quiet=false){if(!s.disc[id]){s.disc[id]=1;dirty=1;const L=LOC[id];mom('disc',L.n,L.d,{t:'scene',id:id==='bay'?'bayHigh':id});if(!quiet)dlg({k:'world',title:`Нове місце: ${L.n}`,img:{t:'scene',id:id==='bay'?'bayHigh':id},body:`<p>${L.d}</p>`,gains:['Нове місце на мапі.',L.sea?'Туди можна дістатися лише човном, і вихід у море коштує провізію.':'',L.dark?'Там темно: візьми в руку ліхтар.':''].filter(Boolean)})}}
+function reveal(id,quiet=false){if(!s.disc[id]){s.disc[id]=1;dirty=1;const L=LOC[id];mom('disc',L.n,L.d,{t:'scene',id:id==='bay'?'bayHigh':id},0,null,'loc:'+id);if(!quiet)dlg({k:'world',title:`Нове місце: ${L.n}`,img:{t:'scene',id:id==='bay'?'bayHigh':id},body:`<p>${L.d}</p>`,gains:['Нове місце на мапі.',L.sea?'Туди можна дістатися лише човном, і вихід у море коштує провізію.':'',L.dark?'Там темно: візьми в руку ліхтар.':''].filter(Boolean)})}}
 function boat(){s.f.boat=1;reveal('reef')}
 function logOf(x){return typeof x==='string'?{m:x,t:'info'}:x}
 const TAGN={plan:'креслення',find:'знахідка',fight:'бій',story:'сюжет',lvl:'зростання',world:'світ',info:'подія',quest:'квест'};

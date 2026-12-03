@@ -47,8 +47,8 @@ for(const talkFirst of [false,true]){
   A(s.localProgress.hold.navTalk&&s.localProgress.hold.navLog&&s.f.martinLogStory&&OD.logpage.d===front
     &&JSON.stringify(s.odd)===odd&&s.oddRead.logpage&&!s.oset,
     'обидва порядки підказок із уже прочитаним журналом, історія й набір незмінні');
-  act('tab','journal');act('jt','documents');
-  A(rJournal().includes(NAV_REVERSE),'зворот можна перечитати');
+  act('tab','journal');act('jt','documents');act('artOpen','logpage');
+  A(rJournal().includes(NAV_REVERSE),'зворот можна перечитати (в архіві, у картці сторінки)');
   giveI('storm');act('equip','storm');hold();
   A(action('navMarks')&&rLocalZone().includes(NAV_MARKS)&&rLocalZone().includes('Кільце 1: Хвиля'),'штормове світло виявило риску й мітки');
   A(!localAct('navigator:navCache')&&!action('ring4')&&!localEnter('navigator'),'чужа дія та неіснуюче кільце не працюють');
@@ -70,7 +70,7 @@ for(const talkFirst of [false,true]){
   drain();save();load();
   A(localCurrent()==='navigator'&&s.oddRead.navnote&&s.localProgress.navigator.table&&!localAct('navigator:navCache'),'повторний імпорт зберігає відсік і документ');
   act('tab','journal');act('jt','documents');
-  A(rJournal().includes(OD.navnote.n)&&shelfItems().includes('navnote'),'нагорода є на чинній полиці та в журналі');
+  A(rJournal().includes(OD.navnote.n)&&docItems().includes('navnote')&&!shelfItems().includes('navnote'),'запис штурмана — в архіві (журнал і вікно полиці), не серед фізичних речей');
   hold();A(localEnter('navigator')&&localBack('navigator')&&localCurrent()==='hold'&&localBack('hold')&&localCurrent()==='deck',
     'вкладені переходи ведуть на найближчий рівень');
 }

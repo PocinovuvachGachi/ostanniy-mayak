@@ -285,7 +285,7 @@ function homeCheck(){if(!CHECK||T-ckT<60)return;ckT=T;
   CK(qState(QBY['personal.horpyna'])!=='done','«Новий дім» не завершується');
   if(nh().party)CK(qState(QBY['personal.horpyna'])==='wait','«Новий дім» після новосілля — очікує продовження');
   const j=qjs(),cat0=j.cat,open0=JSON.stringify(j.open),arch0=JSON.stringify(j.arch);
-  try{for(const[c]of QCATS){j.cat=c;j.arch[c]=1;for(const q of QUESTS)j.open[q.id]=1;const H=questsHTML();CK(!/undefined|NaN|object Object/.test(H),'журнал '+c+': без undefined/NaN');
+  try{for(const c of QVIEWS){j.cat=c;for(const q of QUESTS)if(qLineVis(q)){QJ.sel=q.id;CK(!/undefined|NaN|object Object/.test(questDetailHTML(q)),'картка '+q.id+': без undefined/NaN')}QJ.sel='';const H=questsHTML();CK(!/undefined|NaN|object Object/.test(H),'журнал '+c+': без undefined/NaN');
       if(c==='side'){CK(!(!amb().play&&/камінець/.test(H)),'журнал: без спойлера камінця');CK(!(!pk().open&&/хрестик|малюнок/.test(H)),'журнал: без спойлера малюнка')}}}
   catch(e){CK(false,'журнал падає: '+e.message)}
   j.cat=cat0;j.open=JSON.parse(open0);j.arch=JSON.parse(arch0);

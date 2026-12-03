@@ -25,7 +25,7 @@ const renderAll=(tag)=>{try{
     s.tab='home';if(nh().offer&&s.f.looked){s.localZone='hut';render();localZoneScene()}s.localZone=lz||'';s.tab=t0;
     if(horpynaPresent()){nhCardBody('horpyna');nhCardBody('petryk')}
     for(const id of['traps',AMB_CARD])if(id){popB=id;bpopHTML()}popB='';
-    const j=qjs();for(const[c]of QCATS){j.cat=c;j.arch[c]=1;for(const q of QUESTS)j.open[q.id]=1;const H=questsHTML();A(!/undefined|NaN|object Object/.test(H),tag+': журнал '+c+' без undefined')}
+    const j=qjs();for(const c of QVIEWS){j.cat=c;for(const q of [null,...QUESTS.filter(qLineVis)]){QJ.sel=q?q.id:'';const H=questsHTML();A(!/undefined|NaN|object Object/.test(H),tag+': журнал '+c+(q?' · '+q.id:'')+' без undefined')}}QJ.sel='';
     questPanelHTML();rShore();rHome();
   }catch(e){A(false,tag+': рендер падає — '+e.message)}};
 

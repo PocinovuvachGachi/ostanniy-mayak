@@ -22,7 +22,7 @@ function act0(a,i){
   if(a==='raidGo'||a==='raidHide'){(s.dlg||[]).shift();raidResolve(a==='raidGo');dirty=1;return}
   if(a==='reset'){resetAsk=1;dirty=1;return}
   if(a==='resetNo'){resetAsk=0;dirty=1;return}
-  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();resetAsk=0;save();dirty=1;return}
+  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();jnReset();resetAsk=0;save();dirty=1;return}
   if(s.cb)return;
   if(a==='zoneEnter'){localEnter(i);return}
   if(a==='zoneBack'){localBack(i);return}
@@ -34,11 +34,14 @@ function act0(a,i){
   const F=s.f;
   switch(a){
   case 'crabRetry':if(atShore()&&firstCrabWaiting()&&!s.raid&&!s.dlg.length){if(tutKnown('combat')||noGap())beginFirstCrab();else crabWarn()}break;
-  case 'tab':popB='';if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
+  case 'tab':popB='';JN.sel='';JN.stack=[];QJ.sel='';if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
   case 'chok':s.chSeen=s.chs.length;break;
-  case 'jt':s.jt=i;break;
-  case 'qPin':questPin(i);break;
-  case 'qUnpin':questUnpin(i);break;
+  case 'jt':s.jt=i;JGLAST[jGroupOf(i).id]=i;JN.sel='';JN.stack=[];QJ.sel='';JN.focus='act:jt:'+i;break;
+  case 'jg':journalGroup(i);JN.sel='';JN.stack=[];QJ.sel='';JN.focus='act:jg:'+i;break;
+  case 'qPin':questPin(i);JN.focus='act:qUnpin:'+i+'||q-det-h';break;
+  case 'qUnpin':questUnpin(i);JN.focus='act:qPin:'+i+'||q-det-h';break;
+  case 'qSel':questSel(i);break;
+  case 'qBack':questBack();break;
   case 'qOpen':questOpen(i);break;
   case 'qCat':questCat(i);break;
   case 'qToggle':questToggle(i);break;
@@ -72,10 +75,15 @@ function act0(a,i){
   case 'three':threeLights();break;
   case 'cache':cacheOpen();break;
   case 'shelfInspect':if(popB==='cl:shelf'&&(!i||OD[i]&&s.odd[i])){
-    shelfSelected=i;
-    if(i==='logpage'&&s.oddRead[i])setCheck(i);
+    if(i)artOpen(i);else shelfSelected='';
   }break;
-  case 'shelfRead':if(popB==='cl:shelf')readOddDocument(i);break;
+  case 'shelfMode':if(popB==='cl:shelf'&&['items','docs'].includes(i)){shelfMode=i;shelfSelected=''}break;
+  case 'shelfRead':case 'artRead':if((popB==='cl:shelf'||s.tab==='journal')&&oddKnown(i)){readOddDocument(i);JN.focus='art-h-'+i}break;
+  case 'artOpen':artOpen(i);break;
+  case 'artBack':artBack();break;
+  case 'noteOpen':noteOpen(i);break;
+  case 'chronRef':chronRef(i);break;
+  case 'chronF':if(CHRON_F.some(f=>f.id===i)){chronF=i;JN.focus='act:chronF:'+i}break;
   case 'shelfGive':if(popB==='cl:shelf'&&s.odd[i]){
     const gift=OD[i]?.gift;
     if(gift?.ready()&&!s.oddFate[i]&&!s.dlg.length){

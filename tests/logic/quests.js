@@ -56,16 +56,25 @@ s.f.crateDone=1;questTick();A(!qjs().pin.includes('task.crate')&&qState(QBY['tas
 s.f.herbsDone=1;questTick();s.r.herb=0;A(qObjDone(QBY['main.light'].parts[0].obj.find(o=>o.id==='q.herbs')),'витрата ресурсу не скасовує історію');
 s.cb={};A(!questPanelHTML(),'у бою панелі немає');s.cb=null;
 
-// Відкрити запис із панелі: правильна категорія, розгорнуто.
-questOpen('side.riddle-levko');A(s.tab==='journal'&&s.jt==='goals'&&qjs().cat==='side'&&qjs().open['side.riddle-levko'],'deep-link у потрібну категорію');
-questCat('task');A(questsHTML().includes('Завершені (1)')&&!questsHTML().includes('Ящик Яреми</button>'),'завершені — згорнутий розділ');
-questArch('task');A(questsHTML().includes('Ящик Яреми'),'архів розгортається');
-// Згортання активної лінії працює й зберігається.
-questCat('main');A(questsHTML().includes('Не дай жарині')||questsHTML().includes('qToggle'),'');
-const openBefore=qOpenNow(QBY['main.light']);questToggle('main.light');
-A(openBefore&&!qOpenNow(QBY['main.light'])&&questsHTML().includes('aria-expanded="false"'),'активну лінію можна згорнути');
-save();load();A(!qOpenNow(QBY['main.light']),'згортання переживає reload');questToggle('main.light');A(qOpenNow(QBY['main.light']),'і розгорнути назад');
-questCat('personal');A(questsHTML().includes('Поки що тут порожньо'),'особисті порожні до #168');
+// Відкрити запис із панелі: одразу велика картка цього квесту.
+questOpen('side.riddle-levko');A(s.tab==='journal'&&s.jt==='goals'&&QJ.sel==='side.riddle-levko'&&JN.focus==='q-det-h','deep-link одразу відкриває картку');
+let H=questsHTML();A(H.includes('class="qj has-sel"')&&H.includes('id="q-side.riddle-levko"')&&H.includes('id="q-det-h"'),'картка вибраного квесту');
+// Компактний список: рядки без розгорнутих описів, тип — піктограмою й назвою, статус — текстом.
+questCat('all');H=questsHTML();
+A((H.match(/data-a="qSel"/g)||[]).length===QUESTS.filter(q=>qLineVis(q)&&qState(q)!=='done').length,'у списку всі відкриті квести рядками');
+A(!H.includes('<details class="qpart">')||(H.match(/class="qdet-a/g)||[]).length===1,'розгорнута лише одна картка');
+A(H.includes('qgh qc-main')&&H.includes('Головні')&&H.includes('qgh qc-side')&&H.includes('Другорядні')&&H.includes('q_main'.length?'qrow qc-side':''),'групи за типом із назвою');
+// Завершені — окремий архів.
+A(H.includes('data-a="qCat" data-i="done"')&&!H.includes('data-i="task.crate"'),'завершене — не в списку відкритих, а в архіві');
+questCat('done');H=questsHTML();A(H.includes('data-i="task.crate"')&&H.includes('завершено'),'архів завершених доступний');
+act('qSel','task.crate');H=questsHTML();A(H.includes('Ящик Яреми')&&H.includes('id="q-task.crate"'),'завершений квест читається');
+act('qBack');A(!QJ.sel&&JN.focus==='qr-task.crate','назад до списку з фокусом на рядку');
+// Типів без записів немає (особисті до #168).
+A(!questsHTML().includes('data-i="personal"'),'порожній тип не показується');
+// Вибір не в сейві; reload і нова гра скидають.
+act('qSel','main.light');save();load();A(!QJ.sel&&!raw.includes('"sel"'),'вибір квесту не зберігається й скидається при завантаженні');
+// Давні поля розгортання лишаються сумісними.
+A(typeof qjs().open==='object'&&typeof qjs().arch==='object','давні open/arch збережено');
 
 // Старі збереження: ранні й пізні; без закріплень, повідомлень і повторного активування.
 const old=(set)=>{s=fresh();set();delete s.qj;s.log=[];raw=JSON.stringify(s);load();questTick();return s.log.length};
@@ -76,7 +85,7 @@ A(qState(QBY['main.ember'])==='done'&&qState(QBY['main.light'])==='active','ет
 A(old(()=>{Object.assign(s.tabs,{journal:1});s.f.won=1;s.f.won2=1;s.met.marta=1;s.mst.zakhar=1;s.f.schooner=1;s.f.monGate=1;s.disc.monastery=1})===0&&qState(QBY['main.mla'])==='done','пізній сейв: завершено без повторних нагород');
 // Невалідні налаштування.
 s=fresh();s.qj={pin:['x','main.ember','main.ember','a','b','c'],cat:'zzz',seen:[],done:null};raw=JSON.stringify(s);load();
-A(qjs().pin.join()==='main.ember'&&qjs().cat==='main'&&typeof qjs().seen==='object'&&!Array.isArray(qjs().seen),'невідомі/дубльовані ID і поля виправлено');
+A(qjs().pin.join()==='main.ember'&&qjs().cat==='all'&&typeof qjs().seen==='object'&&!Array.isArray(qjs().seen),'невідомі/дубльовані ID і поля виправлено');
 // Секрет не маркується: відсутні цілі без явної зачіпки.
 s=fresh();s.tabs.journal=1;questTick();A(!QBY['side.navigator']||!qLineVis(QBY['side.navigator']),'загадка штурмана прихована до дверей');
 s.f.rats=1;s.localProgress={hold:{navDoor:1}};questTick();A(qLineVis(QBY['side.navigator'])&&!questsHTML().includes('Якір'),'після дверей — лише відома зачіпка');

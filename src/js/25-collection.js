@@ -34,11 +34,14 @@ Object.assign(ICO,{
 });
 const OSET={shells:{n:'Мушлі відпливу',gain:()=>{s.h.pts=(s.h.pts||0)+1},gt:'+1 очко характеристик'}};
 function collFind(src){const L=Object.keys(OD).filter(k=>OD[k].src===src&&!s.odd[k]);if(!L.length)return false;const id=L[Math.floor(Math.random()*L.length)];odd(id);setCheck(id);return true}
+// Набір завершено: позначка oset або давній запис про виплату за «Мартина» (f.martinSet, до oset). Спільний предикат для
+// полиці, літопису й міграції; виплата лишається тільки в setCheck.
+const setDone=st=>!!(s.oset||{})[st]||(st==='martin'&&!!s.f.martinSet);
 function setCheck(id){const st=OD[id]&&OD[id].set;if(!st||(s.oset||{})[st])return;
-  // Давній запис про виплату за «Мартина» дійсний і без позначки в oset.
-  if(st==='martin'&&s.f.martinSet){s.oset={...s.oset,martin:1};dirty=1;return}
+  // Давній запис про виплату за «Мартина» дійсний і без позначки в oset: нормалізуємо без повторної виплати.
+  if(st==='martin'&&s.f.martinSet){s.oset={...s.oset,martin:1};chronRec(chronSetRec(st));dirty=1;return}
   const all=Object.keys(OD).filter(k=>OD[k].set===st);if(!all.every(k=>s.odd[k]))return;
-  s.oset=s.oset||{};s.oset[st]=1;OSET[st].gain();dlg({k:'find',title:`Набір: ${OSET[st].n}`,img:{t:'icon',id:ODI[id]},body:`<p>Речі лягли на полицю поруч — і разом вони щось розповідають. Здається, ти став уважнішим до світу.</p>`,gains:[OSET[st].gt]});if(OSET[st].after)OSET[st].after()}
+  s.oset=s.oset||{};s.oset[st]=1;OSET[st].gain();chronRec(chronSetRec(st));dlg({k:'find',title:`Набір: ${OSET[st].n}`,img:{t:'icon',id:ODI[id]},body:`<p>Речі лягли на полицю поруч — і разом вони щось розповідають. Здається, ти став уважнішим до світу.</p>`,gains:[OSET[st].gt]});if(OSET[st].after)OSET[st].after()}
 // Придатна ручна дія дає одну спробу після сюжетних перевірок.
 const SHORE_FINDS={
   gather:{items:{seaglass:.015,woodhorse:.008},ready:id=>s.b.hearth&&s.c.gather>=(id==='woodhorse'?95:24),step:.001,max:.055},
@@ -78,48 +81,54 @@ function readOddDocument(id){
 }
 const oddDocumentIds=()=>Object.keys(OD).filter(id=>OD[id].doc&&s.odd[id]&&s.oddRead[id]);
 
-/* Полиця в нижній залі */
-let shelfSelected='';
+/* Полиця в нижній залі (P4.7.3). На фізичній полиці — лише фізичні речі; документи — в архіві того самого вікна.
+   Галерея, архів і огляд — спільні рендерери з 25f-archive (так само в журналі). */
+let shelfSelected='',shelfMode='items';
 const shelfIcon=id=>s.oddFate[id]?'lore':ODI[id];
-const shelfItems=()=>Object.keys(s.odd).filter(id=>s.odd[id]&&OD[id]);
-
+const shelfItems=()=>physItems();
+// Фізична полиця росте рядами (до трьох) і стовпцями (до чотирьох) — більше ніша нижньої зали не вміщує, не закриваючи
+// точку поверху й сусідів. Коли речей більше,
+// на ній стоять представники: найновіша річ кожної секції, далі — найновіші загалом. У вікні полиці доступно все.
+const SHELF_COLS=4,SHELF_ROWS=3,SHELF_MAX=SHELF_COLS*SHELF_ROWS;
+function shelfShown(){
+  const all=physItems();
+  if(all.length<=SHELF_MAX)return all;
+  const pick=new Set(shelfSections().map(g=>g.list[g.list.length-1]));
+  for(let i=all.length-1;i>=0&&pick.size<SHELF_MAX;i--)pick.add(all[i]);
+  return all.filter(id=>pick.has(id));
+}
 function shelf3(ids){
-  const cols=ids.length>6?4:3,rows=Math.ceil(ids.length/cols);
+  const n=ids.length,cols=n<=6?3:SHELF_COLS,rows=Math.ceil(n/cols);
   const w=cols*12+4,h=rows*14+2,b=pbuf(w,h);
   prect(b,0,0,w,h,'V');prect(b,2,1,w-4,h-2,'x');
   for(let row=0;row<rows;row++){
     prect(b,1,row*14+13,w-2,3,'W');prect(b,1,row*14+13,w-2,1,'Y');
   }
-  ids.forEach((id,index)=>pblit(b,(ICO[shelfIcon(id)]||ICO.crate),2+(index%cols)*12,1+Math.floor(index/cols)*14));
+  ids.forEach((id,index)=>pblit(b,(ICO[id==='_scroll'?'lore':shelfIcon(id)]||ICO.crate),2+(index%cols)*12,1+Math.floor(index/cols)*14));
   return b;
 }
 globalThis.shelf3=HI(shelf3);
+// Полиця в залі є, щойно знайдено хоч річ чи документ і горить вогнище (чинна умова).
+const shelfVisible=()=>!!s.b.hearth&&(physItems().length>0||docItems().length>0);
 function shelfHS(W,H){
-  const found=shelfItems();
-  if(!s.b.hearth||!found.length)return'';
-  const ids=found.slice(-12),[x,y,w]=twBox('hall');
-  const art=obURL('shelf3:'+ids.map(id=>shelfIcon(id)).join(','),()=>shelf3(ids));
-  return ob('cl:shelf','bpop','cl:shelf',art,x+w-art[2]-5,y+54-art[3],W,H,'Полиця хранителя','<b>Полиця хранителя</b><br>Дивини, які дало море.',{pulse:(s.oddNew||0)>0?1:0,z:290});
+  const found=physItems();
+  if(!shelfVisible())return'';
+  // Лише документи: на полиці лежить згорток (архів), без порожніх місць для речей.
+  const ids=found.length?shelfShown():[],[x,y,w]=twBox('hall');
+  const art=ids.length?obURL('shelf3:'+ids.map(id=>shelfIcon(id)).join(','),()=>shelf3(ids)):obURL('shelf3:docs',()=>shelf3(['_scroll']));
+  return ob('cl:shelf','bpop','cl:shelf',art,x+w-art[2]-5,y+54-art[3],W,H,'Полиця хранителя','<b>Полиця хранителя</b><br>'+(found.length?'Дивини, які дало море.':'Знайдені записи.'),{pulse:(s.oddNew||0)>0?1:0,z:290});
 }
 function shelfPopHTML(){
   s.oddNew=0;
-  const got=shelfItems(),id=shelfSelected,item=s.odd[id]&&OD[id];
+  const id=shelfSelected,hasItems=physItems().length>0,hasDocs=docItems().length>0;
+  if(!hasItems&&shelfMode==='items'&&hasDocs)shelfMode='docs';
+  if(!hasDocs)shelfMode='items';
   let content;
-  if(item){
-    const gift=item.gift,fate=s.oddFate[id]&&gift?.record;
-    const unread=item.doc&&!s.oddRead[id];
-    const show=item.show?.ready()?btn(item.show.label,item.show.act):'';
-    const give=gift?.ready()&&!fate?btn(gift.label,'shelfGive',id):'';
-    const read=unread?btn('Прочитати','shelfRead',id):'';
-    content=`<div class="shelf-item">${pimg(icoURL(shelfIcon(id)),56,56,'','')}
-      <div><h3>${item.n}</h3><p>${fate||(unread?'Можна розгорнути й прочитати.':item.d)}</p></div></div>
-      <div class="act">${read}${show}${give}${btn('До полиці','shelfInspect','',{cls:'toggle'})}</div>${id==='logpage'?navLogHTML():''}`;
+  if(id&&oddKnown(id)){
+    content=artDetailHTML(id,'shelf')+`<div class="act">${btn(isDoc(id)?'До архіву':'До полиці','shelfInspect','',{cls:'toggle'})}</div>`;
   }else{
-    const sets=Object.keys(OSET).filter(st=>got.some(k=>OD[k].set===st));
-    const tiles=got.map(k=>`<button type="button" class="shelf-slot" data-a="shelfInspect" data-i="${k}">
-      ${pimg(icoURL(shelfIcon(k)),36,36,'','')}<span>${OD[k].n}</span></button>`).join('');
-    content=`<div class="shelf-gallery"><div class="shelf-grid">${tiles}<i class="shelf-space" aria-hidden="true"></i></div>
-      ${sets.map(st=>(s.oset||{})[st]?`<p class="m">✓ ${OSET[st].n}: набір зібрано (${OSET[st].gt}).</p>`:`<p class="hint">${OSET[st].n}: здається, на полиці бракує ще чогось схожого.</p>`).join('')}</div>`;
+    const tabs=hasItems&&hasDocs?`<div class="bm" role="tablist" aria-label="Полиця й архів">${btn('Речі','shelfMode','items',{cls:shelfMode==='items'?'on':''})}${btn('Архів','shelfMode','docs',{cls:shelfMode==='docs'?'on':''})}</div>`:'';
+    content=`<div class="shelf-gallery">${tabs}${shelfMode==='docs'?archiveHTML('shelfInspect'):galleryHTML('shelfInspect')}</div>`;
   }
   return `<div class="bpop wide shelf-pop" role="dialog" aria-label="Полиця хранителя"><div class="bph"><b>Полиця хранителя</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>${content}</div>`;
 }

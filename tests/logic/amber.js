@@ -95,7 +95,7 @@ A(amberChimeShown()&&[s.h.xp,s.h.lvl].join()===xp3,'після переселе�
 act('amberChimeLook');A(s.dlg[0]?.title==='Вітряний дзвіночок','оглядний після переселення');drain();
 
 /* 6. Журнал: без спойлера до гри, рендер на стадіях і в архіві; «Новий дім» і «Дивовижі» не змінено. */
-const jr=()=>{const j=qjs();j.cat='side';j.arch.side=1;j.open['side.amber']=1;questTick();return questsHTML()};
+const jr=()=>{QJ.sel='side.amber';questTick();return questsHTML()};
 setup();let J=jr();A(!/Дзвінкий камінець|камінець/.test(J),'до першої гри — ні лінії, ні слова про камінець');
 act('amberPlay',C());drain();try{J=jr()}catch(e){J='ERR '+e.message}
 A(/Дзвінкий камінець/.test(J)&&/Подивитися, що Петрик зробить/.test(J),'після гри лінія рендериться');

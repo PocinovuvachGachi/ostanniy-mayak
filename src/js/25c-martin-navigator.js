@@ -5,6 +5,7 @@ const NAV_REVERSE='Спершу те, що тримає судно. Далі т�
 const NAV_MARKS='Ліворуч від кілець вирізано коротку риску. Від неї читають позначки.';
 const NAV_STUCK='Засувка впирається. Кільця лишилися на місці.';
 const NAV_TITLE='Штурманський відсік';
+const NAV_TALK_Q='Такі самі знаки штурман ставив на дощечках для вахти. Якорем мітив стоянку, хвилею — воду, зіркою — нічний курс. А маяком — вогонь, до якого ми верталися';
 IT.sextant={n:'Штурманський секстант',ic:'⌁',d:'Далекі особисті морські походи коштують на 1 провізію менше.'};
 OD.navnote={doc:1,xp:0,n:'Запис штурмана',d:'«Під вечір за кормою йшло мале судно. Назви не розібрали. Лише біла риска на кормі, та й та виднілася, коли судно лягло на бік. Двічі підняли ліхтар. Відповіді не було».'};
 ODI.navnote='lore';
@@ -22,7 +23,7 @@ function seeNavigatorDoor(p){
   say('У дверях туго сидить засувка з трьома кільцями. Борозни забила сіль.','world');
   // Давні збереження могли отримати перемогу до появи цього гарантованого документа.
   if(!s.odd.logpage){
-    s.odd.logpage=1;s.oddNew=(s.oddNew||0)+1;
+    s.odd.logpage=1;s.oddNew=(s.oddNew||0)+1;chronFind('logpage');
     say('Біля дверей між дошками затисло сторінку суднового журналу.','find');
   }
 }
@@ -33,7 +34,7 @@ function navigatorRing(i,x){
 }
 function tryNavigatorLock(p){
   if(navRings(p).every((v,i)=>v===NAV_SOLUTION[i])){
-    p.navOpen=1;delete p.navStuck;
+    p.navOpen=1;delete p.navStuck;chronRec(NAV_ZONE_REC);
     say('Засувка ковзнула в паз, і двері піддалися.','world');
   }else{
     p.navStuck=1;
@@ -56,7 +57,7 @@ function navTalkButton(){
 function navTalk(){
   if(!zinoviiInteractionHere()||s.at||!localCanAct()||s.dlg.length||!navTalkReady())return;
   dlg({k:'story',title:'Позначки на кільцях',img:{t:'face',id:'zinovii'},
-    body:`<p>${P('Зиновій')} згадує засувку під палубою. ${Q('Такі самі знаки штурман ставив на дощечках для вахти. Якорем мітив стоянку, хвилею — воду, зіркою — нічний курс. А маяком — вогонь, до якого ми верталися')}.</p>`});
+    body:`<p>${P('Зиновій')} згадує засувку під палубою. ${Q(NAV_TALK_Q)}.</p>`});
   s.localProgress.hold.navTalk=1;save();
 }
 function navigatorCache(p){
