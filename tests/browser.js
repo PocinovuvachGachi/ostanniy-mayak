@@ -1004,7 +1004,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
       // Рання гра (старе збереження до трюму): 5 речей, документів немає.
       await ld(PRE);
-      A(await p.evaluate(()=>s.mom.filter(m=>m.nd&&m.ref).length===5&&s.mom.filter(m=>m.ref&&m.ref.startsWith('odd:')).length===5),'старе збереження: знахідки відновлено з пам’яті без дублів'+tag);
+      A(await p.evaluate(()=>s.mom.filter(m=>m.nd&&m.ref&&m.ref.startsWith('odd:')).length===5&&s.mom.filter(m=>m.ref&&m.ref.startsWith('odd:')).length===5),'старе збереження: знахідки відновлено з пам’яті без дублів'+tag);
       await p.evaluate(()=>{act('tab','journal');render()});await p.waitForTimeout(120);
       const jtabs=await p.$$eval('#main [data-a="jt"]',L=>L.map(b=>b.dataset.i));
       A(jtabs.includes('shelf')&&!jtabs.includes('documents'),'журнал: полиця є, архіву немає'+tag+' '+jtabs);
@@ -1043,7 +1043,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
         const link=p.locator('#main .notes-p [data-a="artOpen"]').first();
         if(await link.count()){const id=await link.getAttribute('data-i');await hit(link);
           A(await p.locator('#main [data-a="artBack"]').innerText()==='До нотаток','з нотаток — огляд із поверненням до нотаток'+tag);
-          await hit(p.locator('#main [data-a="artBack"]'));A(await p.evaluate(()=>s.jt==='notes'&&document.activeElement?.id==='note-h'),'назад до нотаток'+tag)}
+          await hit(p.locator('#main [data-a="artBack"]'));A(await p.evaluate(id=>s.jt==='notes'&&document.activeElement?.dataset?.a==='artOpen'&&document.activeElement?.dataset?.i===id,id),'назад до нотаток, фокус на тому самому посиланні'+tag)}
       }
       // Літопис: фільтр «Відкриття», перехід до знахідки й назад із тим самим фільтром.
       await p.evaluate(()=>{act('tab','chron');render()});await p.waitForTimeout(150);

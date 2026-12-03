@@ -11,7 +11,7 @@ const runesAll=()=>Object.keys(RUNE).every(k=>(s.runes||{})[k]);
 function runeRead(k){const R=RUNE[k];if(!R||!R.ok()||(s.runes||{})[k])return;s.runes=s.runes||{};s.runes[k]=1;xp(5);
   if(runesAll())dlg({k:'find',title:'Три камені',img:{t:'scene',id:'shore'},body:`<p>Слова складаються самі: <b>«ПІД ВОГНЕМ»</b>. Вогонь у маяку один — у нижній залі.</p>`,gains:['Сховок десь під вогнищем']});
   else say(`Камінь із написом ${R.t}. ${Object.keys(s.runes).length>1?'Слова складаються, але ще не до кінця.':'Чи є ще такі?'}`,'find')}
-function cacheOpen(){if(!runesAll()||s.f.cache)return;s.f.cache=1;s.h.sp=(s.h.sp||0)+1;xp(20);odd('keeperkey');book('keeper');
+function cacheOpen(){if(!runesAll()||s.f.cache)return;s.f.cache=1;s.h.sp=(s.h.sp||0)+1;xp(20);odd('keeperkey');chronNote('stones');book('keeper');
   dlg({k:'find',title:'Сховок під вогнищем',img:{t:'icon',id:'key'},body:`<p>Під плитою біля вогнища — залізна скринька. Усередині ключ на шкіряному шнурку і зошит Остапа: як читати погоду, як тримати жар, як говорити з людьми, що приходять із моря.</p>`,gains:['+1 очко умінь','Дивина й книга']})}
 Object.assign(OD,{keeperkey:{n:'Ключ хранителя',d:'Важкий, з вибитим маяком на голівці. Від якого він замка — Остап не написав.'}});ODI.keeperkey='key';
 if(typeof BK!=='undefined')BK.keeper='Зошит хранителя';

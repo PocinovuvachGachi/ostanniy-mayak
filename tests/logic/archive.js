@@ -7,7 +7,7 @@ let fails=0;const A=(ok,m)=>{if(!ok){fails++;console.log('FAIL',m)}};
 let raw;localStorage.getItem=()=>raw;localStorage.setItem=(k,v)=>{raw=v};
 const reload=()=>{save();load()};
 const drain=()=>{while(s.dlg.length)act('dlgok')};
-const base=()=>{s=fresh();s.tabs.shore=1;s.tabs.tower=1;s.tabs.journal=1;s.tabs.chron=1;s.b.hearth=1;s.tab='home';s.tutSeen={};s.tutPending=[];popB='';JN.sel='';JN.back=''};
+const base=()=>{s=fresh();s.tabs.shore=1;s.tabs.tower=1;s.tabs.journal=1;s.tabs.chron=1;s.b.hearth=1;s.tab='home';s.tutSeen={};s.tutPending=[];popB='';jnReset()};
 const refs=()=>s.mom.filter(m=>m.ref).map(m=>m.ref);
 const jt=t=>{act('tab','journal');act('jt',t)};
 const sub=()=>[...rJournal().matchAll(/data-a="jt" data-i="([a-z]+)"/g)].map(x=>x[1]);
@@ -104,7 +104,7 @@ chronRef('odd:medallion');A(s.tab==='home','перехід за невідоми
 odd('medallion',undefined,{popup:false});act('tab','chron');
 A(rChron().includes('data-a="chronRef" data-i="odd:medallion"'),'відома знахідка має посилання в літописі');
 chronRef('odd:medallion');render();
-A(s.tab==='journal'&&s.jt==='shelf'&&JN.sel==='medallion'&&JN.back==='chron'&&rJournal().includes('До літопису'),'перехід із літопису до огляду');
+A(s.tab==='journal'&&s.jt==='shelf'&&JN.sel==='medallion'&&JN.stack.at(-1)?.v==='chron'&&rJournal().includes('До літопису'),'перехід із літопису до огляду');
 act('artBack');A(s.tab==='chron','повернення до літопису');
 
 /* 10. Захищене збереження: 1000 звичайних подій не витісняють значущих. */
@@ -142,7 +142,7 @@ A(shelfShown().length===SHELF_MAX&&shelfSections().every(g=>shelfShown().include
 A(physItems().every(id=>galleryHTML('artOpen').includes('data-i="'+id+'"')),'у галереї доступна кожна річ');
 
 /* 13. Нова гра й імпорт: нічого не переноситься. */
-JN.sel='x';JN.back='chron';act('reset');act('resetYes');
+JN.sel='x';JN.stack=[{v:'chron'}];act('reset');act('resetYes');
 A(!physItems().length&&!refs().length,'нова гра без старих знахідок і посилань');
 
 console.log('fails',fails);

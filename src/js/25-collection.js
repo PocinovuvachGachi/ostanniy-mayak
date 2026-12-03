@@ -34,9 +34,12 @@ Object.assign(ICO,{
 });
 const OSET={shells:{n:'Мушлі відпливу',gain:()=>{s.h.pts=(s.h.pts||0)+1},gt:'+1 очко характеристик'}};
 function collFind(src){const L=Object.keys(OD).filter(k=>OD[k].src===src&&!s.odd[k]);if(!L.length)return false;const id=L[Math.floor(Math.random()*L.length)];odd(id);setCheck(id);return true}
+// Набір завершено: позначка oset або давній запис про виплату за «Мартина» (f.martinSet, до oset). Спільний предикат для
+// полиці, літопису й міграції; виплата лишається тільки в setCheck.
+const setDone=st=>!!(s.oset||{})[st]||(st==='martin'&&!!s.f.martinSet);
 function setCheck(id){const st=OD[id]&&OD[id].set;if(!st||(s.oset||{})[st])return;
-  // Давній запис про виплату за «Мартина» дійсний і без позначки в oset.
-  if(st==='martin'&&s.f.martinSet){s.oset={...s.oset,martin:1};dirty=1;return}
+  // Давній запис про виплату за «Мартина» дійсний і без позначки в oset: нормалізуємо без повторної виплати.
+  if(st==='martin'&&s.f.martinSet){s.oset={...s.oset,martin:1};chronRec(chronSetRec(st));dirty=1;return}
   const all=Object.keys(OD).filter(k=>OD[k].set===st);if(!all.every(k=>s.odd[k]))return;
   s.oset=s.oset||{};s.oset[st]=1;OSET[st].gain();chronRec(chronSetRec(st));dlg({k:'find',title:`Набір: ${OSET[st].n}`,img:{t:'icon',id:ODI[id]},body:`<p>Речі лягли на полицю поруч — і разом вони щось розповідають. Здається, ти став уважнішим до світу.</p>`,gains:[OSET[st].gt]});if(OSET[st].after)OSET[st].after()}
 // Придатна ручна дія дає одну спробу після сюжетних перевірок.
@@ -101,7 +104,7 @@ function shelf3(ids){
   for(let row=0;row<rows;row++){
     prect(b,1,row*14+13,w-2,3,'W');prect(b,1,row*14+13,w-2,1,'Y');
   }
-  ids.forEach((id,index)=>pblit(b,(ICO[shelfIcon(id)]||ICO.crate),2+(index%cols)*12,1+Math.floor(index/cols)*14));
+  ids.forEach((id,index)=>pblit(b,(ICO[id==='_scroll'?'lore':shelfIcon(id)]||ICO.crate),2+(index%cols)*12,1+Math.floor(index/cols)*14));
   return b;
 }
 globalThis.shelf3=HI(shelf3);
@@ -112,7 +115,7 @@ function shelfHS(W,H){
   if(!shelfVisible())return'';
   // Лише документи: на полиці лежить згорток (архів), без порожніх місць для речей.
   const ids=found.length?shelfShown():[],[x,y,w]=twBox('hall');
-  const art=ids.length?obURL('shelf3:'+ids.map(id=>shelfIcon(id)).join(','),()=>shelf3(ids)):obURL('shelf3:docs',()=>shelf3(['letter1']));
+  const art=ids.length?obURL('shelf3:'+ids.map(id=>shelfIcon(id)).join(','),()=>shelf3(ids)):obURL('shelf3:docs',()=>shelf3(['_scroll']));
   return ob('cl:shelf','bpop','cl:shelf',art,x+w-art[2]-5,y+54-art[3],W,H,'Полиця хранителя','<b>Полиця хранителя</b><br>'+(found.length?'Дивини, які дало море.':'Знайдені записи.'),{pulse:(s.oddNew||0)>0?1:0,z:290});
 }
 function shelfPopHTML(){

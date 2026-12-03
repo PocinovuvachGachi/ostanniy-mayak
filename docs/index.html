@@ -4611,7 +4611,7 @@ function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;
   for(const k in c.cds)if(c.cds[k]>0&&c.cds[k]<99)c.cds[k]--;
   c.guard=0;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?2:0))}
 let lastCb=null;
-function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1);
+function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];for(const w in c.wmg||{})g.push(`Майстерність «${IT[w].n}»: +${c.wmg[w]} (рівень ${wmLv(w)})`);
   const foe=c.u.find(u=>!isObj(u));s.dlg=s.dlg||[];s.dlg.splice(q0,0,{k:'fight',title:'Перемога',img:foe?{t:'spr',id:foe.t}:null,body:`<p>${m||'Усіх ворогів переможено.'}</p>`,gains:g});if(persist&&c.win===MARTIN_RATS_WIN)save()}
 function finishWin(w){let m='';
@@ -5147,9 +5147,12 @@ Object.assign(ICO,{
 });
 const OSET={shells:{n:'Мушлі відпливу',gain:()=>{s.h.pts=(s.h.pts||0)+1},gt:'+1 очко характеристик'}};
 function collFind(src){const L=Object.keys(OD).filter(k=>OD[k].src===src&&!s.odd[k]);if(!L.length)return false;const id=L[Math.floor(Math.random()*L.length)];odd(id);setCheck(id);return true}
+// Набір завершено: позначка oset або давній запис про виплату за «Мартина» (f.martinSet, до oset). Спільний предикат для
+// полиці, літопису й міграції; виплата лишається тільки в setCheck.
+const setDone=st=>!!(s.oset||{})[st]||(st==='martin'&&!!s.f.martinSet);
 function setCheck(id){const st=OD[id]&&OD[id].set;if(!st||(s.oset||{})[st])return;
-  // Давній запис про виплату за «Мартина» дійсний і без позначки в oset.
-  if(st==='martin'&&s.f.martinSet){s.oset={...s.oset,martin:1};dirty=1;return}
+  // Давній запис про виплату за «Мартина» дійсний і без позначки в oset: нормалізуємо без повторної виплати.
+  if(st==='martin'&&s.f.martinSet){s.oset={...s.oset,martin:1};chronRec(chronSetRec(st));dirty=1;return}
   const all=Object.keys(OD).filter(k=>OD[k].set===st);if(!all.every(k=>s.odd[k]))return;
   s.oset=s.oset||{};s.oset[st]=1;OSET[st].gain();chronRec(chronSetRec(st));dlg({k:'find',title:`Набір: ${OSET[st].n}`,img:{t:'icon',id:ODI[id]},body:`<p>Речі лягли на полицю поруч — і разом вони щось розповідають. Здається, ти став уважнішим до світу.</p>`,gains:[OSET[st].gt]});if(OSET[st].after)OSET[st].after()}
 // Придатна ручна дія дає одну спробу після сюжетних перевірок.
@@ -5214,7 +5217,7 @@ function shelf3(ids){
   for(let row=0;row<rows;row++){
     prect(b,1,row*14+13,w-2,3,'W');prect(b,1,row*14+13,w-2,1,'Y');
   }
-  ids.forEach((id,index)=>pblit(b,(ICO[shelfIcon(id)]||ICO.crate),2+(index%cols)*12,1+Math.floor(index/cols)*14));
+  ids.forEach((id,index)=>pblit(b,(ICO[id==='_scroll'?'lore':shelfIcon(id)]||ICO.crate),2+(index%cols)*12,1+Math.floor(index/cols)*14));
   return b;
 }
 globalThis.shelf3=HI(shelf3);
@@ -5225,7 +5228,7 @@ function shelfHS(W,H){
   if(!shelfVisible())return'';
   // Лише документи: на полиці лежить згорток (архів), без порожніх місць для речей.
   const ids=found.length?shelfShown():[],[x,y,w]=twBox('hall');
-  const art=ids.length?obURL('shelf3:'+ids.map(id=>shelfIcon(id)).join(','),()=>shelf3(ids)):obURL('shelf3:docs',()=>shelf3(['letter1']));
+  const art=ids.length?obURL('shelf3:'+ids.map(id=>shelfIcon(id)).join(','),()=>shelf3(ids)):obURL('shelf3:docs',()=>shelf3(['_scroll']));
   return ob('cl:shelf','bpop','cl:shelf',art,x+w-art[2]-5,y+54-art[3],W,H,'Полиця хранителя','<b>Полиця хранителя</b><br>'+(found.length?'Дивини, які дало море.':'Знайдені записи.'),{pulse:(s.oddNew||0)>0?1:0,z:290});
 }
 function shelfPopHTML(){
@@ -6037,9 +6040,38 @@ function xlOnEnter(id){
    - Нотатки — реєстр фактів CLUE за темами NOTE_TOPICS; кожен факт має стабільний id, тип, тему й умову «відомо» над чинним
      станом. Нове сховище s.clues зараз не потрібне: усі факти .3 уже лежать у першоджерелах. */
 
-/* ---- навігація журналу (лише пам'ять): вибраний предмет, тема нотаток, звідки прийшли, куди повернути фокус ---- */
-const JN={sel:'',note:'',back:'',chronX:null,focus:''};
+/* ---- навігація журналу (лише пам'ять, у сейв не потрапляє) ----
+   sel — відкритий огляд, note — тема нотаток, stack — шлях повернення: кадри місць, звідки прийшли за посиланням
+   (вікно фізичної полиці, літопис із прокруткою, полиця/архів/нотатки журналу), кожен — із кнопкою, на яку повернути фокус.
+   Ручна зміна вкладки, завантаження й нова гра стек очищають (jnReset). */
+const JN={sel:'',note:'',stack:[],chronX:null,focus:''};
+const JN_MAX=12;
 function jnGo(tab,jt){popB='';s.tab=tab;if(jt)s.jt=jt;dirty=1}
+function jnReset(){
+  JN.sel='';JN.note='';JN.stack=[];JN.chronX=null;JN.focus='';
+  shelfSelected='';shelfMode='items';
+  if(typeof chronF!=='undefined')chronF='all';
+}
+// Кадр поточного місця: куди повернутися й на чому поставити фокус.
+function jnFrame(focus){
+  if(popB==='cl:shelf')return{v:'pop',tab:s.tab,sel:shelfSelected,mode:shelfMode,focus:shelfSelected?'art-h-'+shelfSelected:focus};
+  if(s.tab==='chron'){let x=null;try{const tl=document.querySelector('.chr-tl');if(tl)x=tl.scrollLeft}catch(e){}return{v:'chron',x,focus}}
+  if(s.tab==='journal'&&['shelf','documents','notes'].includes(s.jt))return{v:'j',jt:s.jt,sel:JN.sel,note:JN.note,focus:JN.sel?'art-h-'+JN.sel:focus};
+  return null;
+}
+function jnPush(focus){const f=jnFrame(focus);if(!f)return;JN.stack.push(f);if(JN.stack.length>JN_MAX)JN.stack.shift()}
+function jnLabel(f){
+  if(f.v==='pop')return 'До полиці в залі';
+  if(f.v==='chron')return 'До літопису';
+  if(f.sel&&oddKnown(f.sel))return `До «${OD[f.sel].n}»`;
+  return f.jt==='notes'?'До нотаток':f.jt==='documents'?'До архіву':'До полиці';
+}
+// Кнопка «назад»: з верхнього кадру стеку, інакше — локальна (з огляду до галереї).
+function jnBackBtn(local){
+  const f=JN.stack[JN.stack.length-1];
+  const t=f?jnLabel(f):local;
+  return t?`<div class="act jn-back">${btn(t,'artBack','',{cls:'toggle'})}</div>`:'';
+}
 
 /* ---- тематичні секції полиці (лише фізичні речі) ---- */
 const SHELF_SECT=[
@@ -6073,7 +6105,7 @@ const docSections=()=>groupsOf(docItems(),DOC_GROUPS,DOC_OTHER,docGroupOf);
 
 /* ---- набори: лише відомі члени, без кількості й майбутньої винагороди ---- */
 function setsKnown(){
-  return Object.keys(OSET).map(st=>({st,set:OSET[st],known:Object.keys(OD).filter(k=>OD[k].set===st&&s.odd[k]),done:!!(s.oset||{})[st]}))
+  return Object.keys(OSET).map(st=>({st,set:OSET[st],known:Object.keys(OD).filter(k=>OD[k].set===st&&s.odd[k]),done:setDone(st)}))
     .filter(x=>x.known.length);
 }
 
@@ -6182,6 +6214,7 @@ function notesHTML(sel){
   const L=notesTopics();if(!L.length)return '';
   const cur=L.find(t=>t.id===sel)||L[0];
   let h=`<div class="bm notes-t" role="tablist" aria-label="Теми нотаток">${L.map(t=>btn(t.n,'noteOpen',t.id,{cls:t.id===cur.id?'on':''})).join('')}</div>`;
+  h=jnBackBtn('')+h;
   const facts=topicFacts(cur.id);
   h+=`<div class="notes-p" role="region" aria-label="${cur.n}"><h3 id="note-h" tabindex="-1">${cur.n}</h3>`;
   for(const kind of ['fact','obs','found','part','say','doc','item','hyp']){
@@ -6194,65 +6227,73 @@ function notesHTML(sel){
 }
 
 /* ---- значущість для літопису: які факти стають записами ---- */
-// Унікальні знахідки (усі OD), завершені набори, приховані місця. Атмосферні деталі й спостереження — лише в нотатках.
+// Унікальні знахідки (усі OD), завершені набори, приховані місця, підтверджені висновки досліджень, перші перемоги над
+// ватажками. Атмосферні деталі, огляди й свідчення — лише в нотатках.
+// open(id) — куди веде кнопка «Переглянути» (лише якщо ціль уже відкрита); місця мапи й звитяги посилання не мають.
 const CHRON_REF={
-  odd:{valid:id=>oddKnown(id)},
-  set:{valid:st=>!!OSET[st]&&!!(s.oset||{})[st]},
-  zone:{valid:id=>id==='navigator'&&!!s.localProgress?.hold?.navOpen},
-  loc:{valid:id=>!!LOC[id]&&!!s.disc[id]}
+  odd:{valid:id=>oddKnown(id),open:id=>{jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id}},
+  set:{valid:st=>!!OSET[st]&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
+  zone:{valid:id=>id==='navigator'&&!!s.localProgress?.hold?.navOpen,topic:()=>'martin'},
+  note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
+  loc:{valid:id=>!!LOC[id]&&!!s.disc[id]},
+  boss:{valid:t=>!!EN[t]?.boss}
 };
-function refValid(ref){if(typeof ref!=='string')return false;const i=ref.indexOf(':');if(i<1)return false;const T=CHRON_REF[ref.slice(0,i)];return !!T&&T.valid(ref.slice(i+1))}
-// Посилання з літопису відкриваються лише для речей і наборів (місця мапи — у мапі).
-const refLinkable=ref=>refValid(ref)&&(ref.startsWith('odd:')||ref.startsWith('set:'));
+const refSplit=ref=>{const i=typeof ref==='string'?ref.indexOf(':'):-1;return i<1?null:[ref.slice(0,i),ref.slice(i+1)]};
+function refValid(ref){const r=refSplit(ref);const T=r&&CHRON_REF[r[0]];return !!T&&!!T.valid(r[1])}
+// Тема нотаток, до якої веде запис (для прихованих місць — тема їхнього дослідження), лише якщо вона вже відома.
+function refTopic(ref){const r=refSplit(ref);const T=r&&CHRON_REF[r[0]];const t=T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
+const refLinkable=ref=>refValid(ref)&&(!!CHRON_REF[refSplit(ref)[0]].open||!!refTopic(ref));
 
 /* ---- дії журналу й літопису ---- */
 function artOpen(id){
   if(!oddKnown(id))return;
-  if(popB==='cl:shelf'){shelfSelected=id;shelfMode=isDoc(id)?'docs':'items'}
+  if(popB==='cl:shelf'){shelfSelected=id;shelfMode=isDoc(id)?'docs':'items';JN.focus='art-h-'+id}
   else{
-    if(s.tab==='journal'&&s.jt==='notes')JN.back='notes';
-    else if(s.tab!=='chron')JN.back='';
+    if(JN.sel===id&&s.tab==='journal')return;
+    jnPush('act:artOpen:'+id);
     jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id;
   }
   if(id==='logpage'&&s.oddRead[id])setCheck(id);
 }
+// Назад: верхній кадр стеку (звідки прийшли за посиланням), інакше з огляду до галереї. Ціль перевіряється заново.
 function artBack(){
-  const b=JN.back;JN.back='';
-  if(b==='chron'){const sel=JN.sel;JN.sel='';jnGo('chron');JN.focus='chronRef:'+(JN.ref||'');return}
-  if(b==='notes'){JN.sel='';s.jt='notes';JN.focus='note-h';dirty=1;return}
-  JN.focus='jsel:'+JN.sel;JN.sel='';dirty=1;
+  const f=JN.stack.pop();
+  if(!f){if(JN.sel){JN.focus='act:artOpen:'+JN.sel;JN.sel='';dirty=1}return}
+  if(f.v==='pop'&&shelfVisible()){
+    s.tab=f.tab;popB='cl:shelf';shelfSelected=f.sel&&oddKnown(f.sel)?f.sel:'';shelfMode=f.mode;JN.sel='';
+  }else if(f.v==='chron'){jnGo('chron');JN.sel='';JN.chronX=f.x}
+  else if(f.v==='j'){jnGo('journal',f.jt);JN.sel=f.sel&&oddKnown(f.sel)?f.sel:'';JN.note=f.note||JN.note}
+  else{jnGo('journal','shelf');JN.sel=''}
+  JN.focus=f.focus||'';dirty=1;
 }
 function noteOpen(t){
   if(!topicKnown(t))return;
-  jnGo('journal','notes');JN.note=t;JN.sel='';JN.back='';JN.focus='note-h';
+  if(s.tab==='journal'&&s.jt==='notes'&&!popB){JN.note=t;JN.focus='note-h';dirty=1;return}
+  jnPush('act:noteOpen:'+t);
+  jnGo('journal','notes');JN.note=t;JN.sel='';JN.focus='note-h';
 }
 function chronRef(ref){
-  if(!refLinkable(ref))return;
-  try{const tl=document.querySelector('.chr-tl');if(tl)JN.chronX=tl.scrollLeft}catch(e){}
-  JN.ref=ref;
-  const [k,id]=[ref.slice(0,ref.indexOf(':')),ref.slice(ref.indexOf(':')+1)];
-  if(k==='odd'){jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.back='chron';JN.focus='art-h-'+id}
-  else if(k==='set'){jnGo('journal','shelf');JN.sel='';JN.back='chron';JN.focus='set-'+id}
+  if(s.tab!=='chron'||!refLinkable(ref))return;
+  jnPush('act:chronRef:'+ref);
+  const [k,id]=refSplit(ref),T=CHRON_REF[k];
+  if(T.open)T.open(id);else{jnGo('journal','notes');JN.note=refTopic(ref);JN.sel='';JN.focus='note-h'}
 }
-// Після перерендеру: повернути фокус і прокрутку туди, куди вела навігація.
+// Після перерендеру: повернути прокрутку стрічки й фокус туди, куди вела навігація.
 function jnRestore(){
   if(typeof document==='undefined'||!document.querySelector)return;
   if(s.tab==='chron'&&JN.chronX!=null){const tl=document.querySelector('.chr-tl');if(tl){tl.scrollLeft=JN.chronX;JN.chronX=null}}
   const f=JN.focus;if(!f)return;JN.focus='';
   let el=null;
-  if(f.startsWith('chronRef:'))el=document.querySelector(`[data-a="chronRef"][data-i="${f.slice(9)}"]`);
-  else if(f.startsWith('jsel:'))el=document.querySelector(`#main [data-a="artOpen"][data-i="${f.slice(5)}"]`);
+  if(f.startsWith('act:')){const r=f.slice(4),i=r.indexOf(':'),a=r.slice(0,i),d=r.slice(i+1);
+    el=[...document.querySelectorAll(`[data-a="${a}"]`)].find(e=>e.dataset.i===d&&e.offsetParent!==null)||null}
   else el=document.getElementById(f);
   el?.focus?.({preventScroll:false});
 }
 function journalArtHTML(kind){
   const id=JN.sel;
-  if(id&&oddKnown(id)&&(kind==='documents')===isDoc(id)){
-    const back=JN.back==='chron'?'До літопису':JN.back==='notes'?'До нотаток':isDoc(id)?'До архіву':'До полиці';
-    return artDetailHTML(id,'journal')+`<div class="act">${btn(back,'artBack','',{cls:'toggle'})}</div>`;
-  }
-  JN.sel='';
-  return kind==='documents'?archiveHTML('artOpen'):galleryHTML('artOpen');
+  if(id&&oddKnown(id)&&(kind==='documents')===isDoc(id))
+    return artDetailHTML(id,'journal')+jnBackBtn(isDoc(id)?'До архіву':'До полиці');
+  return jnBackBtn('')+(kind==='documents'?archiveHTML('artOpen'):galleryHTML('artOpen'));
 }
 /* ============ ЕТАП I: ІНСТРУМЕНТИ Й ПЕРШИЙ СЕКРЕТ ============
    Граблі — перший інструмент, що змінює берег: уламок віддає більше брухту.
@@ -6267,7 +6308,7 @@ const runesAll=()=>Object.keys(RUNE).every(k=>(s.runes||{})[k]);
 function runeRead(k){const R=RUNE[k];if(!R||!R.ok()||(s.runes||{})[k])return;s.runes=s.runes||{};s.runes[k]=1;xp(5);
   if(runesAll())dlg({k:'find',title:'Три камені',img:{t:'scene',id:'shore'},body:`<p>Слова складаються самі: <b>«ПІД ВОГНЕМ»</b>. Вогонь у маяку один — у нижній залі.</p>`,gains:['Сховок десь під вогнищем']});
   else say(`Камінь із написом ${R.t}. ${Object.keys(s.runes).length>1?'Слова складаються, але ще не до кінця.':'Чи є ще такі?'}`,'find')}
-function cacheOpen(){if(!runesAll()||s.f.cache)return;s.f.cache=1;s.h.sp=(s.h.sp||0)+1;xp(20);odd('keeperkey');book('keeper');
+function cacheOpen(){if(!runesAll()||s.f.cache)return;s.f.cache=1;s.h.sp=(s.h.sp||0)+1;xp(20);odd('keeperkey');chronNote('stones');book('keeper');
   dlg({k:'find',title:'Сховок під вогнищем',img:{t:'icon',id:'key'},body:`<p>Під плитою біля вогнища — залізна скринька. Усередині ключ на шкіряному шнурку і зошит Остапа: як читати погоду, як тримати жар, як говорити з людьми, що приходять із моря.</p>`,gains:['+1 очко умінь','Дивина й книга']})}
 Object.assign(OD,{keeperkey:{n:'Ключ хранителя',d:'Важкий, з вибитим маяком на голівці. Від якого він замка — Остап не написав.'}});ODI.keeperkey='key';
 if(typeof BK!=='undefined')BK.keeper='Зошит хранителя';
@@ -8552,7 +8593,7 @@ function act0(a,i){
   if(a==='raidGo'||a==='raidHide'){(s.dlg||[]).shift();raidResolve(a==='raidGo');dirty=1;return}
   if(a==='reset'){resetAsk=1;dirty=1;return}
   if(a==='resetNo'){resetAsk=0;dirty=1;return}
-  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();resetAsk=0;save();dirty=1;return}
+  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();jnReset();resetAsk=0;save();dirty=1;return}
   if(s.cb)return;
   if(a==='zoneEnter'){localEnter(i);return}
   if(a==='zoneBack'){localBack(i);return}
@@ -8564,9 +8605,9 @@ function act0(a,i){
   const F=s.f;
   switch(a){
   case 'crabRetry':if(atShore()&&firstCrabWaiting()&&!s.raid&&!s.dlg.length){if(tutKnown('combat')||noGap())beginFirstCrab();else crabWarn()}break;
-  case 'tab':popB='';if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
+  case 'tab':popB='';JN.sel='';JN.stack=[];if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
   case 'chok':s.chSeen=s.chs.length;break;
-  case 'jt':s.jt=i;JN.sel='';JN.back='';break;
+  case 'jt':s.jt=i;JN.sel='';JN.stack=[];break;
   case 'qPin':questPin(i);break;
   case 'qUnpin':questUnpin(i);break;
   case 'qOpen':questOpen(i);break;
@@ -8605,12 +8646,12 @@ function act0(a,i){
     if(i)artOpen(i);else shelfSelected='';
   }break;
   case 'shelfMode':if(popB==='cl:shelf'&&['items','docs'].includes(i)){shelfMode=i;shelfSelected=''}break;
-  case 'shelfRead':case 'artRead':if((popB==='cl:shelf'||s.tab==='journal')&&oddKnown(i))readOddDocument(i);break;
+  case 'shelfRead':case 'artRead':if((popB==='cl:shelf'||s.tab==='journal')&&oddKnown(i)){readOddDocument(i);JN.focus='art-h-'+i}break;
   case 'artOpen':artOpen(i);break;
   case 'artBack':artBack();break;
   case 'noteOpen':noteOpen(i);break;
   case 'chronRef':chronRef(i);break;
-  case 'chronF':if(CHRON_F.some(f=>f.id===i))chronF=i;break;
+  case 'chronF':if(CHRON_F.some(f=>f.id===i)){chronF=i;JN.focus='act:chronF:'+i}break;
   case 'shelfGive':if(popB==='cl:shelf'&&s.odd[i]){
     const gift=OD[i]?.gift;
     if(gift?.ready()&&!s.oddFate[i]&&!s.dlg.length){
@@ -12875,10 +12916,11 @@ const ERA=[{n:'Доба Попелу',d:'Згаслий маяк, жарина �
   {n:'Доба Вітрил',d:'Корабель біля причалу, нові люди й дорога туди, звідки приходить Мла.',ch:'c8'},
   {n:'Нова доба',d:'Мла замовкла. Що буде далі, вирішать ті, хто береже вогонь.',ch:'c10'}];
 const MK={start:'початок',beat:'подія',chap:'розділ',boss:'звитяга',people:'люди',disc:'відкриття',fac:'громади',lvl:'зростання',raid:'оборона',era:'доба',find:'знахідка',set:'набір',note:'дослідження'};
-/* P4.7.3: один літопис s.mom. Значущі відкриття мають стабільний ref (odd:<id>, set:<id>, loc:<id>, zone:<id>) — один запис на
-   ref, повторний огляд нічого не додає. Збереження: записи з ref і віхи (початок, доби, розділи, звитяги) не витісняються;
-   решта — кільцевий буфер MOM_FREE. Фільтри — групи чинних видів MK; група без жодного запису не показується. */
-const MOM_FREE=400,MOM_KEEP=new Set(['start','era','chap','boss']);
+/* P4.7.3: один літопис s.mom. Значущі відкриття мають стабільний ref (odd:<id>, set:<id>, loc:<id>, zone:<id>, note:<тема>,
+   boss:<ворог>) — один запис на ref, повтор нічого не додає (повторна перемога над ватажком — звичайний запис без ref).
+   Збереження: записи з дійсним ref і віхи (початок, доби, розділи) не витісняються; решта — кільцевий буфер MOM_FREE.
+   Фільтри — групи чинних видів MK; група без жодного запису не показується. */
+const MOM_FREE=400,MOM_KEEP=new Set(['start','era','chap']);
 const momProt=m=>!!m&&(!!m.ref||MOM_KEEP.has(m.k));
 function momTrim(){
   let over=s.mom.filter(m=>!momProt(m)).length-MOM_FREE;
@@ -12887,25 +12929,59 @@ function momTrim(){
 const CHRON_F=[{id:'all',n:'Усі'},{id:'ev',n:'Події',k:['start','beat','chap','boss','people','raid']},{id:'disc',n:'Відкриття',k:['disc','find','set']},
   {id:'res',n:'Дослідження',k:['note']},{id:'dev',n:'Розвиток',k:['lvl','fac']}];
 let chronF='all';
-function mom(k,n,d,img,mj,cid,ref){s.mom=s.mom||[];if(ref&&s.mom.some(m=>m.ref===ref))return;const m={t:Math.round(s.play||0),k,n,d:d||'',img:img||null,mj:mj?1:0,e:Math.max(0,(s.eraT||[0]).length-1)};if(cid)m.cid=cid;if(ref)m.ref=ref;s.mom.push(m);momTrim();dirty=1}
-// Значущі факти: знахідка (усі OD унікальні), завершений набір, приховане місце. Текст документа не розкривається.
+function mom(k,n,d,img,mj,cid,ref){s.mom=Array.isArray(s.mom)?s.mom:[];if(ref&&s.mom.some(m=>m.ref===ref))return;const m={t:Math.round(s.play||0),k,n,d:d||'',img:img||null,mj:mj?1:0,e:Math.max(0,(s.eraT||[0]).length-1)};if(cid)m.cid=cid;if(ref)m.ref=ref;s.mom.push(m);momTrim();dirty=1}
+// Значущі факти: знахідка (усі OD унікальні), завершений набір, приховане місце, підтверджений висновок. Текст документа
+// не розкривається. Тексти — чинні (опис речі, OSET, LOC, факт нотаток), нових немає.
 const chronFindRec=id=>({k:'find',n:OD[id].n,d:OD[id].doc?'Документ лежить в архіві хранителя.':OD[id].d,img:{t:'icon',id:ODI[id]},ref:'odd:'+id});
 const chronSetRec=st=>({k:'set',n:OSET[st].n,d:'Набір зібрано: '+OSET[st].gt+'.',img:null,mj:1,ref:'set:'+st});
+const chronLocRec=id=>({k:'disc',n:LOC[id].n,d:LOC[id].d,img:{t:'scene',id:id==='bay'?'bayHigh':id},ref:'loc:'+id});
 const NAV_ZONE_REC={k:'disc',n:'Штурманський відсік',d:'За засувкою з трьома кільцями відкрився вузький відсік штурмана.',img:null,ref:'zone:navigator'};
+// Висновок дослідження — лише встановлений факт теми (CLUE kind fact) з його чинним текстом.
+const CHRON_NOTES={stones:'stones.cache'};
+const chronNoteRec=t=>({k:'note',n:NOTE_TOPICS.find(x=>x.id===t).n,d:CLUE[CHRON_NOTES[t]].text(),img:null,mj:1,ref:'note:'+t});
 function chronRec(r){mom(r.k,r.n,r.d,r.img,r.mj,null,r.ref)}
 function chronFind(id){if(OD[id]&&s.odd[id])chronRec(chronFindRec(id))}
-/* Міграція старих збережень (ідемпотентна): наявним записам «відкриття» місць додаємо ref за однозначною назвою; відомим фактам
-   без запису — запис «відновлено з пам'яті» з невідомою датою (nd). Ні нагород, ні змін s.play/eraT, ні нових подій. */
+function chronNote(t){if(CHRON_NOTES[t]&&CLUE[CHRON_NOTES[t]].known())chronRec(chronNoteRec(t))}
+/* Санітизація й міграція (при кожному завантаженні, ідемпотентно; true — щось змінено, сейв треба записати):
+   1. Відкидає непридатні записи (не об'єкт, без виду чи назви); виправляє поля, не чіпаючи наявних дат (зіпсована дата —
+      «невідома»).
+   2. ref: невідомий чи вже недійсний знімається (запис лишається, але без захисту); дублікати одного ref зливаються —
+      лишається найраніший датований запис.
+   3. Старим записам місць і звитяг додає ref за однозначною назвою.
+   4. Давній f.martinSet нормалізує в oset.martin без виплати.
+   5. Відомим фактам без запису (знахідки, набори, усі відкриті місця, відсік, висновки) додає запис «відновлено з пам'яті»:
+      nd — дата невідома; s.play, eraT, досвід, нагороди не змінюються, нових подій і діалогів немає. */
 function chronMigrate(){
-  if(!Array.isArray(s.mom))return false;
-  let ch=false;const has=new Set(s.mom.map(m=>m.ref).filter(Boolean));
+  let ch=false;
+  if(!Array.isArray(s.mom)){s.mom=[];ch=true}
+  const ok=m=>m&&typeof m==='object'&&!Array.isArray(m)&&typeof m.k==='string'&&typeof m.n==='string';
+  const L0=s.mom.length;s.mom=s.mom.filter(ok);if(s.mom.length!==L0)ch=true;
+  for(const m of s.mom){
+    if(!Number.isFinite(m.t)){m.t=0;m.nd=1;ch=true}
+    if(!Number.isInteger(m.e)||m.e<0){m.e=0;ch=true}
+    if(typeof m.d!=='string'){m.d='';ch=true}
+    if('ref' in m&&!refValid(m.ref)){delete m.ref;ch=true}
+  }
+  const best={};
+  for(const m of s.mom)if(m.ref){const b=best[m.ref];if(!b||(b.nd&&!m.nd)||(!b.nd===!m.nd&&m.t<b.t))best[m.ref]=m}
+  const L1=s.mom.length;s.mom=s.mom.filter(m=>!m.ref||best[m.ref]===m);if(s.mom.length!==L1)ch=true;
+  const has=new Set(s.mom.map(m=>m.ref).filter(Boolean));
   const byName={};for(const id of Object.keys(LOC))(byName[LOC[id].n]=byName[LOC[id].n]||[]).push(id);
-  for(const m of s.mom)if(m&&m.k==='disc'&&!m.ref){const L=(byName[m.n]||[]).filter(id=>s.disc[id]);if(L.length===1&&!has.has('loc:'+L[0])){m.ref='loc:'+L[0];has.add(m.ref);ch=true}}
+  const bossBy={};for(const t of Object.keys(EN))if(EN[t].boss)bossBy[`Переможено: ${EN[t].n}`]=t;
+  for(const m of s.mom)if(!m.ref){
+    let r='';
+    if(m.k==='disc'){const L=(byName[m.n]||[]).filter(id=>s.disc[id]);if(L.length===1)r='loc:'+L[0]}
+    else if(m.k==='boss'&&bossBy[m.n])r='boss:'+bossBy[m.n];
+    if(r&&!has.has(r)){m.ref=r;has.add(r);ch=true}
+  }
+  if(s.f.martinSet&&!(s.oset||{}).martin){s.oset={...(s.oset||{}),martin:1};ch=true}
   const e=Math.max(0,(s.eraT||[0]).length-1),t=Math.round(s.play||0);
   const add=r=>{if(has.has(r.ref))return;s.mom.push({t,k:r.k,n:r.n,d:r.d,img:r.img||null,mj:r.mj?1:0,e,ref:r.ref,nd:1});has.add(r.ref);ch=true};
+  for(const id of Object.keys(s.disc||{}))if(LOC[id]&&s.disc[id])add(chronLocRec(id));
   for(const id of Object.keys(s.odd||{}))if(OD[id]&&s.odd[id])add(chronFindRec(id));
-  for(const st of Object.keys(s.oset||{}))if(OSET[st]&&s.oset[st])add(chronSetRec(st));
+  for(const st of Object.keys(OSET))if(setDone(st))add(chronSetRec(st));
   if(s.localProgress?.hold?.navOpen)add(NAV_ZONE_REC);
+  for(const tp of Object.keys(CHRON_NOTES))if(CLUE[CHRON_NOTES[tp]].known())add(chronNoteRec(tp));
   if(ch)momTrim();
   return ch;
 }
@@ -13108,8 +13184,8 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(!d.nv){s.nv={};s.nvU={};if(s.tabs.hero){for(const k of['bag','arms','grow','tal'])s.nv[k]=1;for(const k of['hero','gear','bag','arms','grow','talents','map'])s.nvU[k]=1}
     if(s.floors.gallery&&s.tabs.hero){s.nv.mla=1;s.f.mlaNote=1;s.f.siege1=1;if(!s.pages.includes('m'))s.pages.push('m')}if(s.floors.work)s.f.craft1=1}
   if(!d.bdSeen){s.bdSeen={};for(const b of BD)if(b.show0())s.bdSeen[b.id]=1}
-  if(!d.mom){chronBackfill();if(s.chs.length)s.tabs.chron=1}
-  chronMigrate();
+  if(!Array.isArray(d.mom)){chronBackfill();if(s.chs.length)s.tabs.chron=1}
+  const migratedChron=chronMigrate();
   if(!d.rcSeen){s.rcSeen={};RCOPEN=1;for(const rc of RC)if(rcVisible(rc))s.rcSeen[rc.id]=1;RCOPEN=0}
   if(!d.seenI){s.seenI={};for(const k in s.inv)s.seenI[k]=1}
   if(!d.nv&&s.tabs.hero&&!s.h.bg)s.h.bg='old';delete s.tabs.talents;if(s.tab==='talents'){s.tab='hero';s.ht='talents'}
@@ -13123,8 +13199,8 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
-  if(migratedFx||quietDone||migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
-  }catch(e){s=fresh();if(typeof xlReset==='function')xlReset()}}
+  if(migratedChron||migratedFx||quietDone||migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
+  }catch(e){s=fresh();if(typeof xlReset==='function')xlReset()}finally{if(typeof jnReset==='function')jnReset()}}
 
 let tipEl=null,lpT=0,lpF=0;
 function showTip(el,x,y){const t=el.getAttribute('data-tip'),d=$('tip');if(!t||!d)return;if(tipEl!==el){d.innerHTML=t;tipEl=el}d.style.display='block';const r=d.getBoundingClientRect();let px=x+14,py=y+16;

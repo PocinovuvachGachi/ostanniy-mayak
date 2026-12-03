@@ -8,9 +8,38 @@
    - Нотатки — реєстр фактів CLUE за темами NOTE_TOPICS; кожен факт має стабільний id, тип, тему й умову «відомо» над чинним
      станом. Нове сховище s.clues зараз не потрібне: усі факти .3 уже лежать у першоджерелах. */
 
-/* ---- навігація журналу (лише пам'ять): вибраний предмет, тема нотаток, звідки прийшли, куди повернути фокус ---- */
-const JN={sel:'',note:'',back:'',chronX:null,focus:''};
+/* ---- навігація журналу (лише пам'ять, у сейв не потрапляє) ----
+   sel — відкритий огляд, note — тема нотаток, stack — шлях повернення: кадри місць, звідки прийшли за посиланням
+   (вікно фізичної полиці, літопис із прокруткою, полиця/архів/нотатки журналу), кожен — із кнопкою, на яку повернути фокус.
+   Ручна зміна вкладки, завантаження й нова гра стек очищають (jnReset). */
+const JN={sel:'',note:'',stack:[],chronX:null,focus:''};
+const JN_MAX=12;
 function jnGo(tab,jt){popB='';s.tab=tab;if(jt)s.jt=jt;dirty=1}
+function jnReset(){
+  JN.sel='';JN.note='';JN.stack=[];JN.chronX=null;JN.focus='';
+  shelfSelected='';shelfMode='items';
+  if(typeof chronF!=='undefined')chronF='all';
+}
+// Кадр поточного місця: куди повернутися й на чому поставити фокус.
+function jnFrame(focus){
+  if(popB==='cl:shelf')return{v:'pop',tab:s.tab,sel:shelfSelected,mode:shelfMode,focus:shelfSelected?'art-h-'+shelfSelected:focus};
+  if(s.tab==='chron'){let x=null;try{const tl=document.querySelector('.chr-tl');if(tl)x=tl.scrollLeft}catch(e){}return{v:'chron',x,focus}}
+  if(s.tab==='journal'&&['shelf','documents','notes'].includes(s.jt))return{v:'j',jt:s.jt,sel:JN.sel,note:JN.note,focus:JN.sel?'art-h-'+JN.sel:focus};
+  return null;
+}
+function jnPush(focus){const f=jnFrame(focus);if(!f)return;JN.stack.push(f);if(JN.stack.length>JN_MAX)JN.stack.shift()}
+function jnLabel(f){
+  if(f.v==='pop')return 'До полиці в залі';
+  if(f.v==='chron')return 'До літопису';
+  if(f.sel&&oddKnown(f.sel))return `До «${OD[f.sel].n}»`;
+  return f.jt==='notes'?'До нотаток':f.jt==='documents'?'До архіву':'До полиці';
+}
+// Кнопка «назад»: з верхнього кадру стеку, інакше — локальна (з огляду до галереї).
+function jnBackBtn(local){
+  const f=JN.stack[JN.stack.length-1];
+  const t=f?jnLabel(f):local;
+  return t?`<div class="act jn-back">${btn(t,'artBack','',{cls:'toggle'})}</div>`:'';
+}
 
 /* ---- тематичні секції полиці (лише фізичні речі) ---- */
 const SHELF_SECT=[
@@ -44,7 +73,7 @@ const docSections=()=>groupsOf(docItems(),DOC_GROUPS,DOC_OTHER,docGroupOf);
 
 /* ---- набори: лише відомі члени, без кількості й майбутньої винагороди ---- */
 function setsKnown(){
-  return Object.keys(OSET).map(st=>({st,set:OSET[st],known:Object.keys(OD).filter(k=>OD[k].set===st&&s.odd[k]),done:!!(s.oset||{})[st]}))
+  return Object.keys(OSET).map(st=>({st,set:OSET[st],known:Object.keys(OD).filter(k=>OD[k].set===st&&s.odd[k]),done:setDone(st)}))
     .filter(x=>x.known.length);
 }
 
@@ -153,6 +182,7 @@ function notesHTML(sel){
   const L=notesTopics();if(!L.length)return '';
   const cur=L.find(t=>t.id===sel)||L[0];
   let h=`<div class="bm notes-t" role="tablist" aria-label="Теми нотаток">${L.map(t=>btn(t.n,'noteOpen',t.id,{cls:t.id===cur.id?'on':''})).join('')}</div>`;
+  h=jnBackBtn('')+h;
   const facts=topicFacts(cur.id);
   h+=`<div class="notes-p" role="region" aria-label="${cur.n}"><h3 id="note-h" tabindex="-1">${cur.n}</h3>`;
   for(const kind of ['fact','obs','found','part','say','doc','item','hyp']){
@@ -165,63 +195,71 @@ function notesHTML(sel){
 }
 
 /* ---- значущість для літопису: які факти стають записами ---- */
-// Унікальні знахідки (усі OD), завершені набори, приховані місця. Атмосферні деталі й спостереження — лише в нотатках.
+// Унікальні знахідки (усі OD), завершені набори, приховані місця, підтверджені висновки досліджень, перші перемоги над
+// ватажками. Атмосферні деталі, огляди й свідчення — лише в нотатках.
+// open(id) — куди веде кнопка «Переглянути» (лише якщо ціль уже відкрита); місця мапи й звитяги посилання не мають.
 const CHRON_REF={
-  odd:{valid:id=>oddKnown(id)},
-  set:{valid:st=>!!OSET[st]&&!!(s.oset||{})[st]},
-  zone:{valid:id=>id==='navigator'&&!!s.localProgress?.hold?.navOpen},
-  loc:{valid:id=>!!LOC[id]&&!!s.disc[id]}
+  odd:{valid:id=>oddKnown(id),open:id=>{jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id}},
+  set:{valid:st=>!!OSET[st]&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
+  zone:{valid:id=>id==='navigator'&&!!s.localProgress?.hold?.navOpen,topic:()=>'martin'},
+  note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
+  loc:{valid:id=>!!LOC[id]&&!!s.disc[id]},
+  boss:{valid:t=>!!EN[t]?.boss}
 };
-function refValid(ref){if(typeof ref!=='string')return false;const i=ref.indexOf(':');if(i<1)return false;const T=CHRON_REF[ref.slice(0,i)];return !!T&&T.valid(ref.slice(i+1))}
-// Посилання з літопису відкриваються лише для речей і наборів (місця мапи — у мапі).
-const refLinkable=ref=>refValid(ref)&&(ref.startsWith('odd:')||ref.startsWith('set:'));
+const refSplit=ref=>{const i=typeof ref==='string'?ref.indexOf(':'):-1;return i<1?null:[ref.slice(0,i),ref.slice(i+1)]};
+function refValid(ref){const r=refSplit(ref);const T=r&&CHRON_REF[r[0]];return !!T&&!!T.valid(r[1])}
+// Тема нотаток, до якої веде запис (для прихованих місць — тема їхнього дослідження), лише якщо вона вже відома.
+function refTopic(ref){const r=refSplit(ref);const T=r&&CHRON_REF[r[0]];const t=T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
+const refLinkable=ref=>refValid(ref)&&(!!CHRON_REF[refSplit(ref)[0]].open||!!refTopic(ref));
 
 /* ---- дії журналу й літопису ---- */
 function artOpen(id){
   if(!oddKnown(id))return;
-  if(popB==='cl:shelf'){shelfSelected=id;shelfMode=isDoc(id)?'docs':'items'}
+  if(popB==='cl:shelf'){shelfSelected=id;shelfMode=isDoc(id)?'docs':'items';JN.focus='art-h-'+id}
   else{
-    if(s.tab==='journal'&&s.jt==='notes')JN.back='notes';
-    else if(s.tab!=='chron')JN.back='';
+    if(JN.sel===id&&s.tab==='journal')return;
+    jnPush('act:artOpen:'+id);
     jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id;
   }
   if(id==='logpage'&&s.oddRead[id])setCheck(id);
 }
+// Назад: верхній кадр стеку (звідки прийшли за посиланням), інакше з огляду до галереї. Ціль перевіряється заново.
 function artBack(){
-  const b=JN.back;JN.back='';
-  if(b==='chron'){const sel=JN.sel;JN.sel='';jnGo('chron');JN.focus='chronRef:'+(JN.ref||'');return}
-  if(b==='notes'){JN.sel='';s.jt='notes';JN.focus='note-h';dirty=1;return}
-  JN.focus='jsel:'+JN.sel;JN.sel='';dirty=1;
+  const f=JN.stack.pop();
+  if(!f){if(JN.sel){JN.focus='act:artOpen:'+JN.sel;JN.sel='';dirty=1}return}
+  if(f.v==='pop'&&shelfVisible()){
+    s.tab=f.tab;popB='cl:shelf';shelfSelected=f.sel&&oddKnown(f.sel)?f.sel:'';shelfMode=f.mode;JN.sel='';
+  }else if(f.v==='chron'){jnGo('chron');JN.sel='';JN.chronX=f.x}
+  else if(f.v==='j'){jnGo('journal',f.jt);JN.sel=f.sel&&oddKnown(f.sel)?f.sel:'';JN.note=f.note||JN.note}
+  else{jnGo('journal','shelf');JN.sel=''}
+  JN.focus=f.focus||'';dirty=1;
 }
 function noteOpen(t){
   if(!topicKnown(t))return;
-  jnGo('journal','notes');JN.note=t;JN.sel='';JN.back='';JN.focus='note-h';
+  if(s.tab==='journal'&&s.jt==='notes'&&!popB){JN.note=t;JN.focus='note-h';dirty=1;return}
+  jnPush('act:noteOpen:'+t);
+  jnGo('journal','notes');JN.note=t;JN.sel='';JN.focus='note-h';
 }
 function chronRef(ref){
-  if(!refLinkable(ref))return;
-  try{const tl=document.querySelector('.chr-tl');if(tl)JN.chronX=tl.scrollLeft}catch(e){}
-  JN.ref=ref;
-  const [k,id]=[ref.slice(0,ref.indexOf(':')),ref.slice(ref.indexOf(':')+1)];
-  if(k==='odd'){jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.back='chron';JN.focus='art-h-'+id}
-  else if(k==='set'){jnGo('journal','shelf');JN.sel='';JN.back='chron';JN.focus='set-'+id}
+  if(s.tab!=='chron'||!refLinkable(ref))return;
+  jnPush('act:chronRef:'+ref);
+  const [k,id]=refSplit(ref),T=CHRON_REF[k];
+  if(T.open)T.open(id);else{jnGo('journal','notes');JN.note=refTopic(ref);JN.sel='';JN.focus='note-h'}
 }
-// Після перерендеру: повернути фокус і прокрутку туди, куди вела навігація.
+// Після перерендеру: повернути прокрутку стрічки й фокус туди, куди вела навігація.
 function jnRestore(){
   if(typeof document==='undefined'||!document.querySelector)return;
   if(s.tab==='chron'&&JN.chronX!=null){const tl=document.querySelector('.chr-tl');if(tl){tl.scrollLeft=JN.chronX;JN.chronX=null}}
   const f=JN.focus;if(!f)return;JN.focus='';
   let el=null;
-  if(f.startsWith('chronRef:'))el=document.querySelector(`[data-a="chronRef"][data-i="${f.slice(9)}"]`);
-  else if(f.startsWith('jsel:'))el=document.querySelector(`#main [data-a="artOpen"][data-i="${f.slice(5)}"]`);
+  if(f.startsWith('act:')){const r=f.slice(4),i=r.indexOf(':'),a=r.slice(0,i),d=r.slice(i+1);
+    el=[...document.querySelectorAll(`[data-a="${a}"]`)].find(e=>e.dataset.i===d&&e.offsetParent!==null)||null}
   else el=document.getElementById(f);
   el?.focus?.({preventScroll:false});
 }
 function journalArtHTML(kind){
   const id=JN.sel;
-  if(id&&oddKnown(id)&&(kind==='documents')===isDoc(id)){
-    const back=JN.back==='chron'?'До літопису':JN.back==='notes'?'До нотаток':isDoc(id)?'До архіву':'До полиці';
-    return artDetailHTML(id,'journal')+`<div class="act">${btn(back,'artBack','',{cls:'toggle'})}</div>`;
-  }
-  JN.sel='';
-  return kind==='documents'?archiveHTML('artOpen'):galleryHTML('artOpen');
+  if(id&&oddKnown(id)&&(kind==='documents')===isDoc(id))
+    return artDetailHTML(id,'journal')+jnBackBtn(isDoc(id)?'До архіву':'До полиці');
+  return jnBackBtn('')+(kind==='documents'?archiveHTML('artOpen'):galleryHTML('artOpen'));
 }

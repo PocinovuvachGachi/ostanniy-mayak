@@ -11,10 +11,11 @@ const ERA=[{n:'Доба Попелу',d:'Згаслий маяк, жарина �
   {n:'Доба Вітрил',d:'Корабель біля причалу, нові люди й дорога туди, звідки приходить Мла.',ch:'c8'},
   {n:'Нова доба',d:'Мла замовкла. Що буде далі, вирішать ті, хто береже вогонь.',ch:'c10'}];
 const MK={start:'початок',beat:'подія',chap:'розділ',boss:'звитяга',people:'люди',disc:'відкриття',fac:'громади',lvl:'зростання',raid:'оборона',era:'доба',find:'знахідка',set:'набір',note:'дослідження'};
-/* P4.7.3: один літопис s.mom. Значущі відкриття мають стабільний ref (odd:<id>, set:<id>, loc:<id>, zone:<id>) — один запис на
-   ref, повторний огляд нічого не додає. Збереження: записи з ref і віхи (початок, доби, розділи, звитяги) не витісняються;
-   решта — кільцевий буфер MOM_FREE. Фільтри — групи чинних видів MK; група без жодного запису не показується. */
-const MOM_FREE=400,MOM_KEEP=new Set(['start','era','chap','boss']);
+/* P4.7.3: один літопис s.mom. Значущі відкриття мають стабільний ref (odd:<id>, set:<id>, loc:<id>, zone:<id>, note:<тема>,
+   boss:<ворог>) — один запис на ref, повтор нічого не додає (повторна перемога над ватажком — звичайний запис без ref).
+   Збереження: записи з дійсним ref і віхи (початок, доби, розділи) не витісняються; решта — кільцевий буфер MOM_FREE.
+   Фільтри — групи чинних видів MK; група без жодного запису не показується. */
+const MOM_FREE=400,MOM_KEEP=new Set(['start','era','chap']);
 const momProt=m=>!!m&&(!!m.ref||MOM_KEEP.has(m.k));
 function momTrim(){
   let over=s.mom.filter(m=>!momProt(m)).length-MOM_FREE;
@@ -23,25 +24,59 @@ function momTrim(){
 const CHRON_F=[{id:'all',n:'Усі'},{id:'ev',n:'Події',k:['start','beat','chap','boss','people','raid']},{id:'disc',n:'Відкриття',k:['disc','find','set']},
   {id:'res',n:'Дослідження',k:['note']},{id:'dev',n:'Розвиток',k:['lvl','fac']}];
 let chronF='all';
-function mom(k,n,d,img,mj,cid,ref){s.mom=s.mom||[];if(ref&&s.mom.some(m=>m.ref===ref))return;const m={t:Math.round(s.play||0),k,n,d:d||'',img:img||null,mj:mj?1:0,e:Math.max(0,(s.eraT||[0]).length-1)};if(cid)m.cid=cid;if(ref)m.ref=ref;s.mom.push(m);momTrim();dirty=1}
-// Значущі факти: знахідка (усі OD унікальні), завершений набір, приховане місце. Текст документа не розкривається.
+function mom(k,n,d,img,mj,cid,ref){s.mom=Array.isArray(s.mom)?s.mom:[];if(ref&&s.mom.some(m=>m.ref===ref))return;const m={t:Math.round(s.play||0),k,n,d:d||'',img:img||null,mj:mj?1:0,e:Math.max(0,(s.eraT||[0]).length-1)};if(cid)m.cid=cid;if(ref)m.ref=ref;s.mom.push(m);momTrim();dirty=1}
+// Значущі факти: знахідка (усі OD унікальні), завершений набір, приховане місце, підтверджений висновок. Текст документа
+// не розкривається. Тексти — чинні (опис речі, OSET, LOC, факт нотаток), нових немає.
 const chronFindRec=id=>({k:'find',n:OD[id].n,d:OD[id].doc?'Документ лежить в архіві хранителя.':OD[id].d,img:{t:'icon',id:ODI[id]},ref:'odd:'+id});
 const chronSetRec=st=>({k:'set',n:OSET[st].n,d:'Набір зібрано: '+OSET[st].gt+'.',img:null,mj:1,ref:'set:'+st});
+const chronLocRec=id=>({k:'disc',n:LOC[id].n,d:LOC[id].d,img:{t:'scene',id:id==='bay'?'bayHigh':id},ref:'loc:'+id});
 const NAV_ZONE_REC={k:'disc',n:'Штурманський відсік',d:'За засувкою з трьома кільцями відкрився вузький відсік штурмана.',img:null,ref:'zone:navigator'};
+// Висновок дослідження — лише встановлений факт теми (CLUE kind fact) з його чинним текстом.
+const CHRON_NOTES={stones:'stones.cache'};
+const chronNoteRec=t=>({k:'note',n:NOTE_TOPICS.find(x=>x.id===t).n,d:CLUE[CHRON_NOTES[t]].text(),img:null,mj:1,ref:'note:'+t});
 function chronRec(r){mom(r.k,r.n,r.d,r.img,r.mj,null,r.ref)}
 function chronFind(id){if(OD[id]&&s.odd[id])chronRec(chronFindRec(id))}
-/* Міграція старих збережень (ідемпотентна): наявним записам «відкриття» місць додаємо ref за однозначною назвою; відомим фактам
-   без запису — запис «відновлено з пам'яті» з невідомою датою (nd). Ні нагород, ні змін s.play/eraT, ні нових подій. */
+function chronNote(t){if(CHRON_NOTES[t]&&CLUE[CHRON_NOTES[t]].known())chronRec(chronNoteRec(t))}
+/* Санітизація й міграція (при кожному завантаженні, ідемпотентно; true — щось змінено, сейв треба записати):
+   1. Відкидає непридатні записи (не об'єкт, без виду чи назви); виправляє поля, не чіпаючи наявних дат (зіпсована дата —
+      «невідома»).
+   2. ref: невідомий чи вже недійсний знімається (запис лишається, але без захисту); дублікати одного ref зливаються —
+      лишається найраніший датований запис.
+   3. Старим записам місць і звитяг додає ref за однозначною назвою.
+   4. Давній f.martinSet нормалізує в oset.martin без виплати.
+   5. Відомим фактам без запису (знахідки, набори, усі відкриті місця, відсік, висновки) додає запис «відновлено з пам'яті»:
+      nd — дата невідома; s.play, eraT, досвід, нагороди не змінюються, нових подій і діалогів немає. */
 function chronMigrate(){
-  if(!Array.isArray(s.mom))return false;
-  let ch=false;const has=new Set(s.mom.map(m=>m.ref).filter(Boolean));
+  let ch=false;
+  if(!Array.isArray(s.mom)){s.mom=[];ch=true}
+  const ok=m=>m&&typeof m==='object'&&!Array.isArray(m)&&typeof m.k==='string'&&typeof m.n==='string';
+  const L0=s.mom.length;s.mom=s.mom.filter(ok);if(s.mom.length!==L0)ch=true;
+  for(const m of s.mom){
+    if(!Number.isFinite(m.t)){m.t=0;m.nd=1;ch=true}
+    if(!Number.isInteger(m.e)||m.e<0){m.e=0;ch=true}
+    if(typeof m.d!=='string'){m.d='';ch=true}
+    if('ref' in m&&!refValid(m.ref)){delete m.ref;ch=true}
+  }
+  const best={};
+  for(const m of s.mom)if(m.ref){const b=best[m.ref];if(!b||(b.nd&&!m.nd)||(!b.nd===!m.nd&&m.t<b.t))best[m.ref]=m}
+  const L1=s.mom.length;s.mom=s.mom.filter(m=>!m.ref||best[m.ref]===m);if(s.mom.length!==L1)ch=true;
+  const has=new Set(s.mom.map(m=>m.ref).filter(Boolean));
   const byName={};for(const id of Object.keys(LOC))(byName[LOC[id].n]=byName[LOC[id].n]||[]).push(id);
-  for(const m of s.mom)if(m&&m.k==='disc'&&!m.ref){const L=(byName[m.n]||[]).filter(id=>s.disc[id]);if(L.length===1&&!has.has('loc:'+L[0])){m.ref='loc:'+L[0];has.add(m.ref);ch=true}}
+  const bossBy={};for(const t of Object.keys(EN))if(EN[t].boss)bossBy[`Переможено: ${EN[t].n}`]=t;
+  for(const m of s.mom)if(!m.ref){
+    let r='';
+    if(m.k==='disc'){const L=(byName[m.n]||[]).filter(id=>s.disc[id]);if(L.length===1)r='loc:'+L[0]}
+    else if(m.k==='boss'&&bossBy[m.n])r='boss:'+bossBy[m.n];
+    if(r&&!has.has(r)){m.ref=r;has.add(r);ch=true}
+  }
+  if(s.f.martinSet&&!(s.oset||{}).martin){s.oset={...(s.oset||{}),martin:1};ch=true}
   const e=Math.max(0,(s.eraT||[0]).length-1),t=Math.round(s.play||0);
   const add=r=>{if(has.has(r.ref))return;s.mom.push({t,k:r.k,n:r.n,d:r.d,img:r.img||null,mj:r.mj?1:0,e,ref:r.ref,nd:1});has.add(r.ref);ch=true};
+  for(const id of Object.keys(s.disc||{}))if(LOC[id]&&s.disc[id])add(chronLocRec(id));
   for(const id of Object.keys(s.odd||{}))if(OD[id]&&s.odd[id])add(chronFindRec(id));
-  for(const st of Object.keys(s.oset||{}))if(OSET[st]&&s.oset[st])add(chronSetRec(st));
+  for(const st of Object.keys(OSET))if(setDone(st))add(chronSetRec(st));
   if(s.localProgress?.hold?.navOpen)add(NAV_ZONE_REC);
+  for(const tp of Object.keys(CHRON_NOTES))if(CLUE[CHRON_NOTES[tp]].known())add(chronNoteRec(tp));
   if(ch)momTrim();
   return ch;
 }
