@@ -1000,7 +1000,8 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       const mobile=width<500,p=await page(width,mobile?780:900,{hasTouch:mobile}),tag=' · '+width;
       await p.addStyleTag({content:'#toast{display:none!important}'});
       const ld=async(raw,setup)=>{await p.evaluate(([raw,setup])=>{const d=JSON.parse(raw);Date.now=()=>d.ts;if(setup)eval(setup);localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];popB='';render()},[raw,setup||'']);await p.waitForTimeout(200)};
-      const hit=async loc=>{await loc.scrollIntoViewIfNeeded();if(mobile)await loc.tap();else await loc.click();await p.waitForTimeout(150)};
+      const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
+      const hit=async loc=>{for(let n=0;;n++){await calm();try{if(mobile)await loc.tap({timeout:4000});else await loc.click({timeout:4000});break}catch(e){if(n>=4)throw e}}await p.waitForTimeout(150)};
       const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
       // Підвкладка журналу через дворівневу навігацію: спершу розділ, потім підвкладка.
       const jsub=async id=>{const g=await p.evaluate(x=>jGroupOf(x).id,id);if(!await p.locator(`#main [data-a="jt"][data-i="${id}"]`).count())await hit(p.locator(`#main [data-a="jg"][data-i="${g}"]`));await hit(p.locator(`#main [data-a="jt"][data-i="${id}"]`))};
@@ -1085,8 +1086,11 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       await p.addStyleTag({content:'#toast{display:none!important}'});
       // Сюжетні діалоги, що гра показує сама (рецепти тощо), закриваємо штатно — вони не предмет перевірки.
       const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
-      const hit=async loc=>{await calm();await loc.scrollIntoViewIfNeeded();if(touch)await loc.tap();else await loc.click();await p.waitForTimeout(150)};
-      const key=async loc=>{await calm();await loc.focus();await p.keyboard.press('Enter');await p.waitForTimeout(150)};
+      // tap/click самі прокручують і перечитують елемент, якщо гра перемалювала його між кроками.
+      // Діалог може з'явитися наступним тактом гри просто між кроками: тоді закриваємо його й повторюємо дію.
+      const retry=async f=>{for(let n=0;;n++){await calm();try{await f();break}catch(e){if(n>=4)throw e}}await p.waitForTimeout(150)};
+      const hit=loc=>retry(()=>touch?loc.tap({timeout:4000}):loc.click({timeout:4000}));
+      const key=loc=>retry(async()=>{await loc.focus({timeout:4000});await p.keyboard.press('Enter')});
       const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
       const foc=()=>p.evaluate(()=>{const e=document.activeElement;return e?.id||(e?.dataset?.a?e.dataset.a+':'+e.dataset.i:'')});
       await p.evaluate(raw=>{const d=JSON.parse(raw);Date.now=()=>d.ts;d.tab='journal';d.jt='cook';d.qj.cat='side';
