@@ -1365,6 +1365,24 @@ button.nw[data-q="opt"]::after{display:none}
 /* Кімната за дверима (P4.7.5): ілюстрація креслення в архіві. */
 .ks-sketch{display:block;margin:8px 0}
 .art-detail .shelf-item .ks-sketch img{width:min(100%,288px);height:auto;border:1px solid #a89c82;background:none}
+/* Припливний грот (P4.7.6): вода, світіння водоростей, риби й краплі — лише атмосфера, без реакції гравця. */
+.scn .grot-deco{position:absolute;pointer-events:none;image-rendering:pixelated}
+.scn .grot-water{opacity:.72}
+.scn .grot-glow{position:absolute;pointer-events:none;z-index:95;border-radius:50%;background:radial-gradient(closest-side,rgba(150,214,140,.34),rgba(111,138,76,.12) 60%,transparent);mix-blend-mode:screen;transition:opacity .6s}
+.scn:has(.xl-spot) .grot-glow{opacity:.35}
+.scn .grot-swim{opacity:.55}
+.scn .grot-swim.grot-silver{opacity:.8}
+.scn .grot-drip{position:absolute;width:.35%;height:1.6%;background:#b3c5c4;border-radius:0 0 50% 50%;pointer-events:none;z-index:96;opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .scn .grot-glow{animation:grot-glow 5.5s ease-in-out infinite alternate}
+  .scn .grot-swim{animation:grot-swim 9s ease-in-out infinite alternate}
+  .scn .grot-drip{animation:grot-drip 4.2s ease-in infinite}
+  .scn .grot-drip.d1{animation-delay:2.3s;animation-duration:5.6s}
+}
+@keyframes grot-glow{from{opacity:.65}to{opacity:1}}
+@keyframes grot-swim{from{translate:0 0}to{translate:30% 4%}}
+@keyframes grot-drip{0%,70%{opacity:0;translate:0 0}72%{opacity:.9}100%{opacity:0;translate:0 900%}}
+.grot-found{margin-top:6px}
 </style>
 </head>
 <body>
@@ -3181,7 +3199,7 @@ const RC=[
   {id:'winchRestore',n:'Відновлення лебідки',action:'Відновити лебідку',src:'Зиновій показав, як випрямити руків’я й замінити зламані зубці.',d:'Один переносний механізм для міцних точок кріплення.',c:{wood:32,scrap:18},tool:1},
   {id:'rodUp',src:'Котушка віддає волосінь рівно. З нею можна докинути за мілину.',n:'Вудка з котушкою',d:'Відкриває риболовлю на глибшій воді.',c:{wood:60,scrap:24},tool:1},
   {id:'sling',src:'Після сутички з крабом ти думаєш, як бити здалеку.',out:'sling',c:{wood:14,fish:3}},
-  {id:'lamp',src:'У трюмах і печерах темно. Без світла туди не спуститися.',out:'lamp',c:{scrap:12,oil:6},req:()=>legacyLampPlan()||holdDarkSeen()||kstudyDarkSeen()},
+  {id:'lamp',src:'У трюмах і печерах темно. Без світла туди не спуститися.',out:'lamp',c:{scrap:12,oil:6},req:()=>legacyLampPlan()||holdDarkSeen()||kstudyDarkSeen()||grottoDarkSeen()},
   {id:'pack1',src:'З оглядової видно, як далеко доведеться ходити. Знадобиться ранець.',n:'Ранець',d:'Рюкзак на 4 зброї й +3 до вантажопідйомності.',c:{wood:20,tar:5},tool:1,req:()=>s.floors.gallery},
   {id:'pack2',src:'Металургія підказує, як зробити міцний каркас для більшого ранця.',n:'Ранець мандрівника',d:'Рюкзак на 5 зброї й ще +3 до вантажопідйомності.',c:{iron:4,tar:6},tool:1,req:()=>s.f.pack>=1&&s.rs.metal},
   {id:'belt1',src:'Щоб ліки були під рукою в бою, потрібні кишені на поясі.',n:'Пояс із кишенями',d:'Пояс на 4 предмети замість 2.',c:{wood:12,tar:4},tool:1,req:()=>s.floors.gallery},
@@ -4265,7 +4283,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   raidCheck();tutTick();shoreFindTick();
   const newHook=hookWaterTick(shoreDt);
   rakeSandTick(shoreDt,newHook||!!(s.flot&&s.flot!==oldFlot)||!!(s.shf&&s.shf!==oldShf));
-  rodWaterTick();localZoneTick();
+  rodWaterTick();localZoneTick();grotTick();
 }
 
 
@@ -4706,7 +4724,7 @@ function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;
   envTurn(c);if(c.poison>0){c.poison--;s.h.hp-=2;fxP({t:'txt',x:c.hx,y:c.hy,v:'−2',k:'hurt'},80);cbLog('Отрута пече: −2 здоров’я.')}if(!surv()){cbEnd('lose');return}
   if(!alive(c).length){cbEnd('win');return}
   for(const k in c.cds)if(c.cds[k]>0&&c.cds[k]<99)c.cds[k]--;
-  c.guard=0;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?2:0))}
+  c.guard=0;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?2:0));fxTurnStart(c)}
 let lastCb=null;
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];for(const w in c.wmg||{})g.push(`Майстерність «${IT[w].n}»: +${c.wmg[w]} (рівень ${wmLv(w)})`);
@@ -5513,7 +5531,7 @@ function rLocalZone(){
   const desc=typeof z.desc==='function'?z.desc():z.desc;
   let h=xlPanelHTML()+'<section><h2>'+z.title()+'</h2><p>'+desc+'</p><div class="act">'+btn(localBackLabel(z),'zoneBack',id,{cls:'toggle'})+'</div>';
   for(const [k,o] of Object.entries(z.objects||{})){
-    const action=!o.ready||o.ready(p)?btn(localLabel(o,p),'zoneAct',id+':'+k,o.ok?{ok:()=>o.ok(p)}:{}):'';
+    const action=!o.ready||o.ready(p)?btn(localLabel(o,p),'zoneAct',id+':'+k,{...(o.ok?{ok:()=>o.ok(p)}:{}),...(o.cd?{cd:o.cd,cs:o.cs}:{})}):'';
     const observation=p[k]&&o.text&&(!o.obsReady||o.obsReady(p))?'<p class="m">'+localObservation(o,p)+'</p>':'';
     if(action||observation)h+='<div class="tdet">'+action+observation+'</div>';
   }
@@ -5529,7 +5547,7 @@ function martinHoldReady(){return holdDarkSeen()&&!!holdLight()}
 function martinRatsReady(){return !s.f.rats&&martinHoldReady()}
 const legacyLampPlan=()=>!!(s.disc.chaika||s.disc.cave);
 const holdOilNeeded=()=>rcCost(RC.find(r=>r.id==='lamp')).oil;
-const holdOilReady=()=>!!((holdDarkSeen()||kstudyDarkSeen())&&s.f.zinovii&&!holdOwnedLight()&&s.r.oil<holdOilNeeded());
+const holdOilReady=()=>!!((holdDarkSeen()||kstudyDarkSeen()||grottoDarkSeen())&&s.f.zinovii&&!holdOwnedLight()&&s.r.oil<holdOilNeeded());
 
 function holdOil(){
   if(!zinoviiInteractionHere()||s.at||!localCanAct()||!holdOilReady()||s.r.fish<1)return;
@@ -6123,7 +6141,7 @@ function xlAim(id,k){
 }
 // Перший фактичний вхід до трюму зі світлом відкриває ручну функцію ліхтаря й коротку довідку.
 function xlOnEnter(id){
-  if(!['hold','kstudy'].includes(id)||!holdLight())return;
+  if(!['hold','kstudy','grotto'].includes(id)||!holdLight())return;
   toolUnlock('light');
   tutOffer('xlight');
 }
@@ -6612,6 +6630,8 @@ function klPanelHTML(p){
    експерименти, зв'язок зі спорудами) — лише зачіпки: KSTUDY_FUTURE нічого не робить. */
 const KSTUDY_INTRO='За кам’яною стіною відкривається невелика кімната. На полицях стоять книги, на столі лежать пожовклі аркуші. У повітрі пахне воском, старим деревом та сирим каменем. Здається, останній відвідувач залишив це місце поспіхом.';
 const KS_DOCS=['kdiary','kreg','kobs','kdraw'];
+// Зауваження рев'ю #198: «такого знака ти ще не бачив» — лише поки напис у гроті (P4.7.6) не оглянуто.
+const kstudyPlateText=()=>KS_TXT.plate+(grotInscSeen()?'':' Такого знака ти ще не бачив.');
 const kstudyP=()=>s.localProgress?.kstudy&&typeof s.localProgress.kstudy==='object'?s.localProgress.kstudy:{};
 const kstudyDarkSeen=()=>!!kstudyP().visited;
 // Що кабінет успадковано від поколінь хранителів — лише після прочитаного реєстру чи щоденника.
@@ -6646,7 +6666,7 @@ const KS_TXT={
   glass:'Скло не схоже на звичайне: у ньому ніби застигла глибина. Тріщина йде від краю майже до середини.',
   socket:'Невелике гніздо з тонкими пазами. Що мало в ньому стояти — не зрозуміти.',
   rings:'Два кільця ледь зрушують, решта заклинили. Ти не наважуєшся тиснути сильніше.',
-  plate:'Мала латунна табличка в основі приладу. На ній вибито знак: ромб, перетятий віссю, усередині — двосхилий контур і точка трохи нижче середини. Такого знака ти ще не бачив.',
+  plate:'Мала латунна табличка в основі приладу. На ній вибито знак: ромб, перетятий віссю, усередині — двосхилий контур і точка трохи нижче середини.',
   xlWax:'На краю стола застиглі патьоки воску — свічку тут не раз лишали догоряти.'
 };
 LOCAL_ZONES.kstudy={tab:'tower',at:'',parent:'keeper',title:()=>kstudyLegacyKnown()?'Кабінет хранителів':'Кімната за дверима',
@@ -6667,7 +6687,8 @@ LOCAL_ZONES.kstudy={tab:'tower',at:'',parent:'keeper',title:()=>kstudyLegacyKnow
     rings:{label:'Спробувати повернути кільця',ready:p=>!!p.device,text:KS_TXT.rings},
     // Табличку в основі приладу вихоплює рухоме світло (каганця досить); далі — свідомий огляд.
     plate:{label:'Оглянути табличку',ready:p=>!!p.xl?.plate,x:190,y:107,art:seen=>kstudyPlateArt(seen),
-      found:'Світло вихоплює в основі приладу маленьку табличку.',text:KS_TXT.plate},
+      found:'Світло вихоплює в основі приладу маленьку табличку.',text:()=>kstudyPlateText(),
+      run(p){p.plate=1;say(kstudyPlateText(),'world');grotMatchCheck()}},
     xlWax:{label:'Оглянути патьоки воску',ready:p=>!!p.xl?.xlWax,x:232,y:62,art:seen=>kstudyWaxArt(seen),
       found:'Світло вихоплює застиглі патьоки на краю стола.',text:KS_TXT.xlWax},
     desk:{label:'Оглянути письмовий стіл',x:226,y:70,art:seen=>kstudyDeskArt(seen),
@@ -6723,9 +6744,261 @@ Object.assign(CLUE,{
   'legacy.glass':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().glass,text:()=>KS_TXT.glass},
   'legacy.socket':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().socket,text:()=>KS_TXT.socket},
   'legacy.plateFound':{topic:'legacy',kind:'found',known:()=>!!kstudyP().xl?.plate&&!kstudyP().plate,text:()=>'Табличка в основі приладу.'},
-  'legacy.plate':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().plate,text:()=>'Невідомий знак на табличці приладу: '+KS_TXT.plate.split('На ній вибито знак: ')[1],
+  'legacy.plate':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().plate,text:()=>'Невідомий знак на табличці приладу: '+kstudyPlateText().split('На ній вибито знак: ')[1],
     img:()=>pxURL('ks:sign',()=>HI(keeperSignArt)(48)),iw:96,ih:96}
 });
+/* ============ ПРИПЛИВНИЙ ГРОТ (P4.7.6, #199) ============
+   Мирна дослідницька локальна зона `grotto` під скелями берега. Не плутати з печерою контрабандистів (мапа, бої).
+   Відкриття: після знайомства з припливом (tideKnown) на відпливі (tideLow) на березі видно природну щілину; явний огляд
+   (дія grotLook) ставить s.f.grotto. Далі вхід і вихід на сухий верхній виступ — за всіх фаз.
+   Вода — лише чинний цикл TIDE (tideStage/tideLow/shoreTideLevel/tideCyc), власного таймера немає.
+   Виступ, водойма й верхні об'єкти доступні завжди; нижня полиця, її знахідки й повний огляд напису — лише на відпливі,
+   перевірка фази — в самій дії (ready). Небезпечний стан один: p.down (на нижній полиці). Коли вода прибуває, grotTick
+   повертає на виступ без втрат; reload чи вихід із зони теж знімають p.down.
+   Стан: s.localProgress.grotto (огляди, знахідки, xl — виявлене світлом), s.grotFish = {вид: останній tideCyc кидка},
+   улов — спільний s.bite з place:'grotto'. Риба й рецепт юшки — 29yb-cave-soup. Арт — 44-tidal-grotto. */
+const GROT_SPECIES=['silverfin','shadowfish'],GROT_CHANCE=.3;
+// Межі об'єктів сцени в логічних координатах (LZW×LZH); водойма потрібна для справжньої перевірки освітленості.
+const GROT_POOL={x:112,y:102,w:72,h:34};
+const grotP=()=>s.localProgress?.grotto&&typeof s.localProgress.grotto==='object'?s.localProgress.grotto:{};
+const grottoDarkSeen=()=>!!(s.f.grotto&&grotP().visited);
+const grotInscSeen=()=>!!grotP().insc;
+// Збіг знаків — лише коли явно оглянуто обидва: повний напис у гроті й табличку приладу в кабінеті.
+const grotMatch=()=>grotInscSeen()&&!!(s.localProgress?.kstudy&&s.localProgress.kstudy.plate);
+const GROT_MATCH='Один зі знаків на камені повторює знак на табличці невідомого приладу. Навряд чи це випадковість.';
+const GROT_TXT={
+  crack:'Між скелями біля води, там, де щойно стояло море, темніє вузька щілина. Ти протискаєшся кілька кроків — далі прохід ширшає, а знизу чути, як хлюпає вода.',
+  intro:'За щілиною — низький грот, куди заходить море. Під склепінням тихо хлюпає вода, на стінах поблискують прожилки, а біля води ледь світяться водорості. Біля входу — сухий кам’яний виступ.',
+  ledge:'Виступ біля входу сухий: на камені ні солі, ні водоростей. Сюди вода не сягає навіть на повній.',
+  chalk:'Біля краю виступу лежить білий камінь — м’який, крейдяний, лишає слід на пальцях. Ти береш його.',
+  chalkAgain:'Там, де лежав крейдяний камінь, лишилася біла пляма.',
+  mark:'Ти ведеш крейдою риску на стіні — на рівні сухого виступу. Тепер видно, докуди безпечно.',
+  minerals:'Під склепінням — тонкі прожилки, що іскрять, коли на них падає світло. Камінь тут твердий і холодний.',
+  algae:'Біля води на стіні — пасма водоростей. Вони ледь світяться блідо-зеленим; у темряві це світіння видно краще.',
+  pool:'Кругла водойма в кам’яній чаші. Навіть на відпливі в ній лишається вода.',
+  shelfHigh:'Нижню кам’яну полицю зараз заливає вода — видно лише, як над нею ходять хвилі.',
+  shelfMid:'Вода ще стоїть над нижньою полицею. Ступати туди небезпечно.',
+  shelfLow:'Вода відступила й відкрила нижню кам’яну полицю — мокру, всипану дрібним камінням. Туди можна спуститися.',
+  down:'Ти спускаєшся слизькими сходинками на нижню полицю.',
+  up:'Ти піднімаєшся назад на сухий виступ.',
+  rise:'Вода підступає до нижньої полиці. Ти вчасно піднімаєшся на виступ.',
+  stones:'Серед мокрого каміння — мушля, що давно стала каменем.',
+  stonesAgain:'Мокре каміння, обточене водою. Більше нічого цікавого.',
+  crystal:'У щілині полиці — прозорий кристал із рівними гранями. Ти обережно виламуєш його з каменю.',
+  inscHigh:'На гладкій плиті над полицею вирізано знаки. Нижній ряд зараз під водою — видно лише верхній.',
+  inscDim:'Борозни знаків проступають на плиті, але без світла на ній їх не роздивитися.',
+  insc:'На гладкій плиті над полицею — два ряди вирізаних знаків. Борозни глибокі й рівні, краї стерла вода. Жоден знак не схожий на літеру. Що вони означають — не зрозуміти.',
+  passage:'У правій стіні — низький прохід. Його склепіння викладене тесаним каменем, шов до шва. Вода стоїть під самим склепінням навіть на відпливі. Куди він веде — не видно.'
+};
+// Справжня геометрія: ядро активної плями світла торкається водойми.
+const grotLightOnPool=()=>xlActive()&&XL.zone==='grotto'&&xlBoxHit(GROT_POOL,XL.x,XL.y,xlCore(lightNow()));
+const grotLightOn=k=>{
+  if(!xlActive()||XL.zone!=='grotto')return false;
+  const t=xlTargets('grotto').find(t=>t.k===k);
+  return !!t&&xlBoxHit(t,XL.x,XL.y,xlCore(lightNow()));
+};
+function grotPoolText(){
+  let t=GROT_TXT.pool;
+  if(tideLow()&&grotLightOnPool())t+=' У світлі над дном зблискують срібні спинки дрібних риб.';
+  else if(tideStage()==='high'&&!xlActive())t+=' У темній воді біля дна повільно рухається чиясь тінь.';
+  else t+=' Вода тут спокійна, лише часом по ній розходяться кола.';
+  return t;
+}
+const grotShelfText=()=>tideLow()?GROT_TXT.shelfLow:tideStage()==='high'?GROT_TXT.shelfHigh:GROT_TXT.shelfMid;
+const grotLowHere=p=>tideLow()&&!!p.down;
+
+/* ---- берег: щілина між скелями ---- */
+const grotCrackVisible=()=>atShore()&&!s.f.grotto&&tideKnown()&&tideLow();
+function grotLook(){
+  if(!grotCrackVisible()||!localCanAct()||s.dlg.length)return;
+  s.f.grotto=1;say(GROT_TXT.crack,'world');dirty=1;save();
+}
+function grotShoreList(){return grotCrackVisible()?`<div class="act">${btn('Оглянути щілину між скелями','grotLook')}</div>`:''}
+
+/* ---- риба: один кидок на вид за монотонний цикл ---- */
+const grotFishState=()=>s.grotFish&&typeof s.grotFish==='object'&&!Array.isArray(s.grotFish)?s.grotFish:(s.grotFish={});
+// Який особливий улов можливий саме зараз. Перехідні фази — жодного.
+function grotEligible(){
+  if(tideLow()&&grotLightOnPool())return 'silverfin';
+  if(tideStage()==='high'&&!xlActive())return 'shadowfish';
+  return '';
+}
+// Кидок лише під час успішного придатного закидання, коли спільний s.bite вільний. Невдача теж фіксує цикл.
+function grotRoll(){
+  const sp=grotEligible();
+  if(!sp||s.bite)return;
+  const cyc=tideCyc(),g=grotFishState(),last=g[sp];
+  if(Number.isInteger(last)&&cyc<=last)return;
+  g[sp]=cyc;
+  if(s.f[sp+'Caught']&&Math.random()>=GROT_CHANCE)return;
+  s.bite={kind:'species',place:'grotto',species:sp};
+  say(sp==='silverfin'?'У світлі над дном метнулася срібна іскра — волосінь здригнулася.':'У темній воді щось важко потягло волосінь униз.','find');
+  sfx('fishBite');
+}
+const grotBite=()=>s.bite?.place==='grotto';
+function grotCast(){
+  if(localCurrent()!=='grotto'||!s.f.rod||grotBite()||onCd('fishing')||!localCanAct())return;
+  setCd('fishing',3);add('fish',wolf());s.c.fish++;
+  if(s.r.fish<capOf('fish')){const extra=fxAction('fish');if(extra)add('fish',extra)}
+  localState('grotto').cast=1;
+  sfx('splash');grotRoll();
+}
+
+/* ---- зона ---- */
+LOCAL_ZONES.grotto={tab:'shore',at:'',parent:'',title:()=>'Припливний грот',
+  entry:'Увійти до гроту',entryCalm:1,ready:()=>!!s.f.grotto,backLabel:'На берег',
+  entryArt:()=>grotCrackArt(true),entryX:200,entryY:106,
+  desc:()=>'Під низьким склепінням хлюпає вода. '+(tideLow()?'Зараз відплив: море відступило й відкрило нижню полицю.':tideStage()==='high'?'Зараз повна вода: море стоїть високо, нижню полицю залило.':'Вода рухається — то прибуває, то відступає.')+' Сухий виступ біля входу безпечний за будь-якої води.',
+  background:()=>grottoBg(),
+  scenery:p=>grottoScenery(p),exitArt:()=>grotExitArt(),exitY:6,lit:1,
+  onEnter:p=>grotOnEnter(p),extra:p=>grotExtra(p),
+  objects:{
+    ledge:{label:'Оглянути виступ',x:54,y:38,art:seen=>grotLedgeArt(seen),text:GROT_TXT.ledge},
+    chalk:{label:p=>p.chalk?'Оглянути місце біля виступу':'Оглянути білий камінь',x:96,y:37,art:(seen,p)=>grotChalkArt(!!p.chalk),artKey:p=>Number(!!p.chalk),
+      text:p=>p.chalk?GROT_TXT.chalkAgain:GROT_TXT.chalk,next:'mark',
+      run(p){const again=!!p.chalk;p.chalk=1;say(again?GROT_TXT.chalkAgain:GROT_TXT.chalk,again?'world':'find')}},
+    // Одним каменем — одна позначка; вона лишається на стіні назавжди.
+    mark:{label:'Позначити крейдою безпечний рівень',ready:p=>!!p.chalk&&!p.mark,run(p){p.mark=1;say(GROT_TXT.mark,'world')}},
+    minerals:{label:'Оглянути прожилки під склепінням',x:140,y:12,art:seen=>grotMineralArt(seen),text:GROT_TXT.minerals},
+    algae:{label:'Оглянути водорості',x:173,y:52,art:seen=>grotAlgaeArt(seen),text:GROT_TXT.algae},
+    pool:{label:'Оглянути водойму',x:GROT_POOL.x,y:GROT_POOL.y,art:seen=>grotPoolArt(seen),text:()=>grotPoolText()},
+    // Закидання — штатна дія вудки з тим самим cooldown; особливий улов вирішує grotRoll.
+    cast:{label:'Закинути вудку',ready:()=>!!s.f.rod&&!grotBite(),x:90,y:70,art:()=>grotRodArt(false),artKey:()=>0,
+      cd:'fishing',cs:3,opts:()=>({cls:'grot-rod',idle:'i-sway',inner:'<i class="bob" aria-hidden="true"></i>'}),run:()=>grotCast()},
+    catch:{label:()=>fishBiteLabel()+': витягнути',ready:()=>grotBite(),x:90,y:70,art:()=>grotRodArt(true),artKey:()=>1,
+      opts:()=>({cls:'grot-rod rod-catch',inner:'<i class="bob" aria-hidden="true"></i>'}),run(){if(grotBite())fishBiteResolve(true)}},
+    release:{label:'Відпустити',ready:()=>grotBite(),run(){if(grotBite())fishBiteResolve(false)}},
+    shelf:{label:'Оглянути нижню полицю',ready:p=>!p.down&&!(p.shelf&&tideLow()),x:196,y:108,art:()=>grotShelfArt(),artKey:()=>0,
+      text:()=>grotShelfText(),next:'down',run(p){p.shelf=1;say(grotShelfText(),'world')}},
+    down:{label:'Спуститися на нижню полицю',ready:p=>!!p.shelf&&tideLow()&&!p.down,x:196,y:108,art:()=>grotShelfArt(),artKey:()=>0,
+      next:'stones',run(p){p.down=1;say(GROT_TXT.down,'world')}},
+    up:{label:'Піднятися на виступ',ready:p=>!!p.down,x:193,y:70,art:()=>grotStepsArt(),
+      run(p){delete p.down;say(GROT_TXT.up,'world')}},
+    stones:{label:'Оглянути каміння на полиці',ready:p=>grotLowHere(p),x:250,y:104,art:(seen)=>grotStonesArt(!!s.odd.gshell),artKey:()=>Number(!!s.odd.gshell),
+      text:()=>s.odd.gshell?GROT_TXT.stonesAgain:GROT_TXT.stones,
+      run(p){p.stones=1;if(s.odd.gshell){say(GROT_TXT.stonesAgain,'world');return}odd('gshell',GROT_TXT.stones)}},
+    crystal:{label:'Узяти прозорий кристал',ready:p=>!!p.xl?.crystal&&grotLowHere(p)&&!p.crystal,x:228,y:100,art:()=>grotCrystalArt(),
+      found:'Світло вихоплює в щілині полиці прозорі грані.',
+      run(p){if(p.crystal)return;p.crystal=1;giveI('gcrystal');say(GROT_TXT.crystal+` ${I(IT.gcrystal.n)} — у торбі.`,'find');chronRec(grotRec('crystal'))}},
+    // Напис: зачіпку видно завжди; світло на відпливі виявляє плиту; огляд — за фазою, повний лише у світлі на відпливі.
+    insc:{label:'Роздивитися знаки на плиті',ready:p=>!!p.xl?.insc,x:208,y:46,art:()=>grotInscArt(),artKey:()=>0,
+      found:'Світло лягає на гладку плиту над полицею — на ній вирізані знаки.',
+      text:p=>p.insc?GROT_TXT.insc:p.inscTop?GROT_TXT.inscHigh:'',obsReady:p=>!!(p.insc||p.inscTop),
+      run(p){
+        if(tideLow()&&grotLightOn('insc')){const first=!p.insc;p.insc=1;say(GROT_TXT.insc,'world');if(first)chronRec(grotRec('insc'));grotMatchCheck();return}
+        if(!tideLow()){p.inscTop=1;say(GROT_TXT.inscHigh,'world');return}
+        say(GROT_TXT.inscDim,'world');
+      }},
+    passage:{label:'Оглянути затоплений прохід',x:282,y:66,art:seen=>grotPassageArt(seen),text:GROT_TXT.passage}
+  }};
+XL_ZONES.grotto={
+  areas:[{n:'біля виходу',x:0,y:0,w:60,h:44},{n:'над сухим виступом',x:0,y:44,w:110,h:40},{n:'під склепінням',x:110,y:0,w:90,h:56},
+    {n:'над водоймою',x:90,y:84,w:100,h:66},{n:'біля водоростей',x:180,y:56,w:30,h:46},{n:'на стіні над полицею',x:200,y:30,w:76,h:66},
+    {n:'над нижньою полицею',x:190,y:96,w:86,h:54},{n:'біля затопленого проходу',x:276,y:0,w:44,h:150},{n:'у темряві під стелею',x:60,y:0,w:50,h:44}],
+  look:['ledge','chalk','minerals','algae','pool','shelf','stones','passage'],
+  details:{
+    insc:{kind:'inspect',cue:'На стіні над полицею в світлі проступають рівні борозни.',ready:()=>tideLow()},
+    crystal:{kind:'plain',cue:'У щілині полиці в світлі щось ледь блищить.',ready:()=>tideLow()&&!!grotP().down&&!grotP().crystal}
+  }};
+LOCAL_OUTDOOR_ACTIONS.add('grotLook');
+
+const GROT_REC={zone:{k:'disc',n:'Припливний грот',d:'Між скелями берега на відпливі відкрилася щілина, а за нею — грот, куди заходить море.',img:null,mj:1,ref:'zone:grotto'},
+  crystal:{k:'find',n:'Прозорий кристал',d:'Знайдено на нижній полиці припливного гроту.',img:{t:'icon',id:'gcrystal'},ref:'grot:crystal'},
+  insc:{k:'find',n:'Знаки на плиті в гроті',d:'Над нижньою полицею гроту вирізано два ряди незрозумілих знаків.',img:null,ref:'grot:insc'}};
+const grotRec=k=>GROT_REC[k];
+function grotChronRecs(){const p=grotP(),L=[];if(grottoDarkSeen())L.push(GROT_REC.zone);if(p.crystal)L.push(GROT_REC.crystal);if(p.insc)L.push(GROT_REC.insc);return L}
+function grotMatchCheck(){
+  if(!grotMatch()||s.mom.some(m=>m.ref==='note:grotto'))return;
+  say(GROT_MATCH,'world');chronNote('grotto');
+}
+function grotOnEnter(p){
+  delete p.down;
+  if(p.intro)return;
+  p.intro=1;chronRec(GROT_REC.zone);
+  dlg({k:'find',title:'Припливний грот',body:`<p>${GROT_TXT.intro}</p>`});
+}
+function grotExtra(p){
+  let h='';
+  if(grotBite())h+=`<p class="m" role="status">${s.bite.species&&s.f[s.bite.species+'Caught']?'На гачку знову печерна риба.':'На гачку — щось незнайоме.'} Улов почекає, поки ти його забереш.</p>`;
+  if(p.down)h+='<p class="m">Ти на нижній полиці. Коли вода почне прибувати, доведеться піднятися.</p>';
+  if(p.mark)h+='<p class="m">На стіні біліє твоя крейдяна риска — рівень сухого виступу.</p>';
+  if(s.odd.gshell)h+=`<div class="act grot-found" role="group" aria-label="Знайдене тут">${btn(OD.gshell.n,'artOpen','gshell',{cls:'toggle'})}</div>`;
+  return h;
+}
+// Вода прибуває, гравець пішов із зони чи гра завантажилась не на відпливі — повернення на виступ без втрат.
+function grotTick(){
+  const p=s.localProgress?.grotto;
+  if(p&&typeof p==='object'&&p.down&&!(localCurrent()==='grotto'&&tideLow())){
+    const here=localCurrent()==='grotto';delete p.down;
+    if(here){say(GROT_TXT.rise,'world');if(xlActive())xlScan()}
+    dirty=1;save();
+  }
+  grotMatchCheck();
+}
+
+/* ---- предмети й знахідки ---- */
+Object.assign(IT,{
+  gcrystal:{n:'Прозорий кристал',ic:'*',d:'Чистий, з рівними гранями; крізь нього світло розкладається на смуги. Для чого він — поки невідомо.'},
+  silverfin:{n:'Сріблянка',ic:'~',d:'Дрібна риба зі срібною лускою з водойми гроту. Інгредієнт для кухні.'},
+  shadowfish:{n:'Тіньовик',ic:'~',d:'Темна риба з глибини гротової водойми. Інгредієнт для кухні.'}
+});
+Object.assign(ICO,{
+  gcrystal:['............','.....7......','....767.....','...76567....','...75657....','..765567....','..756657....','...7667.....','....77......','............','............','............'],
+  silverfin:['............','............','............','...677......','..6777676.7.','.567776777..','.5667767776.','..556666.7..','...555......','............','............','............'],
+  shadowfish:['............','............','.......1....','...1122..1..','..1222321.1.','.11232222111','.1222222211.','..112111..1.','....11......','............','............','............'],
+  gshell:['............','............','....aaa.....','...a999a....','..a9a9a9a...','..a99999a...','..a9a9a9a...','...a999a....','....aaa.....','.....a......','............','............']
+});
+Object.assign(ILD,{gcrystal:IT.gcrystal.d,silverfin:IT.silverfin.d,shadowfish:IT.shadowfish.d});
+Object.assign(OD,{gshell:{xp:0,n:'Скам’яніла мушля',d:'Колись жива мушля стала каменем: смужки на стулці ще видно, але вона важка й холодна. Таких на березі не знайти.'}});
+ODI.gshell='gshell';
+SHELF_SECT.find(x=>x.id==='shore').ids.push('gshell');
+
+/* ---- нотатки «Припливний грот» ---- */
+NOTE_TOPICS.push({id:'grotto',n:'Припливний грот'});
+TOPIC_ITEMS.grotto=['gshell'];
+Object.assign(CLUE,{
+  'grotto.ledge':{topic:'grotto',kind:'obs',known:()=>!!grotP().ledge,text:()=>GROT_TXT.ledge},
+  'grotto.mark':{topic:'grotto',kind:'obs',known:()=>!!grotP().mark,text:()=>'На стіні гроту крейдою позначено рівень сухого виступу — докуди безпечно за будь-якої води.'},
+  'grotto.shelf':{topic:'grotto',kind:'obs',known:()=>!!grotP().shelf,text:()=>'Нижня кам’яна полиця відкривається лише на відпливі; на повній воді її заливає.'},
+  'grotto.pool':{topic:'grotto',kind:'obs',known:()=>!!grotP().pool,text:()=>GROT_TXT.pool},
+  'grotto.algae':{topic:'grotto',kind:'obs',known:()=>!!grotP().algae,text:()=>GROT_TXT.algae},
+  'grotto.minerals':{topic:'grotto',kind:'obs',known:()=>!!grotP().minerals,text:()=>GROT_TXT.minerals},
+  'grotto.silverfin':{topic:'grotto',kind:'obs',known:()=>!!s.f.silverfinCaught,text:()=>'Сріблянка трапилася на відпливі, коли світло лягало на водойму.'},
+  'grotto.shadowfish':{topic:'grotto',kind:'obs',known:()=>!!s.f.shadowfishCaught,text:()=>'Тіньовик узявся на повній воді, у темряві.'},
+  'grotto.crystal':{topic:'grotto',kind:'obs',known:()=>!!grotP().crystal,text:()=>'На нижній полиці у щілині каменю знайшовся прозорий кристал.'},
+  'grotto.inscFound':{topic:'grotto',kind:'found',known:()=>!!grotP().xl?.insc&&!grotP().insc&&!grotP().inscTop,text:()=>'Плита зі знаками над нижньою полицею.'},
+  'grotto.inscTop':{topic:'grotto',kind:'obs',known:()=>!!grotP().inscTop&&!grotP().insc,text:()=>'На плиті над нижньою полицею вирізано знаки; нижній ряд закриває вода.'},
+  'grotto.insc':{topic:'grotto',kind:'obs',known:()=>grotInscSeen(),text:()=>GROT_TXT.insc,img:()=>pxURL('grot:inscsk',()=>HI(grotInscSketch)()),iw:128,ih:92},
+  'grotto.passage':{topic:'grotto',kind:'obs',known:()=>!!grotP().passage,text:()=>GROT_TXT.passage},
+  'grotto.match':{topic:'grotto',kind:'fact',known:()=>grotMatch(),text:()=>GROT_MATCH},
+  'legacy.match':{topic:'legacy',kind:'fact',known:()=>grotMatch(),text:()=>GROT_MATCH}
+});
+CHRON_REF.grot={valid:id=>id==='crystal'?!!grotP().crystal:id==='insc'?grotInscSeen():false,topic:()=>'grotto'};
+
+/* ---- санітизація (без міграцій старих версій) ---- */
+const GROT_FLAGS=['visited','intro','ledge','chalk','mark','minerals','algae','pool','cast','shelf','down','stones','crystal','insc','inscTop','passage'];
+function grotSanitize(){
+  if(s.f.grotto)s.f.grotto=1;
+  const p=s.localProgress?.grotto;
+  if(p&&typeof p==='object'&&!Array.isArray(p)){
+    if(!s.f.grotto){for(const k of Object.keys(p))delete p[k]}
+    for(const k of GROT_FLAGS)if(k in p){if(p[k])p[k]=1;else delete p[k]}
+    if(p.mark&&!p.chalk)p.chalk=1;
+    if(p.down&&!tideLow())delete p.down;
+    for(const k of ['insc','crystal'])if(p[k]&&!p.xl?.[k])p.xl={...(p.xl||{}),[k]:1};
+  }
+  const g=s.grotFish,ok={};
+  if(g&&typeof g==='object'&&!Array.isArray(g))for(const k of GROT_SPECIES)if(Number.isInteger(g[k])&&g[k]>=0)ok[k]=g[k];
+  s.grotFish=ok;
+  // Один спільний улов: місце й вид мають відповідати одне одному.
+  const b=s.bite;
+  if(b&&typeof b==='object'){
+    if(!own(FISH_SPOTS,b.place))b.place='shore';
+    if(b.place==='grotto'&&(!s.f.grotto||b.kind!=='species'||!GROT_SPECIES.includes(b.species)))s.bite=null;
+    else if(b.place!=='grotto'&&b.kind==='species'&&GROT_SPECIES.includes(b.species))s.bite=null;
+  }
+}
+FISH_SPOTS.grotto={name:'Водойма в гроті',species:''};
 /* ============ ЕТАП I: ІНСТРУМЕНТИ Й ПЕРШИЙ СЕКРЕТ ============
    Граблі — перший інструмент, що змінює берег: уламок віддає більше брухту.
    Три камені з вибитими літерами (P4.7.4, #195): перший — на піску біля маяка, другий виходить із води на відпливі,
@@ -7956,6 +8229,8 @@ const FOOD_FX={
   guard:{n:'Міцність',on:'fight',d:p=>`захист ${p}: поглинає шкоду від ударів ворогів`},
   step:{n:'Легкий крок',on:'fight',d:()=>'перший крок у бою на 1 ОД дешевший'},
   aim:{n:'Ясне око',on:'fight',d:p=>`+${p}% до влучання пострілами`},
+  // P4.7.6: юшка з печерної риби — +p здоров’я на початку 2–5-го ходу героя (не більше 4 разів), лише в бою.
+  tide:{n:'Тепло печерної юшки',on:'fight',d:p=>`+${p} здоров’я на початку 2–5-го ходу`},
   // Дослідницькі бонуси: заряд — одна успішна ручна дія.
   catch:{n:'Рибальська вдача',on:'fish',d:p=>`+${p} риба за закидання`},
   salvage:{n:'Сила на розбір',on:'scrap',d:p=>`+${p} брухт за розбір уламків`}
@@ -8014,8 +8289,20 @@ function fxFightStart(c){
     else if(id==='guard'){c.shield=p;log.push(`Міцність: захист ${p}.`)}
     else if(id==='step'){c.freeStep=1;log.push('Легкий крок: перший крок дешевший на 1 ОД.')}
     else if(id==='aim'){c.aim=p;log.push(`Ясне око: +${p}% до влучання пострілами.`)}
+    else if(id==='tide'){c.tideHeal={p,left:FX_TIDE_TURNS};log.push(`Тепло печерної юшки: +${p} здоров’я на початку кожного з ${FX_TIDE_TURNS} наступних ходів.`)}
   }
   return log;
+}
+// Початок справжнього нового ходу героя (кінець endTurn). Хід за повного здоров’я теж витрачає заряд.
+const FX_TIDE_TURNS=4;
+function fxTurnStart(c){
+  const t=c?.tideHeal;
+  if(!t||!(t.left>0))return;
+  t.left--;
+  const v=Math.max(0,Math.min(t.p,maxHP()-s.h.hp));
+  if(v>0){s.h.hp+=v;fxP({t:'txt',x:c.hx,y:c.hy,v:'+'+v,k:'heal'},80)}
+  cbLog(v>0?`Тепло юшки: +${v} здоров’я.`:'Тепло юшки: здоров’я й так повне.');
+  if(!t.left)delete c.tideHeal;
 }
 // Захист поглинає шкоду від ударів ворогів після броні.
 function fxShield(c,x){
@@ -8084,7 +8371,7 @@ function satietyHTML(){
   const fx=Object.entries(foodFx());
   if(!s.tabs.kitchen&&!fx.length)return '';
   const cap=satietyCap(),used=satietyUsed(),parts=satietyParts().map(p=>`${p[0]} +${p[1]}`).join(', ');
-  return `<section class="satiety"><h2>Ситість: ${used} з ${cap}${ih(`Ситість обмежує лише додаткові бонуси страв. Лікування й юшки її не займають. Місткість: ${parts}.`)}</h2>
+  return `<section class="satiety"><h2>Ситість: ${used} з ${cap}${ih(`Ситість обмежує лише додаткові бонуси страв. Звичайне лікування й лікувальні юшки її не займають; юшка з печерної риби займає, бо діє в бою. Місткість: ${parts}.`)}</h2>
     <div class="bar xp" aria-hidden="true"><i style="width:${cap?Math.min(100,used/cap*100):0}%"></i></div>
     ${fx.length?`<ul class="plain">${fx.map(([id,e])=>`<li>${fxLine(id,e)} ${s.cb?'':btn('Відмовитися','fxDropAsk',id,{cls:'toggle'})}</li>`).join('')}</ul>`:'<p class="m">Бонусів страв зараз немає.</p>'}
     <p class="m">Вільно ${Math.max(0,cap-used)}. ${parts}.</p></section>`;
@@ -8436,7 +8723,7 @@ function learnFishRecipe(id){
 function fishRecipeButtons(){
   return fishRecipesReady().map(D=>btn(D.ask,'fishRecipe',D.id)).join('');
 }
-const dishOk=D=>rcpKnown(D.id)&&afford(D.c,D.it)&&(!D.prov||s.r.prov+D.prov<=capOf('prov'));
+const dishOk=D=>rcpKnown(D.id)&&afford(D.c,D.it)&&(!D.pick||D.pick.some(has))&&(!D.prov||s.r.prov+D.prov<=capOf('prov'));
 function cookDone(id,q){const D=DISH.find(x=>x.id===id),n=q>=2?2:1,it=q>=3?id+'_t':id;giveI(it,n);s.c.cook=(s.c.cook||0)+1;
   say(q>=3?`${IT[it].n} — ${n} порції! Зиновій куштує й мовчки киває.`:q>=2?`${IT[id].n}: вийшло дві порції.`:`${IT[id].n}: готово.`,'build');kitTick();dirty=1}
 function cook(id,how){if(typeof MGH!=='undefined'&&!MGH.cook)MGH.cook=MGH_COOK;const D=DISH.find(x=>x.id===id);if(!D||!dishOk(D))return;
@@ -8446,6 +8733,8 @@ function cook(id,how){if(typeof MGH!=='undefined'&&!MGH.cook)MGH.cook=MGH_COOK;c
   if(!atFishKitchen()&&!(how==='plain'&&earlyCookHere()&&['ash','soup'].includes(id)))return;
   if(D.ingredient){
     if(!atFishKitchen())return;
+    // Один рецепт — явний вибір однієї особливої риби; списується лише вибрана, перевірка повторно тут.
+    if(D.pick){if(!D.pick.includes(how)||!has(how))return;pay(D.c,{[how]:1});cookDone(id,0);return}
     pay(D.c,D.it);
     if(D.prov){
       add('prov',D.prov);s.c.cook=(s.c.cook||0)+1;
@@ -8529,9 +8818,9 @@ function kitchenScene(){const W=RMW,H=RMH;let h=`<span data-sk="bg" data-sig="bg
   if(cooking)L.fire.push({x:388,y:194,r:57,e:.65,c:FIRE,n:2});
   return`<div class="scn rm wk" data-scn="kt" style="${scnD()}">${h}${fxCanvas('kt',W,H)}${lightLayers(W,H,L)}</div>`}
 function kitPopHTML(id){const head=(t)=>`<div class="bpop wide" role="dialog" aria-label="${t}"><div class="bph"><b>${t}</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>`;
-  if(id==='kt:pot'){const L=DISH.filter(D=>rcpKnown(D.id)),free=()=>!quietPotBusy();return head('Казан')+quietPotHTML()+`<div class="rlist">${L.map(D=>`<div class="row"><span><b>${IT[D.id].n}</b><br><span class="m">${IT[D.id].d}</span></span><span class="ccs">${costTxt(D.c,D.it)}</span>${D.ingredient?btn('Приготувати','cookp',D.id,{ok:()=>free()&&dishOk(D)}):btn('Варити біля казана','cook',D.id,{ok:()=>free()&&dishOk(D)})+btn('Звично','cookp',D.id,{ok:()=>free()&&dishOk(D)})}${D.prov?`<span class="m">${V(()=>s.r.prov+D.prov>capOf('prov')?'Потрібне місце для провізії.':'')}</span>`:''}</div>`).join('')}</div>
+  if(id==='kt:pot'){const L=DISH.filter(D=>rcpKnown(D.id)),free=()=>!quietPotBusy();return head('Казан')+quietPotHTML()+`<div class="rlist">${L.map(D=>`<div class="row"><span><b>${IT[D.id].n}</b><br><span class="m">${IT[D.id].d}</span></span><span class="ccs">${dishCostTxt(D)}</span>${D.pick?dishPickButtons(D,free):D.ingredient?btn('Приготувати','cookp',D.id,{ok:()=>free()&&dishOk(D)}):btn('Варити біля казана','cook',D.id,{ok:()=>free()&&dishOk(D)})+btn('Звично','cookp',D.id,{ok:()=>free()&&dishOk(D)})}${D.prov?`<span class="m">${V(()=>s.r.prov+D.prov>capOf('prov')?'Потрібне місце для провізії.':'')}</span>`:''}</div>`).join('')}</div>
     <p class="hint">Біля казана: тримай кипіння рівним — вийде дві порції, а коли рівно до кінця — дві смачні. Звично — одна звичайна порція. Інгредієнти не пропадають.</p></div>`}
-  if(id==='kt:table')return head('Стіл із припасами')+`<p class="m">Риба ${fmt(s.r.fish)}/${capOf('fish')}, провізія ${fmt(s.r.prov)}/${capOf('prov')}${s.seen.herb?`, трави ${fmt(s.r.herb)}`:''}.</p>${['flounder','cod','mussel'].filter(has).map(id=>`<p class="m">${pimg(icoURL(id),20,20,'','')} ${IT[id].n} ×${s.inv[id]}</p>`).join('')}<p class="m">Страви в торбі: ${Object.keys(IT).filter(k=>DISH.some(D=>k===D.id||k===D.id+'_t')&&has(k)).map(k=>`${IT[k].n} ×${s.inv[k]}`).join(', ')||'поки жодної'}.</p>${kitchenOrderProgress()}</div>`;
+  if(id==='kt:table')return head('Стіл із припасами')+`<p class="m">Риба ${fmt(s.r.fish)}/${capOf('fish')}, провізія ${fmt(s.r.prov)}/${capOf('prov')}${s.seen.herb?`, трави ${fmt(s.r.herb)}`:''}.</p>${['flounder','cod','mussel','silverfin','shadowfish'].filter(has).map(id=>`<p class="m">${pimg(icoURL(id),20,20,'','')} ${IT[id].n} ×${s.inv[id]}</p>`).join('')}<p class="m">Страви в торбі: ${Object.keys(IT).filter(k=>DISH.some(D=>k===D.id||k===D.id+'_t')&&has(k)).map(k=>`${IT[k].n} ×${s.inv[k]}`).join(', ')||'поки жодної'}.</p>${kitchenOrderProgress()}</div>`;
   if(id==='kt:book'){s.rcpNew=0;return head('Книга рецептів')+cookbookHTML()+'</div>'}
   if(id==='kt:boat'&&zhBoatGiven())return zhKitchenPop();
   return''}
@@ -8640,11 +8929,34 @@ function cookbookHTML(){
       const t=IT[D.id+'_t'];
       return `<div class="card"><h4>${pimg(icoURL(D.id),20,20,'','')} ${IT[D.id].n}</h4>
         <span class="m">${D.how}</span>
-        <p class="m"><b>Інгредієнти:</b> ${costTxt(D.c,D.it)}</p>
+        <p class="m"><b>Інгредієнти:</b> ${dishCostTxt(D)}</p>
         <p class="m"><b>${t?'Звичайна':'Результат'}:</b> ${dishResultLine(D,false)}</p>
         ${t?`<p class="m"><b>Смачна:</b> ${dishResultLine(D,true)}${s.tabs.kitchen?'':' (з’явиться разом із кухнею)'}</p>`:''}
         <p class="m"><b>Способи:</b> ${dishMethods(D).join(', ')}</p></div>`}).join('')}</div>`;
   }).join('')+'<p class="hint">Книга лише для читання: готують біля вогнища або на кухні. Ситість займають тільки бонуси страв.</p>';
+}
+/* ============ ЮШКА З ПЕЧЕРНОЇ РИБИ (P4.7.6, #199) ============
+   Один рецепт у спільному DISH: 2 звичайні риби, 1 плавник і ОДНА особлива риба з гроту на вибір (pick) — сріблянка або
+   тіньовик. Навчає Зиновій за чинною контекстною моделлю (fishRecipesReady), щойно отримано хоча б один вид і є кухня.
+   Готується звично, одна звичайна порція, без мінігри, смачної якості, тихого жару й замовлень. Оплата атомарна.
+   Ефект — FOOD_FX.tide (29w): +3 здоров’я на початку 2–5-го ходу героя, лише в бою. Числа пробні, до аудиту P4.10. */
+Object.assign(IT,{cavesoup:{n:'Юшка з печерної риби',ic:'(~)',use:'food',fx:{id:'tide',p:3,left:1,w:2}}});
+IT.cavesoup.d=foodEffectsText(IT.cavesoup,'cavesoup')+'. З’їсти перед боєм: тепло приходить уже під час сутички.';
+ICO.cavesoup=['............','.....6......','...6...6....','...899998...','..89679798..','.8976979798.','.89797679798','..89999998..','...8ff98....','....888.....','............','............'];
+ILD.cavesoup=IT.cavesoup.d;
+DISH.push({id:'cavesoup',c:{fish:2,wood:1},pick:GROT_SPECIES,ingredient:'cavefish',who:'Зиновій',
+  learn:()=>GROT_SPECIES.some(id=>!!s.f[id+'Caught']),ask:'Запитати про печерну рибу',
+  how:'Печерну рибу не вари довго: вона ніжна. Дві звичайні рибини дадуть навар, а її клади наприкінці.'});
+// Лише відомі види: невідомий не називаємо завчасно.
+const dishPickKnown=D=>(D.pick||[]).filter(id=>!!s.f[id+'Caught']||!!s.seenI?.[id]);
+function dishCostTxt(D){
+  const base=costTxt(D.c,D.it);
+  if(!D.pick)return base;
+  const L=dishPickKnown(D).map(id=>IT[id].n.toLowerCase());
+  return base+(L.length?` і 1 ${L.join(' або ')}`:'');
+}
+function dishPickButtons(D,free){
+  return dishPickKnown(D).map(id=>btn('Приготувати: '+IT[id].n.toLowerCase(),'cookPick',D.id+':'+id,{ok:()=>free()&&dishOk(D)&&has(id)})).join('');
 }
 /* Облаштування кухні й одне разове замовлення. Рецепти та інвентар спільні з ручним готуванням. */
 const KITCHEN_SETUP_COST={wood:24,scrap:8}, KITCHEN_ORDER_SECONDS=30, KITCHEN_ORDER_MAX=3;
@@ -9063,6 +9375,7 @@ function act0(a,i){
   if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
+  if(a==='grotLook'&&!localCurrent()){grotLook();return}
   if(localCurrent()&&LOCAL_OUTDOOR_ACTIONS.has(a))return;
   const F=s.f;
   switch(a){
@@ -9235,6 +9548,7 @@ function act0(a,i){
   case 'kitchenOrderCollect':collectKitchenOrder();break;
   case 'cook':cook(i);break;
   case 'cookp':cook(i,'plain');break;
+  case 'cookPick':{const [d,sp]=String(i).split(':');if(DISH.find(x=>x.id===d)?.pick)cook(d,sp)}break;
   case 'curt':if(CUR.includes(i)){s.cur=s.cur||{on:{},t:0,gain:0};s.cur.on[i]=!s.cur.on[i]}break;
   case 'tt':popB='';if(i==='cut'||s.tabs[i]){if(localDef(s.localZone)?.tab==='tower')s.localZone='';zoomPrep(i);ttGo(i)}break;
   case 'eat':eatOne('fish');break;
@@ -9274,8 +9588,9 @@ function act0(a,i){
   case 'flot':{const f=s.flot;if(!f)break;s.flot=null;s.flotT=Date.now()+(150+Math.random()*120)*1000;flotTake(f.k,+i>1?+i:1);break}
   case 'flotmg':{const f=s.flot;if(!f)break;if(f.k==='bottle'){act('flot');break}mgRun('flot',()=>{f.until=Math.max(f.until,Date.now()+90000);mgFlot(f.k)},r=>act('flot',r>1?String(r):'1'));break}
   case 'rsel':{if(RS.find(r=>r.id===i))s.rsSel=i;break}
-  case 'bigfish':if(fishBonusFits())fishBiteResolve(true);break;
-  case 'fishRelease':if(s.bite)fishBiteResolve(false);break;
+  // Улов із гроту забирають лише в гроті (зона сама обробляє свої дії).
+  case 'bigfish':if(fishBonusFits()&&bitePlace()!=='grotto')fishBiteResolve(true);break;
+  case 'fishRelease':if(s.bite&&bitePlace()!=='grotto')fishBiteResolve(false);break;
   case 'smith':{if(!s.b.forge||onCd('smith')||s.hot)break;const c={scrap:4,ember:2};if(!afford(c)){say(`Для кування треба ${costTxt(c)}.`,'world');break}pay(c);setCd('smith',4);const n=smithN();add('iron',n);
     if(Date.now()-(s.hotT||0)>180000&&Math.random()<1/7){s.hotT=Date.now();if(mgHabit('forge')||s.quickMG)mgRun('forge',null,smithEnd);else{s.hot={until:Date.now()+30000};say('Заготовка розжарилася як слід: ще удар у слушну мить, і метал віддасть більше.','find')}}break}
   case 'smithhot':{if(!s.hot)break;s.hot=null;mgRun('forge',()=>mgForge('smith'),smithEnd);break}
@@ -9374,8 +9689,8 @@ let bellK='';function rBell(){const el=$('bell');if(!el)return;const n=s.bellHol
 function rTop(){rBell();const el=$('top');if(!el)return;const items=[];
   if(s.cb){items.push(['cb','foe','','бій'],['hp','','',`здоров’я <b>${Math.max(0,Math.ceil(s.h.hp))}/${maxHP()}</b>`],['ap','','',`очки дії <b>${s.cb.ap}</b>`]);
     // Харчові ефекти саме цього бою (стан s.cb): залишок захисту, знижка першого кроку, влучність.
-    const cf=[s.cb.shield>0?`захист <b>${s.cb.shield}</b>`:'',s.cb.freeStep?'легкий крок':'',s.cb.aim?`влучність <b>+${s.cb.aim}%</b>`:''].filter(Boolean);
-    if(cf.length)items.push(['cbfood','cb-food','<b>Страви в цьому бою</b><br>Захист поглинає шкоду від ударів ворогів. Легкий крок — перше переміщення на 1 ОД дешевше. Влучність додається до пострілів.',cf.join(' · ')])}
+    const cf=[s.cb.shield>0?`захист <b>${s.cb.shield}</b>`:'',s.cb.freeStep?'легкий крок':'',s.cb.aim?`влучність <b>+${s.cb.aim}%</b>`:'',s.cb.tideHeal?.left>0?`тепло юшки <b>+${s.cb.tideHeal.p}</b> × ${s.cb.tideHeal.left}`:''].filter(Boolean);
+    if(cf.length)items.push(['cbfood','cb-food','<b>Страви в цьому бою</b><br>Захист поглинає шкоду від ударів ворогів. Легкий крок — перше переміщення на 1 ОД дешевше. Влучність додається до пострілів. Тепло юшки лікує на початку кількох наступних ходів.',cf.join(' · ')])}
   else{const r=rates();
     for(const k of RES)if(s.seen[k]){const rt=r[k]||0;items.push(['r:'+k,`rs rs-${k}`,`<b>${RN[k].charAt(0).toUpperCase()+RN[k].slice(1)}</b><br>${RD[k]||''}`,`${pimg(icoURL(k),16,16,'ri')}<span class="rn">${RN[k]} </span><b>${fmt(s.r[k])}</b>${(k==='fish'||k==='prov')&&typeof capOf==='function'?`<small>/${capOf(k)}</small>`:''}${Math.abs(rt)>=0.005?` <small>${rt>0?'+':''}${fr(rt)}/с</small>`:''}`])}
     if(s.tabs.hero){
@@ -9476,7 +9791,7 @@ function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мо
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
   if(s.f.wreck)al+=`<div class="act">${btn('Розбирати уламки човна','scrapw','',{cd:'scrapw',cs:2})}</div>`;
-  al+=localEntryButtons();
+  al+=grotShoreList()+localEntryButtons();
   if(shoreHookReady())al+=`<div class="act">${btn('Змайструвати багор','hook','',{ok:()=>afford(HOOKC)})}<span class="ccs">${costTxt(HOOKC)}</span></div>`;
   if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;al+=`<div class="act">${btn('Змайструвати просту вудку','craft','rod',{ok:()=>afford(c)})}<span class="ccs">${costTxt(c)}</span></div>`}
   if(s.f.rod)al+=`<div class="act">${btn(s.f.rodUp?'Прибережна вода':'Рибалити','fishing','',{cd:'fishing',cs:3})}</div>`;
@@ -9498,7 +9813,7 @@ function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мо
   const floating=hookWaterVisible();
   const hookCard=floating?`<div class="act">${btn(hookWaterLabel(floating),'hookWater',String(floating.id))} <span class="m">${hookWaterHint(floating)}</span></div>`:'';
   const sandCard=rakeSandVisible().map(spot=>`<div class="act">${btn(RAKE_SPOTS[spot.kind].name,'rakeSand',String(spot.id))}</div>`).join('');
-  const catchCard=s.f.rod&&s.bite?`<div class="tdet"><b>${fishBiteLabel()}</b>${s.f.rodUp?`<p class="m">${FISH_SPOTS[bitePlace()].name}</p>`:''}${fishBiteControls()}</div>`:'';
+  const catchCard=s.f.rod&&s.bite&&bitePlace()!=='grotto'?`<div class="tdet"><b>${fishBiteLabel()}</b>${s.f.rodUp?`<p class="m">${FISH_SPOTS[bitePlace()].name}</p>`:''}${fishBiteControls()}</div>`:'';
   h+=`<details class="alist shore-alist"${shoreListOpen?' open':''}><summary>Усі дії списком</summary><div>${catchCard}${hookCard}${sandCard}${amberCard}${al}</div></details>`;
   if(s.flot){const FN={crate:'Ящик',barrel:'Бочка',cargo:'Розкиданий вантаж',bottle:'Пляшка з запискою',survivor:'Людина на уламку щогли'};h+=`<div class="tdet" id="sec-flot"><b>На березі: ${FN[s.flot.k]}</b>${fresh9('fl:'+s.flot.until)}<p class="m">Прибій щось викинув. Хвилі заберуть його за ${V(()=>s.flot?Math.max(0,Math.ceil((s.flot.until-Date.now())/1000)):0)} с.</p>${btn('Оглянути','flot','',{cls:'main'})}</div>`}
   h+=`<p class="m" style="margin-top:8px">Зібрано за весь час: ${V(()=>fmt(s.tot.wood))} плавника${s.f.wreck?`, ${V(()=>fmt(s.tot.scrap))} брухту`:''}${s.f.rod?`, ${V(()=>fmt(s.tot.fish))} риби`:''}.</p></section>`;
@@ -9847,6 +10162,7 @@ let paintedTide='',paintingTide=false;
 function tideViewKey(){
   if(s.cb)return '';
   const t=tidePhase(),low=Number(tideLow(t));
+  if(localCurrent()==='grotto')return `grot:${tideStage(t)}:${low}:${shoreTideLevel(t)}`;
   if(atShore())return `shore:${tideStage(t)}:${low?String(tideCyc()):'high'}:${hookWaterVisible()?shoreTideLevel(t):''}`;
   if(s.tab==='map'&&(['bay','shoal'].includes(s.at)||!s.at&&(s.disc.bay||s.disc.fort)))return `map:${s.at}:${low}`;
   return '';
@@ -9862,6 +10178,7 @@ function restoreTideFocus(el,root){
     return;
   }
   if(el.dataset.a==='navLog'){root.querySelector('.nav-reverse')?.focus();return}
+  if(el.dataset.a==='grotLook'){(root.querySelector('[data-a="zoneEnter"][data-i="grotto"]')||match)?.focus({preventScroll:true});return}
   if(el.dataset.a==='zoneEnter'){
     // Перемальовування без входу (фонове) лишає фокус на тому самому вході; після входу — на «назад».
     if(localCurrent()!==el.dataset.i&&match){match.focus({preventScroll:true});return}
@@ -9899,7 +10216,7 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn','nhLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
   const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
   const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
@@ -10790,7 +11107,7 @@ function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22
   if(s.ship)h+=ob('ship','hsgo','ship',obURL('ship3',shipObj3),168,0,W,H,'Торговий когг','<b>Торговий когг</b><br>Подивитися обміни.',{pulse:1,always:1,idle:'i-bob'});
   if(s.f.boat)h+=ob('pier','hsgo','pier',obURL('pier3'+((s.exp||[]).length?'o':''),()=>pierObj3({boatOut:!!(s.exp||[]).length})),231,48,W,H,'Пристань','<b>Пристань</b><br>Виходи в море й кораблі.');
   if(s.f.wreck)h+=ob('wreck','scrapw','',obURL('wreck3',wreckObj3),186,69,W,H,'Розбирати уламки','<b>Уламки човна</b><br>Цвяхи, скоби, обшивка: усе згодиться.'+(has('rake')?'<br>Граблі допомагають діставати дрібний брухт.':''),{pulse:1,cd:'scrapw',cs:2,inner:'<i class="spk"></i>'});
-  h+=localEntryHS(W,H);
+  h+=localEntryHS(W,H)+grotShoreHS(W,H);
   if(s.f.rod)h+=shoreRodHS(W,H);
   else if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;h+=ob('rod','craft','rod',obURL('rod3',rodObj3),162,45,W,H,'Змайструвати просту вудку',`<b>Проста вудка</b><br>Жердина, линва й гачок.<br>Ціна: ${costTxt(c)}`,{pulse:1,always:1,ok:afford(c)})}
   h+=dryRackHS(W,H)+shoreFordHS(W,H)+shoreMusselHS(W,H)+shoreSaltHS(W,H)+shoreFightHS(W,H)+shoreRuneHS(W,H)+pkShoreHS(W,H)+amberHS(W,H);
@@ -11249,7 +11566,8 @@ function localZoneScene(){
     const art=obURL('zone:obj:'+id+':'+k+':'+key,()=>HI(o.art)(seen,p)),label=localLabel(o,p);
     const tip='<b>'+label+'</b>'+(seen&&o.text?'<br>'+localObservation(o,p):'');
     const xd=XL_ZONES[id]?.details?.[k]?{cls:'xl-known'}:{};
-    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0,...xd}:xd);
+    const ex={...xd,...(o.cd?{cd:o.cd,cs:o.cs}:{}),...(o.opts?.(p)||{})};
+    h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0,...ex}:ex);
   }
   h+=localEntryHS(W,H);
   h+=xlLayers(id);
@@ -12582,6 +12900,210 @@ function fxLoc(dt){const k=SK,W=LCW,C=LKS[s.at]||{},dark=C.dark;
   for(const[x,y]of X.sp||[])if(fxEvery('sp'+x,3,7))for(let i=0;i<10;i++)FX.ps.push({x:(x+fxR(-6,6))*k,y:y*k,vx:fxR(-25,25),vy:fxR(-60,-25),gr:200,life:0,max:fxR(.5,.9),kind:'splash'});
   if(X.ff){FX.ffl=FX.ffl||Array.from({length:12},()=>({x:fxR(20,420),y:fxR(120,220),ph:fxR(0,6.3)}));for(const f of FX.ffl){f.x+=Math.sin(t*.7+f.ph)*dt*6;f.y+=Math.cos(t*.5+f.ph)*dt*4;const a=Math.max(0,Math.sin(t*1.6+f.ph));if(a>.2){fxPx(f.x*k,f.y*k,fxCol('I',a));fxPx(f.x*k+1,f.y*k,fxCol('J',a*.5))}}}
   for(const[x,y]of X.dr||[]){const ph=((t+x*.013)%2.2)/2.2;if(ph<.7){fxPx(x*k,(y+ph*60)*k,fxCol('U',.7))}else if(ph<.8){fxPx(x*k-1,(y+42)*k,fxCol('U',.5));fxPx(x*k+1,(y+42)*k,fxCol('U',.5))}}}
+/* Припливний грот (P4.7.6): природна печера під скелями берега. Піксель-арт кодом у PAL.
+   Рівень води — шар над об'єктами за чинним shoreTideLevel (ступені 0…1); водойма й затоплений прохід — завжди з водою.
+   Знак хранителів на плиті — та сама drawKeeperSign із кабінету (P4.7.5), не перемальований. */
+const GROT_WATER_HIGH=76,GROT_WATER_LOW=128;
+const grotWaterY=lvl=>Math.round(GROT_WATER_HIGH+(GROT_WATER_LOW-GROT_WATER_HIGH)*lvl);
+// Щілина між скелями на березі (сцена берега 288×120): до відкриття — вузька, після — темний прохід.
+function grotCrackArt(open){
+  const b=pbuf(26,16);
+  ppoly(b,[[0,16],[2,6],[6,2],[11,1],[12,16]],'8');ppoly(b,[[13,16],[14,3],[19,0],[24,4],[26,16]],'9');
+  pline(b,2,7,6,2,'a');pline(b,14,3,19,0,'a');pline(b,19,0,24,4,'b');
+  for(let i=0;i<14;i++){pset(b,1+Math.floor(hh2(i,4)*10),6+Math.floor(hh2(i,5)*9),'1');pset(b,14+Math.floor(hh2(i,6)*11),4+Math.floor(hh2(i,7)*11),'8')}
+  // Щілина: темна смуга між каменями.
+  for(let y=4;y<16;y++){const w=open?(y>8?3:2):1;prect(b,12,y,w,1,'0');if(open&&y>10)pset(b,12+w,y,'1')}
+  // Мокрий низ: водорості й темна смуга води, що відступила.
+  for(let x=0;x<26;x++){pset(b,x,15,x%3?'k':'3');if(hh2(x,9)<.45)pset(b,x,14,'k')}
+  return b;
+}
+function grotShoreHS(W,H){
+  if(!grotCrackVisible())return '';
+  return ob('grot:crack','grotLook','',obURL('grot:crack',()=>HI(grotCrackArt)(false)),200,106,W,H,'Оглянути щілину між скелями','<b>Щілина між скелями</b><br>На відпливі між каменями біля води темніє вузький прохід.');
+}
+/* ---- тло: скеля, виступ, чаша водойми, полиця, тесаний прохід; без моря ---- */
+function grottoBg(){
+  const b=pbuf(LZW,LZH,'1'),R=rng(7606);
+  // Шари скелі: похилі пласти, між ними темні шви; на гранях — світліші плями.
+  for(let y=0;y<LZH;y++)for(let x=0;x<LZW;x++){
+    const v=y+Math.sin(x/23)*4+Math.sin(x/7+y/11)*1.2+x*.06,band=Math.floor(v/9),f=v-band*9,sp=hh2(x,y);
+    pset(b,x,y,f<.8?'0':f<1.8?(hh2(band,x>>4)<.55?'2':'1'):sp<.05?'0':sp>.97?'2':'1');
+  }
+  for(let i=0;i<26;i++){let x=Math.floor(R()*LZW),y=Math.floor(R()*90);for(let k=0;k<6+R()*8;k++){pset(b,x,y,'0');x+=R()<.5?1:0;y+=1}}
+  // Склепіння темніше вгорі; кілька сталактитів.
+  for(let y=0;y<16;y++)for(let x=0;x<LZW;x++)if(hh2(x,y)<(16-y)/18)pset(b,x,y,'0');
+  for(const [x,l] of [[78,9],[104,6],[188,11],[232,7],[262,9]]){for(let y=0;y<l;y++){prect(b,x-Math.max(0,(l-y)/4),y,1+Math.max(0,(l-y)/2),1,y<l-2?'2':'3')}}
+  // Отвір входу: денне світло знадвору.
+  polyFill(b,[[18,46],[22,10],[34,2],[50,4],[60,16],[62,46]],(x,y)=>pset(b,x,y,y<14?'5':y<28?'4':'3'));
+  // Сухий виступ біля входу.
+  polyFill(b,[[0,50],[110,50],[118,58],[112,64],[0,64]],(x,y)=>pset(b,x,y,y<52?'a':y<56?'9':'8'));
+  for(let i=0;i<40;i++)pset(b,Math.floor(R()*108),52+Math.floor(R()*10),'a');
+  // Схил від виступу до дна й дно гроту.
+  polyFill(b,[[0,64],[112,64],[124,100],[320,100],[320,150],[0,150]],(x,y)=>pset(b,x,y,hh2(x,y)<.3?'9':'8'));
+  for(let i=0;i<160;i++){const x=Math.floor(R()*LZW),y=100+Math.floor(R()*50);pset(b,x,y,R()<.5?'a':'9')}
+  // Нижня кам'яна полиця.
+  prect(b,196,108,72,4,'a');prect(b,196,112,72,8,'9');pline(b,196,120,267,120,'8');
+  // Чаша водойми: камінь довкола, вода всередині завжди.
+  hiRect(b,GROT_POOL.x-4,GROT_POOL.y-3,GROT_POOL.w+8,GROT_POOL.h+6,(i,j,x,y)=>{
+    const u=((x-GROT_POOL.x-GROT_POOL.w/2)/(GROT_POOL.w/2+4))**2+((y-GROT_POOL.y-GROT_POOL.h/2)/(GROT_POOL.h/2+3))**2;
+    if(u>1)return '';if(u>.78)return 'a';return y<GROT_POOL.y+5?'3':hh2(i>>1,j)<.08?'4':'2'});
+  // Гладка плита зі стертими борознами — природна зачіпка напису (видно завжди).
+  polyFill(b,[[210,50],[218,47],[254,48],[262,52],[261,88],[212,90]],(x,y)=>pset(b,x,y,hh2(x>>2,y>>2)<.12?'1':'2'));pline(b,218,47,254,48,'3');
+  for(let i=0;i<9;i++){const x=214+i*5;pline(b,x,54+(i%3),x+2,54+(i%3),'1');pline(b,x+1,74+(i%2),x+3,74+(i%2),'1')}
+  // Тесаний прохід праворуч: арка з блоків, усередині вода під самим склепінням.
+  hiRect(b,284,68,36,82,(i,j,x,y)=>{
+    const cx=302,inner=((x-cx)/13)**2+((y-90)/20)**2<1||y>=90&&Math.abs(x-cx)<13;
+    const outer=((x-cx)/18)**2+((y-86)/20)**2<1||y>=86&&Math.abs(x-cx)<18;
+    if(inner)return y<84?'0':hh2(i,j>>1)<.1?'3':'2';
+    if(outer){const row=Math.floor((y-66)/5),col=Math.floor((x-284+(row%2)*3)/6);return (y-66)%5===0||(x-284+(row%2)*3)%6===0?'8':hh2(col,row)<.5?'a':'9'}
+    return '';});
+  // Природні краї: темні кути.
+  for(let y=0;y<LZH;y++)for(let x=0;x<10;x++)if(hh2(x,y)<(10-x)/12)pset(b,LZW-1-x,y,'0');
+  return b;
+}
+// Вода гроту — окремий шар над об'єктами: те, що під рівнем, видно крізь неї тьмяно.
+function grotWaterArt(lvl){
+  const y0=grotWaterY(lvl),b=pbuf(LZW,LZH-y0+1);
+  for(let y=0;y<b.h;y++)for(let x=0;x<LZW;x++){
+    if(y0+y<64&&x<112)continue;
+    pset(b,x,y,y===0?(hh2(x>>2,0)<.5?'5':'4'):y<3?'3':hh2(x>>1,y)<.06?'3':'2');
+  }
+  return b;
+}
+function grottoScenery(p){
+  const lvl=shoreTideLevel(tidePhase()),y0=grotWaterY(lvl);
+  const deco=(k,url,x,y,w,h,cls,z)=>`<img class="grot-deco ${cls||''}" data-sk="${k}" data-sig="${k}:${hsh(url)}:${cls||''}" src="${url}" alt="" aria-hidden="true" style="${PCT(x,y,w,h,LZW,LZH)};z-index:${z}">`;
+  let h='';
+  // Водорості світяться природно; без світла — помітніше (css).
+  h+=`<span class="grot-glow" data-sk="grot-glow" data-sig="glow" aria-hidden="true" style="${PCT(168,44,32,48,LZW,LZH)}"></span>`;
+  // Силуети риб у водоймі: на повній — повільна тінь біля дна, на відпливі — срібні спинки.
+  const fishLow=tideLow();
+  h+=deco('grot-fish',pxURL('grot:fish:'+Number(fishLow),()=>HI(grotFishArt)(fishLow)),GROT_POOL.x+20,GROT_POOL.y+12,32,10,'grot-swim'+(fishLow?' grot-silver':''),118+GROT_POOL.y);
+  // Краплі зі склепіння.
+  for(const [i,x] of [[0,128],[1,236]])h+=`<i class="grot-drip d${i}" data-sk="grot-drip${i}" data-sig="drip${i}" aria-hidden="true" style="left:${(x/LZW*100).toFixed(2)}%;top:${(18/LZH*100).toFixed(2)}%"></i>`;
+  if(p.mark)h+=deco('grot-mark',pxURL('grot:mark',()=>HI(grotMarkArt)()),60,30,26,9,'',61);
+  h+=deco('grot-water',pxURL('grot:water:'+lvl,()=>HI(grotWaterArt)(lvl)),0,y0,LZW,LZH-y0+1,'grot-water',300);
+  return h;
+}
+function grotExitArt(){
+  const b=pbuf(30,36);
+  ppoly(b,[[0,36],[2,10],[10,1],[22,0],[29,8],[30,36]],'9');
+  polyFill(b,[[4,36],[6,12],[12,5],[20,4],[26,11],[26,36]],(x,y)=>pset(b,x,y,y<14?'6':y<24?'5':'4'));
+  for(let i=0;i<6;i++)pline(b,6+i*3,30-i,9+i*3,30-i,'3');
+  return b;
+}
+function grotLedgeArt(seen){
+  const b=pbuf(40,14);
+  for(let i=0;i<7;i++){const x=i*6-1,h=5+(i*5)%6;polyFill(b,[[x,14],[x+1,14-h],[x+5,13-h],[x+6,14]],(px,py)=>pset(b,px,py,py<14-h+1.5?'b':i%2?'a':'9'))}
+  pline(b,0,13,39,13,'8');if(seen)pline(b,1,12,38,12,'b');return b;
+}
+function grotChalkArt(taken){
+  const b=pbuf(20,13);
+  ppoly(b,[[0,13],[2,8],[8,6],[15,7],[20,13]],'9');pline(b,2,8,8,6,'a');pline(b,8,6,15,7,'a');
+  if(taken){prect(b,6,7,8,2,'6');pset(b,5,8,'5');pset(b,14,8,'5');return b}
+  ppoly(b,[[5,9],[6,4],[10,1],[14,3],[15,9]],'7');pline(b,6,4,10,1,'7');pset(b,11,5,'6');pset(b,8,7,'6');pline(b,5,9,15,9,'5');
+  return b;
+}
+function grotMarkArt(){
+  const b=pbuf(26,9);
+  pline(b,0,6,25,6,'7');pline(b,0,7,25,7,'6');
+  for(const x of [0,12,25])pline(b,x,3,x,8,'7');
+  pline(b,10,3,12,1,'7');pline(b,12,1,14,3,'7');
+  return b;
+}
+function grotMineralArt(seen){
+  const b=pbuf(34,16);
+  for(let i=0;i<5;i++){let x=2+i*7,y=1+(i%2)*3;for(let k=0;k<6;k++){const nx=x+(hh2(i,k)<.5?1:2),ny=y+2;pline(b,x,y,nx,ny,k%2?'6':'5');x=nx;y=ny}}
+  for(let i=0;i<10;i++)pset(b,1+Math.floor(hh2(i,2)*32),1+Math.floor(hh2(i,3)*14),'7');
+  if(seen)pset(b,17,8,'h');return b;
+}
+function grotAlgaeArt(seen){
+  const b=pbuf(18,34);
+  for(let i=0;i<7;i++){let x=1+i*2.6;for(let y=0;y<34;y+=2){x+=hh2(i,y)<.5?-.5:.5;pset(b,x,y,y%6?'l':'k');pset(b,x,y+1,'k')}}
+  if(seen)pset(b,8,2,'7');return b;
+}
+function grotPoolArt(seen){
+  const b=pbuf(GROT_POOL.w,GROT_POOL.h);
+  hiRect(b,0,0,GROT_POOL.w,GROT_POOL.h,(i,j,x,y)=>{
+    const u=((x-GROT_POOL.w/2)/(GROT_POOL.w/2))**2+((y-GROT_POOL.h/2)/(GROT_POOL.h/2))**2;
+    if(u>1)return '';if(u>.82)return hh2(i>>1,j>>1)<.5?'9':'a';return y<6?'3':hh2(i>>2,j)<.05?'4':'';});
+  if(seen)pline(b,24,6,48,6,'5');return b;
+}
+function grotFishArt(silver){
+  const b=pbuf(32,10),c=silver?'6':'1',d=silver?'7':'0';
+  for(const [x,y,s0] of [[2,3,1],[18,5,.8]]){
+    hiRect(b,x,y,10*s0,4*s0,(i,j,px,py)=>((px-x-5*s0)/(5*s0))**2+((py-y-2*s0)/(2*s0))**2<=1?(py<y+1.4*s0?d:c):'');
+    pline(b,x+10*s0,y+2*s0,x+12*s0,y,c);pline(b,x+10*s0,y+2*s0,x+12*s0,y+4*s0,c);
+  }
+  return b;
+}
+function grotRodArt(bite){
+  const b=pbuf(18,36);
+  pline(b,2,35,15,2,'d');pline(b,3,35,16,2,'c');pline(b,15,2,16,20,'6');
+  ppoly(b,[[0,30],[6,28],[8,36],[0,36]],'9');return b;
+}
+function grotShelfArt(){
+  const b=pbuf(72,14);
+  prect(b,0,0,72,3,'a');prect(b,0,3,72,10,'9');pline(b,0,13,71,13,'8');
+  for(let i=0;i<14;i++)pset(b,2+Math.floor(hh2(i,8)*68),1+Math.floor(hh2(i,9)*2),'b');
+  return b;
+}
+function grotStepsArt(){
+  const b=pbuf(12,38);
+  ppoly(b,[[0,0],[5,0],[12,38],[4,38]],'8');
+  for(let i=0;i<6;i++){const y=i*6.5,x=i*1.3;prect(b,x,y,6,3,'9');pline(b,x,y,x+5,y,'b');if(i%2)pset(b,x+1,y+2,'k')}
+  return b;
+}
+function grotStonesArt(taken){
+  const b=pbuf(18,10);
+  for(const [x,y,w] of [[0,5,5],[5,6,4],[10,4,5],[14,6,4],[3,2,4]])polyFill(b,[[x,y+3],[x+1,y],[x+w-1,y],[x+w,y+3]],(px,py)=>pset(b,px,py,py<y+1?'a':'9'));
+  if(!taken){hiRect(b,7,0,6,5,(i,j,px,py)=>((px-10)/3)**2+((py-2.5)/2.5)**2<=1?(Math.floor(px*2)%2?'a':'b'):'');pset(b,10,4,'9')}
+  return b;
+}
+function grotCrystalArt(){
+  const b=pbuf(10,10);
+  ppoly(b,[[2,10],[3,3],[5,0],[7,3],[8,10]],'6');pline(b,5,0,5,10,'7');pline(b,3,3,5,0,'7');pset(b,6,5,'q');pset(b,4,7,'5');
+  ppoly(b,[[0,10],[1,6],[2,10]],'5');ppoly(b,[[8,10],[9,7],[10,10]],'5');
+  return b;
+}
+/* Плита знаків: два ряди нерозшифрованих контурів; в нижньому ряду — знак кабінету (drawKeeperSign). */
+function grotSigns(b,ox,oy,c,dim){
+  const g=(pts)=>{for(let i=1;i<pts.length;i++)pline(b,ox+pts[i-1][0],oy+pts[i-1][1],ox+pts[i][0],oy+pts[i][1],c)};
+  const arc=(cx,cy,r,a0,a1,n=8)=>g(Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]}));
+  const dot=(x,y)=>pset(b,ox+x,oy+y,dim||c);
+  // Верхній ряд: чотири незрозумілі контури без схожості на літери.
+  arc(6,9,5,Math.PI,2*Math.PI);g([[6,4],[6,1]]);g([[2,6],[0,4]]);g([[10,6],[12,4]]);dot(6,7);
+  g([[15,2],[19,6],[23,2]]);g([[15,7],[19,11],[23,7]]);dot(19,13);
+  arc(31,7,4,0,1.6*Math.PI,10);arc(31,7,1.6,0,1.6*Math.PI,5);
+  g([[38,6],[46,6]]);g([[39,6],[38,10]]);g([[42,6],[43,2]]);g([[45,6],[44,10]]);dot(42,10);
+  // Нижній ряд: три цятки під дугою, знак кабінету, гребінь із хвилею.
+  arc(7,27,5,1.1*Math.PI,1.9*Math.PI);dot(4,27);dot(7,29);dot(10,27);
+  drawKeeperSign(b,ox+15,oy+17,.13,c,dim||c);
+  g([[36,22],[38,20],[40,22],[42,20],[44,22]]);g([[36,27],[44,27]]);for(const x of [37,40,43])g([[x,27],[x,30]]);
+}
+function grotInscArt(){
+  const b=pbuf(56,46);
+  polyFill(b,[[2,4],[10,1],[46,2],[54,6],[53,42],[4,44]],(x,y)=>pset(b,x,y,'2'));pline(b,10,1,46,2,'3');
+  grotSigns(b,3,4,'5','4');
+  return b;
+}
+// Замальовка для нотаток: папір і знаки чорнилом (без відтінку доби).
+function grotInscSketch(){
+  const b=pbuf(64,46);b.ng=1;
+  prect(b,0,0,64,46,'b');pline(b,0,45,63,45,'a');pline(b,63,0,63,45,'a');
+  grotSigns(b,5,5,'c','8');
+  return b;
+}
+function grotPassageArt(seen){
+  const b=pbuf(38,84);
+  hiRect(b,0,0,38,84,(i,j,x,y)=>{
+    const cx=20,outer=((x-cx)/18)**2+((y-20)/20)**2<1||y>=20&&Math.abs(x-cx)<18;
+    const inner=((x-cx)/13)**2+((y-24)/20)**2<1||y>=24&&Math.abs(x-cx)<13;
+    if(inner)return y<18?'0':'';
+    if(!outer)return '';
+    const row=Math.floor(y/5),sh=(row%2)*3;return y%5===0||(x+sh)%6<1?'8':hh2(Math.floor((x+sh)/6),row)<.5?'a':'9';});
+  if(seen)pline(b,8,4,30,4,'b');return b;
+}
 /* ============ ВКЛАДКА «МАЯК»: розріз маяка як жива сцена ============
    Тло (небо, море, острів, кам'яна оболонка вежі, перекриття, балкон, ліхтарня) — одна картинка.
    Кожен поверх — окремий об'єкт-кімната: натиснув — картка поверху з відновленням і покращеннями.
@@ -13746,7 +14268,7 @@ const chronSetRec=st=>({k:'set',n:OSET[st].n,d:'Набір зібрано: '+OSE
 const chronLocRec=id=>({k:'disc',n:LOC[id].n,d:LOC[id].d,img:{t:'scene',id:id==='bay'?'bayHigh':id},ref:'loc:'+id});
 const NAV_ZONE_REC={k:'disc',n:'Штурманський відсік',d:'За засувкою з трьома кільцями відкрився вузький відсік штурмана.',img:null,ref:'zone:navigator'};
 // Висновок дослідження — лише встановлений факт теми (CLUE kind fact) з його чинним текстом.
-const CHRON_NOTES={stones:'stones.cache'};
+const CHRON_NOTES={stones:'stones.cache',grotto:'grotto.match'};
 const chronNoteRec=t=>({k:'note',n:NOTE_TOPICS.find(x=>x.id===t).n,d:CLUE[CHRON_NOTES[t]].text(),img:null,mj:1,ref:'note:'+t});
 function chronRec(r){mom(r.k,r.n,r.d,r.img,r.mj,null,r.ref)}
 function chronFind(id){if(oddKnown(id))chronRec(chronFindRec(id))}
@@ -13791,6 +14313,7 @@ function chronMigrate(){
   for(const id of Object.keys(s.odd||{}))if(oddKnown(id))add(chronFindRec(id));
   for(const st of Object.keys(OSET))if(setDone(st))add(chronSetRec(st));
   if(s.localProgress?.hold?.navOpen)add(NAV_ZONE_REC);
+  for(const r of grotChronRecs())add(r);
   for(const tp of Object.keys(CHRON_NOTES))if(CLUE[CHRON_NOTES[tp]].known())add(chronNoteRec(tp));
   if(ch)momTrim();
   return ch;
@@ -13825,7 +14348,7 @@ function rChron(){const M=s.mom||[],E=s.eraT||[0],now=s.play||0,ei=E.length-1;
 
 /* ============ ЗВУК: ембієнт, тиха музика, звуки дій ============
    Усе синтезується WebAudio на льоту, без файлів. Стартує з першого дотику (так вимагають браузери). */
-const AU={ctx:null,m:null,g:{},n:null,scene:'',crT:0,gullT:0,musT:0,on:0};
+const AU={ctx:null,m:null,g:{},n:null,scene:'',crT:0,gullT:0,musT:0,dripT:0,on:0};
 const auS=()=>{s.audio=s.audio||{on:1,amb:60,mus:35,sfx:70};return s.audio};
 function auInit(){if(AU.ctx)return;const AC=typeof AudioContext!=='undefined'?AudioContext:typeof webkitAudioContext!=='undefined'?webkitAudioContext:null;if(!AC)return;
   try{const c=new AC();AU.ctx=c;AU.m=c.createGain();AU.m.connect(c.destination);
@@ -13846,17 +14369,20 @@ function auNoise(){const c=AU.ctx,src=c.createBufferSource();src.buffer=AU.n;src
 function auVol(){if(!AU.ctx)return;const a=auS(),t=AU.ctx.currentTime;try{if(a.on)AU.ctx.resume();else setTimeout(()=>{if(AU.ctx&&!auS().on)AU.ctx.suspend()},500)}catch(e){}AU.m.gain.setTargetAtTime(a.on?0.9:0,t,0.15);
   AU.g.amb.gain.setTargetAtTime(a.amb/100,t,0.2);AU.g.mus.gain.setTargetAtTime(a.mus/100*0.6,t,0.2);AU.g.sfx.gain.setTargetAtTime(a.sfx/100*0.8,t,0.05)}
 /* Кожна вкладка має свій шум: біля вогнища — тріск, на березі — прибій і мартини. */
-function auScene(force){if(!AU.ctx)return;const sc=s.cb?'cb':s.tab==='shore'?'shore':s.tab==='home'?'home':'in';if(sc===AU.scene&&!force)return;AU.scene=sc;const t=AU.ctx.currentTime;
-  const surf={shore:0.55,home:0.3,cb:0.15,in:0.12}[sc],wind={shore:0.1,home:0.07,cb:0.05,in:0.05}[sc];AU.surf.gain.setTargetAtTime(surf,t,1.2);AU.wind.gain.setTargetAtTime(wind,t,1.2)}
+/* Грот (P4.7.6): приглушене море, на повній воді гучніше; без вітру, з рідкими краплями й відлунням. */
+function auScene(force){if(!AU.ctx)return;const grot=!s.cb&&localCurrent()==='grotto';const sc=s.cb?'cb':grot?(tideStage()==='high'?'grotH':'grotL'):s.tab==='shore'?'shore':s.tab==='home'?'home':'in';if(sc===AU.scene&&!force)return;AU.scene=sc;const t=AU.ctx.currentTime;
+  const surf={shore:0.55,home:0.3,cb:0.15,in:0.12,grotH:0.42,grotL:0.16}[sc],wind={shore:0.1,home:0.07,cb:0.05,in:0.05,grotH:0.01,grotL:0.01}[sc];AU.surf.gain.setTargetAtTime(surf,t,1.2);AU.wind.gain.setTargetAtTime(wind,t,1.2)}
 function auTick(){if(!AU.ctx||!auS().on)return;if(AU.ctx.state==='suspended'){try{AU.ctx.resume()}catch(e){}}auScene();const now=AU.ctx.currentTime;
   if(AU.scene==='home'&&(s.b.hearth||s.r.ember>0)){if(now>AU.crT){auCrackle(now);AU.crT=now+0.05+Math.random()*(s.b.hearth?0.35:0.9)}}
   if(AU.scene==='shore'&&now>AU.gullT){if(AU.gullT)auGull(now);AU.gullT=now+14+Math.random()*26}
+  if(AU.scene.startsWith('grot')&&now>AU.dripT){if(AU.dripT)auDrip(now);AU.dripT=now+3+Math.random()*6}
   if(now>AU.musT-1){auPhrase(Math.max(now,AU.musT));AU.musT=Math.max(now,AU.musT)+7+Math.random()*6}}
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
 function auBurst(t,{f=2000,type='highpass',q=0.7,peak=0.3,a=0.002,dec=0.05,bus='amb',rate=1}){const c=AU.ctx,n=c.createBufferSource();n.buffer=AU.n;n.playbackRate.value=rate;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();
   n.connect(fl);fl.connect(g);g.connect(AU.g[bus]);env(g,t,a,peak,dec);n.start(t,Math.random()*1.5);n.stop(t+a+dec+0.05)}
 function auTone(t,{f=440,f2=0,type='sine',peak=0.2,a=0.005,dec=0.3,bus='sfx'}){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+dec);o.connect(g);g.connect(bus==='mus'?AU.mbus:AU.g[bus]);env(g,t,a,peak,dec);o.start(t);o.stop(t+a+dec+0.05)}
 function auCrackle(t){auBurst(t,{f:1800+Math.random()*2500,peak:0.08+Math.random()*0.18,dec:0.015+Math.random()*0.03});if(Math.random()<0.15)auBurst(t+0.02,{f:300,type:'lowpass',peak:0.12,dec:0.12})}
+function auDrip(t){const f=1200+Math.random()*600;auTone(t,{f,f2:f*.55,peak:0.03,a:0.002,dec:0.12,bus:'amb'});auTone(t+0.24,{f:f*.98,f2:f*.5,peak:0.011,a:0.002,dec:0.16,bus:'amb'})}
 function auGull(t){const n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++){const t0=t+i*(0.28+Math.random()*0.1),c=AU.ctx,o=c.createOscillator(),g=c.createGain(),v=c.createOscillator(),vg=c.createGain();
   o.type='triangle';o.frequency.setValueAtTime(1500,t0);o.frequency.exponentialRampToValueAtTime(900,t0+0.22);v.frequency.value=28;vg.gain.value=40;v.connect(vg);vg.connect(o.frequency);o.connect(g);g.connect(AU.g.amb);env(g,t0,0.02,0.035,0.22);o.start(t0);v.start(t0);o.stop(t0+0.3);v.stop(t0+0.3)}}
 /* Музика: поодинокі ноти мінорної пентатоніки, м’яко, з довгим загасанням. */
@@ -13954,6 +14480,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   localSanitize();
   hallSanitize();
   kstudySanitize();
+  grotSanitize();
   toolsSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
@@ -14111,6 +14638,11 @@ const DBG=[
   // P4.7.5: вхід до кімнати за дверима з валідним відкритим проходом; знахідок не бере й не читає.
   ['Кімната за дверима',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';const p=localState('hall');
     Object.assign(p,{plate:1,plateTest:1,seam:1,panel:1});if(!s.f.cache)cacheOpen();s.dlg=s.dlg.filter(d=>d.title!=='Сховок під вогнищем');Object.assign(p,{keyIn:1,open:1,rings:KL_GOAL.slice()});chronRec(KL_ZONE_REC);s.localZone='keeper';localState('keeper').visited=1}],
+  // P4.7.6: грот — щілина на відпливі (огляд робиш сам), вхід без знахідок, наступний цикл припливу, печерна риба для рецепта.
+  ['Грот: щілина',()=>{s.tabs.shore=1;s.f.tideSeen=1;if(s.tideEpoch==null)s.tideEpoch=Date.now();s.dbgTide='low';s.localZone='';s.tab='shore';s.at=''}],
+  ['Грот: вхід',()=>{s.tabs.shore=1;s.f.tideSeen=1;if(s.tideEpoch==null)s.tideEpoch=Date.now();s.f.grotto=1;s.localZone='';s.tab='shore';s.at='';s.dlg=[];localEnter('grotto')}],
+  ['Грот: наступний цикл',()=>{if(s.tideEpoch!=null)s.tideEpoch-=TIDE*1000}],
+  ['Печерна риба',()=>{for(const id of GROT_SPECIES){giveI(id);s.f[id+'Caught']=1}}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */

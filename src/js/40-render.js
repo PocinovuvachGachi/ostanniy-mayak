@@ -62,8 +62,8 @@ let bellK='';function rBell(){const el=$('bell');if(!el)return;const n=s.bellHol
 function rTop(){rBell();const el=$('top');if(!el)return;const items=[];
   if(s.cb){items.push(['cb','foe','','бій'],['hp','','',`здоров’я <b>${Math.max(0,Math.ceil(s.h.hp))}/${maxHP()}</b>`],['ap','','',`очки дії <b>${s.cb.ap}</b>`]);
     // Харчові ефекти саме цього бою (стан s.cb): залишок захисту, знижка першого кроку, влучність.
-    const cf=[s.cb.shield>0?`захист <b>${s.cb.shield}</b>`:'',s.cb.freeStep?'легкий крок':'',s.cb.aim?`влучність <b>+${s.cb.aim}%</b>`:''].filter(Boolean);
-    if(cf.length)items.push(['cbfood','cb-food','<b>Страви в цьому бою</b><br>Захист поглинає шкоду від ударів ворогів. Легкий крок — перше переміщення на 1 ОД дешевше. Влучність додається до пострілів.',cf.join(' · ')])}
+    const cf=[s.cb.shield>0?`захист <b>${s.cb.shield}</b>`:'',s.cb.freeStep?'легкий крок':'',s.cb.aim?`влучність <b>+${s.cb.aim}%</b>`:'',s.cb.tideHeal?.left>0?`тепло юшки <b>+${s.cb.tideHeal.p}</b> × ${s.cb.tideHeal.left}`:''].filter(Boolean);
+    if(cf.length)items.push(['cbfood','cb-food','<b>Страви в цьому бою</b><br>Захист поглинає шкоду від ударів ворогів. Легкий крок — перше переміщення на 1 ОД дешевше. Влучність додається до пострілів. Тепло юшки лікує на початку кількох наступних ходів.',cf.join(' · ')])}
   else{const r=rates();
     for(const k of RES)if(s.seen[k]){const rt=r[k]||0;items.push(['r:'+k,`rs rs-${k}`,`<b>${RN[k].charAt(0).toUpperCase()+RN[k].slice(1)}</b><br>${RD[k]||''}`,`${pimg(icoURL(k),16,16,'ri')}<span class="rn">${RN[k]} </span><b>${fmt(s.r[k])}</b>${(k==='fish'||k==='prov')&&typeof capOf==='function'?`<small>/${capOf(k)}</small>`:''}${Math.abs(rt)>=0.005?` <small>${rt>0?'+':''}${fr(rt)}/с</small>`:''}`])}
     if(s.tabs.hero){
@@ -164,7 +164,7 @@ function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мо
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
   if(s.f.wreck)al+=`<div class="act">${btn('Розбирати уламки човна','scrapw','',{cd:'scrapw',cs:2})}</div>`;
-  al+=localEntryButtons();
+  al+=grotShoreList()+localEntryButtons();
   if(shoreHookReady())al+=`<div class="act">${btn('Змайструвати багор','hook','',{ok:()=>afford(HOOKC)})}<span class="ccs">${costTxt(HOOKC)}</span></div>`;
   if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;al+=`<div class="act">${btn('Змайструвати просту вудку','craft','rod',{ok:()=>afford(c)})}<span class="ccs">${costTxt(c)}</span></div>`}
   if(s.f.rod)al+=`<div class="act">${btn(s.f.rodUp?'Прибережна вода':'Рибалити','fishing','',{cd:'fishing',cs:3})}</div>`;
@@ -186,7 +186,7 @@ function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мо
   const floating=hookWaterVisible();
   const hookCard=floating?`<div class="act">${btn(hookWaterLabel(floating),'hookWater',String(floating.id))} <span class="m">${hookWaterHint(floating)}</span></div>`:'';
   const sandCard=rakeSandVisible().map(spot=>`<div class="act">${btn(RAKE_SPOTS[spot.kind].name,'rakeSand',String(spot.id))}</div>`).join('');
-  const catchCard=s.f.rod&&s.bite?`<div class="tdet"><b>${fishBiteLabel()}</b>${s.f.rodUp?`<p class="m">${FISH_SPOTS[bitePlace()].name}</p>`:''}${fishBiteControls()}</div>`:'';
+  const catchCard=s.f.rod&&s.bite&&bitePlace()!=='grotto'?`<div class="tdet"><b>${fishBiteLabel()}</b>${s.f.rodUp?`<p class="m">${FISH_SPOTS[bitePlace()].name}</p>`:''}${fishBiteControls()}</div>`:'';
   h+=`<details class="alist shore-alist"${shoreListOpen?' open':''}><summary>Усі дії списком</summary><div>${catchCard}${hookCard}${sandCard}${amberCard}${al}</div></details>`;
   if(s.flot){const FN={crate:'Ящик',barrel:'Бочка',cargo:'Розкиданий вантаж',bottle:'Пляшка з запискою',survivor:'Людина на уламку щогли'};h+=`<div class="tdet" id="sec-flot"><b>На березі: ${FN[s.flot.k]}</b>${fresh9('fl:'+s.flot.until)}<p class="m">Прибій щось викинув. Хвилі заберуть його за ${V(()=>s.flot?Math.max(0,Math.ceil((s.flot.until-Date.now())/1000)):0)} с.</p>${btn('Оглянути','flot','',{cls:'main'})}</div>`}
   h+=`<p class="m" style="margin-top:8px">Зібрано за весь час: ${V(()=>fmt(s.tot.wood))} плавника${s.f.wreck?`, ${V(()=>fmt(s.tot.scrap))} брухту`:''}${s.f.rod?`, ${V(()=>fmt(s.tot.fish))} риби`:''}.</p></section>`;
@@ -535,6 +535,7 @@ let paintedTide='',paintingTide=false;
 function tideViewKey(){
   if(s.cb)return '';
   const t=tidePhase(),low=Number(tideLow(t));
+  if(localCurrent()==='grotto')return `grot:${tideStage(t)}:${low}:${shoreTideLevel(t)}`;
   if(atShore())return `shore:${tideStage(t)}:${low?String(tideCyc()):'high'}:${hookWaterVisible()?shoreTideLevel(t):''}`;
   if(s.tab==='map'&&(['bay','shoal'].includes(s.at)||!s.at&&(s.disc.bay||s.disc.fort)))return `map:${s.at}:${low}`;
   return '';
@@ -550,6 +551,7 @@ function restoreTideFocus(el,root){
     return;
   }
   if(el.dataset.a==='navLog'){root.querySelector('.nav-reverse')?.focus();return}
+  if(el.dataset.a==='grotLook'){(root.querySelector('[data-a="zoneEnter"][data-i="grotto"]')||match)?.focus({preventScroll:true});return}
   if(el.dataset.a==='zoneEnter'){
     // Перемальовування без входу (фонове) лишає фокус на тому самому вході; після входу — на «назад».
     if(localCurrent()!==el.dataset.i&&match){match.focus({preventScroll:true});return}
@@ -587,7 +589,7 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','earlySoupLearn','nhLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
   const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
   const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');

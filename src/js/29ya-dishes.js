@@ -96,7 +96,7 @@ function cookbookHTML(){
       const t=IT[D.id+'_t'];
       return `<div class="card"><h4>${pimg(icoURL(D.id),20,20,'','')} ${IT[D.id].n}</h4>
         <span class="m">${D.how}</span>
-        <p class="m"><b>Інгредієнти:</b> ${costTxt(D.c,D.it)}</p>
+        <p class="m"><b>Інгредієнти:</b> ${dishCostTxt(D)}</p>
         <p class="m"><b>${t?'Звичайна':'Результат'}:</b> ${dishResultLine(D,false)}</p>
         ${t?`<p class="m"><b>Смачна:</b> ${dishResultLine(D,true)}${s.tabs.kitchen?'':' (з’явиться разом із кухнею)'}</p>`:''}
         <p class="m"><b>Способи:</b> ${dishMethods(D).join(', ')}</p></div>`}).join('')}</div>`;

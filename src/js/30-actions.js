@@ -34,6 +34,7 @@ function act0(a,i){
   if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
+  if(a==='grotLook'&&!localCurrent()){grotLook();return}
   if(localCurrent()&&LOCAL_OUTDOOR_ACTIONS.has(a))return;
   const F=s.f;
   switch(a){
@@ -206,6 +207,7 @@ function act0(a,i){
   case 'kitchenOrderCollect':collectKitchenOrder();break;
   case 'cook':cook(i);break;
   case 'cookp':cook(i,'plain');break;
+  case 'cookPick':{const [d,sp]=String(i).split(':');if(DISH.find(x=>x.id===d)?.pick)cook(d,sp)}break;
   case 'curt':if(CUR.includes(i)){s.cur=s.cur||{on:{},t:0,gain:0};s.cur.on[i]=!s.cur.on[i]}break;
   case 'tt':popB='';if(i==='cut'||s.tabs[i]){if(localDef(s.localZone)?.tab==='tower')s.localZone='';zoomPrep(i);ttGo(i)}break;
   case 'eat':eatOne('fish');break;
@@ -245,8 +247,9 @@ function act0(a,i){
   case 'flot':{const f=s.flot;if(!f)break;s.flot=null;s.flotT=Date.now()+(150+Math.random()*120)*1000;flotTake(f.k,+i>1?+i:1);break}
   case 'flotmg':{const f=s.flot;if(!f)break;if(f.k==='bottle'){act('flot');break}mgRun('flot',()=>{f.until=Math.max(f.until,Date.now()+90000);mgFlot(f.k)},r=>act('flot',r>1?String(r):'1'));break}
   case 'rsel':{if(RS.find(r=>r.id===i))s.rsSel=i;break}
-  case 'bigfish':if(fishBonusFits())fishBiteResolve(true);break;
-  case 'fishRelease':if(s.bite)fishBiteResolve(false);break;
+  // Улов із гроту забирають лише в гроті (зона сама обробляє свої дії).
+  case 'bigfish':if(fishBonusFits()&&bitePlace()!=='grotto')fishBiteResolve(true);break;
+  case 'fishRelease':if(s.bite&&bitePlace()!=='grotto')fishBiteResolve(false);break;
   case 'smith':{if(!s.b.forge||onCd('smith')||s.hot)break;const c={scrap:4,ember:2};if(!afford(c)){say(`Для кування треба ${costTxt(c)}.`,'world');break}pay(c);setCd('smith',4);const n=smithN();add('iron',n);
     if(Date.now()-(s.hotT||0)>180000&&Math.random()<1/7){s.hotT=Date.now();if(mgHabit('forge')||s.quickMG)mgRun('forge',null,smithEnd);else{s.hot={until:Date.now()+30000};say('Заготовка розжарилася як слід: ще удар у слушну мить, і метал віддасть більше.','find')}}break}
   case 'smithhot':{if(!s.hot)break;s.hot=null;mgRun('forge',()=>mgForge('smith'),smithEnd);break}

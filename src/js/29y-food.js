@@ -101,7 +101,7 @@ function learnFishRecipe(id){
 function fishRecipeButtons(){
   return fishRecipesReady().map(D=>btn(D.ask,'fishRecipe',D.id)).join('');
 }
-const dishOk=D=>rcpKnown(D.id)&&afford(D.c,D.it)&&(!D.prov||s.r.prov+D.prov<=capOf('prov'));
+const dishOk=D=>rcpKnown(D.id)&&afford(D.c,D.it)&&(!D.pick||D.pick.some(has))&&(!D.prov||s.r.prov+D.prov<=capOf('prov'));
 function cookDone(id,q){const D=DISH.find(x=>x.id===id),n=q>=2?2:1,it=q>=3?id+'_t':id;giveI(it,n);s.c.cook=(s.c.cook||0)+1;
   say(q>=3?`${IT[it].n} — ${n} порції! Зиновій куштує й мовчки киває.`:q>=2?`${IT[id].n}: вийшло дві порції.`:`${IT[id].n}: готово.`,'build');kitTick();dirty=1}
 function cook(id,how){if(typeof MGH!=='undefined'&&!MGH.cook)MGH.cook=MGH_COOK;const D=DISH.find(x=>x.id===id);if(!D||!dishOk(D))return;
@@ -111,6 +111,8 @@ function cook(id,how){if(typeof MGH!=='undefined'&&!MGH.cook)MGH.cook=MGH_COOK;c
   if(!atFishKitchen()&&!(how==='plain'&&earlyCookHere()&&['ash','soup'].includes(id)))return;
   if(D.ingredient){
     if(!atFishKitchen())return;
+    // Один рецепт — явний вибір однієї особливої риби; списується лише вибрана, перевірка повторно тут.
+    if(D.pick){if(!D.pick.includes(how)||!has(how))return;pay(D.c,{[how]:1});cookDone(id,0);return}
     pay(D.c,D.it);
     if(D.prov){
       add('prov',D.prov);s.c.cook=(s.c.cook||0)+1;
@@ -194,9 +196,9 @@ function kitchenScene(){const W=RMW,H=RMH;let h=`<span data-sk="bg" data-sig="bg
   if(cooking)L.fire.push({x:388,y:194,r:57,e:.65,c:FIRE,n:2});
   return`<div class="scn rm wk" data-scn="kt" style="${scnD()}">${h}${fxCanvas('kt',W,H)}${lightLayers(W,H,L)}</div>`}
 function kitPopHTML(id){const head=(t)=>`<div class="bpop wide" role="dialog" aria-label="${t}"><div class="bph"><b>${t}</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>`;
-  if(id==='kt:pot'){const L=DISH.filter(D=>rcpKnown(D.id)),free=()=>!quietPotBusy();return head('Казан')+quietPotHTML()+`<div class="rlist">${L.map(D=>`<div class="row"><span><b>${IT[D.id].n}</b><br><span class="m">${IT[D.id].d}</span></span><span class="ccs">${costTxt(D.c,D.it)}</span>${D.ingredient?btn('Приготувати','cookp',D.id,{ok:()=>free()&&dishOk(D)}):btn('Варити біля казана','cook',D.id,{ok:()=>free()&&dishOk(D)})+btn('Звично','cookp',D.id,{ok:()=>free()&&dishOk(D)})}${D.prov?`<span class="m">${V(()=>s.r.prov+D.prov>capOf('prov')?'Потрібне місце для провізії.':'')}</span>`:''}</div>`).join('')}</div>
+  if(id==='kt:pot'){const L=DISH.filter(D=>rcpKnown(D.id)),free=()=>!quietPotBusy();return head('Казан')+quietPotHTML()+`<div class="rlist">${L.map(D=>`<div class="row"><span><b>${IT[D.id].n}</b><br><span class="m">${IT[D.id].d}</span></span><span class="ccs">${dishCostTxt(D)}</span>${D.pick?dishPickButtons(D,free):D.ingredient?btn('Приготувати','cookp',D.id,{ok:()=>free()&&dishOk(D)}):btn('Варити біля казана','cook',D.id,{ok:()=>free()&&dishOk(D)})+btn('Звично','cookp',D.id,{ok:()=>free()&&dishOk(D)})}${D.prov?`<span class="m">${V(()=>s.r.prov+D.prov>capOf('prov')?'Потрібне місце для провізії.':'')}</span>`:''}</div>`).join('')}</div>
     <p class="hint">Біля казана: тримай кипіння рівним — вийде дві порції, а коли рівно до кінця — дві смачні. Звично — одна звичайна порція. Інгредієнти не пропадають.</p></div>`}
-  if(id==='kt:table')return head('Стіл із припасами')+`<p class="m">Риба ${fmt(s.r.fish)}/${capOf('fish')}, провізія ${fmt(s.r.prov)}/${capOf('prov')}${s.seen.herb?`, трави ${fmt(s.r.herb)}`:''}.</p>${['flounder','cod','mussel'].filter(has).map(id=>`<p class="m">${pimg(icoURL(id),20,20,'','')} ${IT[id].n} ×${s.inv[id]}</p>`).join('')}<p class="m">Страви в торбі: ${Object.keys(IT).filter(k=>DISH.some(D=>k===D.id||k===D.id+'_t')&&has(k)).map(k=>`${IT[k].n} ×${s.inv[k]}`).join(', ')||'поки жодної'}.</p>${kitchenOrderProgress()}</div>`;
+  if(id==='kt:table')return head('Стіл із припасами')+`<p class="m">Риба ${fmt(s.r.fish)}/${capOf('fish')}, провізія ${fmt(s.r.prov)}/${capOf('prov')}${s.seen.herb?`, трави ${fmt(s.r.herb)}`:''}.</p>${['flounder','cod','mussel','silverfin','shadowfish'].filter(has).map(id=>`<p class="m">${pimg(icoURL(id),20,20,'','')} ${IT[id].n} ×${s.inv[id]}</p>`).join('')}<p class="m">Страви в торбі: ${Object.keys(IT).filter(k=>DISH.some(D=>k===D.id||k===D.id+'_t')&&has(k)).map(k=>`${IT[k].n} ×${s.inv[k]}`).join(', ')||'поки жодної'}.</p>${kitchenOrderProgress()}</div>`;
   if(id==='kt:book'){s.rcpNew=0;return head('Книга рецептів')+cookbookHTML()+'</div>'}
   if(id==='kt:boat'&&zhBoatGiven())return zhKitchenPop();
   return''}

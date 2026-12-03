@@ -8,6 +8,8 @@ const FOOD_FX={
   guard:{n:'Міцність',on:'fight',d:p=>`захист ${p}: поглинає шкоду від ударів ворогів`},
   step:{n:'Легкий крок',on:'fight',d:()=>'перший крок у бою на 1 ОД дешевший'},
   aim:{n:'Ясне око',on:'fight',d:p=>`+${p}% до влучання пострілами`},
+  // P4.7.6: юшка з печерної риби — +p здоров’я на початку 2–5-го ходу героя (не більше 4 разів), лише в бою.
+  tide:{n:'Тепло печерної юшки',on:'fight',d:p=>`+${p} здоров’я на початку 2–5-го ходу`},
   // Дослідницькі бонуси: заряд — одна успішна ручна дія.
   catch:{n:'Рибальська вдача',on:'fish',d:p=>`+${p} риба за закидання`},
   salvage:{n:'Сила на розбір',on:'scrap',d:p=>`+${p} брухт за розбір уламків`}
@@ -66,8 +68,20 @@ function fxFightStart(c){
     else if(id==='guard'){c.shield=p;log.push(`Міцність: захист ${p}.`)}
     else if(id==='step'){c.freeStep=1;log.push('Легкий крок: перший крок дешевший на 1 ОД.')}
     else if(id==='aim'){c.aim=p;log.push(`Ясне око: +${p}% до влучання пострілами.`)}
+    else if(id==='tide'){c.tideHeal={p,left:FX_TIDE_TURNS};log.push(`Тепло печерної юшки: +${p} здоров’я на початку кожного з ${FX_TIDE_TURNS} наступних ходів.`)}
   }
   return log;
+}
+// Початок справжнього нового ходу героя (кінець endTurn). Хід за повного здоров’я теж витрачає заряд.
+const FX_TIDE_TURNS=4;
+function fxTurnStart(c){
+  const t=c?.tideHeal;
+  if(!t||!(t.left>0))return;
+  t.left--;
+  const v=Math.max(0,Math.min(t.p,maxHP()-s.h.hp));
+  if(v>0){s.h.hp+=v;fxP({t:'txt',x:c.hx,y:c.hy,v:'+'+v,k:'heal'},80)}
+  cbLog(v>0?`Тепло юшки: +${v} здоров’я.`:'Тепло юшки: здоров’я й так повне.');
+  if(!t.left)delete c.tideHeal;
 }
 // Захист поглинає шкоду від ударів ворогів після броні.
 function fxShield(c,x){
@@ -136,7 +150,7 @@ function satietyHTML(){
   const fx=Object.entries(foodFx());
   if(!s.tabs.kitchen&&!fx.length)return '';
   const cap=satietyCap(),used=satietyUsed(),parts=satietyParts().map(p=>`${p[0]} +${p[1]}`).join(', ');
-  return `<section class="satiety"><h2>Ситість: ${used} з ${cap}${ih(`Ситість обмежує лише додаткові бонуси страв. Лікування й юшки її не займають. Місткість: ${parts}.`)}</h2>
+  return `<section class="satiety"><h2>Ситість: ${used} з ${cap}${ih(`Ситість обмежує лише додаткові бонуси страв. Звичайне лікування й лікувальні юшки її не займають; юшка з печерної риби займає, бо діє в бою. Місткість: ${parts}.`)}</h2>
     <div class="bar xp" aria-hidden="true"><i style="width:${cap?Math.min(100,used/cap*100):0}%"></i></div>
     ${fx.length?`<ul class="plain">${fx.map(([id,e])=>`<li>${fxLine(id,e)} ${s.cb?'':btn('Відмовитися','fxDropAsk',id,{cls:'toggle'})}</li>`).join('')}</ul>`:'<p class="m">Бонусів страв зараз немає.</p>'}
     <p class="m">Вільно ${Math.max(0,cap-used)}. ${parts}.</p></section>`;

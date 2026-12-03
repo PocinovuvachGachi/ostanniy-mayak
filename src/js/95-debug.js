@@ -23,6 +23,11 @@ const DBG=[
   // P4.7.5: вхід до кімнати за дверима з валідним відкритим проходом; знахідок не бере й не читає.
   ['Кімната за дверима',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';const p=localState('hall');
     Object.assign(p,{plate:1,plateTest:1,seam:1,panel:1});if(!s.f.cache)cacheOpen();s.dlg=s.dlg.filter(d=>d.title!=='Сховок під вогнищем');Object.assign(p,{keyIn:1,open:1,rings:KL_GOAL.slice()});chronRec(KL_ZONE_REC);s.localZone='keeper';localState('keeper').visited=1}],
+  // P4.7.6: грот — щілина на відпливі (огляд робиш сам), вхід без знахідок, наступний цикл припливу, печерна риба для рецепта.
+  ['Грот: щілина',()=>{s.tabs.shore=1;s.f.tideSeen=1;if(s.tideEpoch==null)s.tideEpoch=Date.now();s.dbgTide='low';s.localZone='';s.tab='shore';s.at=''}],
+  ['Грот: вхід',()=>{s.tabs.shore=1;s.f.tideSeen=1;if(s.tideEpoch==null)s.tideEpoch=Date.now();s.f.grotto=1;s.localZone='';s.tab='shore';s.at='';s.dlg=[];localEnter('grotto')}],
+  ['Грот: наступний цикл',()=>{if(s.tideEpoch!=null)s.tideEpoch-=TIDE*1000}],
+  ['Печерна риба',()=>{for(const id of GROT_SPECIES){giveI(id);s.f[id+'Caught']=1}}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */

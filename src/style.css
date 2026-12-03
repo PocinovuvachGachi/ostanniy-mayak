@@ -1351,3 +1351,21 @@ button.nw[data-q="opt"]::after{display:none}
 /* Кімната за дверима (P4.7.5): ілюстрація креслення в архіві. */
 .ks-sketch{display:block;margin:8px 0}
 .art-detail .shelf-item .ks-sketch img{width:min(100%,288px);height:auto;border:1px solid #a89c82;background:none}
+/* Припливний грот (P4.7.6): вода, світіння водоростей, риби й краплі — лише атмосфера, без реакції гравця. */
+.scn .grot-deco{position:absolute;pointer-events:none;image-rendering:pixelated}
+.scn .grot-water{opacity:.72}
+.scn .grot-glow{position:absolute;pointer-events:none;z-index:95;border-radius:50%;background:radial-gradient(closest-side,rgba(150,214,140,.34),rgba(111,138,76,.12) 60%,transparent);mix-blend-mode:screen;transition:opacity .6s}
+.scn:has(.xl-spot) .grot-glow{opacity:.35}
+.scn .grot-swim{opacity:.55}
+.scn .grot-swim.grot-silver{opacity:.8}
+.scn .grot-drip{position:absolute;width:.35%;height:1.6%;background:#b3c5c4;border-radius:0 0 50% 50%;pointer-events:none;z-index:96;opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .scn .grot-glow{animation:grot-glow 5.5s ease-in-out infinite alternate}
+  .scn .grot-swim{animation:grot-swim 9s ease-in-out infinite alternate}
+  .scn .grot-drip{animation:grot-drip 4.2s ease-in infinite}
+  .scn .grot-drip.d1{animation-delay:2.3s;animation-duration:5.6s}
+}
+@keyframes grot-glow{from{opacity:.65}to{opacity:1}}
+@keyframes grot-swim{from{translate:0 0}to{translate:30% 4%}}
+@keyframes grot-drip{0%,70%{opacity:0;translate:0 0}72%{opacity:.9}100%{opacity:0;translate:0 900%}}
+.grot-found{margin-top:6px}

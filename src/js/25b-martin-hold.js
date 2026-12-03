@@ -8,7 +8,7 @@ function martinHoldReady(){return holdDarkSeen()&&!!holdLight()}
 function martinRatsReady(){return !s.f.rats&&martinHoldReady()}
 const legacyLampPlan=()=>!!(s.disc.chaika||s.disc.cave);
 const holdOilNeeded=()=>rcCost(RC.find(r=>r.id==='lamp')).oil;
-const holdOilReady=()=>!!((holdDarkSeen()||kstudyDarkSeen())&&s.f.zinovii&&!holdOwnedLight()&&s.r.oil<holdOilNeeded());
+const holdOilReady=()=>!!((holdDarkSeen()||kstudyDarkSeen()||grottoDarkSeen())&&s.f.zinovii&&!holdOwnedLight()&&s.r.oil<holdOilNeeded());
 
 function holdOil(){
   if(!zinoviiInteractionHere()||s.at||!localCanAct()||!holdOilReady()||s.r.fish<1)return;

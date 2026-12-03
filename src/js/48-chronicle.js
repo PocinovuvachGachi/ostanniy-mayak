@@ -32,7 +32,7 @@ const chronSetRec=st=>({k:'set',n:OSET[st].n,d:'Набір зібрано: '+OSE
 const chronLocRec=id=>({k:'disc',n:LOC[id].n,d:LOC[id].d,img:{t:'scene',id:id==='bay'?'bayHigh':id},ref:'loc:'+id});
 const NAV_ZONE_REC={k:'disc',n:'Штурманський відсік',d:'За засувкою з трьома кільцями відкрився вузький відсік штурмана.',img:null,ref:'zone:navigator'};
 // Висновок дослідження — лише встановлений факт теми (CLUE kind fact) з його чинним текстом.
-const CHRON_NOTES={stones:'stones.cache'};
+const CHRON_NOTES={stones:'stones.cache',grotto:'grotto.match'};
 const chronNoteRec=t=>({k:'note',n:NOTE_TOPICS.find(x=>x.id===t).n,d:CLUE[CHRON_NOTES[t]].text(),img:null,mj:1,ref:'note:'+t});
 function chronRec(r){mom(r.k,r.n,r.d,r.img,r.mj,null,r.ref)}
 function chronFind(id){if(oddKnown(id))chronRec(chronFindRec(id))}
@@ -77,6 +77,7 @@ function chronMigrate(){
   for(const id of Object.keys(s.odd||{}))if(oddKnown(id))add(chronFindRec(id));
   for(const st of Object.keys(OSET))if(setDone(st))add(chronSetRec(st));
   if(s.localProgress?.hold?.navOpen)add(NAV_ZONE_REC);
+  for(const r of grotChronRecs())add(r);
   for(const tp of Object.keys(CHRON_NOTES))if(CLUE[CHRON_NOTES[tp]].known())add(chronNoteRec(tp));
   if(ch)momTrim();
   return ch;

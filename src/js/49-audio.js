@@ -1,6 +1,6 @@
 /* ============ ЗВУК: ембієнт, тиха музика, звуки дій ============
    Усе синтезується WebAudio на льоту, без файлів. Стартує з першого дотику (так вимагають браузери). */
-const AU={ctx:null,m:null,g:{},n:null,scene:'',crT:0,gullT:0,musT:0,on:0};
+const AU={ctx:null,m:null,g:{},n:null,scene:'',crT:0,gullT:0,musT:0,dripT:0,on:0};
 const auS=()=>{s.audio=s.audio||{on:1,amb:60,mus:35,sfx:70};return s.audio};
 function auInit(){if(AU.ctx)return;const AC=typeof AudioContext!=='undefined'?AudioContext:typeof webkitAudioContext!=='undefined'?webkitAudioContext:null;if(!AC)return;
   try{const c=new AC();AU.ctx=c;AU.m=c.createGain();AU.m.connect(c.destination);
@@ -21,17 +21,20 @@ function auNoise(){const c=AU.ctx,src=c.createBufferSource();src.buffer=AU.n;src
 function auVol(){if(!AU.ctx)return;const a=auS(),t=AU.ctx.currentTime;try{if(a.on)AU.ctx.resume();else setTimeout(()=>{if(AU.ctx&&!auS().on)AU.ctx.suspend()},500)}catch(e){}AU.m.gain.setTargetAtTime(a.on?0.9:0,t,0.15);
   AU.g.amb.gain.setTargetAtTime(a.amb/100,t,0.2);AU.g.mus.gain.setTargetAtTime(a.mus/100*0.6,t,0.2);AU.g.sfx.gain.setTargetAtTime(a.sfx/100*0.8,t,0.05)}
 /* Кожна вкладка має свій шум: біля вогнища — тріск, на березі — прибій і мартини. */
-function auScene(force){if(!AU.ctx)return;const sc=s.cb?'cb':s.tab==='shore'?'shore':s.tab==='home'?'home':'in';if(sc===AU.scene&&!force)return;AU.scene=sc;const t=AU.ctx.currentTime;
-  const surf={shore:0.55,home:0.3,cb:0.15,in:0.12}[sc],wind={shore:0.1,home:0.07,cb:0.05,in:0.05}[sc];AU.surf.gain.setTargetAtTime(surf,t,1.2);AU.wind.gain.setTargetAtTime(wind,t,1.2)}
+/* Грот (P4.7.6): приглушене море, на повній воді гучніше; без вітру, з рідкими краплями й відлунням. */
+function auScene(force){if(!AU.ctx)return;const grot=!s.cb&&localCurrent()==='grotto';const sc=s.cb?'cb':grot?(tideStage()==='high'?'grotH':'grotL'):s.tab==='shore'?'shore':s.tab==='home'?'home':'in';if(sc===AU.scene&&!force)return;AU.scene=sc;const t=AU.ctx.currentTime;
+  const surf={shore:0.55,home:0.3,cb:0.15,in:0.12,grotH:0.42,grotL:0.16}[sc],wind={shore:0.1,home:0.07,cb:0.05,in:0.05,grotH:0.01,grotL:0.01}[sc];AU.surf.gain.setTargetAtTime(surf,t,1.2);AU.wind.gain.setTargetAtTime(wind,t,1.2)}
 function auTick(){if(!AU.ctx||!auS().on)return;if(AU.ctx.state==='suspended'){try{AU.ctx.resume()}catch(e){}}auScene();const now=AU.ctx.currentTime;
   if(AU.scene==='home'&&(s.b.hearth||s.r.ember>0)){if(now>AU.crT){auCrackle(now);AU.crT=now+0.05+Math.random()*(s.b.hearth?0.35:0.9)}}
   if(AU.scene==='shore'&&now>AU.gullT){if(AU.gullT)auGull(now);AU.gullT=now+14+Math.random()*26}
+  if(AU.scene.startsWith('grot')&&now>AU.dripT){if(AU.dripT)auDrip(now);AU.dripT=now+3+Math.random()*6}
   if(now>AU.musT-1){auPhrase(Math.max(now,AU.musT));AU.musT=Math.max(now,AU.musT)+7+Math.random()*6}}
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
 function auBurst(t,{f=2000,type='highpass',q=0.7,peak=0.3,a=0.002,dec=0.05,bus='amb',rate=1}){const c=AU.ctx,n=c.createBufferSource();n.buffer=AU.n;n.playbackRate.value=rate;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();
   n.connect(fl);fl.connect(g);g.connect(AU.g[bus]);env(g,t,a,peak,dec);n.start(t,Math.random()*1.5);n.stop(t+a+dec+0.05)}
 function auTone(t,{f=440,f2=0,type='sine',peak=0.2,a=0.005,dec=0.3,bus='sfx'}){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+dec);o.connect(g);g.connect(bus==='mus'?AU.mbus:AU.g[bus]);env(g,t,a,peak,dec);o.start(t);o.stop(t+a+dec+0.05)}
 function auCrackle(t){auBurst(t,{f:1800+Math.random()*2500,peak:0.08+Math.random()*0.18,dec:0.015+Math.random()*0.03});if(Math.random()<0.15)auBurst(t+0.02,{f:300,type:'lowpass',peak:0.12,dec:0.12})}
+function auDrip(t){const f=1200+Math.random()*600;auTone(t,{f,f2:f*.55,peak:0.03,a:0.002,dec:0.12,bus:'amb'});auTone(t+0.24,{f:f*.98,f2:f*.5,peak:0.011,a:0.002,dec:0.16,bus:'amb'})}
 function auGull(t){const n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++){const t0=t+i*(0.28+Math.random()*0.1),c=AU.ctx,o=c.createOscillator(),g=c.createGain(),v=c.createOscillator(),vg=c.createGain();
   o.type='triangle';o.frequency.setValueAtTime(1500,t0);o.frequency.exponentialRampToValueAtTime(900,t0+0.22);v.frequency.value=28;vg.gain.value=40;v.connect(vg);vg.connect(o.frequency);o.connect(g);g.connect(AU.g.amb);env(g,t0,0.02,0.035,0.22);o.start(t0);v.start(t0);o.stop(t0+0.3);v.stop(t0+0.3)}}
 /* Музика: поодинокі ноти мінорної пентатоніки, м’яко, з довгим загасанням. */
