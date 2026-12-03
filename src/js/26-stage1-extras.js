@@ -1,26 +1,49 @@
 /* ============ ЕТАП I: ІНСТРУМЕНТИ Й ПЕРШИЙ СЕКРЕТ ============
    Граблі — перший інструмент, що змінює берег: уламок віддає більше брухту.
-   Три камені з вибитими літерами: перший — на піску біля маяка, другий виходить із води на відпливі,
-   третій знаходить Петрик. Разом вони кажуть «ПІД ВОГНЕМ» — під вогнищем у нижній залі сховок Остапа. */
+   Три камені з вибитими літерами (P4.7.4, #195): перший — на піску біля маяка, другий виходить із води на відпливі,
+   третій показує Петрик біля фундаменту. Гра не складає слів сама: прочитані фрагменти лишаються в нотатках, а сховок
+   під вогнищем у нижній залі знаходять оглядом плити (25g-keeper-lock), навіть не прочитавши жодного каменя. */
 IT.rake={n:'Граблі',ic:'E',d:'Розбирати уламок легше: +1 брухту за кожен раз.'};ICO.rake=['.........ddd','........d...','.......d....','......d.....','.....d......','....d.......','...d........','..d.........','.aaaaaaaa...','.a.a.a.a....','.a.a.a.a....','............'];
 RC.push({id:'rake',src:'Брухт з уламка сиплеться крізь пальці. Граблі допомогли б.',out:'rake',c:{wood:10,scrap:6},req:()=>!!(s.floors.work&&s.f.wreck&&(noGap()||(s.c.scrap||0)>=8||(s.rcSeen||{}).rake))});
 const RUNE={a:{t:'«ПІД»',d:'Плаский камінь на піску, на ньому глибоко вибито: «ПІД». Вибито давно — краї обточила вода.',ok:()=>!!s.f.crab1},
   b:{t:'«…ВО…»',d:'На відпливі з води виступив камінь, обліплений мідіями. Під ними — літери: «ВО». Далі відбито.',ok:()=>!!s.f.rats&&tideLow()},
   c:{t:'«…ГНЕМ»',d:'Петрик тягне тебе за рукав до підніжжя маяка: між каменями фундаменту — плита з написом «ГНЕМ».',ok:()=>!!s.f.horpyna}};
+const runeOwn=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(RUNE,k);
 const runesAll=()=>Object.keys(RUNE).every(k=>(s.runes||{})[k]);
-function runeRead(k){const R=RUNE[k];if(!R||!R.ok()||(s.runes||{})[k])return;s.runes=s.runes||{};s.runes[k]=1;xp(5);
-  if(runesAll())dlg({k:'find',title:'Три камені',img:{t:'scene',id:'shore'},body:`<p>Слова складаються самі: <b>«ПІД ВОГНЕМ»</b>. Вогонь у маяку один — у нижній залі.</p>`,gains:['Сховок десь під вогнищем']});
-  else say(`Камінь із написом ${R.t}. ${Object.keys(s.runes).length>1?'Слова складаються, але ще не до кінця.':'Чи є ще такі?'}`,'find')}
-function cacheOpen(){if(!runesAll()||s.f.cache)return;s.f.cache=1;s.h.sp=(s.h.sp||0)+1;xp(20);odd('keeperkey');chronNote('stones');book('keeper');
+// Перший огляд каменя — напис у нотатках і 5 досвіду один раз; повторний — той самий опис, без досвіду. Без готового слова.
+function runeRead(k){
+  if(!runeOwn(k))return;const R=RUNE[k];
+  if(!R.ok())return;
+  if((s.runes||{})[k]){say(R.d,'world');return}
+  s.runes={...(s.runes||{}),[k]:1};xp(5);dirty=1;
+  say(`${R.d} Напис ${R.t} тепер у нотатках.`,'find');
+}
+// Сховок: лише з огляду плити в нижній залі (25g-keeper-lock, cacheLift). Винагорода — та сама й одноразова.
+function cacheOpen(){if(s.f.cache)return;s.f.cache=1;s.h.sp=(s.h.sp||0)+1;xp(20);odd('keeperkey');chronNote('stones');book('keeper');
   dlg({k:'find',title:'Сховок під вогнищем',img:{t:'icon',id:'key'},body:`<p>Під плитою біля вогнища — залізна скринька. Усередині ключ на шкіряному шнурку і зошит Остапа: як читати погоду, як тримати жар, як говорити з людьми, що приходять із моря.</p>`,gains:['+1 очко умінь','Дивина й книга']})}
-Object.assign(OD,{keeperkey:{n:'Ключ хранителя',d:'Важкий, з вибитим маяком на голівці. Від якого він замка — Остап не написав.'}});ODI.keeperkey='key';
+const KEY_LOOK='Зблизька видно більше: маяк на голівці вибито так, що промінь дивиться вгору, а борідка не пласка — три уступи різної глибини, наче ключ має щось провернути, а не просто відсунути засув.';
+Object.assign(OD,{keeperkey:{n:'Ключ хранителя',d:'Важкий, з вибитим маяком на голівці. Від якого він замка — Остап не написав.',more:()=>s.f.keyLook?KEY_LOOK:''}});ODI.keeperkey='key';
 if(typeof BK!=='undefined')BK.keeper='Зошит хранителя';
-function rune3(){const b=pbuf(16,10);polyFill(b,[[1,9],[2,3],[6,1],[12,2],[15,6],[14,9]],(x,y)=>pset(b,x,y,y<4?'G':x>11?'E':'F'));for(const x of[5,8,11])prect(b,x,4,1,3,'D');return b}
-globalThis.rune3=HI(rune3);
-function shoreRuneHS(W,H){let h='';const P={a:[244,96],b:[84,70],c:[34,100]};for(const k in RUNE){if((s.runes||{})[k]||!RUNE[k].ok())continue;const[x,y]=P[k];
-    h+=ob('rune:'+k,'rune',k,obURL('rune3',rune3),x,y,W,H,'Камінь із написом',`<b>Камінь</b><br>На ньому щось вибито.`,{pulse:1})}return h}
-function hallCacheHS(W,H){if(!runesAll()||s.f.cache||!s.b.hearth)return'';const[x,y,w,h]=twBox('hall');
-  return ob('cl:cache','cache','',obURL('rune3',rune3),x+w/2-20,y+h-16,W,H,'Плита під вогнищем','<b>Плита біля вогнища</b><br>«Під вогнем».',{pulse:1,always:1,z:291})}
+// Три різні камені в межах колишнього сліду 16×10 (сусідні точки берега розставлено під нього): плаский на піску з обточеними
+// краями, обліплений мідіями на відпливі, тесана плита фундаменту з кутами й мохом.
+function runeArt(k){
+  const b=pbuf(16,10);
+  if(k==='b'){polyFill(b,[[0,9],[2,3],[6,1],[11,0],[15,3],[16,9]],(x,y)=>pset(b,x,y,y<3?'a':y>7?'8':'9'));
+    for(const[x,y]of[[2,6],[4,8],[12,7],[14,5],[8,9]]){pset(b,x,y,'1');pset(b,x+1,y,'2')}
+    for(const x of[6,9,12])prect(b,x,3,1,3,'8');pline(b,2,3,6,1,'b');return b}
+  if(k==='c'){prect(b,0,0,16,10,'9');prect(b,1,1,14,8,'a');pline(b,1,1,14,1,'b');pline(b,1,8,14,8,'8');
+    for(const x of[4,7,10])prect(b,x,3,2,4,'8');pset(b,13,8,'k');pset(b,2,8,'l');pset(b,14,7,'l');return b}
+  polyFill(b,[[0,8],[1,3],[5,1],[11,1],[15,4],[14,9],[3,9]],(x,y)=>pset(b,x,y,y<3?'b':y>7?'9':'a'));
+  pline(b,1,3,5,1,'q');for(const x of[5,8,11])prect(b,x,3,1,3,'8');return b}
+globalThis.runeArt=HI(runeArt);
+const runeSketchURL=k=>runeOwn(k)?pxURL('runeSk:'+k,()=>runeArt(k)):'';
+// Непрочитаний камінь — об'єкт сцени без пульсу й постійних підказок; зона натискання — уся форма каменя. Прочитаний зі сцени
+// зникає (його місце займають інші точки берега), а повторний огляд — списком і в нотатках, із замальовкою.
+const RUNE_POS={a:[244,96],b:[84,70],c:[34,100]};
+function shoreRuneHS(W,H){let h='';for(const k in RUNE){if((s.runes||{})[k]||!RUNE[k].ok())continue;const[x,y]=RUNE_POS[k];
+    h+=ob('rune:'+k,'rune',k,obURL('rune3:'+k,()=>runeArt(k)),x,y,W,H,'Оглянути камінь','<b>Камінь</b><br>Щось у ньому не таке, як у сусідніх.')}return h}
+// Списком — ті самі камені, щойно вони на березі.
+function shoreRuneList(){return Object.keys(RUNE).filter(k=>RUNE[k].ok()).map(k=>`<div class="act">${btn((s.runes||{})[k]?'Камінь із написом '+RUNE[k].t:k==='b'?'Оглянути камінь на відпливі':k==='c'?'Оглянути плиту біля фундаменту':'Оглянути плаский камінь','rune',k)}</div>`).join('')}
 
 /* Сушарня — перша обробка улову, до автоматичної коптильні. Одна партія, без псування. */
 const DRYC={wood:12,scrap:2},DRYF=4,DRYT=60;

@@ -215,7 +215,14 @@ function misc(){let d=0;
     A('shfgo',shfActionId(s.shf),2);if(s.cb)fight();d=1;
   }
   for(const k in RUNE)if(!(s.runes||{})[k]&&RUNE[k].ok()){A('rune',k,3);d=1}
-  if(runesAll()&&!s.f.cache){A('cache','',5);d=1}
+  // P4.7.4: сховок — оглядом плити в нижній залі (штатні дії зони), коли бот уже прочитав камені.
+  if(runesAll()&&!s.f.cache&&s.tabs.tower&&s.b.hearth&&!s.dlg.length){
+    if(s.tab!=='tower')act('tab','tower');if(ttCur()!=='cut')act('tt','cut');
+    if(localCurrent()==='hall'||localEntries().includes('hall')){
+      if(localCurrent()!=='hall')A('zoneEnter','hall',2);
+      const hp=s.localProgress.hall||{};A('zoneAct','hall:'+(!hp.plate?'plate':!hp.plateTest?'plateTest':'plateLift'),3);
+      d=1}}
+  if(localCurrent()==='hall'&&s.f.cache&&!s.dlg.length){A('zoneBack','hall',1);act('tab','shore');d=1}
   if(s.flot){A('flot',1);d=1}if(s.bite){A('bigfish','',8);d=1}if(s.hot){A('smithhot','',8);d=1}
   if(s.lost&&s.f.won){A('beam',s.lost.sec,2);d=1}
   if(s.floors.lantern&&!s.f.won){wait(P.think);const ks=Object.keys(s.mirrors);for(let mask=0;mask<1<<ks.length&&!s.f.won;mask++){const want=ks.map((k,i)=>mask>>i&1?'/':'\\\\');ks.forEach((k,i)=>{if(s.mirrors[k]!==want[i])A('mirror',k,1)})}d=1}

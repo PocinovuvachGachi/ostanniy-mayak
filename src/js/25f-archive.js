@@ -25,6 +25,8 @@ function jnReset(){
 // Кадр поточного місця: куди повернутися й на чому поставити фокус.
 function jnFrame(focus){
   if(popB==='cl:shelf')return{v:'pop',tab:s.tab,sel:shelfSelected,mode:shelfMode,focus:shelfSelected?'art-h-'+shelfSelected:focus};
+  // Локальна зона (P4.7.4: механізм у нижній залі): повернення до тієї самої зони; стан механізму — у localProgress.
+  if(localCurrent())return{v:'zone',tab:s.tab,zone:localCurrent(),focus};
   if(s.tab==='chron'){let x=null;try{const tl=document.querySelector('.chr-tl');if(tl)x=tl.scrollLeft}catch(e){}return{v:'chron',x,focus}}
   if(s.tab==='journal'&&['shelf','documents','notes'].includes(s.jt))return{v:'j',jt:s.jt,sel:JN.sel,note:JN.note,focus:JN.sel?'art-h-'+JN.sel:focus};
   return null;
@@ -32,6 +34,7 @@ function jnFrame(focus){
 function jnPush(focus){const f=jnFrame(focus);if(!f)return;JN.stack.push(f);if(JN.stack.length>JN_MAX)JN.stack.shift()}
 function jnLabel(f){
   if(f.v==='pop')return 'До полиці в залі';
+  if(f.v==='zone')return 'Назад: '+(localDef(f.zone)?.title()||'');
   if(f.v==='chron')return 'До літопису';
   if(f.sel&&oddKnown(f.sel))return `До «${OD[f.sel].n}»`;
   return f.jt==='notes'?'До нотаток':f.jt==='documents'?'До архіву':'До полиці';
@@ -54,17 +57,22 @@ const SHELF_SECT=[
 const SHELF_OTHER={id:'other',n:'Інші пам’ятні речі'};
 const DOC_GROUPS=[
   {id:'martin',n:'Папери з «Мартина»',ids:['logpage','navnote','mrecipes','mdiary']},
-  {id:'sea',n:'Принесене морем',ids:['letter1']}
+  {id:'sea',n:'Принесене морем',ids:['letter1']},
+  {id:'keeper',n:'Записи хранителя',ids:['keeperbook']}
 ];
 const DOC_OTHER={id:'other',n:'Інші записи'};
 const isDoc=id=>!!OD[id]?.doc;
 // Лише власні ключі: ідентифікатори з сейву (зокрема зіпсованого чи імпортованого) не повинні влучати в Object.prototype
 // («constructor», «__proto__», «toString»).
 const own=(o,k)=>!!o&&typeof o==='object'&&typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
-const oddKnown=id=>own(OD,id)&&own(s.odd,id)&&!!s.odd[id];
-// Порядок знахідок = порядок ключів s.odd (так само, як на чинній полиці).
-const physItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&!isDoc(id));
-const docItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&isDoc(id));
+// Книги в архіві (P4.7.4): запис OD з полем book — лише адаптер для показу; володіння — s.books (одне джерело),
+// у s.odd такий запис ніколи не потрапляє (odd() його відкидає), тож без XP, наборів і подвійного обліку.
+const odBook=id=>own(OD,id)&&typeof OD[id].book==='string'?OD[id].book:'';
+const oddKnown=id=>own(OD,id)&&(odBook(id)?(s.books||[]).includes(odBook(id)):own(s.odd,id)&&!!s.odd[id]);
+const ARCH_BOOKS=()=>Object.keys(OD).filter(id=>odBook(id)&&oddKnown(id));
+// Порядок знахідок = порядок ключів s.odd (так само, як на чинній полиці); книги — після документів.
+const physItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&!isDoc(id)&&!odBook(id));
+const docItems=()=>[...Object.keys(s.odd).filter(id=>oddKnown(id)&&isDoc(id)&&!odBook(id)),...ARCH_BOOKS()];
 const sectOf=id=>SHELF_SECT.find(g=>g.ids.includes(id))||SHELF_OTHER;
 const docGroupOf=id=>DOC_GROUPS.find(g=>g.ids.includes(id))||DOC_OTHER;
 // Секції й групи лише з уже знайденим; порожніх, заблокованих чи «невідомих» немає.
@@ -92,12 +100,15 @@ const ART_ACTS=[
     hint:(id,ctx)=>ctx==='journal'&&OD[id].show?.ready()?'Показати можна біля полиці в нижній залі маяка або в розмові із Зиновієм.':''},
   {id:'gift',ready:(id,ctx)=>ctx==='shelf'&&!!OD[id].gift&&!s.oddFate[id]&&OD[id].gift.ready(),html:id=>btn(OD[id].gift.label,'shelfGive',id),
     hint:(id,ctx)=>ctx==='journal'&&OD[id].gift&&!s.oddFate[id]&&OD[id].gift.ready()?'Передати річ можна біля полиці в нижній залі маяка.':''},
-  {id:'navLog',ready:id=>id==='logpage'&&!!s.oddRead.logpage,html:()=>navLogHTML()}
+  {id:'navLog',ready:id=>id==='logpage'&&!!s.oddRead.logpage,html:()=>navLogHTML()},
+  // Огляд ключа хранителя (P4.7.4): одна відома ознака, без XP і без NPC; і на полиці, і в журналі.
+  {id:'keyLook',ready:(id,ctx)=>id==='keeperkey'&&!!ctx&&!s.f.keyLook,html:()=>btn('Роздивитися ключ','keyLook')}
 ];
 function artText(id){
   const it=OD[id],fate=s.oddFate[id]&&it.gift?.record;
   if(isDoc(id)&&!s.oddRead[id])return 'Знайдений, ще не прочитаний. Можна розгорнути й прочитати.';
-  return fate?`${it.d}</p><p class="m">${fate}`:it.d;
+  const more=typeof it.more==='function'?it.more():'';
+  return (fate?`${it.d}</p><p class="m">${fate}`:it.d)+(more?`</p><p>${more}`:'');
 }
 const artIcon=id=>shelfIcon(id);
 // Посилання на нотатки, де ця річ — уже відоме джерело.
@@ -141,7 +152,8 @@ function archiveHTML(act){
 // say — свідчення; item — річ (посилання); fact — встановлений факт; hyp — припущення (окремий розділ; у .3 таких немає).
 const NOTE_TOPICS=[
   {id:'martin',n:'«Мартин»'},
-  {id:'stones',n:'Камені з написами'}
+  {id:'stones',n:'Камені з написами'},
+  {id:'keeper',n:'Сховок хранителя'}
 ];
 const NOTE_KINDS={fact:'Встановлено',obs:'Спостереження',found:'Виявлено, ще не оглянуто',part:'Прочитане',say:'Свідчення',doc:'Документи',item:'Речі',hyp:'Припущення'};
 const MARTIN_ZONES=['deck','hold','navigator','galley'];
@@ -167,16 +179,19 @@ const CLUE={
   'martin.navTalk':{topic:'martin',kind:'say',known:()=>!!s.localProgress?.hold?.navTalk,text:()=>'Зиновій про позначки на кільцях: '+Q(NAV_TALK_Q)},
   'martin.ladle':{topic:'martin',kind:'say',known:()=>!!s.f.martinLadleStory,text:()=>'Зиновій про черпак: '+Q(MARTIN_LADLE_Q),ref:'odd:mladle'},
   'martin.logMargin':{topic:'martin',kind:'say',known:()=>!!s.f.martinLogStory,text:()=>MARTIN_LOG_MARGIN+' Зиновій: '+Q(MARTIN_LOG_Q),ref:'odd:logpage'},
-  'stones.cache':{topic:'stones',kind:'fact',known:()=>!!s.f.cache,text:()=>'Слова каменів склалися в «ПІД ВОГНЕМ»: під вогнищем у нижній залі був сховок Остапа.',ref:'odd:keeperkey'}
+  // P4.7.4: фізична знахідка, а не висновок із написів (сховок можна знайти й без жодного прочитаного каменя).
+  'stones.cache':{topic:'stones',kind:'fact',known:()=>!!s.f.cache,text:()=>'Під плитою біля вогнища в нижній залі знайшовся сховок Остапа.',ref:'odd:keeperkey'},
+  // Зв'язок — лише коли прочитано всі три написи й сховок уже відкрито; лише фактично прочитані слова.
+  'stones.link':{topic:'stones',kind:'fact',known:()=>!!s.f.cache&&runesAll(),text:()=>`Прочитані написи — ${['a','b','c'].map(k=>RUNE[k].t).join(', ')} — вказували саме туди: під вогонь.`}
 };
-// Три камені: прочитаний напис — чинний факт s.runes, текст — чинний опис RUNE.
-for(const k of ['a','b','c'])CLUE['stones.rune.'+k]={topic:'stones',kind:'obs',known:()=>!!(s.runes||{})[k],text:()=>RUNE[k]?.d||''};
-const TOPIC_ITEMS={martin:['mplate','mbell','mladle','mboat','mpan','logpage','navnote','mrecipes','mdiary'],stones:['keeperkey']};
+// Три камені: прочитаний напис — чинний факт s.runes, текст — чинний опис RUNE (обставини), замальовка — спрайт цього каменя.
+for(const k of ['a','b','c'])CLUE['stones.rune.'+k]={topic:'stones',kind:'obs',known:()=>!!(s.runes||{})[k],text:()=>RUNE[k]?.d||'',img:()=>runeSketchURL(k)};
+const TOPIC_ITEMS={martin:['mplate','mbell','mladle','mboat','mpan','logpage','navnote','mrecipes','mdiary'],stones:['keeperkey'],keeper:['keeperkey','keeperbook']};
 // Усі відомі факти теми: спершу реєстр CLUE, далі похідні спостереження зон, далі посилання на відомі речі й документи.
 function topicFacts(tid){
   const out=[];
   if(tid==='martin')out.push(...zoneFacts());
-  for(const [id,c] of Object.entries(CLUE))if(c.topic===tid&&c.known())out.push({id,kind:c.kind,text:c.text(),ref:c.ref});
+  for(const [id,c] of Object.entries(CLUE))if(c.topic===tid&&c.known())out.push({id,kind:c.kind,text:c.text(),ref:c.ref,img:c.img?.()});
   for(const k of TOPIC_ITEMS[tid]||[])if(oddKnown(k))out.push({id:'odd:'+k,kind:isDoc(k)?'doc':'item',ref:'odd:'+k,text:OD[k].n});
   return out;
 }
@@ -194,7 +209,7 @@ function notesHTML(sel){
     const F=facts.filter(f=>f.kind===kind);if(!F.length)continue;
     h+=`<h4>${NOTE_KINDS[kind]}</h4><ul class="notes-l">${F.map(f=>{
       const link=f.ref&&f.ref.startsWith('odd:')&&oddKnown(f.ref.slice(4))?btn(kind==='doc'||kind==='item'?f.text:'Відкрити','artOpen',f.ref.slice(4),{cls:'set-link'}):'';
-      return `<li>${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
+      return `<li>${f.img?`<span class="note-img">${pimg(f.img,54,34,'','')}</span>`:''}${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
   }
   return h+'</div>';
 }
@@ -206,7 +221,9 @@ function notesHTML(sel){
 const CHRON_REF={
   odd:{valid:id=>oddKnown(id),open:id=>{jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id}},
   set:{valid:st=>own(OSET,st)&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
-  zone:{valid:id=>id==='navigator'&&!!s.localProgress?.hold?.navOpen,topic:()=>'martin'},
+  // Приховані місця: відсік «Мартина» й прохід у нижній залі маяка (P4.7.4); перехід — до теми їхнього дослідження.
+  zone:{valid:id=>id==='navigator'?!!s.localProgress?.hold?.navOpen:id==='keeper'?!!s.localProgress?.hall?.open:false,
+    topic:id=>id==='keeper'?'keeper':'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
   loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
   boss:{valid:t=>own(EN,t)&&!!EN[t].boss}
@@ -215,7 +232,7 @@ const refSplit=ref=>{const i=typeof ref==='string'?ref.indexOf(':'):-1;return i<
 const refType=r=>r&&own(CHRON_REF,r[0])?CHRON_REF[r[0]]:null;
 function refValid(ref){const T=refType(refSplit(ref));return !!T&&!!T.valid(refSplit(ref)[1])}
 // Тема нотаток, до якої веде запис (для прихованих місць — тема їхнього дослідження), лише якщо вона вже відома.
-function refTopic(ref){const r=refSplit(ref),T=refType(r);const t=T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
+function refTopic(ref){const r=refSplit(ref),T=refType(r);const t=r&&T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
 const refLinkable=ref=>refValid(ref)&&(!!refType(refSplit(ref)).open||!!refTopic(ref));
 
 /* ---- дії журналу й літопису ---- */
@@ -235,7 +252,8 @@ function artBack(){
   if(!f){if(JN.sel){JN.focus='act:artOpen:'+JN.sel;JN.sel='';dirty=1}return}
   if(f.v==='pop'&&shelfVisible()){
     s.tab=f.tab;popB='cl:shelf';shelfSelected=f.sel&&oddKnown(f.sel)?f.sel:'';shelfMode=f.mode;JN.sel='';
-  }else if(f.v==='chron'){jnGo('chron');JN.sel='';JN.chronX=f.x}
+  }else if(f.v==='zone'&&localDef(f.zone)){popB='';s.tab=f.tab;s.localZone=f.zone;JN.sel='';localSanitize()}
+  else if(f.v==='chron'){jnGo('chron');JN.sel='';JN.chronX=f.x}
   else if(f.v==='j'){jnGo('journal',f.jt);JN.sel=f.sel&&oddKnown(f.sel)?f.sel:'';JN.note=f.note||JN.note}
   else{jnGo('journal','shelf');JN.sel=''}
   JN.focus=f.focus||'';dirty=1;

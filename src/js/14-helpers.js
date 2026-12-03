@@ -42,7 +42,8 @@ function page(n){if(!s.pages.includes(n)){s.pages.push(n);if(n===1)s.met.ostap=1
 function book(id){if(!s.books.includes(id)){s.books.push(id);dirty=1}}
 function odd(id,pre,{popup=true}={}){
   const item=OD[id];
-  if(!item||s.odd[id])return;
+  // Книги в архіві (OD.book) належать s.books і через odd() не видаються.
+  if(!item||item.book||s.odd[id])return;
   s.odd[id]=1;s.oddNew=(s.oddNew||0)+1;chronFind(id);
   const reward=item.xp??20;
   if(reward)xp(reward);

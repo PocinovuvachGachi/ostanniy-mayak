@@ -1184,6 +1184,113 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       await p.close();
     }
   }
+  // P4.7.4 (#195): камені, сховок під вогнищем, прихована панель і механічний замок хранителя. Справжні кліки,
+  // дотики й клавіатура на 360/390/1280; стан — справжнє збереження бота з чинними передумовами каменів.
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
+    for(const width of [360,390,1280]){
+      const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch}),tag=' · '+width;
+      await p.addStyleTag({content:'#toast{display:none!important}'});
+      const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
+      const retry=async f=>{for(let n=0;;n++){await calm();try{await f();break}catch(e){if(n>=4)throw e}}await p.waitForTimeout(150)};
+      const hit=loc=>retry(()=>touch?loc.tap({timeout:4000}):loc.click({timeout:4000}));
+      const key=loc=>retry(async()=>{await loc.focus({timeout:4000});await p.keyboard.press('Enter')});
+      const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+      const foc=()=>p.evaluate(()=>{const e=document.activeElement;return e?.dataset?.a?e.dataset.a+':'+e.dataset.i:e?.id||''});
+      // Об'єкт сцени справді натискається у своєму центрі (не перекритий іншими).
+      const onTop=k=>p.evaluate(k=>{const e=document.querySelector(`#stage [data-k="${k}"]`);if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return t&&(t===e||e.contains(t))?'ok':'covered:'+(t?.dataset?.k||t?.className)},k);
+      const rings=()=>p.evaluate(()=>klRings(s.localProgress.hall).join(''));
+      // Об'єкти сцени можуть мати «свіжу» анімацію появи (годинник тесту стоїть) — тиснемо справжнім дотиком/кліком у центр.
+      const hitAt=async k=>{await calm();const ok=await onTop(k);if(ok!=='ok')throw new Error(k+' '+ok);const c=await p.evaluate(k=>{const r=document.querySelector(`#stage [data-k="${k}"]`).getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},k);
+        if(touch)await p.touchscreen.tap(c[0],c[1]);else await p.mouse.click(c[0],c[1]);await p.waitForTimeout(150)};
+      await p.evaluate(raw=>{const d=JSON.parse(raw);Date.now=()=>d.ts;Object.assign(d.f,{crab1:1,rats:1,horpyna:1});d.dbgTide='low';d.tabs.tower=1;d.runes={};d.f.cache=0;
+        delete d.odd.keeperkey;d.books=(d.books||[]).filter(x=>x!=='keeper');d.localProgress.hall={};d.f.keyLook=0;d.tab='shore';
+        localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];popB='';render()},FX('play'));
+      await p.waitForTimeout(300);await calm();
+      // 1. Камені: три різні об'єкти сцени, без пульсу, натискаються; повторний огляд без досвіду.
+      for(const k of ['a','b','c']){
+        A(await onTop('rune:'+k)==='ok','камінь '+k+' натискається у сцені'+tag);
+        A(!await p.locator(`#stage [data-k="rune:${k}"]`).evaluate(e=>/\bnw\b|pulse/.test(e.className)),'камінь '+k+' без пульсу'+tag);
+      }
+      await hitAt('rune:a');
+      const xa=await p.evaluate(()=>[s.h.xp,s.h.xpb,s.h.lvl].join());
+      A(await p.evaluate(()=>s.runes.a===1),'камінь на піску прочитано дотиком/кліком'+tag);
+      A(!await p.locator('#stage [data-k="rune:a"]').count(),'прочитаний камінь зі сцени зникає'+tag);
+      if(!await p.locator('#main [data-a="rune"][data-i="a"]').isVisible())await hit(p.locator('#main .shore-alist > summary'));
+      await hit(p.locator('#main [data-a="rune"][data-i="a"]'));
+      A(await p.evaluate(()=>[s.h.xp,s.h.xpb,s.h.lvl].join())===xa,'повторний огляд списком без досвіду'+tag);
+      // Плиту фундаменту — зі списку, клавіатурою.
+      if(!await p.locator('#main [data-a="rune"][data-i="c"]').isVisible())await hit(p.locator('#main .shore-alist > summary'));
+      await key(p.locator('#main [data-a="rune"][data-i="c"]'));
+      A(await p.evaluate(()=>s.runes.c===1&&!s.dlg.some(d=>/ВОГНЕМ/.test(JSON.stringify(d)))),'плиту фундаменту прочитано клавіатурою; без готового слова'+tag);
+      A(await ov(),'берег без горизонтальної прокрутки'+tag);
+      // 2. Маяк → картка нижньої зали → «Оглянути залу».
+      await p.evaluate(()=>{act('tab','tower');act('tt','cut');render()});await p.waitForTimeout(150);
+      await hitAt('fl:hall');
+      await hit(p.locator('.bpop [data-a="zoneEnter"][data-i="hall"]'));
+      A(await p.evaluate(()=>localCurrent()==='hall'),'нижня зала зблизька з картки поверху'+tag);
+      const text0=await p.locator('#main section').innerText();
+      A(!/кільц|засувк|панел|сховок|ВОГНЕМ/i.test(text0),'у залі спершу лише звичайні огляди'+tag);
+      for(const k of ['zone:hall:plate','zone:hall:seam','zone:back:hall'])A(await onTop(k)==='ok',k+' не перекрито'+tag);
+      // Плита: огляд → перевірка → підняти (сцена), сховок один раз.
+      for(const k of ['plate','plateTest','plateLift'])await hitAt('zone:hall:'+k);
+      A(await p.evaluate(()=>s.f.cache&&!!s.odd.keeperkey&&s.books.filter(b=>b==='keeper').length===1),'сховок під плитою: ключ і зошит'+tag);
+      await calm();const sp=await p.evaluate(()=>s.h.sp);
+      await hitAt('zone:hall:niche');
+      A(await p.evaluate(sp=>s.h.sp===sp&&s.mom.filter(m=>m.ref==='note:stones').length===1,sp),'порожня ніша — без повторної винагороди'+tag);
+      // Кладка → камінь → панель → ключ.
+      await hitAt('zone:hall:seam');
+      await hitAt('zone:hall:panelOpen');
+      A(await p.evaluate(()=>s.localProgress.hall.panel===1)&&!await p.locator('#main .kl').count(),'панель відкрито, механізм ще без ключа'+tag);
+      await hit(p.locator('#main [data-a="zoneAct"][data-i="hall:keyIn"]'));
+      A(await p.locator('#main .kl').isVisible()&&await rings()==='000','ключ вставлено: три кільця на маяках'+tag);
+      // Видимі знаки й доступні назви, достатні кнопки.
+      const ui=await p.$$eval('#main .kl .kl-ring',L=>L.map(r=>({lab:r.getAttribute('aria-label'),w:r.querySelector('.kl-disc').getBoundingClientRect().width,b:[...r.querySelectorAll('.kl-b')].map(b=>[b.getAttribute('aria-label'),b.getBoundingClientRect().width,b.getBoundingClientRect().height])})));
+      A(ui.length===3&&ui.every((r,i)=>r.lab===`Кільце ${['I','II','III'][i]}: Маяк`&&r.w>=70&&r.b.length===2&&r.b.every(b=>/(проти годинникової стрілки|за годинниковою стрілкою)$/.test(b[0])&&b[1]>=44&&b[2]>=44)),'кільця великі, назви доступні, кнопки ≥44 px'+tag+' '+JSON.stringify(ui));
+      A(await p.locator('#main .kl .kl-gear').count()===2,'між кільцями видно муфти'+tag);
+      A(await p.evaluate(()=>{const k=document.querySelector('#main .kl').getBoundingClientRect(),B=[...document.querySelectorAll('#main .kl button')].map(b=>b.getBoundingClientRect());
+        return B.every(r=>r.left>=k.left-.5&&r.right<=k.right+.5)&&B.every((r,i)=>B.every((q,j)=>i===j||r.right<=q.left+.5||q.right<=r.left+.5||r.bottom<=q.top+.5||q.bottom<=r.top+.5))}),'кнопки механізму в межах панелі й не накладаються'+tag);
+      // Поворот кнопкою: залежні кільця, анімація повороту, фокус лишається.
+      await hit(p.locator('#main [data-a="klTurn"][data-i="0:cw"]'));
+      A(await rings()==='130'&&await foc()==='klTurn:0:cw','I за стрілкою: I +1, II −1; фокус на кнопці'+tag);
+      A(await p.$$eval('#main .kl-rot',L=>L.map(e=>getComputedStyle(e).transform!=='none'&&e.style.transform).every(Boolean)),'кільця повернуто відповідно до положень'+tag);
+      await key(p.locator('#main [data-a="klTurn"][data-i="2:ccw"]'));
+      A(await rings()==='103'&&await foc()==='klTurn:2:ccw','клавіатура: III проти стрілки'+tag);
+      // Невірна перевірка без штрафу.
+      const before=await p.evaluate(()=>JSON.stringify([s.r,s.h.xp,s.h.lvl]));
+      await hit(p.locator('#main [data-a="klCheck"]'));
+      A(await rings()==='103'&&(await p.locator('#main .kl').innerText()).includes('Засувка не рухається')&&await p.evaluate(b=>JSON.stringify([s.r,s.h.xp,s.h.lvl])===b,before),'невірна комбінація: без змін і без штрафу'+tag);
+      // До зошита й назад: позиції ті самі.
+      await hit(p.locator('#main .kl [data-a="artOpen"][data-i="keeperbook"]'));
+      A(await p.evaluate(()=>s.tab==='journal'&&JN.sel==='keeperbook')&&!(await p.locator('#main').innerText()).includes('Море приймає'),'з механізму до зошита; текст — лише після читання'+tag);
+      await hit(p.locator('#main [data-a="artRead"][data-i="keeperbook"]'));
+      A((await p.locator('#main .art-detail').innerText()).includes('Море приймає мандрівника'),'зошит прочитано в архіві'+tag);
+      await hit(p.locator('#main [data-a="artBack"]'));
+      A(await p.evaluate(()=>localCurrent()==='hall')&&await rings()==='103','назад до панелі, кільця на місці'+tag);
+      // Скидання, reload.
+      await hit(p.locator('#main [data-a="klReset"]'));A(await rings()==='000','скидання'+tag);
+      await p.reload();await p.waitForTimeout(400);await calm();
+      A(await p.evaluate(()=>localCurrent()==='hall'&&s.localProgress.hall.keyIn===1)&&await p.locator('#main .kl').isVisible(),'reload: панель активна'+tag);
+      // Розв'язання справжніми натисканнями за найкоротшим шляхом.
+      const path=await p.evaluate(()=>{const k=r=>r.join(''),D={'000':[]},Q=[[0,0,0]];while(Q.length){const r=Q.shift();for(let i=0;i<3;i++)for(const d of[1,-1]){const n=klStep(r,i,d);if(!(k(n) in D)){D[k(n)]=[...D[k(r)],i+':'+(d>0?'cw':'ccw')];Q.push(n)}}}return D['231']});
+      for(const st of path)await hit(p.locator(`#main [data-a="klTurn"][data-i="${st}"]`));
+      A(await rings()==='231'&&await p.evaluate(()=>!s.localProgress.hall.open),'кільця на хвилі, зірці й вогні — засувка чекає перевірки'+tag);
+      await hit(p.locator('#main [data-a="klCheck"]'));
+      A(await p.evaluate(()=>s.localProgress.hall.open===1&&s.mom.filter(m=>m.ref==='zone:keeper').length===1),'прохід відкрито, запис у літописі один'+tag);
+      await calm();
+      A(!await p.locator('#main .kl').count()&&await onTop('zone:enter:keeper')==='ok'&&await foc()==='zoneEnter:keeper','механізм більше не керується; прохід у сцені, фокус на вході'+tag);
+      await hit(p.locator('#main [data-a="zoneEnter"][data-i="keeper"]'));
+      A(await p.evaluate(()=>localCurrent()==='keeper'),'поріг за стіною'+tag);
+      await hitAt('zone:keeper:door');
+      await hit(p.locator('#main [data-a="zoneBack"][data-i="keeper"]'));
+      A(await p.evaluate(()=>localCurrent()==='hall'),'назад до зали'+tag);
+      await p.reload();await p.waitForTimeout(400);await calm();
+      A(await p.evaluate(()=>s.localProgress.hall.open===1&&klRings(s.localProgress.hall).join('')==='231'&&s.mom.filter(m=>m.ref==='zone:keeper').length===1),'reload: прохід відчинений, без дублів'+tag);
+      A(await ov(),'зала без горизонтальної прокрутки'+tag);
+      await p.close();
+    }
+  }
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});
