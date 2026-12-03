@@ -16,6 +16,10 @@ const DBG=[
   ['Події в дзвіночок',()=>{dlg({k:'info',title:'Перевірка дзвіночка',body:'<p>Перша подія.</p>'});dlg({k:'world',title:'Ще одна подія',body:'<p>Друга.</p>'});s.bellHold=1}],
   // Ятері Горпини (P4.6.6c): справжній перехід циклу припливу; результат — за звичайним жеребом.
   ['Наступний цикл припливу',()=>{if(s.tideEpoch!=null)s.tideEpoch-=TIDE*1000;checks()}],
+  // P4.7.4: умови для перевірки секрету хранителя; кільця й засувку не розв'язує, камені не читає.
+  ['Камені: умови',()=>{Object.assign(s.f,{crab1:1,rats:1,horpyna:1});s.dbgTide='low';s.tabs.shore=1;s.localZone='';s.tab='shore'}],
+  ['Нижня зала зблизька',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';localState('hall').visited=1}],
+  ['Панель хранителя',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';const p=localState('hall');p.plate=1;p.plateTest=1;p.seam=1;p.panel=1;if(!s.f.cache)cacheOpen()}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */

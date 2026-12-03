@@ -75,7 +75,7 @@ function shoreFindTick(){
 }
 
 function readOddDocument(id){
-  if(!OD[id]?.doc||!s.odd[id])return;
+  if(!OD[id]?.doc||!oddKnown(id))return;
   if(!s.oddRead[id]){s.oddRead[id]=1;dirty=1}
   if(id==='logpage')setCheck(id);
 }

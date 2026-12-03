@@ -22,11 +22,15 @@ function act0(a,i){
   if(a==='raidGo'||a==='raidHide'){(s.dlg||[]).shift();raidResolve(a==='raidGo');dirty=1;return}
   if(a==='reset'){resetAsk=1;dirty=1;return}
   if(a==='resetNo'){resetAsk=0;dirty=1;return}
-  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();jnReset();resetAsk=0;save();dirty=1;return}
+  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();jnReset();hallSanitize();resetAsk=0;save();dirty=1;return}
   if(s.cb)return;
   if(a==='zoneEnter'){localEnter(i);return}
   if(a==='zoneBack'){localBack(i);return}
   if(a==='zoneAct'){localAct(i);return}
+  if(a==='klTurn'){klTurn(i);return}
+  if(a==='klCheck'){klCheck();return}
+  if(a==='klReset'){klReset();return}
+  if(a==='keyLook'){keyLook();return}
   if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
@@ -73,7 +77,6 @@ function act0(a,i){
   case 'wlearn':wLearn(i);break;
   case 'wlesson':wLesson();break;
   case 'three':threeLights();break;
-  case 'cache':cacheOpen();break;
   case 'shelfInspect':if(popB==='cl:shelf'&&(!i||OD[i]&&s.odd[i])){
     if(i)artOpen(i);else shelfSelected='';
   }break;
@@ -204,7 +207,7 @@ function act0(a,i){
   case 'cook':cook(i);break;
   case 'cookp':cook(i,'plain');break;
   case 'curt':if(CUR.includes(i)){s.cur=s.cur||{on:{},t:0,gain:0};s.cur.on[i]=!s.cur.on[i]}break;
-  case 'tt':popB='';if(i==='cut'||s.tabs[i]){zoomPrep(i);ttGo(i)}break;
+  case 'tt':popB='';if(i==='cut'||s.tabs[i]){if(localDef(s.localZone)?.tab==='tower')s.localZone='';zoomPrep(i);ttGo(i)}break;
   case 'eat':eatOne('fish');break;
   case 'eatp':eatOne('prov');break;
   case 'scan':{const nx=scanTarget();if(nx&&s.r.ember>=scanCost()){s.r.ember-=scanCost();s.scans++;novMark();reveal(nx);say(SCANMSG[nx]+' Місце з’явилося на мапі.','world')}break}

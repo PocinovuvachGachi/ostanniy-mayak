@@ -1331,6 +1331,37 @@ button.nw[data-q="opt"]::after{display:none}
   /* Телефон: фільтри — сітка 3×2; у кнопці піктограма й кількість зверху, назва типу знизу (завжди видима). */
   .qj .qfb{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:1px 4px;padding:3px 2px;font-size:11px;min-height:44px;min-width:0}
   .qj .qfb img{grid-row:1;width:16px;height:16px}.qj .qfb b{grid-row:1}.qj .qfb span{grid-row:2;grid-column:1/3;text-align:center;overflow-wrap:anywhere}}
+/* Механізм хранителя в нижній залі (P4.7.4): три великі кільця, муфти між ними, кнопки обох напрямків. */
+.kl{margin:10px 0;padding:10px;border:1px solid #7a5232;background:rgba(0,0,0,.18)}
+.kl-row{display:flex;align-items:flex-start;justify-content:center;gap:4px;margin:6px 0}
+.kl-ring{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;flex:0 1 112px}
+.kl-rn{font:700 14px var(--mono);color:#f0b84a;letter-spacing:.08em}
+.kl-disc{position:relative;width:min(96px,24vw);aspect-ratio:1}
+.kl-disc img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.kl-rot{transform-origin:50% 50%}
+.kl-rot.kl-turning{animation:kl-turn 420ms cubic-bezier(.3,.7,.3,1) both}
+@keyframes kl-turn{from{transform:rotate(var(--kl-from))}to{transform:rotate(var(--kl-to))}}
+.kl-cur{font:700 13px var(--mono);color:#fff0b0;min-height:1.3em}
+.kl-btns{display:flex;gap:6px}
+.kl-btns .kl-b{min-width:44px;min-height:44px;font-size:20px;padding:0 8px}
+.kl-gear{flex:0 0 auto;width:min(28px,7vw);margin-top:min(56px,14vw)}
+.kl-gear img{width:100%;image-rendering:pixelated;display:block}
+.kl-gear.kl-spin img{animation:kl-gear 420ms linear both;animation-delay:inherit}
+.kl-gear.kl-spin.kl-back img{animation-direction:reverse}
+@keyframes kl-gear{from{transform:rotate(0)}to{transform:rotate(-90deg)}}
+.kl-wall-slide{position:absolute;image-rendering:pixelated;pointer-events:none;animation:kl-wall 1.4s ease-in both;animation-delay:var(--kl-age)}
+@keyframes kl-wall{0%{transform:none}25%{transform:translateY(-2%)}100%{transform:translate(70%,0);opacity:.15}}
+.note-img{display:inline-block;vertical-align:middle;margin-right:6px}
+.note-img img{image-rendering:pixelated}
+@media (prefers-reduced-motion:reduce){.kl-rot.kl-turning,.kl-gear.kl-spin img,.kl-wall-slide{animation:none!important}.kl-wall-slide{display:none}}
+@media (max-width:480px){
+  .kl{padding:8px 4px}
+  .kl-row{gap:2px}
+  .kl-ring{flex:1 1 0}
+  .kl-disc{width:100%;max-width:96px}
+  .kl-btns{flex-direction:column;gap:4px}
+  .kl-gear{width:16px;margin-top:22vw}
+}
 </style>
 </head>
 <body>
@@ -4099,7 +4130,8 @@ function page(n){if(!s.pages.includes(n)){s.pages.push(n);if(n===1)s.met.ostap=1
 function book(id){if(!s.books.includes(id)){s.books.push(id);dirty=1}}
 function odd(id,pre,{popup=true}={}){
   const item=OD[id];
-  if(!item||s.odd[id])return;
+  // Книги в архіві (OD.book) належать s.books і через odd() не видаються.
+  if(!item||item.book||s.odd[id])return;
   s.odd[id]=1;s.oddNew=(s.oddNew||0)+1;chronFind(id);
   const reward=item.xp??20;
   if(reward)xp(reward);
@@ -5250,7 +5282,7 @@ function shoreFindTick(){
 }
 
 function readOddDocument(id){
-  if(!OD[id]?.doc||!s.odd[id])return;
+  if(!OD[id]?.doc||!oddKnown(id))return;
   if(!s.oddRead[id]){s.oddRead[id]=1;dirty=1}
   if(id==='logpage')setCheck(id);
 }
@@ -6119,6 +6151,8 @@ function jnReset(){
 // Кадр поточного місця: куди повернутися й на чому поставити фокус.
 function jnFrame(focus){
   if(popB==='cl:shelf')return{v:'pop',tab:s.tab,sel:shelfSelected,mode:shelfMode,focus:shelfSelected?'art-h-'+shelfSelected:focus};
+  // Локальна зона (P4.7.4: механізм у нижній залі): повернення до тієї самої зони; стан механізму — у localProgress.
+  if(localCurrent())return{v:'zone',tab:s.tab,zone:localCurrent(),focus};
   if(s.tab==='chron'){let x=null;try{const tl=document.querySelector('.chr-tl');if(tl)x=tl.scrollLeft}catch(e){}return{v:'chron',x,focus}}
   if(s.tab==='journal'&&['shelf','documents','notes'].includes(s.jt))return{v:'j',jt:s.jt,sel:JN.sel,note:JN.note,focus:JN.sel?'art-h-'+JN.sel:focus};
   return null;
@@ -6126,6 +6160,7 @@ function jnFrame(focus){
 function jnPush(focus){const f=jnFrame(focus);if(!f)return;JN.stack.push(f);if(JN.stack.length>JN_MAX)JN.stack.shift()}
 function jnLabel(f){
   if(f.v==='pop')return 'До полиці в залі';
+  if(f.v==='zone')return 'Назад: '+(localDef(f.zone)?.title()||'');
   if(f.v==='chron')return 'До літопису';
   if(f.sel&&oddKnown(f.sel))return `До «${OD[f.sel].n}»`;
   return f.jt==='notes'?'До нотаток':f.jt==='documents'?'До архіву':'До полиці';
@@ -6148,17 +6183,22 @@ const SHELF_SECT=[
 const SHELF_OTHER={id:'other',n:'Інші пам’ятні речі'};
 const DOC_GROUPS=[
   {id:'martin',n:'Папери з «Мартина»',ids:['logpage','navnote','mrecipes','mdiary']},
-  {id:'sea',n:'Принесене морем',ids:['letter1']}
+  {id:'sea',n:'Принесене морем',ids:['letter1']},
+  {id:'keeper',n:'Записи хранителя',ids:['keeperbook']}
 ];
 const DOC_OTHER={id:'other',n:'Інші записи'};
 const isDoc=id=>!!OD[id]?.doc;
 // Лише власні ключі: ідентифікатори з сейву (зокрема зіпсованого чи імпортованого) не повинні влучати в Object.prototype
 // («constructor», «__proto__», «toString»).
 const own=(o,k)=>!!o&&typeof o==='object'&&typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
-const oddKnown=id=>own(OD,id)&&own(s.odd,id)&&!!s.odd[id];
-// Порядок знахідок = порядок ключів s.odd (так само, як на чинній полиці).
-const physItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&!isDoc(id));
-const docItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&isDoc(id));
+// Книги в архіві (P4.7.4): запис OD з полем book — лише адаптер для показу; володіння — s.books (одне джерело),
+// у s.odd такий запис ніколи не потрапляє (odd() його відкидає), тож без XP, наборів і подвійного обліку.
+const odBook=id=>own(OD,id)&&typeof OD[id].book==='string'?OD[id].book:'';
+const oddKnown=id=>own(OD,id)&&(odBook(id)?(s.books||[]).includes(odBook(id)):own(s.odd,id)&&!!s.odd[id]);
+const ARCH_BOOKS=()=>Object.keys(OD).filter(id=>odBook(id)&&oddKnown(id));
+// Порядок знахідок = порядок ключів s.odd (так само, як на чинній полиці); книги — після документів.
+const physItems=()=>Object.keys(s.odd).filter(id=>oddKnown(id)&&!isDoc(id)&&!odBook(id));
+const docItems=()=>[...Object.keys(s.odd).filter(id=>oddKnown(id)&&isDoc(id)&&!odBook(id)),...ARCH_BOOKS()];
 const sectOf=id=>SHELF_SECT.find(g=>g.ids.includes(id))||SHELF_OTHER;
 const docGroupOf=id=>DOC_GROUPS.find(g=>g.ids.includes(id))||DOC_OTHER;
 // Секції й групи лише з уже знайденим; порожніх, заблокованих чи «невідомих» немає.
@@ -6186,12 +6226,15 @@ const ART_ACTS=[
     hint:(id,ctx)=>ctx==='journal'&&OD[id].show?.ready()?'Показати можна біля полиці в нижній залі маяка або в розмові із Зиновієм.':''},
   {id:'gift',ready:(id,ctx)=>ctx==='shelf'&&!!OD[id].gift&&!s.oddFate[id]&&OD[id].gift.ready(),html:id=>btn(OD[id].gift.label,'shelfGive',id),
     hint:(id,ctx)=>ctx==='journal'&&OD[id].gift&&!s.oddFate[id]&&OD[id].gift.ready()?'Передати річ можна біля полиці в нижній залі маяка.':''},
-  {id:'navLog',ready:id=>id==='logpage'&&!!s.oddRead.logpage,html:()=>navLogHTML()}
+  {id:'navLog',ready:id=>id==='logpage'&&!!s.oddRead.logpage,html:()=>navLogHTML()},
+  // Огляд ключа хранителя (P4.7.4): одна відома ознака, без XP і без NPC; і на полиці, і в журналі.
+  {id:'keyLook',ready:(id,ctx)=>id==='keeperkey'&&!!ctx&&!s.f.keyLook,html:()=>btn('Роздивитися ключ','keyLook')}
 ];
 function artText(id){
   const it=OD[id],fate=s.oddFate[id]&&it.gift?.record;
   if(isDoc(id)&&!s.oddRead[id])return 'Знайдений, ще не прочитаний. Можна розгорнути й прочитати.';
-  return fate?`${it.d}</p><p class="m">${fate}`:it.d;
+  const more=typeof it.more==='function'?it.more():'';
+  return (fate?`${it.d}</p><p class="m">${fate}`:it.d)+(more?`</p><p>${more}`:'');
 }
 const artIcon=id=>shelfIcon(id);
 // Посилання на нотатки, де ця річ — уже відоме джерело.
@@ -6235,7 +6278,8 @@ function archiveHTML(act){
 // say — свідчення; item — річ (посилання); fact — встановлений факт; hyp — припущення (окремий розділ; у .3 таких немає).
 const NOTE_TOPICS=[
   {id:'martin',n:'«Мартин»'},
-  {id:'stones',n:'Камені з написами'}
+  {id:'stones',n:'Камені з написами'},
+  {id:'keeper',n:'Сховок хранителя'}
 ];
 const NOTE_KINDS={fact:'Встановлено',obs:'Спостереження',found:'Виявлено, ще не оглянуто',part:'Прочитане',say:'Свідчення',doc:'Документи',item:'Речі',hyp:'Припущення'};
 const MARTIN_ZONES=['deck','hold','navigator','galley'];
@@ -6261,16 +6305,19 @@ const CLUE={
   'martin.navTalk':{topic:'martin',kind:'say',known:()=>!!s.localProgress?.hold?.navTalk,text:()=>'Зиновій про позначки на кільцях: '+Q(NAV_TALK_Q)},
   'martin.ladle':{topic:'martin',kind:'say',known:()=>!!s.f.martinLadleStory,text:()=>'Зиновій про черпак: '+Q(MARTIN_LADLE_Q),ref:'odd:mladle'},
   'martin.logMargin':{topic:'martin',kind:'say',known:()=>!!s.f.martinLogStory,text:()=>MARTIN_LOG_MARGIN+' Зиновій: '+Q(MARTIN_LOG_Q),ref:'odd:logpage'},
-  'stones.cache':{topic:'stones',kind:'fact',known:()=>!!s.f.cache,text:()=>'Слова каменів склалися в «ПІД ВОГНЕМ»: під вогнищем у нижній залі був сховок Остапа.',ref:'odd:keeperkey'}
+  // P4.7.4: фізична знахідка, а не висновок із написів (сховок можна знайти й без жодного прочитаного каменя).
+  'stones.cache':{topic:'stones',kind:'fact',known:()=>!!s.f.cache,text:()=>'Під плитою біля вогнища в нижній залі знайшовся сховок Остапа.',ref:'odd:keeperkey'},
+  // Зв'язок — лише коли прочитано всі три написи й сховок уже відкрито; лише фактично прочитані слова.
+  'stones.link':{topic:'stones',kind:'fact',known:()=>!!s.f.cache&&runesAll(),text:()=>`Прочитані написи — ${['a','b','c'].map(k=>RUNE[k].t).join(', ')} — вказували саме туди: під вогонь.`}
 };
-// Три камені: прочитаний напис — чинний факт s.runes, текст — чинний опис RUNE.
-for(const k of ['a','b','c'])CLUE['stones.rune.'+k]={topic:'stones',kind:'obs',known:()=>!!(s.runes||{})[k],text:()=>RUNE[k]?.d||''};
-const TOPIC_ITEMS={martin:['mplate','mbell','mladle','mboat','mpan','logpage','navnote','mrecipes','mdiary'],stones:['keeperkey']};
+// Три камені: прочитаний напис — чинний факт s.runes, текст — чинний опис RUNE (обставини), замальовка — спрайт цього каменя.
+for(const k of ['a','b','c'])CLUE['stones.rune.'+k]={topic:'stones',kind:'obs',known:()=>!!(s.runes||{})[k],text:()=>RUNE[k]?.d||'',img:()=>runeSketchURL(k)};
+const TOPIC_ITEMS={martin:['mplate','mbell','mladle','mboat','mpan','logpage','navnote','mrecipes','mdiary'],stones:['keeperkey'],keeper:['keeperkey','keeperbook']};
 // Усі відомі факти теми: спершу реєстр CLUE, далі похідні спостереження зон, далі посилання на відомі речі й документи.
 function topicFacts(tid){
   const out=[];
   if(tid==='martin')out.push(...zoneFacts());
-  for(const [id,c] of Object.entries(CLUE))if(c.topic===tid&&c.known())out.push({id,kind:c.kind,text:c.text(),ref:c.ref});
+  for(const [id,c] of Object.entries(CLUE))if(c.topic===tid&&c.known())out.push({id,kind:c.kind,text:c.text(),ref:c.ref,img:c.img?.()});
   for(const k of TOPIC_ITEMS[tid]||[])if(oddKnown(k))out.push({id:'odd:'+k,kind:isDoc(k)?'doc':'item',ref:'odd:'+k,text:OD[k].n});
   return out;
 }
@@ -6288,7 +6335,7 @@ function notesHTML(sel){
     const F=facts.filter(f=>f.kind===kind);if(!F.length)continue;
     h+=`<h4>${NOTE_KINDS[kind]}</h4><ul class="notes-l">${F.map(f=>{
       const link=f.ref&&f.ref.startsWith('odd:')&&oddKnown(f.ref.slice(4))?btn(kind==='doc'||kind==='item'?f.text:'Відкрити','artOpen',f.ref.slice(4),{cls:'set-link'}):'';
-      return `<li>${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
+      return `<li>${f.img?`<span class="note-img">${pimg(f.img,54,34,'','')}</span>`:''}${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
   }
   return h+'</div>';
 }
@@ -6300,7 +6347,9 @@ function notesHTML(sel){
 const CHRON_REF={
   odd:{valid:id=>oddKnown(id),open:id=>{jnGo('journal',isDoc(id)?'documents':'shelf');JN.sel=id;JN.focus='art-h-'+id}},
   set:{valid:st=>own(OSET,st)&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
-  zone:{valid:id=>id==='navigator'&&!!s.localProgress?.hold?.navOpen,topic:()=>'martin'},
+  // Приховані місця: відсік «Мартина» й прохід у нижній залі маяка (P4.7.4); перехід — до теми їхнього дослідження.
+  zone:{valid:id=>id==='navigator'?!!s.localProgress?.hold?.navOpen:id==='keeper'?!!s.localProgress?.hall?.open:false,
+    topic:id=>id==='keeper'?'keeper':'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
   loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
   boss:{valid:t=>own(EN,t)&&!!EN[t].boss}
@@ -6309,7 +6358,7 @@ const refSplit=ref=>{const i=typeof ref==='string'?ref.indexOf(':'):-1;return i<
 const refType=r=>r&&own(CHRON_REF,r[0])?CHRON_REF[r[0]]:null;
 function refValid(ref){const T=refType(refSplit(ref));return !!T&&!!T.valid(refSplit(ref)[1])}
 // Тема нотаток, до якої веде запис (для прихованих місць — тема їхнього дослідження), лише якщо вона вже відома.
-function refTopic(ref){const r=refSplit(ref),T=refType(r);const t=T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
+function refTopic(ref){const r=refSplit(ref),T=refType(r);const t=r&&T?.topic?.(r[1]);return t&&topicKnown(t)?t:''}
 const refLinkable=ref=>refValid(ref)&&(!!refType(refSplit(ref)).open||!!refTopic(ref));
 
 /* ---- дії журналу й літопису ---- */
@@ -6329,7 +6378,8 @@ function artBack(){
   if(!f){if(JN.sel){JN.focus='act:artOpen:'+JN.sel;JN.sel='';dirty=1}return}
   if(f.v==='pop'&&shelfVisible()){
     s.tab=f.tab;popB='cl:shelf';shelfSelected=f.sel&&oddKnown(f.sel)?f.sel:'';shelfMode=f.mode;JN.sel='';
-  }else if(f.v==='chron'){jnGo('chron');JN.sel='';JN.chronX=f.x}
+  }else if(f.v==='zone'&&localDef(f.zone)){popB='';s.tab=f.tab;s.localZone=f.zone;JN.sel='';localSanitize()}
+  else if(f.v==='chron'){jnGo('chron');JN.sel='';JN.chronX=f.x}
   else if(f.v==='j'){jnGo('journal',f.jt);JN.sel=f.sel&&oddKnown(f.sel)?f.sel:'';JN.note=f.note||JN.note}
   else{jnGo('journal','shelf');JN.sel=''}
   JN.focus=f.focus||'';dirty=1;
@@ -6366,29 +6416,236 @@ function journalArtHTML(kind){
     return artDetailHTML(id,'journal')+jnBackBtn(isDoc(id)?'До архіву':'До полиці');
   return jnBackBtn('')+(kind==='documents'?archiveHTML('artOpen'):galleryHTML('artOpen'));
 }
+/* ============ НИЖНЯ ЗАЛА: СХОВОК, ПРИХОВАНА ПАНЕЛЬ І МЕХАНІЧНИЙ ЗАМОК ХРАНИТЕЛЯ (P4.7.4, #195) ============
+   Локальна зона `hall` (вкладка «Маяк», розріз; вхід — із картки нижньої зали або списку) і дочірній поріг `keeper`.
+   Стан — лише s.localProgress.hall / .keeper (огляди, плита, панель, ключ, кільця, відкриття) і чинні факти
+   (s.f.cache, s.books, s.odd.keeperkey, s.f.keyLook). Усі дії перевіряють передумови тут, а не лише в інтерфейсі.
+
+   Механізм: три кільця I, II, III, по 4 положення: 0 — маяк, 1 — вогонь, 2 — хвиля, 3 — зірка. Початок [0,0,0].
+   Поворот кільця за годинниковою стрілкою (CW) через однобічні муфти зачіпає сусідів у протилежний бік:
+     I: [+1,−1,0], II: [−1,+1,−1], III: [0,−1,+1]; проти стрілки (CCW) — усі знаки навпаки; mod 4.
+   Матриця має визначник −1 (оборотна за mod 4) — усі 64 стани досяжні й з кожного є шлях до цілі (вичерпний тест).
+   Ціль [2,3,1]: хвиля, зірка, вогонь — «море приймає мандрівника, небо вказує шлях, вогонь зустрічає вдома».
+   Маяк — четвертий знак і початкове положення, не частина відповіді. Межа .4: відкритий прохід і поріг; кімната — P4.7.5. */
+const KL_SYM=['Маяк','Вогонь','Хвиля','Зірка'];
+const KL_RN=['I','II','III'];
+const KL_GOAL=[2,3,1];
+const KL_M=[[1,-1,0],[-1,1,-1],[0,-1,1]];
+const KL_STUCK='Механізм упирається. Засувка не рухається.';
+const KL_BOOK_HINT='Море приймає мандрівника, небо вказує йому шлях, а вогонь зустрічає вдома.';
+const klPos=v=>Number.isInteger(v)&&v>=0&&v<4?v:0;
+const klRings=p=>[0,1,2].map(i=>klPos(p?.rings?.[i]));
+// Чистий перехід: поворот кільця i у напрямку dir (+1 — за стрілкою, −1 — проти).
+const klStep=(r,i,dir)=>r.map((v,j)=>(((v+dir*KL_M[i][j])%4)+4)%4);
+const klSolved=r=>r.every((v,i)=>v===KL_GOAL[i]);
+const hallP=()=>s.localProgress?.hall&&typeof s.localProgress.hall==='object'?s.localProgress.hall:{};
+const hallReady=()=>!!s.b.hearth&&floorBuilt('hall')&&ttCur()==='cut';
+const klPanelSeen=p=>!!p.panel;
+const klActive=p=>!!(p.panel&&p.keyIn&&!p.open);
+// Пам'ять анімації (лише інтерфейс): останній поворот і відкриття.
+const KL_FX={at:0,i:-1,dir:0,ang:[null,null,null],openAt:0};
+const KL_TURN_MS=420,KL_OPEN_MS=1400;
+
+// Тексти оглядів (голос світу; без назви секрету й кабінету).
+const HALL_TXT={
+  plate:'Одна плита біля вогнища лежить трохи вище за сусідні. Шов навколо неї чистий — сажа в ньому не тримається.',
+  plateTest:'Плита ледь хитається, коли на неї стати з краю. Під нею глухо — там порожнеча.',
+  niche:'Плиту відсунуто до стіни. Під нею — неглибока ніша й порожня залізна скринька. Ключ і зошит тепер у тебе.',
+  seam:'Біля сходів між каменями тягнеться шов — рівніший, ніж уся інша кладка. Один камінь сидить не так щільно, як сусіди.',
+  panelOpen:'Камінь подається всередину й відходить убік. За ним — залізна панель: три кільця зі знаками, між ними дрібні зубчасті муфти, посередині — замкова щілина. Над кільцями вибито позначки I, II і III зі стрілкою.',
+  panelNoKey:'Три кільця зі знаками — маяк, вогонь, хвиля, зірка. Посередині — замкова щілина з уступами. Без ключа кільця не зрушити.',
+  panelKey:'Ключ сидить у щілині. Кільця ходять в обидва боки, а засувка під ними ще тримає.',
+  keyIn:'Ключ входить до упору й провертається. Усередині клацає — кільця тепер ходять, а засувка ще тримає.',
+  passage:'Частина стіни відійшла вглиб і вбік. За нею — вузькі сходинки вниз і темний поріг.'
+};
+LOCAL_ZONES.hall={tab:'tower',at:'',parent:'',title:()=>'Нижня зала',
+  entry:'Оглянути залу',ready:hallReady,backLabel:'До маяка',
+  desc:()=>s.on.hearth!==false?'Вогнище тихо потріскує. Біля сходів лежать дрова, кам’яна кладка тепла від жару.':'Вогнище пригасло. Кам’яна кладка ще тримає тепло.',
+  background:()=>hallBg(),bgKey:()=>s.on.hearth!==false?'lit':'dim',scenery:p=>hallScenery(p),exitArt:()=>hallExitArt(),exitY:38,
+  extra:p=>hallNicheLinksHTML(p)+klPanelHTML(p),
+  objects:{
+    plate:{label:'Оглянути плиту біля вогнища',ready:p=>!s.f.cache&&!p.plate,x:150,y:118,art:()=>hallPlateArt(0),next:'plateTest',text:HALL_TXT.plate,obsReady:()=>!s.f.cache},
+    plateTest:{label:'Перевірити, чи плита рухається',ready:p=>!s.f.cache&&!!p.plate&&!p.plateTest,x:150,y:118,art:()=>hallPlateArt(0),next:'plateLift',
+      text:HALL_TXT.plateTest,obsReady:()=>!s.f.cache},
+    plateLift:{label:'Підняти плиту',ready:p=>!s.f.cache&&!!p.plateTest,x:150,y:118,art:()=>hallPlateArt(1),next:'niche',run:cacheLift},
+    niche:{label:'Оглянути нішу під плитою',ready:()=>!!s.f.cache,x:150,y:118,art:()=>hallPlateArt(2),
+      text:HALL_TXT.niche,run(p){p.niche=1;say(HALL_TXT.niche,'world')}},
+    seam:{label:'Оглянути кладку біля сходів',ready:p=>!p.seam&&!p.panel,x:214,y:52,art:()=>hallWallArt(0),next:'panelOpen',text:HALL_TXT.seam,obsReady:p=>!p.panel},
+    panelOpen:{label:'Натиснути на камінь',ready:p=>!!p.seam&&!p.panel,x:214,y:52,art:()=>hallWallArt(0),next:'panel',
+      run(p){p.panel=1;sfx('metal');say(HALL_TXT.panelOpen,'world')}},
+    panel:{label:'Оглянути панель',ready:p=>!!p.panel&&!p.open,x:214,y:52,artKey:p=>klRings(p).join('')+(p.keyIn?'k':''),art:(_,p)=>hallPanelArt(p),
+      text:p=>p.keyIn?HALL_TXT.panelKey:HALL_TXT.panelNoKey,run(p){say(p.keyIn?HALL_TXT.panelKey:HALL_TXT.panelNoKey,'world')}},
+    keyIn:{label:'Вставити ключ хранителя',ready:p=>!!p.panel&&!p.keyIn&&!p.open&&oddKnown('keeperkey'),next:'panel',
+      run(p){p.keyIn=1;p.rings=klRings(p);sfx('metal');say(HALL_TXT.keyIn,'world')}},
+    // У сцені на місці стіни — вхід на поріг (сам прохід); огляд — у списку.
+    passage:{label:'Оглянути прохід',ready:p=>!!p.open,text:HALL_TXT.passage,
+      run(p){p.passage=1;say(HALL_TXT.passage,'world')}}
+  }};
+LOCAL_ZONES.keeper={tab:'tower',at:'',parent:'hall',title:()=>'Прохід за стіною',entry:'Пройти за стіну',
+  ready:()=>hallReady()&&!!hallP().open,backLabel:'До зали',entryArt:()=>hallWallArt(2),entryX:214,entryY:52,
+  desc:'Вузькі кам’яні сходинки ведуть донизу, до низьких дверей. Повітря тут сухе й холодне, а з зали ледь долинає тріск вогню.',
+  background:()=>keeperStairsBg(),exitArt:()=>hallExitArt(),exitY:30,
+  objects:{
+    steps:{label:'Оглянути сходинки',x:150,y:96,art:seen=>keeperStepsArt(seen),
+      text:'Сходинки стерті посередині — ними ходили часто й довго.'},
+    door:{label:'Оглянути двері',x:236,y:40,art:seen=>keeperDoorArt(seen),
+      text:'Двері з товстих дощок, оббиті смугами заліза. Вони не замкнені, але за ними темно й тихо.'}
+  }};
+
+// Підняти плиту: передумови перевіряє сам cacheOpen за станом зали (переданому аргументу не довіряємо).
+function cacheLift(){
+  if(!cacheOpen())return;
+  localState('hall').niche=1;sfx('tap');
+}
+// Механізм: усі дії — лише в нижній залі, з активованим ключем і до відкриття.
+const klCan=()=>localCurrent()==='hall'&&localCanAct()&&klActive(hallP());
+function klTurn(arg){
+  if(!klCan()||typeof arg!=='string')return false;
+  const m=/^([0-2]):(cw|ccw)$/.exec(arg);if(!m)return false;
+  const i=+m[1],dir=m[2]==='cw'?1:-1,p=localState('hall'),r=klRings(p);
+  p.rings=klStep(r,i,dir);delete p.stuck;
+  const ang=KL_FX.ang;for(let j=0;j<3;j++){if(ang[j]==null)ang[j]=r[j]*90;ang[j]+=dir*KL_M[i][j]*90}
+  KL_FX.at=Date.now();KL_FX.i=i;KL_FX.dir=dir;JN.focus='act:klTurn:'+arg;
+  sfx('tap');dirty=1;save();return true;
+}
+function klCheck(){
+  if(!klCan())return false;
+  const p=localState('hall');JN.focus='act:klCheck:';
+  if(klSolved(klRings(p))){
+    p.open=1;delete p.stuck;KL_FX.openAt=Date.now();chronRec(KL_ZONE_REC);JN.focus='act:zoneEnter:keeper';
+    sfx('metal');say('Засувка з глухим стуком відходить. Частина стіни повільно від’їжджає вглиб — за нею відкривається прохід.','find');
+  }else{p.stuck=1;sfx('nope');say(KL_STUCK,'world')}
+  dirty=1;save();return true;
+}
+function klReset(){
+  if(!klCan())return false;
+  const p=localState('hall');
+  p.rings=[0,0,0];delete p.stuck;KL_FX.at=0;KL_FX.i=-1;KL_FX.dir=0;KL_FX.ang=[null,null,null];JN.focus='act:klReset:';
+  dirty=1;save();return true;
+}
+// Огляд ключа: явна дія на полиці чи в журналі; одна відома ознака, без досвіду.
+function keyLook(){
+  if(!oddKnown('keeperkey')||!artCtx()||s.f.keyLook)return false;
+  s.f.keyLook=1;JN.focus='art-h-keeperkey';dirty=1;save();return true;
+}
+const KL_ZONE_REC={k:'disc',n:'Прохід за стіною',d:'Три кільця стали на місце, засувка відійшла — у нижній залі маяка відкрився прохід.',img:null,mj:1,ref:'zone:keeper'};
+
+// Санітизація стану (без міграцій старих версій): лише допустимі значення; відкриття тримає передумови.
+function hallSanitize(){
+  const p=s.localProgress?.hall;if(!p||typeof p!=='object'||Array.isArray(p))return;
+  for(const k of ['plate','plateTest','niche','seam','panel','keyIn','open','stuck','passage','visited'])if(k in p&&!p[k])delete p[k];else if(p[k])p[k]=1;
+  if(!s.f.cache){delete p.niche;if(p.plateTest&&!p.plate)p.plate=1}
+  if(p.panel)p.seam=1;
+  if(p.keyIn&&(!p.panel||!oddKnown('keeperkey')))delete p.keyIn;
+  if(p.open&&!p.keyIn){if(p.panel&&oddKnown('keeperkey'))p.keyIn=1;else delete p.open}
+  if(p.open){p.rings=KL_GOAL.slice();delete p.stuck}else if(p.keyIn)p.rings=klRings(p);else delete p.rings;
+  KL_FX.at=0;KL_FX.openAt=0;KL_FX.ang=[null,null,null];
+}
+
+/* ---- зошит Остапа: книга в архіві (s.books), читання/перечитування через спільний огляд ---- */
+OD.keeperbook={doc:1,book:'keeper',n:'Зошит Остапа',
+  d:'«Жар тримай під попелом, а не на вітрі: зранку роздмухаєш і без тріски». «Коли чайки сідають на воду й мовчать — до вечора прийде туман». «Людей із моря спершу грій, потім розпитуй». «Хвиля, що ламається двічі, стоїть над мілиною — туди човна не веди».'
+   +'</p><p>На останніх сторінках — незакінчена замальовка: три кола поруч, між ними дрібні зубчики, а від першого до третього тягнеться стрілка. Під нею підписано: «'+KL_BOOK_HINT+'»'};
+ODI.keeperbook='kbook';
+
+/* ---- нотатки «Сховок хранителя»: лише те, що вже відомо ---- */
+Object.assign(CLUE,{
+  'keeper.cache':{topic:'keeper',kind:'fact',known:()=>!!s.f.cache,text:()=>'Під плитою біля вогнища лежала залізна скринька: ключ на шкіряному шнурку й зошит Остапа.',ref:'odd:keeperkey'},
+  'keeper.key':{topic:'keeper',kind:'obs',known:()=>!!s.f.keyLook&&oddKnown('keeperkey'),text:()=>KEY_LOOK,ref:'odd:keeperkey',img:()=>pxURL('kl:keysk',()=>HI(keeperKeySketch)())},
+  'keeper.book':{topic:'keeper',kind:'part',known:()=>!!s.oddRead.keeperbook&&oddKnown('keeperbook'),text:()=>'Остап у зошиті, під замальовкою трьох кіл: '+Q(KL_BOOK_HINT),ref:'odd:keeperbook'},
+  'keeper.seam':{topic:'keeper',kind:'obs',known:()=>!!hallP().seam,text:()=>HALL_TXT.seam},
+  'keeper.panel':{topic:'keeper',kind:'obs',known:()=>!!hallP().panel,text:()=>HALL_TXT.panelOpen},
+  'keeper.keyIn':{topic:'keeper',kind:'fact',known:()=>!!hallP().keyIn,text:()=>'Ключ хранителя підходить до щілини в панелі: з ним кільця обертаються.'},
+  'keeper.open':{topic:'keeper',kind:'fact',known:()=>!!hallP().open,text:()=>'Кільця стали на хвилю, зірку й вогонь — засувка відійшла, і в нижній залі відкрився прохід.'}
+});
+
+/* ---- після огляду ніші: перехід до вже відомих ключа й нотаток (без нових винагород); повернення — до зали ---- */
+function hallNicheLinksHTML(p){
+  if(!s.f.cache||!p.niche||klActive(p))return '';
+  const L=[oddKnown('keeperkey')?btn('Ключ хранителя','artOpen','keeperkey',{cls:'toggle'}):'',
+    oddKnown('keeperbook')?btn('Зошит Остапа','artOpen','keeperbook',{cls:'toggle'}):'',
+    topicKnown('keeper')?btn('Нотатки: Сховок хранителя','noteOpen','keeper',{cls:'toggle'}):''].join('');
+  return L?`<div class="act hall-niche-links" role="group" aria-label="Знахідки зі сховку">${L}</div>`:'';
+}
+
+/* ---- панель механізму (список під сценою): великі кільця, кнопки обох напрямків, перевірка, скидання ---- */
+function klRingHTML(p,i,r){
+  const now=Date.now(),age=now-KL_FX.at,moving=KL_FX.at&&age<KL_TURN_MS&&KL_FX.ang[i]!=null;
+  let ang=KL_FX.ang[i];if(ang==null||((((ang/90)%4)+4)%4)!==r[i])ang=r[i]*90,KL_FX.ang[i]=ang;
+  const from=moving&&KL_FX.i>=0?ang-KL_FX.dir*KL_M[KL_FX.i][i]*90:ang;
+  const st=`transform:rotate(${ang}deg)`+(moving&&KL_FX.i>=0&&KL_M[KL_FX.i][i]?`;--kl-from:${from}deg;--kl-to:${ang}deg;animation-delay:-${age}ms`:'');
+  const cls=moving&&KL_FX.i>=0&&KL_M[KL_FX.i][i]?' kl-turning':'';
+  const nm='Кільце '+KL_RN[i];
+  return `<div class="kl-ring" role="group" aria-label="${nm}: ${KL_SYM[r[i]]}">
+    <div class="kl-rn" aria-hidden="true">${KL_RN[i]}</div>
+    <div class="kl-disc"><img class="kl-rot${cls}" style="${st}" src="${pxURL('kl:ring',()=>HI(klRingArt)())}" alt="" aria-hidden="true">
+      <img class="kl-mark" src="${pxURL('kl:mark',()=>HI(klMarkArt)())}" alt="" aria-hidden="true"></div>
+    <div class="kl-cur" aria-live="polite">${KL_SYM[r[i]]}</div>
+    <div class="kl-btns">${btn('↺','klTurn',i+':ccw',{cls:'kl-b',lab:nm+' проти годинникової стрілки'})}${btn('↻','klTurn',i+':cw',{cls:'kl-b',lab:nm+' за годинниковою стрілкою'})}</div></div>`;
+}
+function klGearHTML(k){
+  const age=Date.now()-KL_FX.at,on=KL_FX.at&&age<KL_TURN_MS&&KL_FX.i>=0&&(KL_FX.i===k||KL_FX.i===k+1);
+  return `<div class="kl-gear${on?' kl-spin'+(KL_FX.dir>0?'':' kl-back'):''}" style="${on?`animation-delay:-${age}ms`:''}" aria-hidden="true"><img src="${pxURL('kl:gear',()=>HI(klGearArt)())}" alt=""></div>`;
+}
+function klPanelHTML(p){
+  if(!klActive(p))return '';
+  const r=klRings(p),links=[oddKnown('keeperbook')?btn('Зошит Остапа','artOpen','keeperbook',{cls:'toggle'}):'',topicKnown('keeper')?btn('Нотатки','noteOpen','keeper',{cls:'toggle'}):''].join('');
+  return `<div class="kl" role="region" aria-label="Механізм із трьома кільцями">
+    <p class="m">Кільця читаються зліва направо: I, II, III. Знаки: маяк, вогонь, хвиля, зірка.</p>
+    <div class="kl-row">${klRingHTML(p,0,r)}${klGearHTML(0)}${klRingHTML(p,1,r)}${klGearHTML(1)}${klRingHTML(p,2,r)}</div>
+    ${p.stuck?`<p class="m" role="status">${KL_STUCK}</p>`:''}
+    <div class="act">${btn('Перевірити засувку','klCheck','',{cls:'main'})}${btn('Скинути кільця','klReset','',{cls:'toggle'})}${links}</div></div>`;
+}
 /* ============ ЕТАП I: ІНСТРУМЕНТИ Й ПЕРШИЙ СЕКРЕТ ============
    Граблі — перший інструмент, що змінює берег: уламок віддає більше брухту.
-   Три камені з вибитими літерами: перший — на піску біля маяка, другий виходить із води на відпливі,
-   третій знаходить Петрик. Разом вони кажуть «ПІД ВОГНЕМ» — під вогнищем у нижній залі сховок Остапа. */
+   Три камені з вибитими літерами (P4.7.4, #195): перший — на піску біля маяка, другий виходить із води на відпливі,
+   третій показує Петрик біля фундаменту. Гра не складає слів сама: прочитані фрагменти лишаються в нотатках, а сховок
+   під вогнищем у нижній залі знаходять оглядом плити (25g-keeper-lock), навіть не прочитавши жодного каменя. */
 IT.rake={n:'Граблі',ic:'E',d:'Розбирати уламок легше: +1 брухту за кожен раз.'};ICO.rake=['.........ddd','........d...','.......d....','......d.....','.....d......','....d.......','...d........','..d.........','.aaaaaaaa...','.a.a.a.a....','.a.a.a.a....','............'];
 RC.push({id:'rake',src:'Брухт з уламка сиплеться крізь пальці. Граблі допомогли б.',out:'rake',c:{wood:10,scrap:6},req:()=>!!(s.floors.work&&s.f.wreck&&(noGap()||(s.c.scrap||0)>=8||(s.rcSeen||{}).rake))});
 const RUNE={a:{t:'«ПІД»',d:'Плаский камінь на піску, на ньому глибоко вибито: «ПІД». Вибито давно — краї обточила вода.',ok:()=>!!s.f.crab1},
   b:{t:'«…ВО…»',d:'На відпливі з води виступив камінь, обліплений мідіями. Під ними — літери: «ВО». Далі відбито.',ok:()=>!!s.f.rats&&tideLow()},
   c:{t:'«…ГНЕМ»',d:'Петрик тягне тебе за рукав до підніжжя маяка: між каменями фундаменту — плита з написом «ГНЕМ».',ok:()=>!!s.f.horpyna}};
+const runeOwn=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(RUNE,k);
 const runesAll=()=>Object.keys(RUNE).every(k=>(s.runes||{})[k]);
-function runeRead(k){const R=RUNE[k];if(!R||!R.ok()||(s.runes||{})[k])return;s.runes=s.runes||{};s.runes[k]=1;xp(5);
-  if(runesAll())dlg({k:'find',title:'Три камені',img:{t:'scene',id:'shore'},body:`<p>Слова складаються самі: <b>«ПІД ВОГНЕМ»</b>. Вогонь у маяку один — у нижній залі.</p>`,gains:['Сховок десь під вогнищем']});
-  else say(`Камінь із написом ${R.t}. ${Object.keys(s.runes).length>1?'Слова складаються, але ще не до кінця.':'Чи є ще такі?'}`,'find')}
-function cacheOpen(){if(!runesAll()||s.f.cache)return;s.f.cache=1;s.h.sp=(s.h.sp||0)+1;xp(20);odd('keeperkey');chronNote('stones');book('keeper');
-  dlg({k:'find',title:'Сховок під вогнищем',img:{t:'icon',id:'key'},body:`<p>Під плитою біля вогнища — залізна скринька. Усередині ключ на шкіряному шнурку і зошит Остапа: як читати погоду, як тримати жар, як говорити з людьми, що приходять із моря.</p>`,gains:['+1 очко умінь','Дивина й книга']})}
-Object.assign(OD,{keeperkey:{n:'Ключ хранителя',d:'Важкий, з вибитим маяком на голівці. Від якого він замка — Остап не написав.'}});ODI.keeperkey='key';
+// Перший огляд каменя — напис у нотатках і 5 досвіду один раз; повторний — той самий опис, без досвіду. Без готового слова.
+function runeRead(k){
+  if(!runeOwn(k))return;const R=RUNE[k];
+  if(!R.ok())return;
+  if((s.runes||{})[k]){say(R.d,'world');return}
+  s.runes={...(s.runes||{}),[k]:1};xp(5);dirty=1;
+  say(`${R.d} Напис ${R.t} тепер у нотатках.`,'find');
+}
+// Сховок: єдина авторитетна точка відкриття. Лише в нижній залі зблизька, коли гравець сам оглянув і перевірив плиту
+// (стан зали, а не переданий аргумент), без діалогу чи бою. Винагорода — та сама й одноразова.
+const cacheReady=()=>!s.f.cache&&localCurrent()==='hall'&&localCanAct()&&hallReady()&&!!hallP().plate&&!!hallP().plateTest;
+function cacheOpen(){if(!cacheReady())return false;s.f.cache=1;s.h.sp=(s.h.sp||0)+1;xp(20);odd('keeperkey');chronNote('stones');book('keeper');
+  dlg({k:'find',title:'Сховок під вогнищем',img:{t:'icon',id:'key'},body:`<p>Під плитою біля вогнища — залізна скринька. Усередині ключ на шкіряному шнурку і зошит Остапа: як читати погоду, як тримати жар, як говорити з людьми, що приходять із моря.</p>`,gains:['+1 очко умінь','Дивина й книга']});return true}
+const KEY_LOOK='Зблизька видно більше: маяк на голівці вибито так, що промінь дивиться вгору, а борідка не пласка — три уступи різної глибини, наче ключ має щось провернути, а не просто відсунути засув.';
+Object.assign(OD,{keeperkey:{n:'Ключ хранителя',d:'Важкий, з вибитим маяком на голівці. Від якого він замка — Остап не написав.',more:()=>s.f.keyLook?KEY_LOOK:''}});ODI.keeperkey='key';
 if(typeof BK!=='undefined')BK.keeper='Зошит хранителя';
-function rune3(){const b=pbuf(16,10);polyFill(b,[[1,9],[2,3],[6,1],[12,2],[15,6],[14,9]],(x,y)=>pset(b,x,y,y<4?'G':x>11?'E':'F'));for(const x of[5,8,11])prect(b,x,4,1,3,'D');return b}
-globalThis.rune3=HI(rune3);
-function shoreRuneHS(W,H){let h='';const P={a:[244,96],b:[84,70],c:[34,100]};for(const k in RUNE){if((s.runes||{})[k]||!RUNE[k].ok())continue;const[x,y]=P[k];
-    h+=ob('rune:'+k,'rune',k,obURL('rune3',rune3),x,y,W,H,'Камінь із написом',`<b>Камінь</b><br>На ньому щось вибито.`,{pulse:1})}return h}
-function hallCacheHS(W,H){if(!runesAll()||s.f.cache||!s.b.hearth)return'';const[x,y,w,h]=twBox('hall');
-  return ob('cl:cache','cache','',obURL('rune3',rune3),x+w/2-20,y+h-16,W,H,'Плита під вогнищем','<b>Плита біля вогнища</b><br>«Під вогнем».',{pulse:1,always:1,z:291})}
+// Три різні камені в межах колишнього сліду 16×10 (сусідні точки берега розставлено під нього): плаский на піску з обточеними
+// краями, обліплений мідіями на відпливі, тесана плита фундаменту з кутами й мохом.
+function runeArt(k,read){
+  const b=pbuf(16,10);const mark=(xs,y,hgt)=>{if(read)for(const x of xs)prect(b,x,y,1,hgt,'q')};
+  if(k==='b'){polyFill(b,[[0,9],[2,3],[6,1],[11,0],[15,3],[16,9]],(x,y)=>pset(b,x,y,y<3?'a':y>7?'8':'9'));
+    for(const[x,y]of[[2,6],[4,8],[12,7],[14,5],[8,9]]){pset(b,x,y,'1');pset(b,x+1,y,'2')}
+    for(const x of[6,9,12])prect(b,x,3,1,3,'8');mark([6,9,12],3,3);pline(b,2,3,6,1,'b');return b}
+  if(k==='c'){prect(b,0,0,16,10,'9');prect(b,1,1,14,8,'a');pline(b,1,1,14,1,'b');pline(b,1,8,14,8,'8');
+    for(const x of[4,7,10])prect(b,x,3,2,4,'8');mark([4,7,10],3,4);pset(b,13,8,'k');pset(b,2,8,'l');pset(b,14,7,'l');return b}
+  polyFill(b,[[0,8],[1,3],[5,1],[11,1],[15,4],[14,9],[3,9]],(x,y)=>pset(b,x,y,y<3?'b':y>7?'9':'a'));
+  pline(b,1,3,5,1,'q');for(const x of[5,8,11])prect(b,x,3,1,3,'8');mark([5,8,11],3,3);return b}
+globalThis.runeArt=HI(runeArt);
+const runeSketchURL=k=>runeOwn(k)?pxURL('runeSk:'+k,()=>runeArt(k)):'';
+// Непрочитаний камінь — об'єкт сцени без пульсу й постійних підказок; зона натискання — уся форма каменя. Прочитаний лишається
+// в сцені слідом дослідження: декорація з висвітленими літерами, без зони натискання й під іншими точками берега (не перекриває
+// Петрика, піщаних ділянок тощо). Повторний огляд — списком і в нотатках, із замальовкою.
+const RUNE_POS={a:[244,96],b:[84,70],c:[34,100]};
+function shoreRuneHS(W,H){let h='';for(const k in RUNE){if(!RUNE[k].ok())continue;const[x,y]=RUNE_POS[k],read=!!(s.runes||{})[k];
+    h+=read?ob('runeRead:'+k,'','',obURL('rune3r:'+k,()=>runeArt(k,1)),x,y,W,H,'','',{z:-40}):
+      ob('rune:'+k,'rune',k,obURL('rune3:'+k,()=>runeArt(k)),x,y,W,H,'Оглянути камінь','<b>Камінь</b><br>Щось у ньому не таке, як у сусідніх.')}return h}
+// Списком — ті самі камені, щойно вони на березі.
+function shoreRuneList(){return Object.keys(RUNE).filter(k=>RUNE[k].ok()).map(k=>`<div class="act">${btn((s.runes||{})[k]?'Камінь із написом '+RUNE[k].t:k==='b'?'Оглянути камінь на відпливі':k==='c'?'Оглянути плиту біля фундаменту':'Оглянути плаский камінь','rune',k)}</div>`).join('')}
 
 /* Сушарня — перша обробка улову, до автоматичної коптильні. Одна партія, без псування. */
 const DRYC={wood:12,scrap:2},DRYF=4,DRYT=60;
@@ -7288,7 +7545,7 @@ function pkPlacesText(){
   const R=s.runes||{},nR=Object.keys(R).filter(k=>RUNE[k]).length;
   if(s.f.cache)return 'Ти знайшов схованку під вогнищем! Я намалював на карті вогник біля маяка й хрестик під ним. Тепер у мене на карті два скарби.';
   if(nR&&nR<Object.keys(RUNE).length)return 'Камені з літерами я позначив на карті рисками — кожен, який ти прочитав. Це ж теж послання, як моя пляшка.'+(!R.b?' Я б ще пошукав там, де вода буває не завжди.':'');
-  if(nR)return 'Камені з літерами склалися в слова, правда? На карті вони в мене з рисками, а що там написано — секрет.';
+  if(nR)return 'Усі три камені з літерами ти вже прочитав! На карті вони в мене з рисками, а що там написано — секрет.';
   if(s.f.fordDone)return 'Дорогу велетня полагодили! Я намалював на карті краєчок великого острова й стрілку. Що там далі — поки не знаю.';
   if(s.f.seal)return 'Бурштин відпочиває на одному й тому самому камені. Я позначив його на карті кружечком із вусами.';
   return 'Цікаві місця — це де щось сховане, або де ніхто не ходив, або де вода приходить і йде. Поки на карті тільки те, що ми з тобою бачили.';
@@ -8664,11 +8921,15 @@ function act0(a,i){
   if(a==='raidGo'||a==='raidHide'){(s.dlg||[]).shift();raidResolve(a==='raidGo');dirty=1;return}
   if(a==='reset'){resetAsk=1;dirty=1;return}
   if(a==='resetNo'){resetAsk=0;dirty=1;return}
-  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();jnReset();resetAsk=0;save();dirty=1;return}
+  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();jnReset();hallSanitize();resetAsk=0;save();dirty=1;return}
   if(s.cb)return;
   if(a==='zoneEnter'){localEnter(i);return}
   if(a==='zoneBack'){localBack(i);return}
   if(a==='zoneAct'){localAct(i);return}
+  if(a==='klTurn'){klTurn(i);return}
+  if(a==='klCheck'){klCheck();return}
+  if(a==='klReset'){klReset();return}
+  if(a==='keyLook'){keyLook();return}
   if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
@@ -8715,7 +8976,6 @@ function act0(a,i){
   case 'wlearn':wLearn(i);break;
   case 'wlesson':wLesson();break;
   case 'three':threeLights();break;
-  case 'cache':cacheOpen();break;
   case 'shelfInspect':if(popB==='cl:shelf'&&(!i||OD[i]&&s.odd[i])){
     if(i)artOpen(i);else shelfSelected='';
   }break;
@@ -8846,7 +9106,7 @@ function act0(a,i){
   case 'cook':cook(i);break;
   case 'cookp':cook(i,'plain');break;
   case 'curt':if(CUR.includes(i)){s.cur=s.cur||{on:{},t:0,gain:0};s.cur.on[i]=!s.cur.on[i]}break;
-  case 'tt':popB='';if(i==='cut'||s.tabs[i]){zoomPrep(i);ttGo(i)}break;
+  case 'tt':popB='';if(i==='cut'||s.tabs[i]){if(localDef(s.localZone)?.tab==='tower')s.localZone='';zoomPrep(i);ttGo(i)}break;
   case 'eat':eatOne('fish');break;
   case 'eatp':eatOne('prov');break;
   case 'scan':{const nx=scanTarget();if(nx&&s.r.ember>=scanCost()){s.r.ember-=scanCost();s.scans++;novMark();reveal(nx);say(SCANMSG[nx]+' Місце з’явилося на мапі.','world')}break}
@@ -9101,7 +9361,7 @@ function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мо
   if(s.f.fordSeen&&!s.f.fordDone)al+=`<div class="act">${btn('Оглянути брід','bpop','sh:ford')}</div>`;
   al+=pkShoreList();
   const amberCard=amberListHTML();
-  if(!s.runes?.b&&RUNE.b.ok())al+=`<div class="act">${btn('Оглянути камінь на відпливі','rune','b')}</div>`;
+  al+=shoreRuneList();
   const event=shfVisible();
   if(event)al+=`<div class="act">${btn(SHF[event].n,'shfgo',shfActionId(event))}</div>`;
   al+=`<div class="act">${btn('До маяка','tab','home',{cls:'toggle'})}</div>`;
@@ -9127,6 +9387,7 @@ function towerImg(){const F=s.floors,st={floors:F,hearth:s.b.hearth,forge:s.b.fo
 function floorBuilt(id){return id==='hall'?!!s.b.hearth:!!s.floors[id]}
 function rTower(){let h=`<section><h2>Маяк</h2><p class="m">Натискай на поверхи, щоб зазирнути всередину.</p>`;
   const nx=FL.find((f,ix)=>!s.floors[f.id]&&(ix===0||s.floors[FL[ix-1].id]));if(nx&&s.b.hearth&&(!nx.req||nx.req()))h+=`<p class="m">Далі можна відбудувати: <b>${nx.n}</b>.</p>`;
+  h+=localEntryButtons();
   if(s.floors.lantern&&!s.f.won)h+=`<p class="m">Світло в ліхтарні ще б’ється об стіни. Зазирни нагору.</p>`;if(s.lost)h+=`<p class="foe">Ріжок у тумані! Поверни промінь у ліхтарні.</p>`;
   if(s.floors.lantern)h+=`<details class="ledg"${s.ldOpen?' open':''}><summary>Усе списком</summary>${s.f.won?rBeam():rLens()}</details>`;return h+`</section>`}
 function rBeam(){const L=s.lost,tele=fuL('gallery')>=1,cur=s.beam||0;
@@ -9959,6 +10220,129 @@ function hookWaterHS(W,H){
     ${cargo}<img class="hook-tool" src="${tool}" alt="" style="${p(x-14,y+3,32,41)}">
   </div>`;
 }
+/* Нижня зала зблизька, плита сховку, кладка з панеллю, кільця механізму й поріг за стіною (P4.7.4). Піксель-арт кодом, PAL. */
+function hallBg(){
+  const b=pbuf(LZW,LZH,'8'),lit=s.on.hearth!==false;
+  // Кладка: ряди каменів зі швами, нерівні відтінки.
+  for(let row=0;row<14;row++){const y=row*8,off=(row%2)*11;
+    for(let x=-off;x<LZW;x+=22){const c=hh2(x+row*7,row)<.25?'9':hh2(x,row+3)<.6?'a':'9';prect(b,x+1,y+1,20,6,c);pline(b,x+1,y+1,x+20,y+1,c==='a'?'b':'a')}}
+  rampV(b,0,0,LZW,10,['0','8','8']);
+  // Підлога з плит.
+  for(let y=112;y<LZH;y++)for(let x=0;x<LZW;x++)pset(b,x,y,(Math.floor((x+(y-112)*.6)/26)+Math.floor((y-112)/9))%2?'a':'9');
+  for(let y=112;y<LZH;y+=9)pline(b,0,y,LZW,y,'8');
+  for(let x=-40;x<LZW;x+=26)pline(b,x,112,x+24,LZH,'8');
+  // Вогнище: кам'яна обрамівка, отвір, жар або попіл (праворуч від виходу, щоб не перекривати його).
+  const H=24;
+  ppoly(b,[[46+H,40],[122+H,40],[126+H,116],[42+H,116]],'b');ppoly(b,[[50+H,44],[118+H,44],[121+H,112],[47+H,112]],'a');
+  prect(b,40+H,34,90,7,'b');pline(b,40+H,34,129+H,34,'q');pline(b,40+H,40,129+H,40,'9');
+  ppoly(b,[[60+H,62],[108+H,62],[110+H,112],[58+H,112]],'0');
+  if(lit){ppoly(b,[[68+H,112],[74+H,92],[80+H,100],[84+H,82],[90+H,98],[96+H,90],[100+H,112]],'f');ppoly(b,[[74+H,112],[79+H,99],[84+H,90],[89+H,102],[94+H,112]],'g');
+    ppoly(b,[[80+H,112],[84+H,98],[88+H,112]],'h');prect(b,64+H,108,40,4,'n');for(const x of[66,76,90,100])pset(b,x+H,107,'j')}
+  else{prect(b,64+H,108,40,4,'9');for(const x of[70,82,94])pset(b,x+H,107,'f')}
+  // Дрова біля стіни.
+  for(let i=0;i<7;i++){const r=Math.floor(i/3),c=i%3,x=14+c*9+r*4,y=104-r*6;prect(b,x,y,9,5,'d');prect(b,x,y,9,1,'e');pset(b,x+1,y+2,'c');pset(b,x+7,y+2,'c')}
+  // Сходи праворуч угору.
+  for(let i=0;i<9;i++){const y=112-i*10;prect(b,262+i*5,y-4,56-i*5,4,'b');prect(b,262+i*5,y,56-i*5,1,'9')}
+  return b;
+}
+function hallExitArt(){
+  const b=pbuf(30,40);ppoly(b,[[2,40],[2,8],[8,2],[22,2],[28,8],[28,40]],'b');ppoly(b,[[6,40],[6,10],[10,6],[20,6],[24,10],[24,40]],'0');
+  for(let i=0;i<5;i++)prect(b,7+i*2,34-i*6,16-i*2,2,'9');return b;
+}
+// Плита біля вогнища: 0 — на місці (ледь вища за сусідні, чистий шов), 1 — підважена, 2 — відсунута з порожньою скринькою.
+function hallPlateArt(st){
+  const b=pbuf(34,16);
+  if(st===2){ppoly(b,[[3,4],[29,4],[31,14],[1,14]],'0');prect(b,9,6,16,7,'9');prect(b,10,7,14,5,'1');pline(b,9,6,24,6,'a');
+    ppoly(b,[[20,0],[33,1],[33,6],[22,6]],'a');pline(b,20,0,33,1,'b');return b}
+  ppoly(b,[[2,3],[30,2],[32,13],[1,14]],'8');ppoly(b,[[3,st?1:3],[29,st?0:2],[31,12],[2,13]],'a');
+  pline(b,3,st?1:3,29,st?0:2,'q');pline(b,2,13,31,12,'9');
+  for(const[x,y]of[[8,7],[17,9],[24,6]])pset(b,x,y,'b');
+  if(st)prect(b,4,12,26,2,'0');return b;
+}
+// Кладка біля сходів: 0 — рівний шов і нещільний камінь; 2 — відсунута стіна, сходинки вниз.
+function hallWallArt(st){
+  const b=pbuf(48,46);
+  if(st===2){ppoly(b,[[2,2],[46,2],[46,46],[2,46]],'9');ppoly(b,[[8,6],[40,6],[40,46],[8,46]],'0');
+    for(let i=0;i<5;i++){prect(b,10+i*3,40-i*7,28-i*6,2,'8');prect(b,10+i*3,40-i*7,28-i*6,1,'9')}
+    ppoly(b,[[40,4],[47,2],[47,46],[40,46]],'a');pline(b,40,4,40,46,'b');return b}
+  // Кладка не перемальовується: лише надто рівний шов і камінь, що сидить глибше, з тінню (прозоре довкола, щоб злитися зі стіною).
+  pline(b,23,2,23,44,'0');pline(b,24,2,24,44,'8');
+  prect(b,14,18,20,8,'9');pline(b,14,18,33,18,'0');pline(b,14,18,14,25,'0');pline(b,15,25,33,25,'a');pset(b,30,21,'a');pset(b,18,22,'a');
+  for(const y of[10,34])pset(b,23,y,'a');
+  return b;
+}
+// Панель у сцені: рама, три малі кільця з поточним знаком угорі, щілина (з ключем, якщо вставлено).
+function hallPanelArt(p){
+  const b=pbuf(48,46),r=klRings(p);
+  ppoly(b,[[1,1],[47,1],[47,45],[1,45]],'8');ppoly(b,[[3,3],[45,3],[45,43],[3,43]],'9');pline(b,3,3,45,3,'a');
+  for(let i=0;i<3;i++){const cx=9+i*15,cy=17;polyFill(b,Array.from({length:12},(_,a)=>[cx+Math.cos(a/12*6.283)*6,cy+Math.sin(a/12*6.283)*6]),(x,y)=>pset(b,x,y,'e'));
+    polyFill(b,Array.from({length:10},(_,a)=>[cx+Math.cos(a/10*6.283)*4,cy+Math.sin(a/10*6.283)*4]),(x,y)=>pset(b,x,y,'c'));klSymbol(b,r[i],cx-3,cy-3,'h',1);
+    pset(b,cx,cy-8,'i');for(let n=0;n<=i;n++)pset(b,cx-1+n,6,'b')}
+  for(const x of[16,31]){pset(b,x,17,'a');pset(b,x,16,'p');pset(b,x,18,'p')}
+  prect(b,21,30,6,10,'0');prect(b,23,32,2,6,'8');if(p.keyIn){prect(b,22,27,4,4,'g');pset(b,23,28,'h')}
+  return b;
+}
+// Знаки: 0 маяк, 1 вогонь, 2 хвиля, 3 зірка. sc=2 — великий (для кілець механізму), 1 — малий (для сцени).
+function klSymbol(b,k,x,y,c,sm){
+  if(sm){
+    if(k===0){prect(b,x+3,y,1,1,'g');prect(b,x+2,y+1,3,5,c);prect(b,x+1,y+6,5,1,c)}
+    else if(k===1){prect(b,x+3,y,1,2,'g');prect(b,x+2,y+2,3,3,'f');prect(b,x+1,y+4,5,3,'f');pset(b,x+3,y+5,'h')}
+    else if(k===2){for(const dy of[2,5]){pset(b,x,y+dy+1,c);pset(b,x+1,y+dy,c);pset(b,x+2,y+dy,c);pset(b,x+3,y+dy+1,c);pset(b,x+4,y+dy+1,c);pset(b,x+5,y+dy,c);pset(b,x+6,y+dy,c)}}
+    else{prect(b,x+3,y,1,7,c);prect(b,x,y+3,7,1,c);prect(b,x+2,y+2,3,3,c)}
+    return;
+  }
+  if(k===0){ // маяк: вежа зі світлом нагорі
+    prect(b,x+4,y,3,2,'g');pset(b,x+5,y-1,'h');prect(b,x+3,y+2,5,2,c);prect(b,x+3,y+4,5,1,'i');prect(b,x+2,y+5,7,3,c);prect(b,x+2,y+8,7,1,'i');prect(b,x+1,y+9,9,2,c);
+  }else if(k===1){ // вогонь: язик полум'я
+    ppoly(b,[[x+5,y],[x+8,y+4],[x+9,y+8],[x+7,y+11],[x+3,y+11],[x+1,y+8],[x+2,y+4],[x+4,y+6]],'f');
+    ppoly(b,[[x+5,y+4],[x+7,y+8],[x+6,y+10],[x+4,y+10],[x+3,y+8]],'g');pset(b,x+5,y+8,'h');
+  }else if(k===2){ // хвиля: два гребені
+    for(const dy of[2,7]){pline(b,x,y+dy+2,x+2,y+dy,c);pline(b,x+2,y+dy,x+4,y+dy,c);pline(b,x+4,y+dy,x+6,y+dy+2,c);pline(b,x+6,y+dy+2,x+8,y+dy,c);pline(b,x+8,y+dy,x+10,y+dy+1,c)}
+  }else{ // зірка: чотири промені
+    ppoly(b,[[x+5,y],[x+6.5,y+4],[x+11,y+5.5],[x+6.5,y+7],[x+5,y+11],[x+3.5,y+7],[x,y+5.5],[x+3.5,y+4]],c);
+  }
+}
+// Кільце механізму: латунний обід із зубцями, темне поле, чотири знаки (маяк угорі, вогонь ліворуч, хвиля внизу, зірка праворуч):
+// поворот кільця за стрілкою на чверть приводить угору знак, що був ліворуч, — тобто наступний (+1).
+function klRingArt(){
+  const b=pbuf(44,44),C=22;
+  for(let a=0;a<24;a++){const t=a/24*6.283;prect(b,C+Math.cos(t)*20-1,C+Math.sin(t)*20-1,3,3,a%2?'d':'e')}
+  polyFill(b,Array.from({length:28},(_,a)=>[C+Math.cos(a/28*6.283)*19,C+Math.sin(a/28*6.283)*19]),(x,y)=>pset(b,x,y,'e'));
+  polyFill(b,Array.from({length:28},(_,a)=>[C+Math.cos(a/28*6.283)*16,C+Math.sin(a/28*6.283)*16]),(x,y)=>pset(b,x,y,y<C?'c':'8'));
+  for(let a=0;a<28;a++){const t=a/28*6.283;if(Math.sin(t)<-.3)pset(b,C+Math.cos(t)*18,C+Math.sin(t)*18,'g')}
+  klSymbol(b,0,C-5,4,'h');klSymbol(b,1,5,C-6,'h');klSymbol(b,2,C-5,C+8,'q');klSymbol(b,3,C+6,C-5,'h');
+  prect(b,C-3,C-3,6,6,'a');prect(b,C-2,C-2,4,4,'9');pset(b,C,C,'b');
+  return b;
+}
+// Нерухома позначка над кільцем: читають знак під нею.
+function klMarkArt(){const b=pbuf(44,44);ppoly(b,[[18,0],[26,0],[22,5]],'i');pline(b,18,0,26,0,'j');return b}
+function klGearArt(){
+  const b=pbuf(16,16),C=8;
+  for(let a=0;a<8;a++){const t=a/8*6.283;prect(b,C+Math.cos(t)*6-1,C+Math.sin(t)*6-1,2,2,'p')}
+  polyFill(b,Array.from({length:16},(_,a)=>[C+Math.cos(a/16*6.283)*5,C+Math.sin(a/16*6.283)*5]),(x,y)=>pset(b,x,y,'a'));
+  prect(b,C-1,C-1,2,2,'8');pset(b,C-3,C-3,'q');return b;
+}
+// Замальовка ключа для нотаток: голівка з маяком, три уступи борідки.
+function keeperKeySketch(){
+  const b=pbuf(36,22);polyFill(b,Array.from({length:14},(_,a)=>[9+Math.cos(a/14*6.283)*7,11+Math.sin(a/14*6.283)*7]),(x,y)=>pset(b,x,y,'9'));
+  prect(b,8,7,2,8,'g');pset(b,8,6,'h');prect(b,16,10,18,3,'9');prect(b,26,13,2,3,'9');prect(b,29,13,2,5,'9');prect(b,32,13,2,7,'9');return b;
+}
+ICO.kbook=['............','.cccccccccc.','.c9bbbbbbbc.','.c9b77777bc.','.c9bbbbbbbc.','.c9b7777bbc.','.c9bbbbbbbc.','.c9b777bbbc.','.c9bbbbbbbc.','.cccccccccc.','...dd.......','...d........'];
+// Сцена зали: відсування стіни після правильної перевірки (одна анімація; reduced motion — одразу кінцевий стан).
+function hallScenery(p){
+  const age=Date.now()-KL_FX.openAt;
+  if(!p.open||!KL_FX.openAt||age>=KL_OPEN_MS)return '';
+  return `<img class="kl-wall-slide" data-sk="kl-slide" data-sig="kl-slide" src="${pxURL('kl:wallclosed',()=>HI(hallWallArt)(0))}" style="--kl-age:-${age}ms;${PCT(214,52,48,46,LZW,LZH)};z-index:130" alt="" aria-hidden="true">`;
+}
+function keeperStairsBg(){
+  const b=pbuf(LZW,LZH,'0');
+  for(let row=0;row<19;row++)for(let x=-(row%2)*10;x<LZW;x+=20){prect(b,x+1,row*8+1,18,6,hh2(x,row)<.5?'8':'9')}
+  for(let i=0;i<7;i++){const y=60+i*13,w=180-i*14;prect(b,70+i*7,y,w,4,'9');prect(b,70+i*7,y,w,1,'a')}
+  rampV(b,0,0,LZW,40,['1','8','8']);return b;
+}
+function keeperStepsArt(seen){const b=pbuf(60,24);for(let i=0;i<3;i++){prect(b,i*6,i*8,60-i*12,4,'a');prect(b,i*6,i*8,60-i*12,1,seen?'b':'q');prect(b,24,i*8+1,12-i*2,2,'b')}return b}
+function keeperDoorArt(seen){const b=pbuf(40,56);ppoly(b,[[2,56],[2,8],[8,2],[32,2],[38,8],[38,56]],'9');ppoly(b,[[6,56],[6,10],[10,6],[30,6],[34,10],[34,56]],'c');
+  for(let x=10;x<34;x+=6)pline(b,x,8,x,56,'8');for(const y of[16,40])prect(b,6,y,28,2,'p');pset(b,28,30,seen?'g':'a');return b}
 /* ============ ЛІХТАРНЯ: дзеркала й промінь у картці поверху ============
    Поки маяк не горить — план ліхтарні згори: жаровня, дзеркала-кнопки, світло, що б'ється об стіни, вікно на море.
    Коли горить — морська карта навколо маяка з шістьма секторами: промінь повертається туди, де лунає ріжок. */
@@ -10198,7 +10582,9 @@ function flPopHTML(id){const nm=FLN[id],built=floorBuilt(id),U2=FLU[id]||[],tr=f
   else{if(tr)ex+=`<div class="flu">${U2.slice(0,tr).map(u=>`<span class="chip" ${TA(`<b>${u.n}</b><br>${u.d}`)}>${u.n}</span>`).join(' ')}</div>`;const nx=U2[tr];
     if(nx&&nx.req()){ex+=`<p class="m"><b>${nx.n}.</b> ${nx.d}</p>`;bt+=`${btn('Збудувати','flu',id,{ok:()=>afford(nx.c),cls:'main'})}<span class="ccs">${costChips(nx.c)}</span>`}
     else if(nx)ex+=`<p class="hand bph2">${tr?'Згодом тут можна буде зробити ще краще.':'Згодом цей поверх можна буде облаштувати краще.'}</p>`;else ex+=`<p class="hand bph2">Поверх облаштовано повністю.</p>`;
-    const tb=FLTAB[id];if(tb&&s.tabs[tb]&&tb!=='home')bt+=btn('Зайти','tab',tb,{cls:'toggle'})}
+    const tb=FLTAB[id];if(tb&&s.tabs[tb]&&tb!=='home')bt+=btn('Зайти','tab',tb,{cls:'toggle'});
+    // Нижня зала зблизька (P4.7.4): звичайний огляд кімнати, без назви секрету.
+    if(id==='hall'&&localEntries().includes('hall'))bt+=btn(LOCAL_ZONES.hall.entry,'zoneEnter','hall',{cls:'toggle'})}
   const lp=id==='lantern'?lanternPart():'';
   return`<div class="bpop${lp?' wide':''}" role="dialog" aria-label="${nm}"><div class="bph"><b>${nm}</b><span class="bplv">${built?(tr?'облаштовано: '+tr:'відновлено'):'у руїнах'}</span><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div><p class="m">${FLD[id]}</p>${lp}${ex}<div class="act">${bt}</div></div>`}
 /* ============ МІСЦЕ НА МАПІ: сцена локації ============
@@ -12057,7 +12443,7 @@ function towerHS(){const W=TWW,H=TWH;let h=fogs(60,14)+mlaLayer(62,30);const nx=
   for(const id of TORDER){const st=twRoomSt(id),[x,y]=twBox(id),key='tw:'+id+[st.built?1:0,st.tr,st.lit?1:0,st.ember?1:0,st.won?1:0,st.wood].join('');
     const lq=id==='lantern'&&st.built&&(!s.f.won||!!s.lost),sp=obURL(key,()=>twRoom(id,st)),built=st.built,can=nx&&nx.id===id&&(!nx.req||nx.req())&&afford(nx.c,nx.it);
     h+=ob('fl:'+id,'bpop','fl:'+id,sp,x,y,W,H,FLN[id],`<b>${FLN[id]}</b><br>${built?'Відновлено. Натисни, щоб подивитися.':id==='hall'?'Тут має горіти вогнище.':nx&&nx.id===id?'Можна відбудувати.':'Ще в руїнах.'}`,{pulse:can||lq?1:0,always:can||lq?1:0,cls:(popB==='fl:'+id?'sel':'')+(built?'':' ruin')+(id==='lantern'&&s.lost?' bite':''),inner:id==='lantern'&&s.lost?'<i class="bang">!</i>':''})}
-  h+=shelfHS(W,H)+hallCacheHS(W,H)+wolfHS(W,H)+potHS(W,H);
+  h+=shelfHS(W,H)+wolfHS(W,H)+potHS(W,H);
   return h+fxCanvas('tw',W,H)+lightLayers(W,H,towerLights())}
 function towerLights(){const fire=[],win=[];const rc=id=>{const[x,y,w,hh]=twBox(id);return[x+w/2,y+hh/2]};
   if(floorBuilt('hall')&&s.on.hearth!==false){const[x0,y0,w,hh]=twBox('hall'),fw=fuL('hall')>=1?34:26;fire.push({x:x0+6+fw/2,y:y0+hh-6,r:46,e:.7,c:FIRE,n:4})}
@@ -13309,6 +13695,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   zhSanitize();
   nhSanitize();
   localSanitize();
+  hallSanitize();
   toolsSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
@@ -13459,6 +13846,10 @@ const DBG=[
   ['Події в дзвіночок',()=>{dlg({k:'info',title:'Перевірка дзвіночка',body:'<p>Перша подія.</p>'});dlg({k:'world',title:'Ще одна подія',body:'<p>Друга.</p>'});s.bellHold=1}],
   // Ятері Горпини (P4.6.6c): справжній перехід циклу припливу; результат — за звичайним жеребом.
   ['Наступний цикл припливу',()=>{if(s.tideEpoch!=null)s.tideEpoch-=TIDE*1000;checks()}],
+  // P4.7.4: умови для перевірки секрету хранителя; кільця й засувку не розв'язує, камені не читає.
+  ['Камені: умови',()=>{Object.assign(s.f,{crab1:1,rats:1,horpyna:1});s.dbgTide='low';s.tabs.shore=1;s.localZone='';s.tab='shore'}],
+  ['Нижня зала зблизька',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';localState('hall').visited=1}],
+  ['Панель хранителя',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';const p=localState('hall');p.plate=1;p.plateTest=1;p.seam=1;p.panel=1;if(!s.f.cache)cacheOpen()}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */

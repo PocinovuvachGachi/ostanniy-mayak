@@ -83,7 +83,7 @@ A(s.mom.filter(m=>m.k==='boss'&&momProt(m)).length===1,'захищена лиш�
 
 /* 6. Висновок дослідження: сховок каменів — запис «дослідження» з посиланням на тему. */
 base();s.runes={a:1,b:1,c:1};act('tab','chron');
-cacheOpen();drain();
+s.floors.hall=1;s.tabs.tower=1;act('tab','tower');act('tt','cut');act('zoneEnter','hall');for(const k of['plate','plateTest','plateLift'])act('zoneAct','hall:'+k);drain();act('zoneBack','hall');
 const nt=R('note:stones')[0];
 A(nt&&nt.k==='note'&&R('odd:keeperkey').length===1&&s.mom.filter(m=>m.k==='note').length===1,'сховок: один запис дослідження поруч зі знахідкою');
 A(nt.d===CLUE['stones.cache'].text(),'текст висновку — чинний факт нотаток');
