@@ -20,6 +20,9 @@ const DBG=[
   ['Камені: умови',()=>{Object.assign(s.f,{crab1:1,rats:1,horpyna:1});s.dbgTide='low';s.tabs.shore=1;s.localZone='';s.tab='shore'}],
   ['Нижня зала зблизька',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';localState('hall').visited=1}],
   ['Панель хранителя',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';const p=localState('hall');p.plate=1;p.plateTest=1;p.seam=1;p.panel=1;if(!s.f.cache)cacheOpen()}],
+  // P4.7.5: вхід до кімнати за дверима з валідним відкритим проходом; знахідок не бере й не читає.
+  ['Кімната за дверима',()=>{s.b.hearth=Math.max(1,s.b.hearth||0);s.floors.hall=1;s.tabs.tower=1;s.tt='cut';s.tab='tower';s.localZone='hall';const p=localState('hall');
+    Object.assign(p,{plate:1,plateTest:1,seam:1,panel:1});if(!s.f.cache)cacheOpen();s.dlg=s.dlg.filter(d=>d.title!=='Сховок під вогнищем');Object.assign(p,{keyIn:1,open:1,rings:KL_GOAL.slice()});chronRec(KL_ZONE_REC);s.localZone='keeper';localState('keeper').visited=1}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */

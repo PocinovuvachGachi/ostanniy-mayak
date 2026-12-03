@@ -102,7 +102,7 @@ const localEntries=()=>Object.keys(LOCAL_ZONES).filter(id=>localContext(id)&&(LO
 function localSwitch(id){deckHaulAt=0;if(typeof xlReset==='function')xlReset();s.localZone=id;popB='';dirty=1;save()}
 function localEnter(id){
   if(!localCanAct()||!localEntries().includes(id))return false;
-  localState(id).visited=1;localSwitch(id);xlOnEnter(id);return true;
+  localState(id).visited=1;localSwitch(id);xlOnEnter(id);localDef(id).onEnter?.(localState(id));return true;
 }
 function localBack(id){
   if(!localCanAct()||id!==localCurrent()||!localDef(id))return false;
