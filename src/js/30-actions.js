@@ -34,11 +34,14 @@ function act0(a,i){
   const F=s.f;
   switch(a){
   case 'crabRetry':if(atShore()&&firstCrabWaiting()&&!s.raid&&!s.dlg.length){if(tutKnown('combat')||noGap())beginFirstCrab();else crabWarn()}break;
-  case 'tab':popB='';JN.sel='';JN.stack=[];if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
+  case 'tab':popB='';JN.sel='';JN.stack=[];QJ.sel='';if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
   case 'chok':s.chSeen=s.chs.length;break;
-  case 'jt':s.jt=i;JN.sel='';JN.stack=[];break;
-  case 'qPin':questPin(i);break;
-  case 'qUnpin':questUnpin(i);break;
+  case 'jt':s.jt=i;JGLAST[jGroupOf(i).id]=i;JN.sel='';JN.stack=[];QJ.sel='';JN.focus='act:jt:'+i;break;
+  case 'jg':journalGroup(i);JN.sel='';JN.stack=[];QJ.sel='';JN.focus='act:jg:'+i;break;
+  case 'qPin':questPin(i);JN.focus='act:qUnpin:'+i+'||q-det-h';break;
+  case 'qUnpin':questUnpin(i);JN.focus='act:qPin:'+i+'||q-det-h';break;
+  case 'qSel':questSel(i);break;
+  case 'qBack':questBack();break;
   case 'qOpen':questOpen(i);break;
   case 'qCat':questCat(i);break;
   case 'qToggle':questToggle(i);break;

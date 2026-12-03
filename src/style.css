@@ -1255,3 +1255,62 @@ button.nw[data-q="opt"]::after{display:none}
 .chr .chr-f button:focus-visible{outline:2px dashed #2a1d12;outline-offset:2px}
 .chr-c .chr-ln{display:inline-block;margin:6px 0 0;padding:3px 8px;font-size:12px;min-height:30px}
 @media (max-width:420px){.shelf-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}}
+/* Журнал хранителя: дворівнева навігація (розділ → підвкладка) і квести у вигляді список + картка (P4.7.3, #194). */
+#main section.jr{--jg-story:#8f2f2b;--jg-know:#2f5163;--jg-world:#3d5a34;--jg-ref:#7a5232;--qc-main:#a8763f;--qc-main-bg:#f0b84a;--qc-side:#2f5163;--qc-task:#3d5a34;--qc-personal:#5c4a6e}
+.jnav{margin:10px 0 14px}
+.jnav .jg{display:flex;flex-wrap:wrap;gap:6px}
+.jnav .jgb{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px 4px 8px;background:rgba(255,255,255,.45);color:#22313a;border:1px solid #8a9aa0;border-bottom:3px solid var(--jgc,#8a9aa0);font:700 13px var(--mono);cursor:pointer}
+.jnav .jgb img{flex:none}
+.jnav .jgb.g-story{--jgc:var(--jg-story)}.jnav .jgb.g-know{--jgc:var(--jg-know)}.jnav .jgb.g-world{--jgc:var(--jg-world)}.jnav .jgb.g-ref{--jgc:var(--jg-ref)}
+.jnav .jgb.on{background:var(--jgc);color:#fff8e0;border-color:var(--jgc)}
+.jnav.g-story{--jgc:var(--jg-story)}.jnav.g-know{--jgc:var(--jg-know)}.jnav.g-world{--jgc:var(--jg-world)}.jnav.g-ref{--jgc:var(--jg-ref)}
+.jnav .js{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:0;padding:6px 10px;border-top:3px solid var(--jgc);background:rgba(255,255,255,.25)}
+.jnav .jsb{background:none;border:0;border-bottom:2px solid transparent;padding:4px 2px;min-height:32px;font:600 13px var(--mono);color:#22313a;cursor:pointer}
+.jnav .jsb.on{border-bottom-color:var(--jgc);color:var(--jgc)}
+.jnav button:focus-visible{outline:2px solid #22313a;outline-offset:2px}
+@media (max-width:560px){.jnav .jg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.jnav .jgb{flex-direction:column;justify-content:center;gap:2px;padding:4px 2px 2px;font-size:12px;min-height:48px}.jnav .js{gap:2px 12px;padding:4px 8px}
+  .qj .qfil{gap:4px}.qj .qfb{padding:2px 7px 2px 4px;font-size:12px;min-height:36px}}
+@media (max-width:430px){.qj .qfb .qfn{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+.qc-main{--qc:var(--qc-main)}.qc-side{--qc:var(--qc-side)}.qc-task{--qc:var(--qc-task)}.qc-personal{--qc:var(--qc-personal)}
+.qj .qfil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.qj .qfb{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:3px 10px 3px 6px;background:rgba(255,255,255,.45);color:#22313a;border:1px solid #8a9aa0;border-left:4px solid var(--qc,#8a9aa0);font:600 12px var(--mono);cursor:pointer}
+.qj .qfb b{font-weight:700}
+.qj .qfb.on{background:#22313a;color:#fff8e0;border-color:#22313a;border-left-color:var(--qc,#22313a)}
+.qj .qfb.qc-main.on{border-left-color:var(--qc-main-bg)}
+.qj .qmd{display:block}
+.qj .qgh{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font:700 13px var(--mono);color:var(--qc)}
+.qj .qgh.qc-main{color:#7a5232}
+.qj .qrows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.qj .qrow{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;padding:6px 8px;background:rgba(255,255,255,.4);color:#22313a;border:1px solid #8a9aa0;border-left:5px solid var(--qc);font:inherit;cursor:pointer}
+.qj .qrow.qc-main{border-left-color:var(--qc-main-bg)}
+.qj .qrow img{flex:none}
+.qj .qrow .qrt{flex:1;min-width:0;display:grid;gap:1px}
+.qj .qrow .qrt b{overflow-wrap:anywhere}
+.qj .qrow .qrs{font-size:13px;color:#4d5a60;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qj .qrow .qrb{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.qj .qrow.on{background:#fff8e0;box-shadow:inset 0 0 0 2px var(--qc)}
+.qj .qrow:focus-visible,.qj .qfb:focus-visible{outline:2px solid #22313a;outline-offset:2px}
+.qj .qst{display:inline-block;font:600 11px var(--mono);padding:1px 6px;border:1px solid currentColor;white-space:nowrap}
+.qj .qst.st-active{color:#2f5a1f}.qj .qst.st-wait{color:#5c4a6e}.qj .qst.st-done{color:#4d5a60}.qj .qst.st-pin{color:#8f2f2b}
+.qj .qdet-a{background:rgba(255,255,255,.5);border:1px solid #8a9aa0;border-top:6px solid var(--qc);padding:12px 14px}
+.qj .qdet-a.qc-main{border-top-color:var(--qc-main-bg)}
+.qj .qtype{display:flex;align-items:center;gap:6px;font:700 12px var(--mono);color:var(--qc)}
+.qj .qdet-a.qc-main .qtype{color:#7a5232}
+.qj .qdet-a h3{margin:6px 0 4px;font-size:22px}
+.qj .qdet-a .qstat{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.qj .qdet-a .qd{font-size:16px;line-height:1.5;margin:6px 0 10px}
+.qj .qdet-a .qh{margin:12px 0 6px;font:700 13px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:#4d5a60}
+.qj .qdet-a .jh .stt{margin-left:6px}
+.qj .qback{display:none;margin:0 0 6px}
+/* Телефон: список або окрема повноширинна сторінка картки з поверненням. */
+@media (max-width:899px){
+  .qj:not(.has-sel) .qdet{display:none}
+  .qj.has-sel .qlist,.qj.has-sel .qfil{display:none}
+  .qj.has-sel .qback{display:block}
+}
+/* Комп'ютер: список ліворуч, картка праворуч. */
+@media (min-width:900px){
+  .qj .qmd{display:grid;grid-template-columns:minmax(250px,2fr) 3fr;gap:16px;align-items:start}
+  .qj .qdet{position:sticky;top:8px}
+}
+.qj .stt.dn{color:#2f5a1f;border-color:currentColor;background:none}.qj .stt.on{color:#8f2f2b;border-color:currentColor;background:none}

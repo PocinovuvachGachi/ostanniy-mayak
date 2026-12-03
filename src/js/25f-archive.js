@@ -18,6 +18,7 @@ function jnGo(tab,jt){popB='';s.tab=tab;if(jt)s.jt=jt;dirty=1}
 function jnReset(){
   JN.sel='';JN.note='';JN.stack=[];JN.chronX=null;JN.focus='';
   shelfSelected='';shelfMode='items';
+  if(typeof QJ!=='undefined')QJ.sel='';
   if(typeof chronF!=='undefined')chronF='all';
 }
 // Кадр поточного місця: куди повернутися й на чому поставити фокус.
@@ -250,12 +251,15 @@ function chronRef(ref){
 function jnRestore(){
   if(typeof document==='undefined'||!document.querySelector)return;
   if(s.tab==='chron'&&JN.chronX!=null){const tl=document.querySelector('.chr-tl');if(tl){tl.scrollLeft=JN.chronX;JN.chronX=null}}
-  const f=JN.focus;if(!f)return;JN.focus='';
-  let el=null;
-  if(f.startsWith('act:')){const r=f.slice(4),i=r.indexOf(':'),a=r.slice(0,i),d=r.slice(i+1);
-    el=[...document.querySelectorAll(`[data-a="${a}"]`)].find(e=>e.dataset.i===d&&e.offsetParent!==null)||null}
-  else el=document.getElementById(f);
-  el?.focus?.({preventScroll:false});
+  const F=JN.focus;if(!F)return;JN.focus='';
+  // Кілька цілей через «||»: перша, що є на екрані (наприклад, кнопка відстеження, інакше заголовок картки).
+  for(const f of F.split('||')){
+    let el=null;
+    if(f.startsWith('act:')){const r=f.slice(4),i=r.indexOf(':'),a=r.slice(0,i),d=r.slice(i+1);
+      el=[...document.querySelectorAll(`[data-a="${a}"]`)].find(e=>e.dataset.i===d&&e.offsetParent!==null)||null}
+    else{el=document.getElementById(f);if(el&&el.offsetParent===null)el=null}
+    if(el?.focus){el.focus({preventScroll:false});return}
+  }
 }
 function journalArtHTML(kind){
   const id=JN.sel;

@@ -10,7 +10,7 @@ const drain=()=>{while(s.dlg.length)act('dlgok')};
 const base=()=>{s=fresh();s.tabs.shore=1;s.tabs.tower=1;s.tabs.journal=1;s.tabs.chron=1;s.b.hearth=1;s.tab='home';s.tutSeen={};s.tutPending=[];popB='';jnReset()};
 const refs=()=>s.mom.filter(m=>m.ref).map(m=>m.ref);
 const jt=t=>{act('tab','journal');act('jt',t)};
-const sub=()=>[...rJournal().matchAll(/data-a="jt" data-i="([a-z]+)"/g)].map(x=>x[1]);
+const sub=()=>journalSubs().map(x=>x[0]);
 const openShelf=()=>{act('tab','tower');act('bpop','cl:shelf')};
 
 /* 1. Порожній старт: жодних порожніх секцій, вкладок і записів. */

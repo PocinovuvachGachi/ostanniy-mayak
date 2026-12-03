@@ -444,7 +444,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     A(await p.evaluate(()=>pk().hint===2)&&await p.locator('#popl .nh-pop [data-a="pkHint"]').count()===0,'дві підказки, далі — нічого · '+width);
     // Журнал: лінія «Дивовижі Петрика» на вкладці «Другорядні» рендериться без помилок і без спойлерів.
     await p.keyboard.press('Escape');
-    const journal=async()=>{await p.evaluate(()=>{const j=qjs();j.cat='side';j.open['side.petryk']=1;j.arch.side=1;s.tab='journal';s.jt='goals';render()});await p.locator('#q-side\\.petryk').waitFor();return p.locator('#q-side\\.petryk').innerText()};
+    const journal=async()=>{await p.evaluate(()=>{QJ.sel='side.petryk';s.tab='journal';s.jt='goals';render()});await p.locator('#q-side\\.petryk').waitFor();return p.locator('#q-side\\.petryk').innerText()};
     A(/Знайти місце з малюнка/.test(await journal()),'журнал: стадія пошуку · '+width);
     A(await noScroll(),'журнал без горизонтальної прокрутки · '+width);
     await p.evaluate(()=>{s.tab='home';render()});
@@ -549,7 +549,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await scene.locator('[data-k="cl:petryk"]').click();
     const look=p.locator('#popl .nh-pop [data-a="amberChimeLook"]');await look.focus();await p.keyboard.press('Enter');
     await p.locator('#dlg h2',{hasText:'Вітряний дзвіночок'}).waitFor();await drainDlg();await p.keyboard.press('Escape');
-    await p.evaluate(()=>{const j=qjs();j.cat='side';j.arch.side=1;j.open['side.amber']=1;s.tab='journal';s.jt='goals';render()});
+    await p.evaluate(()=>{QJ.sel='side.amber';s.tab='journal';s.jt='goals';render()});
     A(/дзвіночок/.test(await p.locator('#q-side\\.amber').innerText()),'журнал: завершена лінія в архіві · '+width);
     await p.close();
   }
@@ -1002,11 +1002,13 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       const ld=async(raw,setup)=>{await p.evaluate(([raw,setup])=>{const d=JSON.parse(raw);Date.now=()=>d.ts;if(setup)eval(setup);localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];popB='';render()},[raw,setup||'']);await p.waitForTimeout(200)};
       const hit=async loc=>{await loc.scrollIntoViewIfNeeded();if(mobile)await loc.tap();else await loc.click();await p.waitForTimeout(150)};
       const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+      // Підвкладка журналу через дворівневу навігацію: спершу розділ, потім підвкладка.
+      const jsub=async id=>{const g=await p.evaluate(x=>jGroupOf(x).id,id);if(!await p.locator(`#main [data-a="jt"][data-i="${id}"]`).count())await hit(p.locator(`#main [data-a="jg"][data-i="${g}"]`));await hit(p.locator(`#main [data-a="jt"][data-i="${id}"]`))};
       // Рання гра (старе збереження до трюму): 5 речей, документів немає.
       await ld(PRE);
       A(await p.evaluate(()=>s.mom.filter(m=>m.nd&&m.ref&&m.ref.startsWith('odd:')).length===5&&s.mom.filter(m=>m.ref&&m.ref.startsWith('odd:')).length===5),'старе збереження: знахідки відновлено з пам’яті без дублів'+tag);
       await p.evaluate(()=>{act('tab','journal');render()});await p.waitForTimeout(120);
-      const jtabs=await p.$$eval('#main [data-a="jt"]',L=>L.map(b=>b.dataset.i));
+      const jtabs=await p.evaluate(()=>journalSubs().map(x=>x[0]));
       A(jtabs.includes('shelf')&&!jtabs.includes('documents'),'журнал: полиця є, архіву немає'+tag+' '+jtabs);
       // Фізична полиця в нижній залі.
       await p.evaluate(()=>{act('tab','tower');act('tt','cut');render()});await p.waitForTimeout(200);
@@ -1022,7 +1024,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       // Непрочитаний документ (крайній випадок: знято позначку прочитання листа).
       await ld(FX('play'),"delete d.oddRead.letter1");
       await p.evaluate(()=>{act('tab','journal');render()});await p.waitForTimeout(120);
-      await hit(p.locator('#main [data-a="jt"][data-i="documents"]'));
+      await jsub('documents');
       const tile=p.locator('#main [data-a="artOpen"][data-i="letter1"]');
       A(await tile.getAttribute('aria-label')==='Лист у пляшці, не прочитано'&&!(await p.locator('#main').innerText()).includes('ми зимуємо'),'архів: непрочитаний документ без тексту'+tag);
       await hit(tile);
@@ -1033,13 +1035,14 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       A(await p.evaluate(()=>document.activeElement?.dataset?.i==='letter1'),'назад до архіву, фокус на тій самій картці'+tag);
       // Клавіатура: полиця в журналі, Enter — огляд, Enter на «До полиці».
       await p.locator('#main [data-a="jt"][data-i="shelf"]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(120);
+      A(await p.evaluate(()=>s.jt==='shelf'&&document.activeElement?.dataset?.i==='shelf'),'клавіатура: підвкладка «Полиця» в тому самому розділі'+tag);
       await p.locator('#main [data-a="artOpen"][data-i="keeperkey"]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(150);
       A(await p.evaluate(()=>document.activeElement?.id==='art-h-keeperkey'),'Enter відкриває огляд, фокус на заголовку'+tag);
       await p.locator('#main [data-a="artBack"]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(150);
       A(await p.evaluate(()=>document.activeElement?.dataset?.i==='keeperkey'),'Enter повертає до галереї й фокусу'+tag);
       // Нотатки → річ → назад до нотаток.
-      if(await p.locator('#main [data-a="jt"][data-i="notes"]').count()){
-        await hit(p.locator('#main [data-a="jt"][data-i="notes"]'));
+      if(await p.evaluate(()=>journalSubs().some(x=>x[0]==='notes'))){
+        await jsub('notes');
         const link=p.locator('#main .notes-p [data-a="artOpen"]').first();
         if(await link.count()){const id=await link.getAttribute('data-i');await hit(link);
           A(await p.locator('#main [data-a="artBack"]').innerText()==='До нотаток','з нотаток — огляд із поверненням до нотаток'+tag);
@@ -1069,6 +1072,105 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       A(await p.evaluate(()=>docItems().every(id=>!!document.querySelector('#popl [data-i="'+id+'"]'))),'архів у вікні полиці має всі документи'+tag);
       await p.reload();await p.waitForTimeout(400);
       A(await p.evaluate(()=>physItems().length===Object.keys(OD).filter(k=>!OD[k].doc).length&&new Set(s.mom.filter(m=>m.ref).map(m=>m.ref)).size===s.mom.filter(m=>m.ref).length),'reload: колекція й літопис без дублів'+tag);
+      await p.close();
+    }
+  }
+  // Журнал хранителя (доручення автора до #194): дворівневі розділи й квести «список + картка».
+  // Справжнє збереження бота (новосілля: особиста історія очікує продовження) + чинні умови інших типів.
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
+    for(const width of [360,390,1280]){
+      const mobile=width<900,touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch}),tag=' · '+width;
+      await p.addStyleTag({content:'#toast{display:none!important}'});
+      // Сюжетні діалоги, що гра показує сама (рецепти тощо), закриваємо штатно — вони не предмет перевірки.
+      const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
+      const hit=async loc=>{await calm();await loc.scrollIntoViewIfNeeded();if(touch)await loc.tap();else await loc.click();await p.waitForTimeout(150)};
+      const key=async loc=>{await calm();await loc.focus();await p.keyboard.press('Enter');await p.waitForTimeout(150)};
+      const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+      const foc=()=>p.evaluate(()=>{const e=document.activeElement;return e?.id||(e?.dataset?.a?e.dataset.a+':'+e.dataset.i:'')});
+      await p.evaluate(raw=>{const d=JSON.parse(raw);Date.now=()=>d.ts;d.tab='journal';d.jt='cook';d.qj.cat='side';
+        Object.assign(d.met,{yarema:1,levko:1,tymish:1});localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];popB='';questTick();render()},FX('party'));
+      await p.waitForTimeout(300);await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});
+      // Розділи: лише доступні, піктограма + назва; старий s.jt відкриває свій розділ.
+      const groups=await p.$$eval('#main .jnav .jgb',L=>L.map(b=>[b.dataset.i,b.querySelector('img')?1:0,b.innerText.trim(),b.getAttribute('aria-pressed')]));
+      const avail=await p.evaluate(()=>journalGroups(journalSubs()).map(g=>g.id));
+      A(groups.map(g=>g[0]).join()===avail.join()&&groups.every(g=>g[1]&&g[2].length>2),'розділи — лише доступні, з піктограмою й назвою'+tag+' '+groups);
+      A(groups.find(g=>g[0]==='ref')?.[3]==='true'&&await p.locator('#main .jnav .jsb.on').innerText()==='Кулінарна книга','збережена підвкладка відкриває свій розділ'+tag);
+      A(await p.locator('#main .jnav .jsb').count()<=4,'другий рівень компактний'+tag);
+      // Перехід мишею/дотиком і клавіатурою; розділ пам'ятає останню підвкладку.
+      await hit(p.locator('#main [data-a="jg"][data-i="world"]'));
+      A(await p.evaluate(()=>s.jt==='chars')&&await foc()==='jg:world','розділ «Світ» → Персонажі, фокус на розділі'+tag);
+      await hit(p.locator('#main [data-a="jt"][data-i="foes"]'));
+      await key(p.locator('#main [data-a="jg"][data-i="story"]'));
+      A(await p.evaluate(()=>s.jt==='goals'),'Enter на розділі «Історія» → Квести'+tag);
+      await hit(p.locator('#main [data-a="jg"][data-i="world"]'));
+      A(await p.evaluate(()=>s.jt==='foes'),'розділ пам’ятає останню підвкладку'+tag);
+      await hit(p.locator('#main [data-a="jg"][data-i="story"]'));
+      // Квести: збережений фільтр, усі типи — колір + піктограма + назва, без порожніх типів.
+      A(await p.evaluate(()=>qjs().cat==='side')&&await p.locator('#main .qfb.on').getAttribute('data-i')==='side','збережений фільтр типу'+tag);
+      await hit(p.locator('#main [data-a="qCat"][data-i="all"]'));
+      const types=await p.$$eval('#main .qlist .qgh',L=>L.map(h=>[h.className.match(/qc-(\w+)/)[1],h.innerText.trim(),!!h.querySelector('img')]));
+      A(['main','side','task','personal'].every(t=>types.some(x=>x[0]===t&&x[2]&&x[1].length>3)),'чотири типи з піктограмою й назвою'+tag+' '+JSON.stringify(types));
+      const cols=await p.$$eval('#main .qlist .qrow',L=>[...new Set(L.map(r=>r.className.match(/qc-(\w+)/)[1]+'='+getComputedStyle(r).borderLeftColor))]);
+      A(new Set(cols.map(c=>c.split('=')[1])).size===4,'тематичні кольори типів різні'+tag+' '+cols);
+      A(await p.evaluate(()=>{const v=QUESTS.filter(q=>qLineVis(q));return QCATS.every(([c])=>!!document.querySelector('#main .qfb[data-i="'+c+'"]')===v.some(q=>q.cat===c&&qState(q)!=='done'))}),'фільтри лише для типів із записами'+tag);
+      // Компактні рядки: без описів і етапів у списку.
+      A(!await p.locator('#main .qlist .goals, #main .qlist .qd').count(),'список без розгорнутих описів'+tag);
+      A(await p.evaluate(()=>[...document.querySelectorAll('#main .qrow b')].every(b=>parseFloat(getComputedStyle(b).fontSize)>=14)),'назви в рядках читабельні'+tag);
+      // Особиста історія: «очікує продовження», не в архіві.
+      const ph=p.locator('#main [data-a="qSel"][data-i="personal.horpyna"]');
+      A((await ph.innerText()).includes('очікує продовження')&&await p.evaluate(()=>qState(QBY['personal.horpyna'])==='wait'),'особиста історія очікує продовження'+tag);
+      // Мобільний: картка — окрема сторінка; ПК — поруч зі списком.
+      if(mobile)A(!await p.locator('#main .qdet').isVisible(),'на телефоні без вибору — лише список'+tag);
+      else A(await p.locator('#main .qdet .qdet-a').isVisible(),'на ПК картка видна поруч'+tag);
+      // Довга головна лінія: вибір із клавіатури, етапи, поточний етап, завершені етапи згорнуті, опис чинний.
+      await key(p.locator('#main [data-a="qSel"][data-i="main.light"]').or(p.locator('#main [data-a="qSel"][data-i="main.ember"]')).first());
+      const det=p.locator('#main .qdet-a');
+      A(await foc()==='q-det-h'&&await det.isVisible(),'Enter відкриває картку, фокус на назві'+tag);
+      A(await p.evaluate(()=>{const q=QBY[QJ.sel],d=document.querySelector('#main .qdet-a');return d.querySelector('.qtype').innerText.includes('Головний')&&d.querySelector('.qd').innerText===q.d()&&!!d.querySelector('.qh')&&d.querySelectorAll('.goals li').length>0}),'картка: тип, чинний опис, етапи й цілі'+tag);
+      A(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#main .qdet-a .qd')).fontSize)>=15),'опис у картці великим шрифтом'+tag);
+      if(mobile){A(!await p.locator('#main .qlist').isVisible(),'на телефоні картка на всю ширину'+tag);
+        await key(p.locator('#main [data-a="qBack"]'));
+        A(/^qr-main\./.test(await foc())&&await p.locator('#main .qlist').isVisible(),'«До квестів»: список і фокус на рядку'+tag)}
+      // Квест без опису: картка не вигадує тексту.
+      await hit(p.locator('#main [data-a="qSel"][data-i="task.crate"]'));
+      A(!await p.locator('#main .qdet-a .qd').count()&&(await det.innerText()).includes('Доручення'),'доручення без опису — без вигаданого тексту'+tag);
+      // Відстеження: ліміт 3, четверте — пояснення.
+      await p.evaluate(()=>{qjs().pin=[];render()});
+      for(const id of ['task.crate','side.riddle-levko','side.riddle-tymish']){
+        if(mobile&&await p.locator('#main [data-a="qBack"]').isVisible())await hit(p.locator('#main [data-a="qBack"]'));
+        await hit(p.locator(`#main [data-a="qSel"][data-i="${id}"]`));await hit(p.locator(`#main [data-a="qPin"][data-i="${id}"]`));
+      }
+      A(await p.evaluate(()=>qjs().pin.length===3)&&await foc()==='qUnpin:side.riddle-tymish','три відстеження, фокус на кнопці'+tag);
+      if(mobile)await hit(p.locator('#main [data-a="qBack"]'));
+      A((await p.locator('#main .qlist').innerText()).includes('стежиш'),'позначка відстеження в рядку'+tag);
+      await hit(p.locator('#main .qrow.qc-main').first());
+      A((await det.innerText()).includes('спершу відкріпи один')&&!await det.locator('[data-a="qPin"]').count(),'ліміт пояснено в картці'+tag);
+      // Відкриття з панелі відстеження — одразу потрібна картка.
+      await p.evaluate(()=>{act('tab','home');render()});
+      await hit(p.locator('#qtrack [data-a="qOpen"][data-i="side.riddle-levko"]'));
+      A(await p.evaluate(()=>s.tab==='journal'&&QJ.sel==='side.riddle-levko')&&await foc()==='q-det-h'&&(await det.innerText()).includes(await p.evaluate(()=>QBY['side.riddle-levko'].t())),'панель → картка квесту'+tag);
+      await hit(p.locator('#main [data-a="qUnpin"][data-i="side.riddle-levko"]'));
+      A(await p.evaluate(()=>qjs().pin.length===2)&&await foc()==='qPin:side.riddle-levko','відкріплено, фокус лишився'+tag);
+      // Завершений квест — в окремому архіві, читається.
+      await p.evaluate(()=>{s.f.crateDone=1;questTick();render()});
+      if(mobile&&await p.locator('#main [data-a="qBack"]').isVisible())await hit(p.locator('#main [data-a="qBack"]'));
+      A(!await p.locator('#main .qlist [data-i="task.crate"]').count(),'завершене зникло зі списку відкритих'+tag);
+      await hit(p.locator('#main [data-a="qCat"][data-i="done"]'));
+      await hit(p.locator('#main [data-a="qSel"][data-i="task.crate"]'));
+      A((await det.innerText()).includes('завершено')&&(await det.innerText()).includes('Ящик Яреми'),'архів завершених: картка читається'+tag);
+      A(await p.evaluate(()=>!document.querySelector('#main .qdet-a [data-a="qPin"]')),'завершене не можна відстежувати'+tag);
+      A(await ov(),'журнал і квести без горизонтальної прокрутки'+tag);
+      // Reload: вибір картки скинуто, фільтр і розділ збережено, старі поля qj сумісні.
+      await p.reload();await p.waitForTimeout(400);await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});
+      A(await p.evaluate(()=>!QJ.sel&&qjs().cat==='done'&&s.jt==='goals'&&typeof qjs().open==='object'),'reload: фільтр збережено, вибір скинуто'+tag);
+      // Інші розділи: Знання (полиця/архів/нотатки/записи), Довідка — без прокрутки.
+      // Діалог, що гра показує наступним тактом після завантаження, закриваємо штатно — він не предмет перевірки.
+      await p.waitForTimeout(300);await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});
+      for(const g of avail){await hit(p.locator(`#main [data-a="jg"][data-i="${g}"]`));
+        for(const id of await p.$$eval('#main .jnav .jsb',L=>L.map(b=>b.dataset.i))){await hit(p.locator(`#main [data-a="jt"][data-i="${id}"]`));
+          A(await p.evaluate(x=>s.jt===x,id)&&await ov(),'підвкладка '+id+' працює без прокрутки'+tag)}}
       await p.close();
     }
   }
@@ -1264,7 +1366,10 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     if(width===1280){const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#main').boundingBox()]);A(a&&b&&a.x>=b.x+b.width,'на ПК панель збоку, не перекриває основну колонку')}
     else{const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#tabs').boundingBox()]);A(a&&b&&a.y>=b.y+b.height-1,'на телефоні блок під вкладками')}
     await panel.locator('[data-a="qOpen"]').click();
-    A(await p.evaluate(()=>s.tab==='journal'&&s.jt==='goals'&&qjs().cat==='main')&&await p.locator('#q-main\\.ember').count()===1,'назва веде до запису в журналі · '+width);
+    A(await p.evaluate(()=>s.tab==='journal'&&s.jt==='goals'&&QJ.sel==='main.ember'&&document.activeElement?.id==='q-det-h')&&await p.locator('#q-main\\.ember').isVisible(),'назва веде одразу до картки квесту, фокус на заголовку · '+width);
+    if(width<900){A(!await p.locator('#main .qlist').isVisible(),'на телефоні картка — окрема сторінка · '+width);
+      await p.locator('#main [data-a="qBack"]').click();A(await p.evaluate(()=>document.activeElement?.id==='qr-main.ember')&&await p.locator('#main .qlist').isVisible(),'«До квестів» повертає до списку й рядка · '+width)}
+    else A(await p.locator('#main .qlist').isVisible(),'на ПК список і картка поруч · '+width);
     A((await p.locator('#main').innerText()).includes('Квести')&&!(await p.locator('#main').innerText()).includes('Остап'),'вкладка «Квести» без майбутнього · '+width);
     await panel.locator('[data-a="qPanel"]').click();
     A((await panel.innerText()).trim()==='Квести · 1','згорнута панель — лише кількість · '+width);
@@ -1273,13 +1378,16 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.locator('#qtrack [data-a="qPanel"]').click();
     await p.evaluate(()=>{s.b.hearth=1;s.f.rodPlan=1;Object.assign(s.met,{yarema:1});questTick();render()});
     await p.locator('#main [data-a="qCat"][data-i="task"]').click();
-    A((await p.locator('#main').innerText()).includes('Ящик Яреми'),'категорія «Завдання» · '+width);
+    A((await p.locator('#main .qlist').innerText()).includes('Ящик Яреми'),'тип «Доручення» · '+width);
+    await p.locator('#main [data-a="qSel"][data-i="task.crate"]').click();
     await p.locator('#main [data-a="qPin"][data-i="task.crate"]').click();
+    A(await p.evaluate(()=>document.activeElement?.dataset?.a==='qUnpin'),'фокус лишається на кнопці відстеження · '+width);
     A(await p.evaluate(()=>qjs().pin.length===2)&&(await p.locator('#qtrack').innerText()).includes('Ящик Яреми'),'закріплення з журналу · '+width);
     await p.evaluate(()=>{s.f.crateDone=1;questTick();render()});
-    A(!(await p.locator('#qtrack').innerText()).includes('Ящик Яреми')&&(await p.locator('#main').innerText()).includes('Завершені (1)'),'завершене — в архіві, панель звільнена · '+width);
-    await p.locator('#main [data-a="qArch"][data-i="task"]').click();
-    A((await p.locator('#main').innerText()).includes('Ящик Яреми'),'архів розгорнуто · '+width);
+    A(!(await p.locator('#qtrack').innerText()).includes('Ящик Яреми')&&await p.locator('#main [data-a="qCat"][data-i="done"]').count()===1,'завершене — в архіві, панель звільнена · '+width);
+    if(width<900&&await p.locator('#main [data-a="qBack"]').isVisible())await p.locator('#main [data-a="qBack"]').click();
+    await p.locator('#main [data-a="qCat"][data-i="done"]').click();
+    A((await p.locator('#main .qlist').innerText()).includes('Ящик Яреми'),'архів завершених · '+width);
     await p.evaluate(()=>{startFight('rats','x');render()});
     A(!await p.locator('#qtrack .qtrack').count(),'у бою панель прихована · '+width);
     await p.evaluate(()=>{s.cb=null;render()});
@@ -1358,6 +1466,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.evaluate(()=>{questTick();render()});
     await p.evaluate(()=>{act('tab','journal');s.jt='goals';render()});
     await p.locator('#main [data-a="qCat"][data-i="personal"]').click();
+    await p.locator('#main [data-a="qSel"][data-i="personal.zinovii"]').click();
     const jr=await p.locator('#main').innerText();
     A(jr.includes('Дорога додому')&&jr.includes('Звільнити низькі двері')&&!/брат|два вогні|обіця/.test(jr),'особиста лінія в журналі без спойлерів · '+width);
     await p.locator('#main [data-a="qPin"][data-i="personal.zinovii"]').click();
@@ -1665,6 +1774,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.evaluate(()=>{s.tabs.journal=1;render();save()});
     const logHint=async()=>{
       await tab('journal').click();
+      await currentList.locator('[data-a="jg"][data-i="know"]').click();
       await currentList.locator('[data-a="jt"][data-i="documents"]').click();
       await currentList.locator('[data-a="artOpen"][data-i="logpage"]').click();
       const flip=currentList.locator('[data-a="navLog"]');
@@ -1936,6 +2046,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.click('#tabs [data-i="journal"]');
     A(!await p.locator('[data-a="jt"][data-i="odd"]').count()&&!await p.locator('.jhead').getByText('дивин',{exact:false}).count(),
       'журнал не дублює колекцію');
+    await p.click('[data-a="jg"][data-i="know"]');
     await p.click('[data-a="jt"][data-i="documents"]');
     await p.click('#main [data-a="artOpen"][data-i="letter1"]');
     A(await p.locator('#main .art-detail').getByText('Мамо, ми зимуємо',{exact:false}).isVisible()&&!await p.locator('#main .art-detail .no').count(),

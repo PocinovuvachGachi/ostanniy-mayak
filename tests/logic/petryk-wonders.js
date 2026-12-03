@@ -156,7 +156,7 @@ act('pkItem','back');act('pkItem','map');A(s.dlg[0]?.pkView==='map','карта 
 act('zoneAct','hut:pkmap');A(s.dlg[0]?.pkView==='map','карта на стіні');drain();
 
 /* 6. Журнал: рендер на всіх стадіях (рев'ю #184), без спойлерів, маркер не веде до місця схованки. */
-const jr=()=>{const j=qjs();j.cat='side';j.arch=j.arch||{};j.arch.side=1;j.open['side.petryk']=1;questTick();return questsHTML()};
+const jr=()=>{QJ.sel='side.petryk';questTick();return questsHTML()};
 setup({bottle:false});A(!/Дивовижі Петрика/.test(jr()),'до пляшки — лінії немає');
 setup();let J='';try{J=jr()}catch(e){J='ERR '+e.message}
 A(/Дивовижі Петрика/.test(J)&&/залита смолою/.test(J)&&!/малюнок|хрестик|схован|карт/i.test(J.slice(J.indexOf('Дивовижі Петрика'))),'стадія «пляшка»: без вмісту пляшки ('+J.slice(0,60)+')');
@@ -168,7 +168,7 @@ act('pkGive');drain();try{J=jr()}catch(e){J='ERR '+e.message}
 A(!/^ERR/.test(J)&&/Завершені/.test(J)&&/малює карту/.test(J),'архів завершених рендериться');
 A(qState(Q())==='done','лінія в архіві');
 // Те саме для інших неназваних багатокрокових розділів (Ремесло Горпини).
-s.nh.lesson=1;s.nh.work=1;questTick();try{J=qLineHTML(QBY['task.weaving'])}catch(e){J='ERR '+e.message}A(!/^ERR/.test(J),'інші неназвані розділи теж рендеряться');
+s.nh.lesson=1;s.nh.work=1;questTick();try{J=questDetailHTML(QBY['task.weaving'])}catch(e){J='ERR '+e.message}A(!/^ERR/.test(J),'інші неназвані розділи теж рендеряться');
 const toAll=JSON.stringify(Q().parts.map(p=>p.obj.map(o=>o.to||[])));
 A(!/pkLook/.test(toAll)&&/"tab"/.test(toAll),'ціль пошуку веде лише на берег');
 setup();open();A(/відплив/.test(QBY['side.petryk'].parts[0].obj[1].hint()),'підказка журналу без відповіді');

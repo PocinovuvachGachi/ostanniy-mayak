@@ -1269,6 +1269,65 @@ button.nw[data-q="opt"]::after{display:none}
 .chr .chr-f button:focus-visible{outline:2px dashed #2a1d12;outline-offset:2px}
 .chr-c .chr-ln{display:inline-block;margin:6px 0 0;padding:3px 8px;font-size:12px;min-height:30px}
 @media (max-width:420px){.shelf-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}}
+/* Журнал хранителя: дворівнева навігація (розділ → підвкладка) і квести у вигляді список + картка (P4.7.3, #194). */
+#main section.jr{--jg-story:#8f2f2b;--jg-know:#2f5163;--jg-world:#3d5a34;--jg-ref:#7a5232;--qc-main:#a8763f;--qc-main-bg:#f0b84a;--qc-side:#2f5163;--qc-task:#3d5a34;--qc-personal:#5c4a6e}
+.jnav{margin:10px 0 14px}
+.jnav .jg{display:flex;flex-wrap:wrap;gap:6px}
+.jnav .jgb{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px 4px 8px;background:rgba(255,255,255,.45);color:#22313a;border:1px solid #8a9aa0;border-bottom:3px solid var(--jgc,#8a9aa0);font:700 13px var(--mono);cursor:pointer}
+.jnav .jgb img{flex:none}
+.jnav .jgb.g-story{--jgc:var(--jg-story)}.jnav .jgb.g-know{--jgc:var(--jg-know)}.jnav .jgb.g-world{--jgc:var(--jg-world)}.jnav .jgb.g-ref{--jgc:var(--jg-ref)}
+.jnav .jgb.on{background:var(--jgc);color:#fff8e0;border-color:var(--jgc)}
+.jnav.g-story{--jgc:var(--jg-story)}.jnav.g-know{--jgc:var(--jg-know)}.jnav.g-world{--jgc:var(--jg-world)}.jnav.g-ref{--jgc:var(--jg-ref)}
+.jnav .js{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:0;padding:6px 10px;border-top:3px solid var(--jgc);background:rgba(255,255,255,.25)}
+.jnav .jsb{background:none;border:0;border-bottom:2px solid transparent;padding:4px 2px;min-height:32px;font:600 13px var(--mono);color:#22313a;cursor:pointer}
+.jnav .jsb.on{border-bottom-color:var(--jgc);color:var(--jgc)}
+.jnav button:focus-visible{outline:2px solid #22313a;outline-offset:2px}
+@media (max-width:560px){.jnav .jg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.jnav .jgb{flex-direction:column;justify-content:center;gap:2px;padding:4px 2px 2px;font-size:12px;min-height:48px}.jnav .js{gap:2px 12px;padding:4px 8px}
+  .qj .qfil{gap:4px}.qj .qfb{padding:2px 7px 2px 4px;font-size:12px;min-height:36px}}
+@media (max-width:430px){.qj .qfb .qfn{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+.qc-main{--qc:var(--qc-main)}.qc-side{--qc:var(--qc-side)}.qc-task{--qc:var(--qc-task)}.qc-personal{--qc:var(--qc-personal)}
+.qj .qfil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.qj .qfb{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:3px 10px 3px 6px;background:rgba(255,255,255,.45);color:#22313a;border:1px solid #8a9aa0;border-left:4px solid var(--qc,#8a9aa0);font:600 12px var(--mono);cursor:pointer}
+.qj .qfb b{font-weight:700}
+.qj .qfb.on{background:#22313a;color:#fff8e0;border-color:#22313a;border-left-color:var(--qc,#22313a)}
+.qj .qfb.qc-main.on{border-left-color:var(--qc-main-bg)}
+.qj .qmd{display:block}
+.qj .qgh{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font:700 13px var(--mono);color:var(--qc)}
+.qj .qgh.qc-main{color:#7a5232}
+.qj .qrows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.qj .qrow{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;padding:6px 8px;background:rgba(255,255,255,.4);color:#22313a;border:1px solid #8a9aa0;border-left:5px solid var(--qc);font:inherit;cursor:pointer}
+.qj .qrow.qc-main{border-left-color:var(--qc-main-bg)}
+.qj .qrow img{flex:none}
+.qj .qrow .qrt{flex:1;min-width:0;display:grid;gap:1px}
+.qj .qrow .qrt b{overflow-wrap:anywhere}
+.qj .qrow .qrs{font-size:13px;color:#4d5a60;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qj .qrow .qrb{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.qj .qrow.on{background:#fff8e0;box-shadow:inset 0 0 0 2px var(--qc)}
+.qj .qrow:focus-visible,.qj .qfb:focus-visible{outline:2px solid #22313a;outline-offset:2px}
+.qj .qst{display:inline-block;font:600 11px var(--mono);padding:1px 6px;border:1px solid currentColor;white-space:nowrap}
+.qj .qst.st-active{color:#2f5a1f}.qj .qst.st-wait{color:#5c4a6e}.qj .qst.st-done{color:#4d5a60}.qj .qst.st-pin{color:#8f2f2b}
+.qj .qdet-a{background:rgba(255,255,255,.5);border:1px solid #8a9aa0;border-top:6px solid var(--qc);padding:12px 14px}
+.qj .qdet-a.qc-main{border-top-color:var(--qc-main-bg)}
+.qj .qtype{display:flex;align-items:center;gap:6px;font:700 12px var(--mono);color:var(--qc)}
+.qj .qdet-a.qc-main .qtype{color:#7a5232}
+.qj .qdet-a h3{margin:6px 0 4px;font-size:22px}
+.qj .qdet-a .qstat{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.qj .qdet-a .qd{font-size:16px;line-height:1.5;margin:6px 0 10px}
+.qj .qdet-a .qh{margin:12px 0 6px;font:700 13px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:#4d5a60}
+.qj .qdet-a .jh .stt{margin-left:6px}
+.qj .qback{display:none;margin:0 0 6px}
+/* Телефон: список або окрема повноширинна сторінка картки з поверненням. */
+@media (max-width:899px){
+  .qj:not(.has-sel) .qdet{display:none}
+  .qj.has-sel .qlist,.qj.has-sel .qfil{display:none}
+  .qj.has-sel .qback{display:block}
+}
+/* Комп'ютер: список ліворуч, картка праворуч. */
+@media (min-width:900px){
+  .qj .qmd{display:grid;grid-template-columns:minmax(250px,2fr) 3fr;gap:16px;align-items:start}
+  .qj .qdet{position:sticky;top:8px}
+}
+.qj .stt.dn{color:#2f5a1f;border-color:currentColor;background:none}.qj .stt.on{color:#8f2f2b;border-color:currentColor;background:none}
 </style>
 </head>
 <body>
@@ -6050,6 +6109,7 @@ function jnGo(tab,jt){popB='';s.tab=tab;if(jt)s.jt=jt;dirty=1}
 function jnReset(){
   JN.sel='';JN.note='';JN.stack=[];JN.chronX=null;JN.focus='';
   shelfSelected='';shelfMode='items';
+  if(typeof QJ!=='undefined')QJ.sel='';
   if(typeof chronF!=='undefined')chronF='all';
 }
 // Кадр поточного місця: куди повернутися й на чому поставити фокус.
@@ -6282,12 +6342,15 @@ function chronRef(ref){
 function jnRestore(){
   if(typeof document==='undefined'||!document.querySelector)return;
   if(s.tab==='chron'&&JN.chronX!=null){const tl=document.querySelector('.chr-tl');if(tl){tl.scrollLeft=JN.chronX;JN.chronX=null}}
-  const f=JN.focus;if(!f)return;JN.focus='';
-  let el=null;
-  if(f.startsWith('act:')){const r=f.slice(4),i=r.indexOf(':'),a=r.slice(0,i),d=r.slice(i+1);
-    el=[...document.querySelectorAll(`[data-a="${a}"]`)].find(e=>e.dataset.i===d&&e.offsetParent!==null)||null}
-  else el=document.getElementById(f);
-  el?.focus?.({preventScroll:false});
+  const F=JN.focus;if(!F)return;JN.focus='';
+  // Кілька цілей через «||»: перша, що є на екрані (наприклад, кнопка відстеження, інакше заголовок картки).
+  for(const f of F.split('||')){
+    let el=null;
+    if(f.startsWith('act:')){const r=f.slice(4),i=r.indexOf(':'),a=r.slice(0,i),d=r.slice(i+1);
+      el=[...document.querySelectorAll(`[data-a="${a}"]`)].find(e=>e.dataset.i===d&&e.offsetParent!==null)||null}
+    else{el=document.getElementById(f);if(el&&el.offsetParent===null)el=null}
+    if(el?.focus){el.focus({preventScroll:false});return}
+  }
 }
 function journalArtHTML(kind){
   const id=JN.sel;
@@ -8605,11 +8668,14 @@ function act0(a,i){
   const F=s.f;
   switch(a){
   case 'crabRetry':if(atShore()&&firstCrabWaiting()&&!s.raid&&!s.dlg.length){if(tutKnown('combat')||noGap())beginFirstCrab();else crabWarn()}break;
-  case 'tab':popB='';JN.sel='';JN.stack=[];if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
+  case 'tab':popB='';JN.sel='';JN.stack=[];QJ.sel='';if(s.tabs[i])s.localZone='';if(SUBT[i]){if(s.tabs[i]){zoomPrep(i);s.tab='tower';ttGo(i)}break}if(s.tabs[i]){zoomPrep(i);s.tab=i;delete s.newTab[i];snap9(i)}break;
   case 'chok':s.chSeen=s.chs.length;break;
-  case 'jt':s.jt=i;JN.sel='';JN.stack=[];break;
-  case 'qPin':questPin(i);break;
-  case 'qUnpin':questUnpin(i);break;
+  case 'jt':s.jt=i;JGLAST[jGroupOf(i).id]=i;JN.sel='';JN.stack=[];QJ.sel='';JN.focus='act:jt:'+i;break;
+  case 'jg':journalGroup(i);JN.sel='';JN.stack=[];QJ.sel='';JN.focus='act:jg:'+i;break;
+  case 'qPin':questPin(i);JN.focus='act:qUnpin:'+i+'||q-det-h';break;
+  case 'qUnpin':questUnpin(i);JN.focus='act:qPin:'+i+'||q-det-h';break;
+  case 'qSel':questSel(i);break;
+  case 'qBack':questBack();break;
   case 'qOpen':questOpen(i);break;
   case 'qCat':questCat(i);break;
   case 'qToggle':questToggle(i);break;
@@ -9240,11 +9306,11 @@ function rTradeList(){let h=`<section class="spot">${pimg(faceURL('yarema'),64,6
 
 function ago(at){if(!at)return'';const m=Math.floor((Date.now()-at)/60000);return m<1?'щойно':m<60?`${m} хв тому`:`${Math.floor(m/60)} год тому`}
 function rJournal(){const kills=Object.values(s.kills).reduce((a,b)=>a+b,0);
-  const sub=[['goals','Квести',1],['story','Сюжет',s.chs.length||Object.keys(s.bts||{}).length],['pages','Записи Остапа',s.pages.length],['chars','Персонажі',Object.keys(s.met).length],['foes','Бестіарій',Object.keys(s.seenE).filter(k=>EN[k]&&!EN[k].obj&&!EN[k].ally).length],['shelf','Полиця',physItems().length],['documents','Архів',docItems().length],['notes','Нотатки',notesTopics().length],['cook','Кулінарна книга',Object.keys(s.rcp||{}).length],['gloss','Словник',Object.keys(s.glSeen||{}).length],['log','Події',1],['help','Довідник',tutIds().length]].filter(x=>x[2]);
+  const sub=journalSubs();
   if(!sub.some(x=>x[0]===s.jt))s.jt='goals';
   let h=`<section class="jr"><div class="jhead"><div><h2>Журнал хранителя</h2><span class="hand">Записано рукою того, хто береже вогонь</span></div>
   <div class="chips"><span class="chip">розділів пройдено <b>${s.chs.length}</b></span><span class="chip">записок <b>${s.pages.length}</b></span><span class="chip">перемог <b>${kills}</b></span></div></div>
-  <div class="bm" role="tablist">${sub.map(x=>btn(x[1],'jt',x[0],{cls:s.jt===x[0]?'on':''})).join('')}</div>`;
+  ${journalNavHTML(sub)}`;
   if(s.jt==='goals')h+=questsHTML();
   if(s.jt==='story'){const st0=CH.map((c,ix)=>ix).filter(chStarted);
     h+=`<ol class="tl">${st0.map(ix=>{const c=CH[ix],dn=chDone(ix),bd=c.beats.filter(b=>s.bts[b[0]]),left=c.beats.length-bd.length;
@@ -12568,10 +12634,15 @@ function rcDlg(L){const one=L.length===1,r0=L[0],sh=rc=>rc.tool?rc.d:itemShort(r
 /* Журнал квестів (P4.6, #170). Декларативний реєстр поверх чинних умов (GO, SQ, CH, прапорці).
    Умови прогресу не дублюються: кожна ціль читає наявний стан гри. Журнал нічого не видає й не запускає.
    Стан гравця — лише s.qj: факти «вже бачив/завершено» (щоб історія не зникала), закріплення й налаштування UI. */
-const QCATS=[['main','Головні'],['side','Другорядні'],['task','Завдання'],['personal','Особисті']];
+const QCATS=[['main','Головні'],['side','Другорядні'],['task','Доручення'],['personal','Особисті']];
+// Вигляд типів: піктограма, назва в однині для картки й назва групи; колір — у стилях (.qc-<тип>), завжди разом із текстом.
+const QTYPE={main:{ico:'q_main',one:'Головний квест'},side:{ico:'q_side',one:'Другорядний квест'},task:{ico:'q_task',one:'Доручення'},
+  personal:{ico:'q_personal',one:'Особиста історія'}};
+// Фільтри списку: «Усі» (групами за типом), кожен тип, «Завершені» (архів). Збережений вибір — s.qj.cat.
+const QVIEWS=['all',...QCATS.map(c=>c[0]),'done'];
 const QPIN_MAX=3;
 const qjs=()=>s.qj||(s.qj=questFresh(false));
-function questFresh(newPlayer){return {v:1,seen:{},done:{},pin:[],unpinned:{},cat:'main',open:{},arch:{},panel:0,auto:newPlayer?0:1,sync:newPlayer?0:1}}
+function questFresh(newPlayer){return {v:1,seen:{},done:{},pin:[],unpinned:{},cat:'all',open:{},arch:{},panel:0,auto:newPlayer?0:1,sync:newPlayer?0:1}}
 
 // Ціль: id, t — текст (без майбутнього), vis/done — чинні умови, need — 'req' (без неї не пройти; перевірено за кодом,
 // див. QUESTS.md) або 'opt', hint — уже відома зачіпка/лічильник, to — чинні дії для природного індикатора [{a,i}].
@@ -12780,7 +12851,7 @@ function loadQuests(fromOld){
   const j=s.qj;
   for(const k of ['seen','done','unpinned','open','arch'])if(!j[k]||typeof j[k]!=='object'||Array.isArray(j[k]))j[k]={};
   j.pin=Array.isArray(j.pin)?[...new Set(j.pin.filter(id=>QBY[id]))].slice(0,QPIN_MAX):[];
-  if(!QCATS.some(c=>c[0]===j.cat))j.cat='main';
+  if(!QVIEWS.includes(j.cat))j.cat='all';
   j.panel=j.panel?1:0;if(j.auto==null)j.auto=1;if(j.sync==null)j.sync=1;
   // Передчасні позначки розділів (до #170 виправлення) прибираємо мовчки; справжні лишаються.
   for(const q of QUESTS)for(const p of q.parts){const pk='P:'+q.id+':'+p.id;if(j.done[pk]&&!qPartDone(p))delete j.done[pk]}
@@ -12801,19 +12872,28 @@ function questPin(id){
   j.pin.push(id);delete j.unpinned[id];dirty=1;save();
 }
 function questUnpin(id){const j=qjs();if(!j.pin.includes(id))return;j.pin=j.pin.filter(x=>x!==id);j.unpinned[id]=1;dirty=1;save()}
+// Вибраний у журналі квест — лише стан інтерфейсу в пам'яті (не в сейві); завантаження й нова гра його скидають.
+const QJ={sel:''};
 function questOpen(id){
   const q=QBY[id];if(!q||!qLineVis(q)||!s.tabs.journal||s.cb)return;
-  const j=qjs();j.cat=q.cat;j.open[id]=1;if(qState(q)==='done')j.arch[q.cat]=1;
-  s.localZone='';s.tab='journal';s.jt='goals';hlT='q-'+id;dirty=1;save();
+  const j=qjs(),st=qState(q);j.open[id]=1;
+  if(st==='done'){j.arch[q.cat]=1;if(j.cat!=='done')j.cat='done'}
+  else if(j.cat!=='all'&&j.cat!==q.cat)j.cat=q.cat;
+  QJ.sel=id;JN.focus='q-det-h';
+  s.localZone='';popB='';s.tab='journal';s.jt='goals';hlT='q-'+id;dirty=1;save();
 }
-function questCat(c){if(QCATS.some(x=>x[0]===c)){qjs().cat=c;dirty=1;save()}}
-// Тристанне розгортання: без вибору — активні й очікуючі розгорнуті, завершені згорнуті; свідомий вибір зберігається.
+function questSel(id){const q=QBY[id];if(!q||!qLineVis(q))return;QJ.sel=id;JN.focus='q-det-h';dirty=1}
+function questBack(){const id=QJ.sel;QJ.sel='';if(id)JN.focus='qr-'+id;dirty=1}
+function questCat(c){if(QVIEWS.includes(c)){qjs().cat=c;QJ.sel='';dirty=1;save()}}
+// Давнє розгортання карток (s.qj.open/arch) лишається сумісним у сейві; новий інтерфейс його не потребує.
 const qOpenNow=q=>{const v=qjs().open[q.id];return v==null?qState(q)!=='done':!!v};
 function questToggle(id){const q=QBY[id];if(!q)return;qjs().open[id]=qOpenNow(q)?0:1;dirty=1;save()}
 function questArch(c){const j=qjs();j.arch[c]=j.arch[c]?0:1;dirty=1;save()}
 function questPanel(){const j=qjs();j.panel=j.panel?0:1;dirty=1;save()}
 
 /* ---- рендер (без побічних ефектів) ---- */
+const QST_LAB={active:'триває',wait:'очікує продовження',done:'завершено'};
+const qIco=(c,n=18)=>pimg(icoURL(QTYPE[c].ico),n,n,'','');
 function qObjHTML(o){
   const dn=qObjDone(o),h=dn?'':qHint(o);
   return `<li class="${dn?'off':'now'}${!dn&&o.need==='req'?' req':''}"><span class="box" aria-hidden="true">${dn?'✓':''}</span><span>${qText(o)}${dn?'<span class="sr"> (виконано)</span>':''}${h?`<br><span class="m">${h}</span>`:''}</span></li>`;
@@ -12822,43 +12902,68 @@ function qSummary(q){
   const L=(q.chapters||[]).flatMap(id=>CH.find(c=>c.id===id)?.beats||[]).filter(b=>(s.bts||{})[b[0]]);
   return L.length?`<details class="qsum"><summary>Що вже пережито</summary><ul class="beats">${L.map(b=>`<li><b>${b[1]}.</b> ${b[3]}</li>`).join('')}</ul></details>`:'';
 }
-function qLineHTML(q){
-  const st=qState(q),j=qjs(),pinned=j.pin.includes(q.id),open=qOpenNow(q);
-  const lab={active:'триває',wait:'очікує продовження',done:'завершено'}[st];
-  // У завершеній лінії показуємо лише виконане: незавершені альтернативи не стають «активними».
+// Етапи й цілі: лише відоме. У завершеній лінії — лише виконане (незавершені альтернативи не стають «активними»).
+function qStagesHTML(q,st){
   const shown=o=>qObjVis(o)&&(st!=='done'||qObjDone(o));
   const parts=q.parts.filter(p=>p.obj.some(shown));
-  // Один розділ без назви (завдання, побічні лінії) — плоский список цілей, скільки б їх не було.
   const one=parts.length===1&&(parts[0].obj.length===1||typeof parts[0].t!=='function');
-  let body='';
-  if(st==='wait')body+='<p class="m">Відоме виконано. Продовження з’явиться згодом.</p>';
-  if(one)body+=`<ul class="goals">${parts[0].obj.filter(shown).map(qObjHTML).join('')}</ul>`;
-  else for(const p of parts){
+  if(one)return `<h4 class="qh">Завдання</h4><ul class="goals">${parts[0].obj.filter(shown).map(qObjHTML).join('')}</ul>`;
+  let h='<h4 class="qh">Етапи</h4>';
+  for(const p of parts){
     const items=`<ul class="goals">${p.obj.filter(shown).map(qObjHTML).join('')}</ul>`;
     const pt=typeof p.t==='function'?p.t():q.t();
-    body+=qPartDone(p)?`<details class="qpart"><summary>${pt} <span class="stt dn">виконано</span></summary>${items}</details>`:`<p class="jh">${pt}</p>${items}`;
+    h+=qPartDone(p)?`<details class="qpart"><summary>${pt} <span class="stt dn">виконано</span></summary>${items}</details>`:`<p class="jh">${pt} <span class="stt on">поточний</span></p>${items}`;
   }
-  if(q.chapters)body+=qSummary(q);
-  let pinBtn='';
-  if(pinned)pinBtn=btn('Не стежити','qUnpin',q.id,{cls:'toggle'});
-  else if(st==='active')pinBtn=j.pin.length<QPIN_MAX?btn('Стежити','qPin',q.id,{cls:'toggle'}):
-    `<span class="m">Уже стежиш за ${QPIN_MAX} квестами — щоб стежити за цим, спершу відкріпи один.</span>`;
-  return `<div class="card qline${st==='done'?' done':''}${pinned?' pinned':''}" id="q-${q.id}" tabindex="-1">
-    <h4>${btn(`${q.t()}`,'qToggle',q.id,{cls:'qname',exp:open})}<span class="stt ${st==='done'?'dn':'on'}">${lab}</span>${pinned?'<span class="stt">стежиш</span>':''}</h4>
-    ${open?`${q.d?`<span class="m">${q.d()}</span>`:''}${body}<div class="act">${pinBtn}</div>`:''}</div>`;
+  return h;
 }
+function qPinHTML(q,st){
+  const j=qjs();
+  if(j.pin.includes(q.id))return btn('Не стежити','qUnpin',q.id,{cls:'toggle'});
+  if(st!=='active')return '';
+  return j.pin.length<QPIN_MAX?btn('Стежити','qPin',q.id,{cls:'toggle'}):
+    `<span class="m">Уже стежиш за ${QPIN_MAX} квестами — щоб стежити за цим, спершу відкріпи один.</span>`;
+}
+function qStatHTML(q,st){
+  return `<span class="qst st-${st}">${QST_LAB[st]}</span>${qjs().pin.includes(q.id)?'<span class="qst st-pin">стежиш</span>':''}`;
+}
+// Велика картка квесту: назва й тип, статус, чинний опис (якщо є), відомі етапи й цілі з виконаними, підказки, відстеження.
+function questDetailHTML(q){
+  const st=qState(q);if(!st)return '';
+  return `<article class="qdet-a qc-${q.cat}" id="q-${q.id}" aria-labelledby="q-det-h">
+    <div class="act qback">${btn('До квестів','qBack','',{cls:'toggle'})}</div>
+    <div class="qtype">${qIco(q.cat,24)}<span>${QTYPE[q.cat].one}</span></div>
+    <h3 id="q-det-h" tabindex="-1">${q.t()}</h3>
+    <div class="qstat">${qStatHTML(q,st)}</div>
+    ${q.d?`<p class="qd">${q.d()}</p>`:''}
+    ${st==='wait'?'<p class="m">Відоме виконано. Продовження з’явиться згодом.</p>':''}
+    ${qStagesHTML(q,st)}${q.chapters?qSummary(q):''}
+    <div class="act">${qPinHTML(q,st)}</div></article>`;
+}
+// Короткий рядок списку: піктограма типу, назва, статус, позначка відстеження й перша поточна ціль.
+function qRowHTML(q,sel){
+  const st=qState(q),cur=st==='active'?qCurrent(q)[0]:null;
+  return `<li><button type="button" class="qrow qc-${q.cat}${sel?' on':''}" id="qr-${q.id}" data-a="qSel" data-i="${q.id}" aria-pressed="${!!sel}">
+    ${qIco(q.cat)}<span class="qrt"><b>${q.t()}</b>${cur?`<span class="qrs">${qText(cur)}</span>`:''}</span><span class="qrb">${qStatHTML(q,st)}</span></button></li>`;
+}
+const qOrd=q=>({active:0,wait:1,done:2}[qState(q)]);
 function questsHTML(){
   const j=qjs(),vis=QUESTS.filter(qLineVis);
-  const cats=QCATS.map(([c,n])=>{const L=vis.filter(q=>q.cat===c);return [c,n,L.filter(q=>qState(q)!=='done').length]});
-  const cur=j.cat;
-  let h=`<div class="bm qcats" role="tablist" aria-label="Категорії квестів">${cats.map(([c,n,a])=>btn(`${n}${a?` <b>${a}</b>`:''}`,'qCat',c,{cls:cur===c?'on':''})).join('')}</div>`;
-  const L=vis.filter(q=>q.cat===cur),act=L.filter(q=>qState(q)!=='done'),dn=L.filter(q=>qState(q)==='done');
-  const ord={active:0,wait:1};act.sort((a,b)=>ord[qState(a)]-ord[qState(b)]);
-  if(!act.length&&!dn.length)h+=`<p class="m">${cur==='personal'?'Поки що тут порожньо.':'Поки що жодного запису.'}</p>`;
-  h+=act.length?`<div class="cards">${act.map(qLineHTML).join('')}</div>`:(dn.length?'<p class="m">Відкритих записів немає.</p>':'');
-  if(dn.length)h+=`<div class="qarch">${btn(`Завершені (${dn.length})`,'qArch',cur,{cls:'toggle',exp:!!j.arch[cur]})}${j.arch[cur]?`<div class="cards">${dn.map(qLineHTML).join('')}</div>`:''}</div>`;
-  h+=`<p class="m">Стежити можна щонайбільше за ${QPIN_MAX} квестами: зараз ${j.pin.length}.</p>`;
-  return h;
+  const open=vis.filter(q=>qState(q)!=='done').sort((a,b)=>qOrd(a)-qOrd(b)),done=vis.filter(q=>qState(q)==='done');
+  // Лише типи з відомими записами; без порожніх майбутніх категорій.
+  const types=QCATS.filter(([c])=>open.some(q=>q.cat===c));
+  const views=[...(open.length?[['all','Усі',open.length]]:[]),...types.map(([c,n])=>[c,n,open.filter(q=>q.cat===c).length]),...(done.length?[['done','Завершені',done.length]]:[])];
+  const cur=views.some(v=>v[0]===j.cat)?j.cat:views[0]?.[0]||'all';
+  const list=cur==='done'?done:cur==='all'?open:open.filter(q=>q.cat===cur);
+  const sq=QBY[QJ.sel]&&qLineVis(QBY[QJ.sel])?QBY[QJ.sel]:null,shown=sq||list[0]||null;
+  const fil=`<div class="qfil" role="group" aria-label="Квести за типом">${views.map(([v,n,c])=>`<button type="button" class="qfb${v in QTYPE?' qc-'+v:''}${v===cur?' on':''}" data-a="qCat" data-i="${v}" aria-pressed="${v===cur}"${v in QTYPE?` aria-label="${n}: ${c}" title="${n}"`:''}>${v in QTYPE?qIco(v):''}<span class="${v in QTYPE?'qfn':''}">${n}</span> <b>${c}</b></button>`).join('')}</div>`;
+  const rows=L=>`<ul class="qrows">${L.map(q=>qRowHTML(q,shown===q)).join('')}</ul>`;
+  let lh='';
+  if(!list.length)lh='<p class="m">Поки що жодного запису.</p>';
+  else if(cur==='all'||cur==='done')for(const [c,n] of QCATS){const L=list.filter(q=>q.cat===c);if(L.length)lh+=`<h4 class="qgh qc-${c}">${qIco(c)}<span>${n}</span></h4>${rows(L)}`}
+  else lh=rows(list);
+  lh+=`<p class="m">Стежити можна щонайбільше за ${QPIN_MAX} квестами: зараз ${j.pin.length}.</p>`;
+  return `<div class="qj${sq?' has-sel':''}">${fil}<div class="qmd"><div class="qlist" aria-label="Список квестів">${lh}</div>
+    <div class="qdet">${shown?questDetailHTML(shown):''}</div></div></div>`;
 }
 // Панель відстеження: лише поточні відомі цілі закріплених ліній (обов'язкові першими). Прихована в бою, мінігрі й до журналу.
 const QPANEL_GOALS=2;
@@ -12903,6 +13008,54 @@ function questMarks(...roots){
         if(!el.querySelector(':scope > .qsr'))el.insertAdjacentHTML('beforeend',`<span class="qsr sr">${lv==='req'?' — мета квесту':' — стосується квесту'}</span>`)}}}
 }
 function questKeys(){return QUESTS.filter(qLineVis).map(q=>'q:'+q.id+':'+qState(q)+':'+qObjs(q).filter(o=>qObjVis(o)).length+':'+qObjs(q).filter(o=>qObjVis(o)&&qObjDone(o)).length)}
+/* ============ ЖУРНАЛ ХРАНИТЕЛЯ: дворівнева навігація й піктограми (P4.7.3, доручення автора до #194) ============
+   Перший рівень — чотири тематичні розділи, другий — чинні підвкладки активного розділу. Розділ з'являється, лише коли в ньому
+   є хоч одна доступна підвкладка (ті самі умови, що й раніше); ідентифікатори s.jt не змінено. Останню відкриту підвкладку
+   розділу пам'ятаємо лише в пам'яті. Піктограми — піксельні, кодом, з палітри PAL. */
+Object.assign(ICO,{
+  j_story:['..iiiiiiii..','..ijjjjjjih.','..ijjjjjjih.','..ijgggjjih.','..ijjjjjjih.','..ijjjjjjih.','..ijjjjjjih.','..ijjjjjjih.','..iiiiiiiih.','..hhhhhhhh..','......g.....','......g.....'],
+  j_know:['...3333.....','..366663....','.36777663...','.36766663...','.36666663...','.36666663...','..366663....','...3333d....','.......dd...','........dd..','.........dd.','..........d.'],
+  j_world:['...444444...','..44444444..','.444llll444.','.44lllkll44.','444llkkkll44','4444lllll444','44444ll44444','444444444ll4','.4444444lll.','.44444444l4.','..44444444..','...444444...'],
+  j_ref:['............','.dddddddddd.','.deeeeeeeed.','.de999999ed.','.deeeeeeeed.','.de9999eeed.','.deeeeeeeed.','.de99999eed.','.deeeeeeeed.','.de999eeeed.','.dddddddddd.','............'],
+  // Типи квестів: головні — золота зірка, другорядні — блакитний компас, доручення — зелений аркуш із позначкою,
+  // особисті історії — фіолетове серце. Колір завжди супроводжує піктограма й назва.
+  q_main:['.....ff.....','.....gg.....','....fggf....','ffffgghgffff','.fgggghhggf.','..fghhhhgf..','...fghhgf...','...fggggf...','..fgg..ggf..','..fg....gf..','.ff......ff.','............'],
+  q_side:['....3333....','..33444433..','.3444ii4443.','.34466ii443.','344466ii4443','3446666ii443','344776666443','34447766.443','.34447766443','.3444444443.','..33444433..','....3333....'],
+  q_task:['............','.kkkkkkkkkk.','.kllllllllk.','.kllllllhlk.','.klllllhhlk.','.khlllhhllk.','.khhlhhlllk.','.klhhhllllk.','.kllhlllllk.','.kllllllllk.','.kkkkkkkkkk.','............'],
+  q_personal:['............','..oo....oo..','.oooo..oooo.','oo7ooooooooo','o77ooooooooo','oooooooooooo','.oooooooooo.','..oooooooo..','...oooooo...','....oooo....','.....oo.....','............']
+});
+const JGROUPS=[
+  {id:'story',n:'Історія',full:'Історія й завдання',ico:'j_story',subs:['goals','story']},
+  {id:'know',n:'Знання',full:'Знання й дослідження',ico:'j_know',subs:['shelf','documents','notes','pages']},
+  {id:'world',n:'Світ',full:'Світ',ico:'j_world',subs:['chars','foes']},
+  {id:'ref',n:'Довідка',full:'Довідка й записи',ico:'j_ref',subs:['cook','gloss','log','help']}
+];
+const JGLAST={};
+const jGroupOf=jt=>JGROUPS.find(g=>g.subs.includes(jt))||JGROUPS[0];
+// Чинні підвкладки (ті самі умови появи, що й до дворівневої навігації).
+function journalSubs(){
+  return [['goals','Квести',1],['story','Сюжет',s.chs.length||Object.keys(s.bts||{}).length],['pages','Записи Остапа',s.pages.length],
+    ['chars','Персонажі',Object.keys(s.met).length],['foes','Бестіарій',Object.keys(s.seenE).filter(k=>EN[k]&&!EN[k].obj&&!EN[k].ally).length],
+    ['shelf','Полиця',physItems().length],['documents','Архів',docItems().length],['notes','Нотатки',notesTopics().length],
+    ['cook','Кулінарна книга',Object.keys(s.rcp||{}).length],['gloss','Словник',Object.keys(s.glSeen||{}).length],['log','Події',1],['help','Довідник',tutIds().length]]
+    .filter(x=>x[2]);
+}
+function journalGroups(sub){
+  return JGROUPS.map(g=>({...g,L:g.subs.map(id=>sub.find(x=>x[0]===id)).filter(Boolean)})).filter(g=>g.L.length);
+}
+// Вибір розділу: остання відкрита в ньому підвкладка, інакше перша доступна.
+function journalGroup(gid){
+  const g=journalGroups(journalSubs()).find(x=>x.id===gid);if(!g)return;
+  const last=JGLAST[gid];
+  s.jt=g.L.some(x=>x[0]===last)?last:g.L[0][0];
+}
+function journalNavHTML(sub){
+  const G=journalGroups(sub),cur=jGroupOf(s.jt),act=G.find(g=>g.id===cur.id)||G[0];
+  const gb=g=>`<button type="button" class="jgb g-${g.id}${g===act?' on':''}" data-a="jg" data-i="${g.id}" aria-pressed="${g===act}" aria-label="${g.full}">${pimg(icoURL(g.ico),18,18,'','')}<span>${g.n}</span></button>`;
+  return `<nav class="jnav g-${act.id}" aria-label="Розділи журналу">
+    <div class="jg" role="group" aria-label="Розділи журналу">${G.map(gb).join('')}</div>
+    <div class="js" role="group" aria-label="${act.full}">${act.L.map(x=>`<button type="button" class="jsb${s.jt===x[0]?' on':''}" data-a="jt" data-i="${x[0]}" aria-pressed="${s.jt===x[0]}">${x[1]}</button>`).join('')}</div></nav>`;
+}
 /* ============ v14: CHRONICLE ============ */
 const DAYS=120;
 const MON=['листопада','грудня','січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня'],MDAYS=[30,31,31,28,31,30,31,30,31,31,30,31];
