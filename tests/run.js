@@ -18,7 +18,6 @@ if (process.argv.includes('--sim')) {
 }
 const files = [];
 if (only !== 'browser') for (const f of fs.readdirSync(path.join(__dirname, 'logic')).sort()) if (f.endsWith('.js')) files.push(path.join('logic', f));
-if (only !== 'logic') files.push('browser.js', path.join('browser', 'p4710.js'));
 
 let total = 0;
 for (const f of files) {
@@ -32,6 +31,30 @@ for (const f of files) {
   console.log(`${n || r.status ? '✗' : '✓'} ${f.padEnd(26)} ${((Date.now() - t0) / 1000).toFixed(1)} с`);
   for (const l of bad.slice(0, 10)) console.log('    ' + l.slice(0, 200));
   if (!m) console.log(out.slice(-1500));
+}
+if (only !== 'logic') {
+  const browserRuns = require('./browser.js').map(suite => ['browser.js', suite]);
+  browserRuns.push([path.join('browser', 'p4710.js')]);
+  for (const [f, ...args] of browserRuns) {
+    const label = [f, ...args].join(' ');
+    const started = Date.now();
+    console.log(`\n${label}`);
+    const r = spawnSync(process.execPath, [path.join(__dirname, f), ...args], {
+      encoding: 'utf8', timeout: 600000
+    });
+    if (r.stdout) process.stdout.write(r.stdout);
+    if (r.stderr) process.stderr.write(r.stderr);
+    const summary = r.stdout?.match(/^fails (\d+)$/m);
+    const failed = !!r.error || r.status !== 0 || !summary || +summary[1] !== 0;
+    if (failed) {
+      ++total;
+      if (r.error) console.error('FAIL', label, r.error.code === 'ETIMEDOUT' ? 'перевищено ліміт 600 с' : r.error.message);
+      else if (r.signal) console.error('FAIL', label, 'сигнал', r.signal);
+      else if (!summary) console.error('FAIL', label, 'немає підсумку сценаріїв');
+      else if (r.status !== 0) console.error('FAIL', label, 'код виходу', r.status);
+    }
+    console.log(`${failed ? '✗' : '✓'} ${label.padEnd(26)} ${((Date.now() - started) / 1000).toFixed(1)} с`);
+  }
 }
 console.log(total ? `\nПроблем: ${total}` : '\nУсе гаразд.');
 process.exit(total ? 1 : 0);
