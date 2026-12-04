@@ -136,8 +136,10 @@ for(const a of order)for(const b of order.filter(x=>x!==a)){
 
 base();s.f.zinovii=1;s.tab='home';popB=ZINOVII_CARD;
 A(!martinObjectButtons(),'незнайдені речі «Мартина» не пропонуються');
-for(const id of ['mplate','mbell','mladle','logpage']){odd(id,undefined,{popup:false});if(id!=='logpage')setCheck(id)}
 const fp=s.h.fp;
+odd('logpage',undefined,{popup:false});
+for(const id of ['mplate','mbell','mladle']){odd(id,undefined,{popup:false});setCheck(id)}
+A(!s.oddRead.logpage&&!setDone('martin')&&s.h.fp===fp,'знайдена раніше непрочитана сторінка не завершує набір');
 for(const id of ['mplate','mbell']){act('martinObject',id);drain();act('martinObject',id)}
 A(!s.dlg.length&&!martinObjectButtons()&&s.h.fp===fp&&topicFacts('martin').some(f=>f.id==='martin.mplate'),'спогади одноразові без нагороди');
 act('martinLog','card');drain();reload();setCheck('logpage');

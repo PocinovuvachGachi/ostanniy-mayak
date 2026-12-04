@@ -19,7 +19,7 @@ s.shf='';tick();A(s.shf==='drown1','утопленик після слідів')
 s.f.horpyna=1;s.dbgTide='low';s.r.fish=3;s.shf='seal';act('shfgo');A(!s.f.seal,'без риби тюлень не приручається');
 s.r.fish=10;s.shf='seal';act('shfgo');A(s.f.seal&&s.r.fish===5,'тюлень бере 5 риби');
 s.shf='';tick();A(s.shf!=='sealgift','дарунок — не в той самий відплив');
-odd('logpage');const fp=s.h.fp;for(let k=0;k<3;k++){s.sealCyc=-1;s.shf='sealgift';act('shfgo')}
+odd('logpage');readOddDocument('logpage');const fp=s.h.fp;for(let k=0;k<3;k++){s.sealCyc=-1;s.shf='sealgift';act('shfgo')}
 A(['mplate','mbell','mladle'].every(k=>s.odd[k]),'тюлень приносить речі з «Мартина»');A(s.oset.martin&&s.h.fp===fp+1,'набір «Мартина» дає талант');
 s.sealCyc=-1;s.shf='sealgift';const sc0=s.r.scrap+s.r.oil+s.r.fish;act('shfgo');A(s.r.scrap+s.r.oil+s.r.fish>sc0,'далі тюлень носить дрібниці');
 /* вогник за протокою — після облоги */
