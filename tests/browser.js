@@ -1376,6 +1376,112 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       await p.close();
     }
   }
+  // P4.7.6 (#199): припливний грот. Справжній цикл припливу (заморожений годинник), дотики/кліки/клавіатура на 360/390/1280.
+  {
+    const zlib=require('zlib'),fs=require('fs');
+    const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
+    for(const width of [360,390,1280]){
+      const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch}),tag=' · '+width;
+      await p.addStyleTag({content:'#toast{display:none!important}'});
+      const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
+      const retry=async f=>{for(let n=0;;n++){await calm();try{await f();break}catch(e){if(n>=4)throw e}}await p.waitForTimeout(150)};
+      const hit=loc=>retry(()=>touch?loc.tap({timeout:4000}):loc.click({timeout:4000}));
+      const key=loc=>retry(async()=>{await loc.focus({timeout:4000});await p.keyboard.press('Enter')});
+      const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+      const onTop=k=>p.evaluate(k=>{const e=document.querySelector(`#stage [data-k="${k}"]`);if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return t&&(t===e||e.contains(t))?'ok':'covered:'+(t?.dataset?.k||t?.className)},k);
+      const hitAt=async k=>{await calm();const ok=await onTop(k);if(ok!=='ok')throw new Error(k+' '+ok);const c=await p.evaluate(k=>{const r=document.querySelector(`#stage [data-k="${k}"]`).getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},k);
+        if(touch)await p.touchscreen.tap(c[0],c[1]);else await p.mouse.click(c[0],c[1]);await p.waitForTimeout(150)};
+      // Фаза — справжнім циклом: зсув епохи відносно замороженого годинника.
+      const phase=k=>p.evaluate(k=>{s.dbgTide='';s.tideEpoch=Date.now()-({high:100,ebb:580,low:700,flood:880})[k]*1000;render()},k).then(()=>p.waitForTimeout(150));
+      await p.evaluate(raw=>{const d=JSON.parse(raw);Date.now=()=>d.ts;d.eq.light='';delete d.inv.lamp;delete d.inv.storm;
+        localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];s.tutSeen.xlight=1;popB='';s.f.rod=1;
+        DBG.find(x=>x[0]==='Грот: щілина')[1]();s.dlg=[];render()},FX('play'));
+      await phase('low');await calm();
+      // Щілина: видно лише на відпливі, без пульсу, не перекриває інших точок берега.
+      A(await onTop('grot:crack')==='ok'&&!await p.locator('#stage [data-k="grot:crack"]').evaluate(e=>/\bnw\b/.test(e.className)),'щілина між скелями — видима, без пульсу'+tag);
+      const cross=await p.evaluate(()=>{const L=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),r=L.find(x=>x[0]==='grot:crack')[1];
+        return L.filter(([k,r2])=>k!=='grot:crack'&&Math.min(r.right,r2.right)-Math.max(r.left,r2.left)>1&&Math.min(r.bottom,r2.bottom)-Math.max(r.top,r2.top)>1).map(x=>x[0])});
+      A(!cross.length,'щілина не перекриває точок берега'+tag+' '+cross.join(','));
+      await phase('high');A(await onTop('grot:crack')==='none','на повній — щілини немає'+tag);
+      await phase('low');await hitAt('grot:crack');
+      A(await p.evaluate(()=>s.f.grotto===1)&&await onTop('zone:enter:grotto')==='ok'&&!await p.locator('#stage [data-k="zone:enter:grotto"]').evaluate(e=>/\bnw\b/.test(e.className)),'огляд відкрив вхід (без пульсу)'+tag);
+      await phase('high');A(await onTop('zone:enter:grotto')==='ok','вхід — і на повній воді'+tag);
+      await hitAt('zone:enter:grotto');
+      A(await p.evaluate(()=>localCurrent()==='grotto')&&(await p.locator('#dlg').innerText()).includes('низький грот, куди заходить море'),'вступ до гроту'+tag);
+      await calm();
+      for(const k of ['ledge','chalk','minerals','algae','pool','cast','shelf','passage'])A(await onTop('zone:grotto:'+k)==='ok','«'+k+'» доступний у сцені'+tag);
+      A(await onTop('zone:back:grotto')==='ok','вихід на берег доступний'+tag);
+      A(await p.$$eval('#stage [data-k^="zone:grotto:"]',L=>L.every(e=>{const r=e.getBoundingClientRect();return r.width>=18&&r.height>=12})),'достатні зони натискання'+tag);
+      A(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#main section p')).fontSize)>=15),'опис гроту читабельний'+tag);
+      // Вода — шар за рівнем циклу: повна вище, відплив нижче.
+      const wy=()=>p.$eval('#stage [data-sk="grot-water"]',e=>e.getBoundingClientRect().top);
+      const yHigh=await wy();await phase('low');const yLow=await wy();
+      A(yLow>yHigh+10,'рівень води змінюється з фазою'+tag);
+      // Крейда: сцена й клавіатура; позначка видно.
+      await hitAt('zone:grotto:chalk');
+      await key(p.locator('#main [data-a="zoneAct"][data-i="grotto:mark"]'));
+      A(await p.evaluate(()=>s.localProgress.grotto.mark===1)&&await p.locator('#stage [data-sk="grot-mark"]').count()===1,'крейдяна позначка на стіні'+tag);
+      // Закидання: один поплавець, штатна дія.
+      await p.evaluate(()=>{s.cd.fishing=0;s.grotFish={silverfin:1e9,shadowfish:1e9}});const f0=await p.evaluate(()=>s.r.fish);
+      await hitAt('zone:grotto:cast');
+      A(await p.evaluate(f0=>s.r.fish===f0+1,f0)&&await p.locator('#stage .bob').count()===1,'закидання у водоймі, один поплавець'+tag);
+      // Нижня полиця: огляд, спуск, мушля; прибування повертає на виступ.
+      await hitAt('zone:grotto:shelf');await hitAt('zone:grotto:down');
+      A(await p.evaluate(()=>s.localProgress.grotto.down===1)&&await onTop('zone:grotto:up')==='ok','на нижній полиці'+tag);
+      await hitAt('zone:grotto:stones');
+      A(await p.evaluate(()=>s.odd.gshell===1),'скам’яніла мушля'+tag);await calm();
+      // Світло: кнопка ліхтаря, клавіатура (стрілки) і, на 1280, миша.
+      await p.evaluate(()=>{s.inv.lamp=1;s.eq.light='lamp';render()});await p.waitForTimeout(150);
+      await hit(p.locator('[data-a="xlTool"][data-i="light"]'));
+      A(await p.evaluate(()=>xlActive()),'ручне світло в гроті'+tag);
+      if(!touch){const b=await p.locator('#stage .scn').boundingBox();await p.mouse.move(b.x+b.width*233/320,b.y+b.height*105/150);await p.waitForTimeout(150)}
+      else await p.evaluate(()=>{xlMove(233,105);xlSync()});
+      A(await p.evaluate(()=>s.localProgress.grotto.xl?.crystal===1),'світло виявило кристал'+tag);
+      await hit(p.locator('#main [data-a="zoneAct"][data-i="grotto:crystal"]'));
+      A(await p.evaluate(()=>s.inv.gcrystal===1),'кристал у торбі'+tag);
+      await phase('flood');await p.waitForTimeout(300);
+      A(await p.evaluate(()=>!s.localProgress.grotto.down&&localCurrent()==='grotto'&&s.inv.gcrystal===1),'вода прибуває — на виступі, без втрат'+tag);
+      // Напис: світло на відпливі, огляд, замальовка.
+      await phase('low');
+      await p.locator('#stage .xl-h').focus();for(let i=0;i<4;i++)await p.keyboard.press('Shift+ArrowRight');
+      await p.evaluate(()=>{xlMove(230,68);xlSync()});
+      A(await p.evaluate(()=>s.localProgress.grotto.xl?.insc===1),'світло виявило плиту зі знаками'+tag);
+      await hit(p.locator('#main [data-a="zoneAct"][data-i="grotto:insc"]'));
+      A(await p.evaluate(()=>s.localProgress.grotto.insc===1),'напис оглянуто у світлі'+tag);
+      // Сріблянка: клавіатурою на водойму, закидання зі списку у світловому режимі.
+      await p.locator('#stage .xl-h').focus();await p.evaluate(()=>{xlMove(160,75);xlSync()});
+      for(let i=0;i<7;i++)await p.keyboard.press('ArrowDown');for(let i=0;i<2;i++)await p.keyboard.press('ArrowLeft');
+      A(await p.evaluate(()=>grotLightOnPool()),'пляма клавіатурою на водоймі'+tag);
+      await p.evaluate(()=>{s.cd.fishing=0;s.grotFish={};s.bite=null;render()});
+      await hit(p.locator('#main [data-a="zoneAct"][data-i="grotto:cast"]'));
+      A(await p.evaluate(()=>s.bite?.species==='silverfin'&&s.bite.place==='grotto')&&await p.locator('#stage .ob.rod-catch').count()===1&&await p.locator('#stage .bob').count()===1,'сріблянка на гачку, один поплавець'+tag);
+      await hit(p.locator('[data-a="xlTool"][data-i="hands"]'));
+      await hitAt('zone:grotto:catch');
+      A(await p.evaluate(()=>s.inv.silverfin===1&&!s.bite),'улов забрано'+tag);
+      // Нотатки «Припливний грот» із замальовкою.
+      await hit(p.locator('#main [data-a="zoneBack"][data-i="grotto"]'));
+      await p.evaluate(()=>{act('tab','journal');act('jg','know');act('jt','notes');act('noteOpen','grotto');render()});await p.waitForTimeout(150);
+      A(await p.$$eval('#main .notes-p .note-img img',L=>L.length>=1&&L.every(e=>e.naturalWidth>0)),'нотатки з замальовкою знаків'+tag);
+      A(!(await p.locator('#main .notes-p').innerText()).match(/цивіліз|орден|означає «/i),'без спойлерів у нотатках'+tag);
+      A(await ov(),'нотатки без горизонтальної прокрутки'+tag);
+      // Рецепт: обидва види на казані; бонус у бою.
+      await p.evaluate(()=>{Object.assign(s.tabs,{tower:1,kitchen:1});Object.assign(s.f,{looked:1,zinovii:1,shadowfishCaught:1});s.mst.zinovii=1;s.b.hearth=1;giveI('shadowfish');
+        s.rcp.cavesoup=1;s.r.fish=Math.max(s.r.fish,10);s.r.wood=Math.max(s.r.wood,10);act('tab','tower');act('tt','kitchen');popB='kt:pot';render()});await p.waitForTimeout(200);
+      A(await p.locator('#popl [data-a="cookPick"][data-i="cavesoup:silverfin"]').count()===1&&await p.locator('#popl [data-a="cookPick"][data-i="cavesoup:shadowfish"]').count()===1,'казан: вибір виду в одному рецепті'+tag);
+      await hit(p.locator('#popl [data-a="cookPick"][data-i="cavesoup:shadowfish"]'));
+      A(await p.evaluate(()=>s.inv.cavesoup===1&&!s.inv.shadowfish&&s.inv.silverfin===1),'юшка з тіньовика'+tag);
+      await p.evaluate(()=>{popB='';s.h.hp=Math.max(1,maxHP()-15);act('use','cavesoup');while(s.dlg.length)act('dlgok');startFight('rats','x');render()});await p.waitForTimeout(200);
+      A((await p.locator('#top').innerText()).includes('тепло юшки'),'бонус видно в бою'+tag);
+      A(await ov(),'бій без горизонтальної прокрутки'+tag);
+      await p.evaluate(()=>{s.cb=null;fxTidy();s.tab='shore';render()});
+      // Reload і повторний вхід.
+      await p.reload();await p.waitForTimeout(400);await calm();
+      await p.evaluate(()=>{act('tab','shore');act('zoneEnter','grotto');render()});await p.waitForTimeout(200);
+      A(await p.evaluate(()=>localCurrent()==='grotto'&&!s.dlg.length&&s.mom.filter(m=>m.ref==='zone:grotto').length===1&&s.localProgress.grotto.mark===1),'reload і повторний вхід — без вступу й дублів'+tag);
+      A(await ov(),'без горизонтальної прокрутки'+tag);
+      await p.close();
+    }
+  }
   // Оснащення й одне замовлення Зиновію. Форма, сцена, стіл та reload.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});

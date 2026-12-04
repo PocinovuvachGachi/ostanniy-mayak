@@ -169,7 +169,7 @@ function rLocalZone(){
   const desc=typeof z.desc==='function'?z.desc():z.desc;
   let h=xlPanelHTML()+'<section><h2>'+z.title()+'</h2><p>'+desc+'</p><div class="act">'+btn(localBackLabel(z),'zoneBack',id,{cls:'toggle'})+'</div>';
   for(const [k,o] of Object.entries(z.objects||{})){
-    const action=!o.ready||o.ready(p)?btn(localLabel(o,p),'zoneAct',id+':'+k,o.ok?{ok:()=>o.ok(p)}:{}):'';
+    const action=!o.ready||o.ready(p)?btn(localLabel(o,p),'zoneAct',id+':'+k,{...(o.ok?{ok:()=>o.ok(p)}:{}),...(o.cd?{cd:o.cd,cs:o.cs}:{})}):'';
     const observation=p[k]&&o.text&&(!o.obsReady||o.obsReady(p))?'<p class="m">'+localObservation(o,p)+'</p>':'';
     if(action||observation)h+='<div class="tdet">'+action+observation+'</div>';
   }

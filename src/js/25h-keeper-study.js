@@ -8,6 +8,8 @@
    експерименти, зв'язок зі спорудами) — лише зачіпки: KSTUDY_FUTURE нічого не робить. */
 const KSTUDY_INTRO='За кам’яною стіною відкривається невелика кімната. На полицях стоять книги, на столі лежать пожовклі аркуші. У повітрі пахне воском, старим деревом та сирим каменем. Здається, останній відвідувач залишив це місце поспіхом.';
 const KS_DOCS=['kdiary','kreg','kobs','kdraw'];
+// Зауваження рев'ю #198: «такого знака ти ще не бачив» — лише поки напис у гроті (P4.7.6) не оглянуто.
+const kstudyPlateText=()=>KS_TXT.plate+(grotInscSeen()?'':' Такого знака ти ще не бачив.');
 const kstudyP=()=>s.localProgress?.kstudy&&typeof s.localProgress.kstudy==='object'?s.localProgress.kstudy:{};
 const kstudyDarkSeen=()=>!!kstudyP().visited;
 // Що кабінет успадковано від поколінь хранителів — лише після прочитаного реєстру чи щоденника.
@@ -42,7 +44,7 @@ const KS_TXT={
   glass:'Скло не схоже на звичайне: у ньому ніби застигла глибина. Тріщина йде від краю майже до середини.',
   socket:'Невелике гніздо з тонкими пазами. Що мало в ньому стояти — не зрозуміти.',
   rings:'Два кільця ледь зрушують, решта заклинили. Ти не наважуєшся тиснути сильніше.',
-  plate:'Мала латунна табличка в основі приладу. На ній вибито знак: ромб, перетятий віссю, усередині — двосхилий контур і точка трохи нижче середини. Такого знака ти ще не бачив.',
+  plate:'Мала латунна табличка в основі приладу. На ній вибито знак: ромб, перетятий віссю, усередині — двосхилий контур і точка трохи нижче середини.',
   xlWax:'На краю стола застиглі патьоки воску — свічку тут не раз лишали догоряти.'
 };
 LOCAL_ZONES.kstudy={tab:'tower',at:'',parent:'keeper',title:()=>kstudyLegacyKnown()?'Кабінет хранителів':'Кімната за дверима',
@@ -63,7 +65,8 @@ LOCAL_ZONES.kstudy={tab:'tower',at:'',parent:'keeper',title:()=>kstudyLegacyKnow
     rings:{label:'Спробувати повернути кільця',ready:p=>!!p.device,text:KS_TXT.rings},
     // Табличку в основі приладу вихоплює рухоме світло (каганця досить); далі — свідомий огляд.
     plate:{label:'Оглянути табличку',ready:p=>!!p.xl?.plate,x:190,y:107,art:seen=>kstudyPlateArt(seen),
-      found:'Світло вихоплює в основі приладу маленьку табличку.',text:KS_TXT.plate},
+      found:'Світло вихоплює в основі приладу маленьку табличку.',text:()=>kstudyPlateText(),
+      run(p){p.plate=1;say(kstudyPlateText(),'world');grotMatchCheck()}},
     xlWax:{label:'Оглянути патьоки воску',ready:p=>!!p.xl?.xlWax,x:232,y:62,art:seen=>kstudyWaxArt(seen),
       found:'Світло вихоплює застиглі патьоки на краю стола.',text:KS_TXT.xlWax},
     desk:{label:'Оглянути письмовий стіл',x:226,y:70,art:seen=>kstudyDeskArt(seen),
@@ -119,6 +122,6 @@ Object.assign(CLUE,{
   'legacy.glass':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().glass,text:()=>KS_TXT.glass},
   'legacy.socket':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().socket,text:()=>KS_TXT.socket},
   'legacy.plateFound':{topic:'legacy',kind:'found',known:()=>!!kstudyP().xl?.plate&&!kstudyP().plate,text:()=>'Табличка в основі приладу.'},
-  'legacy.plate':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().plate,text:()=>'Невідомий знак на табличці приладу: '+KS_TXT.plate.split('На ній вибито знак: ')[1],
+  'legacy.plate':{topic:'legacy',kind:'obs',known:()=>!!kstudyP().plate,text:()=>'Невідомий знак на табличці приладу: '+kstudyPlateText().split('На ній вибито знак: ')[1],
     img:()=>pxURL('ks:sign',()=>HI(keeperSignArt)(48)),iw:96,ih:96}
 });
