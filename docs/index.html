@@ -1397,7 +1397,7 @@ button.nw[data-q="opt"]::after{display:none}
 .med-bench.sheet { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
 
 /* Дослідження P4.7.8 */
-.small-dawn-shadow { position:absolute; inset:0; width:100%; height:100%; z-index:8; opacity:.55; pointer-events:none; image-rendering:pixelated; }
+.small-dawn-shadow { position:absolute; inset:0; width:100%; height:100%; z-index:8; opacity:.65; pointer-events:none; image-rendering:pixelated; }
 [data-sk="zone:shoreNiche:glow"].blue-lit .obw { opacity:.26; }
 .small-hook-pull { position:absolute; z-index:150; pointer-events:none; image-rendering:pixelated; animation:small-hook-pull .6s ease-out both; }
 @keyframes small-hook-pull { from { transform:translateY(-9px); opacity:1; } to { transform:translateY(12px); opacity:0; } }
@@ -13708,7 +13708,9 @@ function oldTreeArt(marked,box){
 const SHADOW_STONE_X=40,SHADOW_STONE_Y=225;
 function morningShadowArt(){
   const b=pbuf(YW,YH);
-  ppoly(b,[[43,190],[53,189],[66,234],[55,239],[47,225]],'8');
+  // Від підніжжя під кладкою до вузького сліду, який закінчується під каменем.
+  ppoly(b,[[40,195],[74,195],[67,214],
+    [SHADOW_STONE_X+17,SHADOW_STONE_Y+14],[SHADOW_STONE_X+5,SHADOW_STONE_Y+13],[45,216]],'8');
   return b;
 }
 function oldTreeBankArt(){

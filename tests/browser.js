@@ -3285,7 +3285,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
   process.exit(fails ? 1 : 0);
 })().catch(e => {
   const target=e.message.split('\n').find(line=>line.includes('waiting for locator'));
-  const at=e.stack?.split('\n').find(line=>line.includes('browser.js:'));
+  const at=e.stack?.split('\n').find(line=>/[\\/]tests[\\/]browser(?:[\\/][^:]+)?\.js:\d+:\d+/.test(line));
   console.log('FAIL',e.message.split('\n')[0],at?.trim()||'',target?.trim()||'');
   console.log('fails',1);
   process.exit(1);

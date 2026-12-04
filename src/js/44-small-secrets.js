@@ -31,7 +31,9 @@ function oldTreeArt(marked,box){
 const SHADOW_STONE_X=40,SHADOW_STONE_Y=225;
 function morningShadowArt(){
   const b=pbuf(YW,YH);
-  ppoly(b,[[43,190],[53,189],[66,234],[55,239],[47,225]],'8');
+  // Від підніжжя під кладкою до вузького сліду, який закінчується під каменем.
+  ppoly(b,[[40,195],[74,195],[67,214],
+    [SHADOW_STONE_X+17,SHADOW_STONE_Y+14],[SHADOW_STONE_X+5,SHADOW_STONE_Y+13],[45,216]],'8');
   return b;
 }
 function oldTreeBankArt(){

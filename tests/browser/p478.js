@@ -7,7 +7,7 @@ module.exports=async function checkP478(page,A){
   if(out)fs.mkdirSync(out,{recursive:true});
   for(const width of [360,390,1280]){
     const touch=width<500;
-    const p=await page(width,touch?820:900,{hasTouch:touch,timezoneId:'UTC'});
+    const p=await page(width,touch?820:900,{hasTouch:touch,isMobile:touch,timezoneId:'UTC'});
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.addStyleTag({content:'#toast .tst { pointer-events: none }'});
     const clock=async hour=>{
@@ -18,9 +18,9 @@ module.exports=async function checkP478(page,A){
     await clock('19');
     const get=(a,i)=>p.locator(`[data-a="${a}"]${i===undefined?'':`[data-i="${i}"]`}`);
     const hit=(a,i)=>p.locator('#stage').locator(get(a,i));
-    const close=()=>p.locator('#dlg').locator(get('dlgok')).last().click({timeout:5000});
-    const tab=i=>p.locator('#tabs').locator(get('tab',i)).click({timeout:5000});
     const click=el=>el.click({timeout:5000});
+    const close=()=>click(p.locator('#dlg').locator(get('dlgok')).last());
+    const tab=i=>click(p.locator('#tabs').locator(get('tab',i)));
     const shot=async (name,at=390)=>{if(out&&width===at)await p.screenshot({path:path.join(out,name+'.png'),style:'#toast { visibility: hidden }'})};
     const fits=async label=>A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' '+width);
     const talk=async (topic)=>{
@@ -36,24 +36,59 @@ module.exports=async function checkP478(page,A){
       await click(p.locator('.shelf-slot[data-i="'+id+'"]'));
     };
     const moveLight=async(x,y,kind)=>{
-      const sc=p.locator('#stage .scn');
-      const r=await sc.evaluate(el=>{el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();
-        return {x:r.x+el.clientLeft,y:r.y+el.clientTop,w:el.clientWidth,h:el.clientHeight}});
-      const px=r.x+r.w*x/320,py=r.y+r.h*y/150;
-      if(kind==='touch'){
-        const box=await p.locator('.xl-h').boundingBox(),screen=await p.context().newCDPSession(p);
-        const start={x:box.x+box.width/2,y:box.y+box.height/2};
-        await screen.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
-        for(let i=1;i<=6;i++)await screen.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
-          x:start.x+(px-start.x)*i/6,y:start.y+(py-start.y)*i/6
-        }]});
-        await screen.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-        await screen.detach();
-      }else if(kind==='keyboard'){
+      if(kind==='keyboard'){
         await p.locator('.xl-h').focus();
         for(let i=0;i<Math.round((x-160)/18);i++)await p.keyboard.press('Shift+ArrowRight');
         for(let i=0;i<Math.round((75-y)/6);i++)await p.keyboard.press('ArrowUp');
-      }else await p.mouse.move(px,py,{steps:8});
+        return;
+      }
+      const sc=p.locator('#stage .scn');
+      // Після прокрутки прив'язка сторінки може ще посунути сцену. Вимірюємо
+      // обидві точки в одному кадрі й перевіряємо, куди справді потрапить ввід.
+      const points=requireHandle=>sc.evaluate(async (sc,{x,y,requireHandle})=>{
+        sc.scrollIntoView({block:'center',behavior:'instant'});
+        let hit='';
+        const measure=()=>{
+          const h=sc.querySelector('.xl-h');
+          if(!h)return null;
+          const r=sc.getBoundingClientRect(),b=h.getBoundingClientRect();
+          const from={x:b.x+b.width/2,y:b.y+b.height/2};
+          const to={x:r.x+sc.clientLeft+sc.clientWidth*x/320,y:r.y+sc.clientTop+sc.clientHeight*y/150};
+          const origin=document.elementFromPoint(from.x,from.y),target=document.elementFromPoint(to.x,to.y);
+          hit=`(${innerWidth}px, ${sc.dataset.xlin||'початковий ввід'}, ${getComputedStyle(h).pointerEvents}, ${origin?.className} → ${target?.className})`;
+          const canGrab=h.contains(origin);
+          if(!sc.contains(origin)||!sc.contains(target)||requireHandle&&!canGrab)return null;
+          return {from,to,canGrab};
+        };
+        const deadline=performance.now()+5000;
+        let previous=null;
+        while(performance.now()<deadline){
+          await new Promise(requestAnimationFrame);
+          const current=measure();
+          if(previous&&current&&JSON.stringify(previous)===JSON.stringify(current))return current;
+          previous=current;
+        }
+        throw Error('Не вдалося навести ввід у видиму сцену '+sc.dataset.scn+' '+hit);
+      },{x,y,requireHandle});
+      if(kind==='mouse'){const {to}=await points(false);await p.mouse.move(to.x,to.y,{steps:8});return}
+      const screen=await p.context().newCDPSession(p);
+      try{
+        let {from,to,canGrab}=await points(false);
+        // У змішаному режимі перший дотик до сцени перемикає її з миші на сенсор.
+        if(!canGrab){
+          await p.touchscreen.tap(from.x,from.y);
+          ({from,to}=await points(true));
+        }
+        const dispatch=(type,point)=>screen.send('Input.dispatchTouchEvent',{
+          type,touchPoints:point?[{...point,radiusX:4,radiusY:4,force:1,id:1}]:[]
+        });
+        await dispatch('touchStart',from);
+        await p.waitForFunction(()=>!!XLP.drag?.el,null,{timeout:5000});
+        for(let i=1;i<=6;i++)await dispatch('touchMove',{
+          x:from.x+(to.x-from.x)*i/6,y:from.y+(to.y-from.y)*i/6
+        });
+        await dispatch('touchEnd');
+      }finally{await screen.detach()}
     };
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.b.hearth=1;s.tab='tower';s.tt='cut';
@@ -78,7 +113,25 @@ module.exports=async function checkP478(page,A){
     A(await hit('smallYard','shadowStone').count()===0,'смеркання не дає ранкової тіні '+width);
     if(width===1280){
       await clock('07');
-      A(await p.locator('.small-dawn-shadow').count()===1,'на світанку тінь і камінь в одній сцені');
+      A(await p.evaluate(async ()=>{
+        const shadow=document.querySelector('.small-dawn-shadow');
+        const rock=document.querySelector('[data-k="small:shadowStone"] .obi');
+        const tower=document.querySelector('[data-k="tower"] .obi');
+        if(!shadow||!rock||!tower)return false;
+        await Promise.all([shadow.decode(),rock.decode(),tower.decode()]);
+        const alpha=(img)=>{
+          const canvas=document.createElement('canvas');
+          canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+          const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+          const r=img.getBoundingClientRect();
+          return (x,y)=>ctx.getImageData(Math.floor((x-r.left)/r.width*canvas.width),
+            Math.floor((y-r.top)/r.height*canvas.height),1,1).data[3];
+        };
+        const cast=alpha(shadow),stone=alpha(rock),r=rock.getBoundingClientRect(),t=tower.getBoundingClientRect();
+        const x0=t.left+t.width*.64,y0=t.bottom-t.height*.012;
+        const x1=r.left+r.width*.45,y1=r.top+r.height*.52;
+        return !!(alpha(tower)(x0,y0)&&stone(x1,y1)&&[0,.25,.5,.75,1].every(f=>cast(x0+(x1-x0)*f,y0+(y1-y0)*f)));
+      }),'ранкова тінь без розриву з’єднує підніжжя маяка й видимий камінь');
       await shot('02-dawn',1280);
     }else await talk('shadow');
     await shot('02-shadow');

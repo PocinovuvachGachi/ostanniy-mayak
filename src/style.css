@@ -1383,7 +1383,7 @@ button.nw[data-q="opt"]::after{display:none}
 .med-bench.sheet { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
 
 /* Дослідження P4.7.8 */
-.small-dawn-shadow { position:absolute; inset:0; width:100%; height:100%; z-index:8; opacity:.55; pointer-events:none; image-rendering:pixelated; }
+.small-dawn-shadow { position:absolute; inset:0; width:100%; height:100%; z-index:8; opacity:.65; pointer-events:none; image-rendering:pixelated; }
 [data-sk="zone:shoreNiche:glow"].blue-lit .obw { opacity:.26; }
 .small-hook-pull { position:absolute; z-index:150; pointer-events:none; image-rendering:pixelated; animation:small-hook-pull .6s ease-out both; }
 @keyframes small-hook-pull { from { transform:translateY(-9px); opacity:1; } to { transform:translateY(12px); opacity:0; } }
