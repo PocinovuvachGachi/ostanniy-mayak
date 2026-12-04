@@ -9,14 +9,16 @@
    SIMZERO=1 — контрольний запуск без запасу олії перед відкриттям темного трюму.
    SIMHOME=1 — гравець ще й проходить «Новий дім» (P4.6.6f): хатина, ремесло Горпини, ятері, пляшка, загадка, Бурштин.
    SIMCHECK=1 — інваріанти цих історій на кожному кроці (друкує «FAIL …» і «fails N»). */
+const SECRETS = process.env.SIMSECRETS || '';
+const secretRoute = SECRETS ? require('fs').readFileSync(require('path').join(__dirname,'secrets.js'),'utf8') : '';
 const prof = process.argv[2] || 'active', LIMIT = +(process.argv[3] || 600);
 require('../harness.js')(`(()=>{NOGAP=0;
-const PROF=${JSON.stringify(prof)},LIMIT=${LIMIT};
+const PROF=${JSON.stringify(prof)},LIMIT=${LIMIT},SECRETS=${JSON.stringify(SECRETS)};
 const MARTIN=${JSON.stringify(process.env.SIMMARTIN||'')},STORM=${!!process.env.SIMSTORM},ZERO=${!!process.env.SIMZERO},HOME=${!!process.env.SIMHOME},CHECK=${!!process.env.SIMCHECK};
 const P=PROF==='casual'?{click:2.5,act:5,read:12,fightStep:4,travel:25,think:180,idle:20}:{click:1.1,act:3,read:7,fightStep:3,travel:15,think:120,idle:10};
 let T=0,acts=0;const meals={fish:0,prov:0},tried={};const ev=[],seen=new Set();
 /* час іде: годинник, виробництво, перевірки — як у головному циклі */
-function wait(sec,present=true){while(sec>0){const d=Math.min(5,sec);__adv(d*1000);s.t+=d;produce(d);if(present)s.lastAct=Date.now();checks();sec-=d;T+=d;scan();spTick()}}
+function wait(sec,present=true){while(sec>0){const d=Math.min(5,sec);__adv(d*1000);s.t+=d;produce(d);if(present)s.lastAct=Date.now();checks();if(SECRETS&&SECRETS!=='skip')for(let w=d;w>0;w--)atmosphereTick(Math.min(1,w));sec-=d;T+=d;scan();spTick()}}
 function A(a,i,cost){acts++;act(a,i);wait(cost==null?P.act:cost)}
 const audit=[],mat=()=>Object.fromEntries(['wood','scrap','oil','fish','iron','coin'].map(k=>[k,Number(s.r[k].toFixed(3))]));
 const rec=(id,data={})=>{if(MARTIN)audit.push({id,t:+mins(),...data})};
@@ -214,16 +216,16 @@ function misc(){let d=0;
     if(!atShore())act('tab','shore');
     A('shfgo',shfActionId(s.shf),2);if(s.cb)fight();d=1;
   }
-  for(const k in RUNE)if(!(s.runes||{})[k]&&RUNE[k].ok()){A('rune',k,3);d=1}
+  for(const k in RUNE)if(SECRETS!=='skip'&&!(s.runes||{})[k]&&RUNE[k].ok()){A('rune',k,3);d=1}
   // P4.7.4: сховок — оглядом плити в нижній залі (штатні дії зони), коли бот уже прочитав камені.
-  if(runesAll()&&!s.f.cache&&s.tabs.tower&&s.b.hearth&&!s.dlg.length){
+  if(!SECRETS&&runesAll()&&!s.f.cache&&s.tabs.tower&&s.b.hearth&&!s.dlg.length){
     if(s.tab!=='tower')act('tab','tower');if(ttCur()!=='cut')act('tt','cut');
     if(localCurrent()==='hall'||localEntries().includes('hall')){
       if(localCurrent()!=='hall')A('zoneEnter','hall',2);
       const hp=s.localProgress.hall||{};A('zoneAct','hall:'+(!hp.plate?'plate':!hp.plateTest?'plateTest':'plateLift'),3);
       d=1}}
   if(localCurrent()==='hall'&&s.f.cache&&!s.dlg.length){A('zoneBack','hall',1);act('tab','shore');d=1}
-  if(s.flot){A('flot',1);d=1}if(s.bite){A('bigfish','',8);d=1}if(s.hot){A('smithhot','',8);d=1}
+  if(s.flot){A('flot',1);d=1}if(s.bite){A(SECRETS?'fishRelease':'bigfish','',8);d=1}if(s.hot){A('smithhot','',8);d=1}
   if(s.lost&&s.f.won){A('beam',s.lost.sec,2);d=1}
   if(s.floors.lantern&&!s.f.won){wait(P.think);const ks=Object.keys(s.mirrors);for(let mask=0;mask<1<<ks.length&&!s.f.won;mask++){const want=ks.map((k,i)=>mask>>i&1?'/':'\\\\');ks.forEach((k,i)=>{if(s.mirrors[k]!==want[i])A('mirror',k,1)})}d=1}
   if(s.b.shipyard&&!s.f.schooner&&afford(SCHOONER)){A('schooner');d=1}
@@ -301,6 +303,7 @@ function homeCheck(){if(!CHECK||T-ckT<60)return;ckT=T;
   try{const P=questPanelHTML();CK(!/undefined|NaN/.test(P),'панель квестів без undefined');rHome();rShore()}catch(e){CK(false,'рендер падає: '+e.message)}
   CK(!(amberHere()&&shfVisible()==='sealgift'),'Бурштин-картка не замінює подарунок');
 }
+${secretRoute}
 /* головний цикл гравця */
 act('look');
 /* гравець заглядає в нові вкладки й підвкладки — це знімає позначки новизни */
@@ -308,12 +311,13 @@ function looks(){s.nvU=s.nvU||{};for(const t in s.tabs)s.nvU[t]=1;if(s.tabs.hero
 while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();buy();convs();
   if(s.h.hp<maxHP()*.8)heal();
   if(!s.f.looked&&s.tot.ember>=10)A('look');
-  const _hr=homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
+  const _hr=(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
   if(!did)did=gatherFor();
   if(!did){if(s.h.hp<maxHP()*.8)heal();wait(P.idle)}
   if(${!!process.env.SIMLOG}&&Math.floor(T/600)!==Math.floor((T-P.idle)/600)){const L=want().map(([a,i,c,it])=>a+':'+i+'['+Object.keys(c).filter(k=>s.r[k]<c[k]).map(k=>k+' '+Math.floor(s.r[k])+'/'+c[k]).join(',')+']').filter(x=>!x.endsWith('[]'));const fl=flow(1,1);
     console.log('LOG',mins(),'хв | rates',Object.keys(fl).filter(k=>Math.abs(fl[k])>.01).map(k=>k+' '+fl[k].toFixed(2)).join(' '),'| b',JSON.stringify(s.b),'| on',JSON.stringify(s.on),'| ціль',JSON.stringify(target()),'| хоче',L.slice(0,4).join(' '),'| lens',has('lens'),'wick',has('wick'),'beacon',!!s.rs.beacon,'craft',st('craft'),'skills',JSON.stringify(s.h.k),'sp',s.h.sp,'lvl',s.h.lvl)}
-  if(MARTIN&&s.f.fordDone&&(!STORM||has('storm'))){if(STORM)navigatorRoute();break}
+  if(SECRETS&&secretRouteFinished())break;
+  if(!SECRETS&&MARTIN&&s.f.fordDone&&(!STORM||has('storm'))){if(STORM)navigatorRoute();break}
   if(s.f.heartDone||s.chs.length>=10&&s.f.won&&!LOC.heart.spots.some(S=>locTodo('heart').length))if(s.chs.length>=10)break}
 scan();
 /* звіт */
@@ -336,6 +340,7 @@ if(HOME)console.log('HOME '+JSON.stringify(HM));if(HOME)console.log('HOMEROUTE '
 if(HOME)console.log('HOMESTATE '+JSON.stringify({nh:nh(),pk:pk(),amber:amb(),tc:trapCatch(),order:s.nhOrder,inv:{snare:s.inv.snare||0,homelight:s.inv.homelight||0},q:QUESTS.filter(qLineVis).filter(q=>/horpyna|weaving|traps|petryk|amber/.test(q.id)).map(q=>q.id+':'+qState(q)),fordDone:HMX.fordDone,signal:HMX.signal,reunion:HMX.reunion,lvl:s.h.lvl}));
 if(HOME||CHECK)console.log('MILESTONES '+JSON.stringify(HMX));
 if(CHECK)console.log('fails',ckFails);
+if(SECRETS)secretReport();
 console.log('SIMEND');
 if(${!!process.env.SIMJSON})console.log(JSON.stringify(ev));
 })();`);

@@ -9,6 +9,21 @@ const MED_TXT={
   all:'Один знак повторюється на трьох речах: медальйоні, табличці з кабінету й плиті гроту.'
 };
 const medSideSeen=id=>!!(s.odd.medallion&&s.medallion?.[id+'Seen']);
+const MED_SIDE_NAME={face:'Лицьовий бік',back:'Зворот'};
+const medCleaned=()=>MED_SIDES.every(id=>s.medallion[id]===MED_FULL);
+function medArchiveText(){
+  if(medCleaned())return MED_SIDES.every(medSideSeen)?'Обидва боки очищено й оглянуто.':'Обидва боки очищено. Деталі ще можна роздивитися біля верстака.';
+  if(MED_SIDES.some(id=>s.medallion[id]))return 'Частину патини вже знято.';
+  return OD.medallion.d;
+}
+function medArchiveImage(){
+  const seen=MED_SIDES.find(medSideSeen);
+  return seen?pimg(medSurfaceURL(seen,MED_FULL),72,72,'',MED_SIDE_NAME[seen]):pimg(icoURL(artIcon('medallion')),72,72,'','');
+}
+function medArchiveSides(){
+  return MED_SIDES.filter(medSideSeen).map(id=>`<div class="med-known" data-med-known="${id}">
+    ${pimg(medSurfaceURL(id,MED_FULL),56,56,'',MED_SIDE_NAME[id])}<div><b>${MED_SIDE_NAME[id]}</b><p>${MED_TXT[id]}</p></div></div>`).join('');
+}
 const medStudyMatch=()=>medSideSeen('face')&&!!s.localProgress.kstudy?.plate;
 const medGrotMatch=()=>medSideSeen('face')&&grotInscSeen();
 const medGlintVisible=()=>s.medallionCasts>=MED_CASTS&&!s.odd.medallion&&s.bite?.odd!=='medallion'&&atShore()&&tideLow();
@@ -85,7 +100,7 @@ ART_ACTS.push({
   html:()=>btn('Перевернути','medFlip')+
     btn('Очистити наступну ділянку','medClean','',{ok:()=>s.medallion[s.medallion.side]!==MED_FULL})+
     btn('Оглянути очищену сторону','medInspect','',{ok:()=>s.medallion[s.medallion.side]===MED_FULL&&!medSideSeen(s.medallion.side)}),
-  hint:(id,ctx)=>id==='medallion'&&['shelf','journal'].includes(ctx)?
+  hint:(id,ctx)=>id==='medallion'&&['shelf','journal'].includes(ctx)&&!medCleaned()?
     'Патину можна зняти біля верстака в майстерні.':''
 });
 

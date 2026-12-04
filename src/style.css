@@ -1403,3 +1403,7 @@ button.nw[data-q="opt"]::after{display:none}
   74%,82% { opacity:1; transform:translate(4%,-7%); }
 }
 @keyframes atmos-hermit { from { transform:translateX(-5%); } to { transform:translateX(6%); } }
+
+.med-known{display:flex;align-items:flex-start;gap:.65rem;margin:.65rem 0}
+.med-known img{flex:0 0 auto}
+.med-known p{margin:.2rem 0}

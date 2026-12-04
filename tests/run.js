@@ -18,7 +18,7 @@ if (process.argv.includes('--sim')) {
 }
 const files = [];
 if (only !== 'browser') for (const f of fs.readdirSync(path.join(__dirname, 'logic')).sort()) if (f.endsWith('.js')) files.push(path.join('logic', f));
-if (only !== 'logic') files.push('browser.js');
+if (only !== 'logic') files.push('browser.js', path.join('browser', 'p4710.js'));
 
 let total = 0;
 for (const f of files) {

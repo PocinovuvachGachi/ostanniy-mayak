@@ -123,8 +123,10 @@ function artDetailHTML(id,ctx){
   const acts=ART_ACTS.filter(a=>a.ready(id,ctx)).map(a=>a.html(id,ctx)).join('');
   const hints=ART_ACTS.map(a=>a.hint?.(id,ctx)).filter(Boolean).map(t=>`<p class="m">${t}</p>`).join('');
   const kind=isDoc(id)?(s.oddRead[id]?'документ':'документ · не прочитано'):sectOf(id).n;
+  const medallion=id==='medallion'&&ctx!=='bench';
   return `<article class="art-detail" aria-labelledby="art-h-${id}">
-    <div class="shelf-item">${pimg(icoURL(artIcon(id)),72,72,'','')}<div><span class="art-k">${kind}</span><h3 id="art-h-${id}" tabindex="-1">${it.n}</h3><p>${artText(id)}</p></div></div>
+    <div class="shelf-item">${medallion?medArchiveImage():pimg(icoURL(artIcon(id)),72,72,'','')}<div><span class="art-k">${kind}</span><h3 id="art-h-${id}" tabindex="-1">${it.n}</h3><p>${medallion?medArchiveText():artText(id)}</p></div></div>
+    ${medallion?medArchiveSides():''}
     ${hints}<div class="act">${acts}${artTopicLinks(id)}</div></article>`;
 }
 
