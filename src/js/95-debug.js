@@ -46,9 +46,21 @@ const DBG=[
   ['Вогники: затінок',()=>{dbgShellShore();giveI('lamp');s.f.horpyna=1;localEnter('shoreNiche')}],
   ['Старе дерево: двір',()=>{dbgSmallYard()}],
   ['«Ластівка»: дошка',()=>{dbgShellShore();s.f.wreck=1;s.f.hook=1;s.f.zinovii=1;s.f.looked=1}],
+  ['Явище: дзвін у тумані',()=>dbgAtmosphere('bell')],
+  ['Явище: світіння хвиль',()=>dbgAtmosphere('waves')],
+  ['Явище: морський силует',()=>dbgAtmosphere('silhouette')],
+  ['Явище: рак-самітник',()=>dbgAtmosphere('hermit')],
+  ['Явище: сліди з моря',()=>dbgAtmosphere('trails')],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 function dbgShellShore(){s.tabs.shore=1;s.tab='shore';s.at='';s.localZone='';s.dlg=[];s.dbgTide='low'}
+function dbgAtmosphere(id){
+  dbgShellShore();s.lastAct=Date.now();
+  if(id==='bell'){s.floors.gallery=1;s.tabs.hero=1;s.f.siege1=1;s.threat=48}
+  if(id==='waves')s.dbgPh='n';
+  if(id==='silhouette'&&mlaV()>=.7)s.threat=40;
+  if(!s.cb&&!s.raid&&!MG)atmosphereStart(id);
+}
 function dbgSmallYard(){s.tab='home';s.at='';s.localZone='';s.dlg=[];s.f.looked=1;s.f.zinovii=1}
  /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */
 function dbgSkip(sec){for(let r=sec;r>0;r-=5)produce(Math.min(5,r));const ms=sec*1000;for(const k in s.cd)s.cd[k]-=ms;

@@ -1402,6 +1402,21 @@ button.nw[data-q="opt"]::after{display:none}
 .small-hook-pull { position:absolute; z-index:150; pointer-events:none; image-rendering:pixelated; animation:small-hook-pull .6s ease-out both; }
 @keyframes small-hook-pull { from { transform:translateY(-9px); opacity:1; } to { transform:translateY(12px); opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .small-hook-pull { animation:none; display:none; } }
+
+/* Берегові явища. Рух усередині спрайта не пересуває зону натискання. */
+.shore-atmos p { margin: .35rem 0; }
+.atmos-wave-still { display:none; position:absolute; inset:0; width:100%; height:100%; z-index:12; pointer-events:none; image-rendering:pixelated; }
+@media (prefers-reduced-motion: reduce) { .atmos-wave-still { display:block; } }
+@media (prefers-reduced-motion: no-preference) {
+  .atmos-sprite.silhouette .obj { animation:atmos-surface 30s linear both; }
+  .atmos-sprite.hermit:not(.retreat) .obj { animation:atmos-hermit 5s steps(7,end) infinite alternate; }
+}
+@keyframes atmos-surface {
+  0%,100% { opacity:.58; transform:translate(-4%,12%); }
+  60% { opacity:.7; transform:translate(4%,7%); }
+  74%,82% { opacity:1; transform:translate(4%,-7%); }
+}
+@keyframes atmos-hermit { from { transform:translateX(-5%); } to { transform:translateX(6%); } }
 </style>
 </head>
 <body>
@@ -4117,6 +4132,7 @@ function fresh(){return{qj:questFresh(true),
   kitchenOrder:null,nhOrder:null,healingV:1,winchMigrationV:1,potTransfer:{grantedLevels:0,legacyCrew:0,inheritedDamage:{}},portableWinch:{discussed:0,restored:0,mountedAt:null},r:Object.fromEntries(RES.map(k=>[k,0])),play:0,tideEpoch:null,reserveFree:{},novUsed:{},novLast:'',tutSeen:{},tutPending:[],eraT:[0],nv:{},nvU:{},mom:[{t:0,k:'start',n:'Пробудження',d:'Ти прокидаєшся в темряві з єдиною жариною в долонях.',img:null,mj:1,e:0}],on:{},fac:{rot:0,cape:0,sails:0,silent:-50},req:{},reqT:{},threat:0,def:{},dmgB:{},glSeen:{},fu:{},exp:[],beam:0,wf:{},mst:{},pop:0,popT:0,wk:{},bog:0,bogFail:0,ht:'gear',sig:0,pack:[],belt:[],wm:{},wup:{},dlg:[],raid:0,raidT:0,
   tot:{ember:0,wood:0,scrap:0,fish:0},
   seen:{ember:1},tabs:{home:1},tab:'home',newTab:{},
+  atmosphere:{timers:{},active:null,seq:0},
   f:{},medallionCasts:0,medallion:{side:'face',face:0,back:0,faceSeen:0,backSeen:0},fishSpecies:{},hookWater:{gathers:0,pulls:0,wait:0,pending:null},rakeSand:{actions:0,searched:0,lastId:0,wait:0,dry:null,wet:null,wetDeferred:false},shfCyc:null,shfDeferred:{},musselCyc:null,c:{gather:0,fish:0,wins:0},cd:{},b:{},floors:{},rs:{},
   h:{lvl:1,xp:0,hp:25,pts:0,sp:0,fp:0,a:{str:2,dex:2,con:2,per:2,int:2},k:{melee:0,mech:0,stealth:0,speech:0,craft:0},ft:{}},
   eq:{weapon:'',ranged:'',armor:'',light:'',charm:''},inv:{},
@@ -7545,6 +7561,139 @@ function smallSecretsSanitize(){
     }
   }
 }
+/* P4.7.9. Берегові явища живуть лише в активному часі. Готовність не згорає
+   через іншу сцену, погоду або зайнятий берег. */
+const SHORE_ATMOS={
+  bell:{minutes:[[25,45],[90,180]],duration:40,ok:()=>mlaV()>=.3,
+    label:'Прислухатися до дзвону',caption:'З-за пасом Мли долинають три віддалені удари дзвона.',
+    fact:'З моря крізь Млу долинули три удари дзвона. Джерела не видно.'},
+  waves:{minutes:[[15,30],[45,90]],duration:24,ok:()=>dayPh()==='n'},
+  silhouette:{minutes:[[40,60],[120,240]],duration:48,ok:()=>mlaV()<.7,
+    label:'Придивитися до морського силуету',caption:'Далеко під гладінню поволі рухається темна спина.',
+    fact:'Далеко від берега велика темна спина на мить виринула й зникла під водою.'},
+  hermit:{minutes:[[20,40],[60,120]],duration:50,ok:()=>tideLow(),
+    label:'Придивитися до рака-самітника',caption:'Між камінцями ворушиться ребриста мушля.'},
+  trails:{minutes:[[30,60],[90,180]],duration:65,ok:()=>tideLow(),
+    label:'Роздивитися відбитки біля каміння',caption:'На мокрому піску темніють відбитки від води до каміння.',
+    fact:'На відпливі від води до каміння тягнулися широкі заглибини з косими рисками. На сліди птаха чи краба не схожі.'}
+};
+const ATMOS_IDS=Object.keys(SHORE_ATMOS);
+const atmosphereReady=()=>!!s.tabs.shore&&atShore()&&localCanAct()&&!s.dlg.length;
+const atmosphereSeen=id=>!!s.atmosphere.timers[id]?.studied;
+const atmosphereBounds=(id,studied)=>SHORE_ATMOS[id].minutes[studied?1:0].map(n=>60*n);
+let atmosphereSkipTick=false;
+function atmosphereRoll(id,studied=false){
+  const [lo,hi]=atmosphereBounds(id,studied);
+  const interval=lo+Math.floor(Math.random()*(hi-lo+1));
+  return {interval,remaining:interval,studied};
+}
+function atmosphereVisible(){
+  const active=s.atmosphere.active;
+  return active&&atmosphereReady()&&SHORE_ATMOS[active.id].ok()?active:null;
+}
+const shoreAtmosMist=()=>Math.min(1,mlaV()+(atmosphereVisible()?.id==='bell' ? .24 : 0));
+function atmosphereSanitize(){
+  const raw=s.atmosphere,timers={};
+  for(const id of ATMOS_IDS){
+    const t=raw?.timers?.[id];
+    if(!t)continue;
+    const studied=t.studied===true,[lo,hi]=atmosphereBounds(id,studied);
+    if(!Number.isInteger(t.interval)||t.interval<lo||t.interval>hi||!Number.isFinite(t.remaining)){
+      timers[id]=atmosphereRoll(id,studied);
+    }else timers[id]={interval:t.interval,remaining:clamp(t.remaining,0,t.interval),studied};
+  }
+  let active=null;
+  const a=raw?.active,kind=a&&own(SHORE_ATMOS,a.id)&&SHORE_ATMOS[a.id];
+  const seq=Number.isSafeInteger(raw?.seq)&&raw.seq>0?raw.seq:0;
+  if(kind&&timers[a.id]&&a.serial===seq&&seq&&a.remaining>0&&a.remaining<=kind.duration){
+    active={id:a.id,serial:seq,remaining:a.remaining,observed:a.observed===true&&timers[a.id].studied,
+      retreat:a.id==='hermit'&&Number.isFinite(a.retreat)?clamp(a.retreat,0,4):0};
+  }
+  s.atmosphere={timers,active,seq};
+}
+function atmosphereStart(id){
+  const root=s.atmosphere,kind=SHORE_ATMOS[id];
+  // Декоративне світіння рідшає від першої появи. Інші — після явної дії.
+  root.timers[id]=atmosphereRoll(id,id==='waves'||atmosphereSeen(id));
+  root.active={id,serial:++root.seq,remaining:kind.duration,observed:false,retreat:0};
+  if(id==='bell')sfx('fogBell');
+  dirty=1;save();
+}
+function atmosphereTick(dt){
+  const root=s.atmosphere,wasHidden=atmosphereSkipTick;
+  atmosphereSkipTick=false;
+  if(root.active&&!atmosphereVisible()){root.active=null;dirty=1;save()}
+  if(!s.tabs.shore||away()||wasHidden||!(dt>0&&dt<=1))return;
+  for(const id of ATMOS_IDS){
+    const timer=root.timers[id]||(root.timers[id]=atmosphereRoll(id));
+    timer.remaining=Math.max(0,timer.remaining-dt);
+  }
+  const active=root.active;
+  if(active){
+    active.remaining=Math.max(0,active.remaining-dt);
+    if(active.retreat>0){
+      active.retreat=Math.max(0,active.retreat-dt);
+      if(!active.retreat)dirty=1;
+    }
+    if(active.remaining>0)return;
+    root.active=null;dirty=1;save();
+  }
+  if(!atmosphereReady())return;
+  const ready=ATMOS_IDS.find(id=>!root.timers[id].remaining&&SHORE_ATMOS[id].ok());
+  if(ready)atmosphereStart(ready);
+}
+const atmosphereActionId=a=>a.id+':'+a.serial;
+function atmosphereObserve(key){
+  const active=atmosphereVisible();
+  if(!active||active.observed||!SHORE_ATMOS[active.id].label||key!==atmosphereActionId(active))return;
+  const {id}=active;
+  if(!atmosphereSeen(id)){
+    s.atmosphere.timers[id]=atmosphereRoll(id,true);
+    if(SHORE_ATMOS[id].fact&&!s.tabs.journal)unlock('journal',true);
+  }
+  active.observed=true;
+  if(id==='hermit'){
+    active.retreat=4;
+    active.remaining=Math.max(active.remaining,7);
+    say('Рак-самітник втягнувся в ребристу мушлю. За мить знову вистромив вуса.','world');
+  }else say(SHORE_ATMOS[id].fact,'world');
+  dirty=1;save();
+}
+function atmosphereCaption(){
+  const active=atmosphereVisible();
+  if(!active)return '';
+  const {id}=active,kind=SHORE_ATMOS[id];
+  if(id==='waves'){
+    // Розпізнавання лише за оглянутими джерелами. Це короткий опис сцени, без нового факту.
+    if(!blueP().blueAlgae&&!grotP().algae)return '';
+    return '<p class="m shore-atmos">На гребенях хвиль тліють такі самі блакитні цятки, як біля оглянутих водоростей.</p>';
+  }
+  const caption=active.retreat?'Рак на мить сховався в мушлю.':kind.caption;
+  return `<div class="shore-atmos"><p role="status">${caption}</p>${active.observed?'':btn(kind.label,'atmosObserve',atmosphereActionId(active))}</div>`;
+}
+
+const ATMOS_TOPIC='shoreObservations';
+NOTE_TOPICS.push({id:ATMOS_TOPIC,n:'Спостереження з берега'});
+for(const id of ['bell','silhouette','trails'])CLUE['atmos.'+id]={
+  topic:ATMOS_TOPIC,kind:'obs',known:()=>atmosphereSeen(id),text:()=>SHORE_ATMOS[id].fact
+};
+
+const ATMOS_TALK={
+  zinovii:{
+    bell:'Колись кораблі подавали такі сигнали в тумані. Та звідси не скажеш, хто дзвонив і як далеко.',
+    silhouette:'Може, кит. Іноді лише спину й видно. Але з цього берега я б не присягався.'
+  },
+  horpyna:{
+    bell:'Я чула такий дзвін раніше, ще біля хутора. Коли берег зникав у тумані, важко було сказати, звідки він.',
+    silhouette:'Бачила щось темне за хвилями. Може, спина, а може, мені тільки здалося.'
+  },
+  petryk:{hermit:'Я раз бачив, як така мушля полізла по каменю. Думав, вона порожня, а там хтось живе!'}
+};
+function atmosphereTopics(who){
+  return Object.entries(ATMOS_TALK[who]).filter(([id])=>atmosphereSeen(id)).map(([id,text])=>({
+    id:'atmos-'+id,label:{bell:'Про дзвін у тумані',silhouette:'Про темну спину в морі',hermit:'Про рака-самітника'}[id],text
+  }));
+}
 /* ============ ЕТАП I: ІНСТРУМЕНТИ Й ПЕРШИЙ СЕКРЕТ ============
    Граблі — перший інструмент, що змінює берег: уламок віддає більше брухту.
    Три камені з вибитими літерами (P4.7.4, #195): перший — на піску біля маяка, другий виходить із води на відпливі,
@@ -7895,6 +8044,7 @@ function nhTopicsHorpyna(){
   L.push({id:'hutor',label:'Про хутір',text:'Над нашою затокою стояло шість хат. Сіті сохли на тинах, восени коптили рибу на всю зиму. Тепер там попіл. Не хочу про це довго, хранителю.'+
     (m==='met'?' Мирон каже, що колись відбудуємо. Може, й так.':'')});
   L.push(nhWeaveTopic());
+  if(horpynaPresent())L.push(...atmosphereTopics('horpyna'));
   if(horpynaPresent()&&blueObserved())L.push({id:'blueLights',label:'Про блакитні вогники',text:BLUE_HINT,heard:blueHorpynaHeard});
   if(horpynaPresent()&&shellsStudied())L.push({id:'shells',label:'Про мушлі відпливу',text:SHELL_HINT});
   L.push({id:'zinovii',label:'Про Зиновія',text:z.party?'Зиновій каже, що пиріг треба солити дужче. А я кажу — менше. Хай собі сперечається, зате є з ким.':
@@ -7914,6 +8064,7 @@ function nhTopicsPetryk(){
   const z=nh(),L=[];
   L.push({id:'finds',label:'Про знахідки',text:z.stage>=1?'Я знайшов свищика! Він свистить, як чайка. Мама каже, тут жили діти. Я думаю, що вони були капітанами. Або піратами, тільки добрими.':
     'Я знаходжу в калюжах усяке. Одна мушля — з корабля морського царя, я точно знаю. Він її загубив, коли тікав від шторму.'});
+  if(horpynaPresent())L.push(...atmosphereTopics('petryk'));
   L.push({id:'fog',label:'Про туман',text:'Я туману не боюся. Просто як він густий, я тримаюся за мамину спідницю. Щоб вона не боялася.'});
   if(s.f.seal)L.push({id:'seal',label:'Про Бурштина',text:amb().chime?'Бурштин розумний. Він знає, коли вода спаде, раніше за всіх. А дзвіночок — то його подарунок, я тільки нитки прив’язав.':
     amb().play?'Бурштин приносить рибку назад, як собака! А раз приніс камінець, що співає. Я з нього щось зроблю, от побачиш.':
@@ -9957,6 +10108,7 @@ function act0(a,i){
   if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
+  if(a==='atmosObserve'){atmosphereObserve(i);return}
   if(a==='smallYard'){smallYardAction(i);return}
   if(a==='smallShore'){smallShoreAction(i);return}
   if(a==='manualPoint'){manualHookPoint(i);return}
@@ -10377,7 +10529,7 @@ function shoreImg(){
   const sig=[phase,level,s.f.fordSeen?1:0,FORD.map(p=>s.ford?.[p.id]?1:0).join(''),Math.min(12,Math.ceil(s.r.wood/12)),s.seen.scrap?Math.min(6,Math.ceil(s.r.scrap/10)):0,s.seen.fish&&s.r.fish>=1?Math.min(5,Math.ceil(s.r.fish/8)):0,Math.min(3,s.b.pot||0),GR].join(':');
   return pimgA('s3:'+sig,()=>shoreBg3({ph:GR,phase,tide:level,fordSeen:s.f.fordSeen,ford:s.ford,wood:s.r.wood,scrapSeen:s.seen.scrap,scrap:s.r.scrap,fishSeen:s.seen.fish,fish:s.r.fish,pot:s.b.pot}),864,360,'scene','Берег',21,WATER3);
 }
-function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяком</h2><p>Мокрий пісок, водорості й плавник, викинутий прибоєм. Туман ховає обрій.</p>`;
+function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяком</h2><p>Мокрий пісок, водорості й плавник, викинутий прибоєм. Туман ховає обрій.</p>`+atmosphereCaption();
   if(tideKnown()||s.tideEpoch!=null)h+=`<p class="tide-status"><strong aria-live="polite">${V(()=>tideStatus()[0])}</strong><span class="tide-clock">${V(()=>tideStatus()[1])}</span></p>`;
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
@@ -10822,7 +10974,7 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action?.startsWith('small')||action?.startsWith('manual')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action==='atmosObserve'||action?.startsWith('small')||action?.startsWith('manual')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
   const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
   const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
@@ -10863,7 +11015,7 @@ function refresh(){
   document.querySelectorAll('[data-w]').forEach(el=>{const f=B[el.dataset.w];if(f)el.style.width=f()+'%'});
   const now=Date.now();
   document.querySelectorAll('[data-cd]').forEach(el=>{const left=(s.cd[el.dataset.cd]||0)-now;el.style.setProperty('--p',left>0?String(left/(+el.dataset.cs*1000)):'0')});
-  {const g=dayPh();if(g!==GR){GR=g;dirty=1}const m=mlaV().toFixed(2),nt=String({n:1,d:.65,y:.3}[GR]);document.querySelectorAll('.scn').forEach(el=>{if(!el.style)return;if(el.style.getPropertyValue('--mla')!==m)el.style.setProperty('--mla',m);if(el.style.getPropertyValue('--night')!==nt)el.style.setProperty('--night',nt)})}
+  {const g=dayPh();if(g!==GR){GR=g;dirty=1}const m=mlaV().toFixed(2),nt=String({n:1,d:.65,y:.3}[GR]);document.querySelectorAll('.scn').forEach(el=>{if(!el.style)return;const fog=el.dataset.scn==='sh'?shoreAtmosMist().toFixed(2):m;if(el.style.getPropertyValue('--mla')!==fog)el.style.setProperty('--mla',fog);if(el.style.getPropertyValue('--night')!==nt)el.style.setProperty('--night',nt)})}
   rTop();rToast();animTick();if((bdg9=(bdg9+1)%4)===0)badges9()}
 let bdg9=0;function badges9(){const el=$('tabs');if(!el||!el.querySelectorAll)return;el.querySelectorAll('button[data-i]').forEach(b=>{const t=b.dataset.i,n=s.tab!==t&&isNew(t);if(b.classList.contains('new')!==n)b.classList.toggle('new',n)})}
 function dlgImg(m){if(!m)return'';if(m.t==='scene')return sceneImg(m.id);if(m.t==='yard')return yardImg();
@@ -11028,6 +11180,77 @@ function amberChimeSmallArt(){
 function amberChimeInner(w,h){
   if(!amberChimeShown())return '';
   return innerAt(24.5,21,6,11,w,h,'amb-chime-in',`background-image:url(${pxURL('amb:chime-s',amberChimeSmallArt)})`);
+}
+/* P4.7.9. Спрайти над морем і мокрим камінням, той самий береговий шар FX. */
+function seaSilhouetteArt(){
+  const b=pbuf(22,8);
+  ppoly(b,[[0,5],[5,3],[10,2],[17,3],[21,5],[20,7],[7,7]],'2');
+  pline(b,1,6,8,7,'4');pline(b,16,7,21,5,'4');
+  // На тлі темної спини не видно ані голови, ані виду тварини.
+  ppoly(b,[[4,5],[8,2],[12,0],[17,1],[20,4],[15,5],[9,6]],'0');
+  pline(b,8,3,13,1,'1');
+  return b;
+}
+function shoreHermitArt(hidden){
+  const b=pbuf(18,11);
+  ppoly(b,[[0,9],[3,7],[7,8],[9,11],[1,11]],'D');
+  ppoly(b,[[12,10],[15,7],[18,8],[18,11],[13,11]],'F');
+  ppoly(b,[[4,7],[5,4],[8,3],[10,1],[14,2],[16,5],[14,8],[8,9]],'l');
+  pline(b,6,5,10,4,'O');pline(b,8,7,13,5,'a');pline(b,12,3,15,4,'Y');
+  if(!hidden){
+    pline(b,13,7,16,7,'v');pline(b,16,6,17,4,'i');pline(b,16,7,17,6,'i');
+    pset(b,17,6,'0');pline(b,9,8,8,10,'c');pline(b,13,8,12,10,'c');pline(b,15,8,16,9,'c');
+  }
+  return b;
+}
+function shoreTrailsArt(){
+  const b=pbuf(18,11);
+  ppoly(b,[[12,11],[14,7],[17,7],[18,9],[18,11]],'F');
+  for(const [x,y] of [[2,1],[6,5],[11,4],[13,8]]){
+    pline(b,x,y,x+3,y+1,'D');pline(b,x+1,y+1,x+4,y+3,'D');pset(b,x+1,y+2,'L');
+  }
+  return b;
+}
+const ATMOS_SPRITES={
+  silhouette:seaSilhouetteArt,hermit:shoreHermitArt,trails:shoreTrailsArt
+};
+const WAVE_STREAKS=[[42,38,10],[101,31,11],[42,47,11],[99,43,12]];
+function glowWaveArt(){
+  const b=pbuf(SW,SH);
+  for(const[x,y,len] of WAVE_STREAKS)for(let i=0;i<len;i++)if(i%5!==3){
+    const yy=y+(i>len/2?1:0);
+    pset(b,x+i,yy,i%4?'T':'U');if(i%4===0)pset(b,x+i,yy+1,'S');
+  }
+  return b;
+}
+function fxWaveAfterglow(){
+  // Сліди сидять на воді й гаснуть по одному, незалежно від звичайних відблисків.
+  for(const [idx,[x,y,len]] of WAVE_STREAKS.entries()){
+    const phase=(FX.t*.42+idx*.39)%1,a=Math.sin(phase*Math.PI)*.8;
+    for(let i=0;i<len;i++)if((i+idx)%5!==3){
+      const yy=y+Math.floor(phase*5)+Number(i>len/2);
+      fxB(x+i,yy,fxCol(i%4?'T':'U',a));
+      if(i%4===0)fxB(x+i,yy+1,fxCol('S',a*.7));
+    }
+  }
+}
+function atmosphereShoreHS(W,H){
+  const active=atmosphereVisible();
+  if(!active)return '';
+  const {id,retreat,observed,serial}=active;
+  if(id==='waves'){
+    const url=pxURL('atmos:waves:still',()=>HI(glowWaveArt)());
+    return `<img class="atmos-wave-still" data-sk="atmos:waves" data-sig="${serial}" src="${url}" alt="">`;
+  }
+  const draw=ATMOS_SPRITES[id];
+  if(!draw)return '';
+  // Край води між старими точками. Коли в калюжі є бойові краби,
+  // спостереження лишається доступним біля сусіднього плаского каміння.
+  const [x,y]=id==='silhouette'?[40,25]:shfVisible()==='poolcrab'?[82,105]:[124,91];
+  const hidden=!!retreat;
+  const spec=obURL('atmos:'+id+':'+Number(hidden),()=>HI(draw)(hidden));
+  return ob('atmos:'+id,observed?'':'atmosObserve',atmosphereActionId(active),spec,x,y,W,H,
+    SHORE_ATMOS[id].label,'',{cls:'atmos-sprite '+id+(hidden?' retreat':'')});
 }
 /* ============ АРЕНА БОЮ ЯК СЦЕНА ============
    Замість сітки однакових кахлів — одна картинка місця в стилі сцен: пісок плямами, дошки трюму, плити,
@@ -11718,7 +11941,7 @@ function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22
   else if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;h+=ob('rod','craft','rod',obURL('rod3',rodObj3),162,45,W,H,'Змайструвати просту вудку',`<b>Проста вудка</b><br>Жердина, линва й гачок.<br>Ціна: ${costTxt(c)}`,{pulse:1,always:1,ok:afford(c)})}
   h+=dryRackHS(W,H)+shoreFordHS(W,H)+shoreMusselHS(W,H)+shoreSaltHS(W,H)+shoreFightHS(W,H)+shoreRuneHS(W,H)+pkShoreHS(W,H)+amberHS(W,H);
   if(s.flot)h+=ob('flot:'+s.flot.k,'flotmg','',obURL('flot3:'+s.flot.k,()=>flotObj3(s.flot.k)),126,78,W,H,'Оглянути знахідку','<b>Прибій щось викинув</b><br>Підчепи гаком, поки хвилі не забрали.',{pulse:1,always:1,idle:'i-bob'});
-  h+=hookWaterHS(W,H)+rakeSandHS(W,H)+smallShoreHS(W,H);
+  h+=hookWaterHS(W,H)+rakeSandHS(W,H)+smallShoreHS(W,H)+atmosphereShoreHS(W,H);
   const[lu,lo,lw,lh]=obURL('log3',log3Buf),pul=!(s.hsU||{}).gather,zx=56,zy=70,zw=26,zh=23,rx=0,ry=9;
   const zcore=`class="hs zone${pul?' nw':''}" data-a="gather" data-i="" data-k="gather" data-cd="gather" data-cs="1" aria-label="Збирати плавник" ${TA('<b>Прибій</b><br>Хвилі підкочують плавник. Підбери, що винесло.')}><span class="dlw" style="left:${(rx/zw*100).toFixed(2)}%;top:${(ry/zh*100).toFixed(2)}%;width:${((lw+2*OP)/zw*100).toFixed(2)}%;height:${((lh+2*OP)/zh*100).toFixed(2)}%"><img class="obo" src="${lo}" alt=""><img class="obi" src="${lu}" alt="" style="left:${(OP*100/(lw+2*OP)).toFixed(2)}%;top:${(OP*100/(lh+2*OP)).toFixed(2)}%;width:${(lw/(lw+2*OP)*100).toFixed(2)}%;height:${(lh/(lh+2*OP)*100).toFixed(2)}%"><span class="gl" style="left:${(OP*100/(lw+2*OP)).toFixed(2)}%;top:${(OP*100/(lh+2*OP)).toFixed(2)}%;width:${(lw/(lw+2*OP)*100).toFixed(2)}%;height:${(lh/(lh+2*OP)*100).toFixed(2)}%;-webkit-mask-image:url(${lu});mask-image:url(${lu})"></span></span><span class="hsl">Збирати плавник</span>`;
   h+=`<button type="button" data-sk="gather" data-sig="${hsh(zcore)}" style="${S(zx,zy,zw,zh)};z-index:${10+zy+zh};--p:${pOf('gather').toFixed(3)}" ${zcore}</button>`;
@@ -13495,7 +13718,7 @@ function fxStars(dt,yMax,W){if(GR==='y')return;if(Math.random()<dt*4)FX.stars.pu
 function fxGlints(dt,n,area,inSea,warm){FX.gl=FX.gl||[];if(FX.gl.length<n*6&&Math.random()<dt*n*3){const x=fxR(area[0],area[2]),y=fxR(area[1],area[3]);if(inSea(x,y))FX.gl.push({x:Math.round(x*SK),y:Math.round(y*SK),l:0,m:fxR(.7,1.6),w:Math.random()<.4?2:1,c:warm?'h':'U'})}
   FX.gl=FX.gl.filter(g=>(g.l+=dt)<g.m);for(const g of FX.gl){const a=Math.sin(g.l/g.m*Math.PI)*(GR==='y'?.65:.5);for(let i=0;i<g.w;i++)fxPx(g.x+i,g.y,fxCol(g.c,a))}}
 /* Пасма Мли біля землі */
-function fxWisps(dt,y0,y1,W){const m=mlaV();if(m<.3)return;const a=(m-.3)/.7;for(const w of FX.wisp){w.x-=w.v*dt/W;if(w.x<-.2)w.x=1.2;const cx=w.x*W*SK,cy=(y0+w.y*(y1-y0))*SK,rx=w.r*SK,ry=rx*.28;
+function fxWisps(dt,y0,y1,W,m=mlaV()){if(m<.3)return;const a=(m-.3)/.7;for(const w of FX.wisp){w.x-=w.v*dt/W;if(w.x<-.2)w.x=1.2;const cx=w.x*W*SK,cy=(y0+w.y*(y1-y0))*SK,rx=w.r*SK,ry=rx*.28;
   for(let j=-ry;j<=ry;j+=1)for(let i=-rx;i<=rx;i+=1){const d=(i*i)/(rx*rx)+(j*j)/(ry*ry);if(d>=1)continue;const x=cx+i,y=cy+j;if((1-d)*a*.9>bay(x|0,y|0))fxPx(x,y,fxCol(d<.4?'6':'o',.35*a))}}}
 
 /* ---------- Двір ---------- */
@@ -13550,7 +13773,8 @@ function fxShore(dt){const k=SK,W=SW,t=FX.t;fxStars(dt,20,W);fxShoot(dt,20,W);fx
   /* промінь маяка (сам маяк за кадром) ковзає по воді: смуга теплих відблисків біжить морем */
   if(s.f.won&&GR!=='y'){const th=FX.t*.42,c=Math.cos(th),sn=Math.sin(th);if(c>.2){const bx=34+(1-sn)*.5*(W-34);FX.sw=FX.sw||[];if(FX.sw.length<14&&Math.random()<dt*10*c){const y=fxR(28,76),x=bx+fxR(-1,1)*12*(1-(y-26)/90);FX.sw.push({x:Math.round(x*k),y:Math.round(y*k),l:0,m:fxR(.5,1)})}}
     FX.sw=(FX.sw||[]).filter(g=>(g.l+=dt)<g.m);for(const g of FX.sw){const a=Math.sin(g.l/g.m*Math.PI)*.75;fxPx(g.x,g.y,fxCol('h',a));fxPx(g.x+1,g.y,fxCol('h',a*.6))}}
-  fxWisps(dt,40,100,W)}
+  if(atmosphereVisible()?.id==='waves')fxWaveAfterglow();
+  fxWisps(dt,40,100,W,shoreAtmosMist())}
 
 /* ---------- Маяк у розрізі ---------- */
 const twSea=(x,y)=>y>=206&&y<262&&(x<TCX-twO(y)-4||x>TCX+twO(y)+4);
@@ -14526,7 +14750,7 @@ function zinoviiConversationTopics(){
   const topics=[{id:'martin',label:'Про «Мартин»',text:'Ми йшли на маяк, а вогню не було видно. Ту ніч не забудеш.'}];
   if(s.bdSeen?.smoke||s.b.smoke)topics.push({id:'smoke',label:'Про коптильню',text:'Рибу треба берегти. Добре підібрані тріски, тихий дим — і припаси не переведуться так швидко.'});
   if(s.tabs.kitchen)topics.push({id:'kitchen',label:'Про казан',text:'Казан не любить поспіху. Підкидай тріски, коли вогонь стихає. За рівним кипінням легше встежити.'});
-  return [...topics,...zhTopics(),...smallZinTopics()];
+  return [...topics,...zhTopics(),...smallZinTopics(),...atmosphereTopics('zinovii')];
 }
 function zinoviiConversationMenu(){
   return {k:'story',zinoviiConversation:'menu',title:'Розмова із Зиновієм',img:{t:'face',id:'zinovii'},
@@ -15323,6 +15547,11 @@ function sfx(k){if(!AU.ctx||!auS().on)return;try{const t=AU.ctx.currentTime+0.01
   case'miss':auTone(t,{f:220,f2:150,type:'triangle',peak:0.12,dec:0.18});break;
   case'nope':auTone(t,{f:330,f2:260,type:'triangle',peak:0.06,dec:0.1});break;
   case'fishBite':auTone(t,{f:523,peak:0.035,dec:0.27});auTone(t+0.13,{f:659,peak:0.025,dec:0.32});break;
+  case'fogBell':
+    for(const delay of [0,.78,1.65]){
+      auTone(t+delay,{f:392,type:'sine',peak:.055,a:.018,dec:.65});
+      auTone(t+delay,{f:621,type:'sine',peak:.018,a:.014,dec:.43});
+    }break;
   case'windchime':[0,7,4].forEach((st,i)=>auTone(t+i*0.16,{f:784*Math.pow(2,st/12),peak:0.035,dec:1.6}));break;
   case'chime':[0,4,7,12].forEach((st,i)=>auTone(t+i*0.11,{f:392*Math.pow(2,st/12),peak:0.09,dec:1.2}));break;
   case'rakeSand':auBurst(t,{f:1250,type:'bandpass',q:.65,peak:.18,a:.065,dec:.24,bus:'sfx'});auTone(t+.35,{f:1580,peak:.042,dec:.14});break;
@@ -15407,6 +15636,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   medSanitize();
   shellCombatSanitize();
   smallSecretsSanitize();
+  atmosphereSanitize();
   toolsSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
@@ -15530,10 +15760,12 @@ document.addEventListener('wheel',e=>{const el=e.target.closest&&e.target.closes
 document.addEventListener('pointerup',()=>{ptr=0});
 document.addEventListener('pointercancel',()=>{ptr=0});
 
+document.addEventListener('visibilitychange',()=>{atmosphereSkipTick=true});
+
 load();checks();snap9(s.tab);render();auUI();
 let last=Date.now(),sv=0;
 setInterval(()=>{const now=Date.now(),dt=Math.max(0,Math.min(7200,(now-last)/1000));last=now;s.t+=dt;
-  for(let r=dt;r>0;r-=5)produce(Math.min(5,r));checks(dt);
+  for(let r=dt;r>0;r-=5)produce(Math.min(5,r));checks(dt);atmosphereTick(dt);
   const typing=document.activeElement&&document.activeElement.tagName==='INPUT'&&document.activeElement.type!=='range';
   cbOverTick();
   if(tideViewKey()!==paintedTide)dirty=1;
@@ -15588,9 +15820,21 @@ const DBG=[
   ['Вогники: затінок',()=>{dbgShellShore();giveI('lamp');s.f.horpyna=1;localEnter('shoreNiche')}],
   ['Старе дерево: двір',()=>{dbgSmallYard()}],
   ['«Ластівка»: дошка',()=>{dbgShellShore();s.f.wreck=1;s.f.hook=1;s.f.zinovii=1;s.f.looked=1}],
+  ['Явище: дзвін у тумані',()=>dbgAtmosphere('bell')],
+  ['Явище: світіння хвиль',()=>dbgAtmosphere('waves')],
+  ['Явище: морський силует',()=>dbgAtmosphere('silhouette')],
+  ['Явище: рак-самітник',()=>dbgAtmosphere('hermit')],
+  ['Явище: сліди з моря',()=>dbgAtmosphere('trails')],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 function dbgShellShore(){s.tabs.shore=1;s.tab='shore';s.at='';s.localZone='';s.dlg=[];s.dbgTide='low'}
+function dbgAtmosphere(id){
+  dbgShellShore();s.lastAct=Date.now();
+  if(id==='bell'){s.floors.gallery=1;s.tabs.hero=1;s.f.siege1=1;s.threat=48}
+  if(id==='waves')s.dbgPh='n';
+  if(id==='silhouette'&&mlaV()>=.7)s.threat=40;
+  if(!s.cb&&!s.raid&&!MG)atmosphereStart(id);
+}
 function dbgSmallYard(){s.tab='home';s.at='';s.localZone='';s.dlg=[];s.f.looked=1;s.f.zinovii=1}
  /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */
 function dbgSkip(sec){for(let r=sec;r>0;r-=5)produce(Math.min(5,r));const ms=sec*1000;for(const k in s.cd)s.cd[k]-=ms;

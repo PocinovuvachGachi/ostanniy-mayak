@@ -34,6 +34,7 @@ function act0(a,i){
   if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
+  if(a==='atmosObserve'){atmosphereObserve(i);return}
   if(a==='smallYard'){smallYardAction(i);return}
   if(a==='smallShore'){smallShoreAction(i);return}
   if(a==='manualPoint'){manualHookPoint(i);return}

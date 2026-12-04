@@ -45,7 +45,7 @@ function fxStars(dt,yMax,W){if(GR==='y')return;if(Math.random()<dt*4)FX.stars.pu
 function fxGlints(dt,n,area,inSea,warm){FX.gl=FX.gl||[];if(FX.gl.length<n*6&&Math.random()<dt*n*3){const x=fxR(area[0],area[2]),y=fxR(area[1],area[3]);if(inSea(x,y))FX.gl.push({x:Math.round(x*SK),y:Math.round(y*SK),l:0,m:fxR(.7,1.6),w:Math.random()<.4?2:1,c:warm?'h':'U'})}
   FX.gl=FX.gl.filter(g=>(g.l+=dt)<g.m);for(const g of FX.gl){const a=Math.sin(g.l/g.m*Math.PI)*(GR==='y'?.65:.5);for(let i=0;i<g.w;i++)fxPx(g.x+i,g.y,fxCol(g.c,a))}}
 /* Пасма Мли біля землі */
-function fxWisps(dt,y0,y1,W){const m=mlaV();if(m<.3)return;const a=(m-.3)/.7;for(const w of FX.wisp){w.x-=w.v*dt/W;if(w.x<-.2)w.x=1.2;const cx=w.x*W*SK,cy=(y0+w.y*(y1-y0))*SK,rx=w.r*SK,ry=rx*.28;
+function fxWisps(dt,y0,y1,W,m=mlaV()){if(m<.3)return;const a=(m-.3)/.7;for(const w of FX.wisp){w.x-=w.v*dt/W;if(w.x<-.2)w.x=1.2;const cx=w.x*W*SK,cy=(y0+w.y*(y1-y0))*SK,rx=w.r*SK,ry=rx*.28;
   for(let j=-ry;j<=ry;j+=1)for(let i=-rx;i<=rx;i+=1){const d=(i*i)/(rx*rx)+(j*j)/(ry*ry);if(d>=1)continue;const x=cx+i,y=cy+j;if((1-d)*a*.9>bay(x|0,y|0))fxPx(x,y,fxCol(d<.4?'6':'o',.35*a))}}}
 
 /* ---------- Двір ---------- */
@@ -100,7 +100,8 @@ function fxShore(dt){const k=SK,W=SW,t=FX.t;fxStars(dt,20,W);fxShoot(dt,20,W);fx
   /* промінь маяка (сам маяк за кадром) ковзає по воді: смуга теплих відблисків біжить морем */
   if(s.f.won&&GR!=='y'){const th=FX.t*.42,c=Math.cos(th),sn=Math.sin(th);if(c>.2){const bx=34+(1-sn)*.5*(W-34);FX.sw=FX.sw||[];if(FX.sw.length<14&&Math.random()<dt*10*c){const y=fxR(28,76),x=bx+fxR(-1,1)*12*(1-(y-26)/90);FX.sw.push({x:Math.round(x*k),y:Math.round(y*k),l:0,m:fxR(.5,1)})}}
     FX.sw=(FX.sw||[]).filter(g=>(g.l+=dt)<g.m);for(const g of FX.sw){const a=Math.sin(g.l/g.m*Math.PI)*.75;fxPx(g.x,g.y,fxCol('h',a));fxPx(g.x+1,g.y,fxCol('h',a*.6))}}
-  fxWisps(dt,40,100,W)}
+  if(atmosphereVisible()?.id==='waves')fxWaveAfterglow();
+  fxWisps(dt,40,100,W,shoreAtmosMist())}
 
 /* ---------- Маяк у розрізі ---------- */
 const twSea=(x,y)=>y>=206&&y<262&&(x<TCX-twO(y)-4||x>TCX+twO(y)+4);
