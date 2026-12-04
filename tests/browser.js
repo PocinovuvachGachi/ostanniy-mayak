@@ -3276,6 +3276,8 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+  await require('./browser/p477.js')(page,A);
+
   for (const e of errs) A(0, 'помилка в консолі: ' + e);
   await b.close();
   console.log('fails', fails);

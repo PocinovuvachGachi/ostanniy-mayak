@@ -10,10 +10,10 @@ const alive=c=>c.u.filter(u=>u.hp>0&&!isObj(u)&&!EN[u.t].ally);
 const DIFF_HP=1.12,DIFF_DMG=0.85;
 const ELITE={arm:{n:'броня',d:'+2 броні'},fury:{n:'лють',d:'+30% урону'},swift:{n:'прудкість',d:'+2 до ходу, +10% ухилення'},mist:{n:'туман',d:'+20% ухилення'},tough:{n:'живучість',d:'+50% здоров’я'}};
 const eliteCh=()=>Math.min(0.35,Math.max(0,(s.h.lvl-3)*0.045));
-function mkUnit(t,x,y,mult,o){const T=EN[t];const hp=Math.round(T.hp*(T.obj?1:(mult||1)*(T.ally?1:DIFF_HP)));const u={t,x,y,hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};
+function mkUnit(t,x,y,mult,o){const T=EN[t];const hp=Math.round(T.hp*(T.obj||T.exact?1:(mult||1)*(T.ally?1:DIFF_HP)));const u={t,x,y,hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};
   if(o&&o.elite&&!T.obj&&!T.boss&&!T.ally){const ks=Object.keys(ELITE);u.el=ks[Math.floor(Math.random()*ks.length)];if(u.el==='tough')u.hp=u.max=Math.round(hp*1.5)}
   if(T.amb)u.hid=1;return u}
-const uArm=u=>EN[u.t].arm+(u.el==='arm'?2:0)+(u.ward?2:0);
+const uArm=u=>u.t===SHELL_WIN&&u.shellPhase==='open'?0:EN[u.t].arm+(u.el==='arm'?2:0)+(u.ward?2:0);
 const HUMAN={scout:1,brute:1,smuggler:1,harpooner:1,medic:1};
 function unitAt(c,x,y){return c.u.find(u=>u.hp>0&&u.x===x&&u.y===y)}
 function los(c,x0,y0,x1,y1){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*4;
@@ -51,8 +51,8 @@ function cbEnd(k){const c=s.cb;if(c&&fxHold()){c.over=k;c.overT=Date.now()+300;i
   if(k==='lose')lose();else win()}
 function cbOverTick(){const c=s.cb;if(!c||!c.over)return;if(Date.now()<c.overT||Date.now()<fxBusy+650)return;const k=c.over;c.over=0;if(k==='lose')lose();else win();dirty=1}
 /* скільки може завдати ворог наприкінці ходу, якщо влучить (для попередження) */
-function foeThreat(c,u){const T=EN[u.t];if(u.hp<=0||isObj(u)||T.ally||u.hid||u.stun||u.role)return 0;const[k,v,,rg]=uIntent(u);const d=dist(u.x,u.y,c.hx,c.hy),mv=u.pin>0||u.snare>0?0:T.mv+(u.el==='swift'?2:0);
-  const m=(c.mult||1)*DIFF_DMG*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1)*(u.weak?.5:1)*(c.guard?1-guardPct(d<=1)/100:1);
+function foeThreat(c,u){const T=EN[u.t];if(u.hp<=0||isObj(u)||T.ally||u.hid||u.stun||u.role)return 0;const[k,v,,rg]=uIntent(u);if(u.t===SHELL_WIN&&k==='shellSweep')return shellZoneHas(u,c.hx,c.hy)?Math.max(1,v-armor()):0;const d=dist(u.x,u.y,c.hx,c.hy),mv=u.pin>0||u.snare>0?0:T.mv+(u.el==='swift'?2:0);
+  const m=(c.mult||1)*(T.exact?1:DIFF_DMG)*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1)*(u.weak?.5:1)*(c.guard?1-guardPct(d<=1)/100:1);
   const hit=(x,ign)=>Math.max(1,Math.round(x*m)-(ign?0:armor()));
   if(['hit','cold','wrap','charge'].includes(k))return d-1<=mv?hit(v*(u.wind?2:1)*(k==='charge'&&d>=2?1.3:1)+(T.pack?1:0),k==='cold'):0;
   if(['shoot','bolt','spit'].includes(k))return d<=(rg||1)+mv?hit(v,k==='bolt'):0;
@@ -63,7 +63,7 @@ const famRs=u=>!!s.rs['a_'+FAM[u.t]];
 const pierceBonus=()=>(s.h.ft.crack?1:0)+(s.rs.weak?1:0)+(s.rs.a_stone?1:0);
 const lastStand=()=>s.h.ft.last&&s.h.hp<maxHP()/3?1.5:1;
 
-function startFight(encId,win){if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];
+function startFight(encId,win){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFightReady()||!localState('shellShoal').lair||!localCanAct()))return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];
   const mult=(E0.mult||1)*(E0.fixed?1:E0.boss?1+(FOEST[stageNo()]-1)*.4:FOEST[stageNo()]),sn=snap(),hpm=win==='raid'&&fuL('hall')>=3?0.85:1;const u=E0.e.map(([t,x,y,role,ex])=>{const T=EN[t];if(!T.obj&&!T.ally)s.seenE[t]=1;const v=mkUnit(t,x,y,mult*hpm,{elite:!E0.noElite&&Math.random()<eliteCh()});if(role)v.role=role;if(ex)Object.assign(v,ex);if(T.ally&&s.h.ft.leader){v.hp=v.max=Math.round(v.max*1.5)}return v});
   const foes=u.filter(x=>!EN[x.t].obj&&!EN[x.t].ally);
   s.cb={enc:encId,a:E0.a,map:ARENA[E0.a].slice(),round:0,fire:[],fx:[],fxt:0,hx:E0.h[0],hy:E0.h[1],u,ap:maxAP()+(s.h.ft.shadow?2:0),guard:0,sand:0,wrap:0,breath:0,sel:u.indexOf(foes[0]),win,boss:!!E0.boss,cds:{},traps:[],mode:'',mult,sn,wmg:{},
@@ -88,7 +88,7 @@ function envTurn(c){c.round=(c.round||0)+1;const E0=ENC[c.enc]||{};
       c.u.push({t:tp,x:q[0],y:q[1],hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0});s.seenE[tp]=1;add.push(E(T.n));fxP({t:'appear',x:q[0],y:q[1]},160)}
     if(add.length)cbLog(`Підмога: ${add.join(', ')}!`)}}
 function cbLog(m){s.cb.log.unshift(m);if(s.cb.log.length>9)s.cb.log.length=9}
-function uIntent(u){const T=EN[u.t];return T.p[u.step%T.p.length]}
+function uIntent(u){if(u.t===SHELL_WIN&&own(SHELL_INTENTS,u.shellPhase))return SHELL_INTENTS[u.shellPhase];const T=EN[u.t];return T.p[u.step%T.p.length]}
 function uStance(u){const k=uIntent(u)[0];return STANCE[k]?k:''}
 function selU(){const c=s.cb;let u=c.u[c.sel];if(!u||u.hp<=0||u.hid||EN[u.t].ally||EN[u.t].struct){c.sel=c.u.findIndex(x=>x.hp>0&&!isObj(x)&&!x.hid&&!EN[x.t].ally);if(c.sel<0)c.sel=c.u.findIndex(x=>x.hp>0);u=c.u[c.sel]}return u}
 const fadeEva=()=>s.rs.a_fog?0:(s.eq.light?20:40);
@@ -122,7 +122,7 @@ function dmgTo(u,base,mult,pierce,src){const T=EN[u.t],c=s.cb;gripFree(c,u);let 
 function kill(u){const T=EN[u.t],c=s.cb;u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){explode(u);return}
   if(u.loot&&c){c.recov=(c.recov||0)+1;cbLog('Награбоване повернуто!')}
   if(T.burst&&c&&dist(u.x,u.y,c.hx,c.hy)<=1){const x=Math.max(1,Math.round(6*DIFF_DMG)-armor());s.h.hp-=x;fxP({t:'boom',x:u.x,y:u.y,cold:1},100);fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},80);cbLog(`${E(T.n)} розсипається крижаним вибухом: −${x} здоров’я.`)}
-  s.kills[u.t]=(s.kills[u.t]||0)+1;if(HUMAN[u.t]&&fac('silent')>-90)s.fac=Object.assign(s.fac||{},{silent:fac('silent')-1});if(T.loot)T.loot();if(u.el)add('coin',10);const gx=Math.round(T.xp*((s.cb&&s.cb.mult)||1)*(u.el?1.6:1)*((s.cb&&ENC[s.cb.enc]&&ENC[s.cb.enc].xpm)||1));xp(gx);cbLog(`${E(T.n)} переможено. +${gx} досвіду.`)}
+  s.kills[u.t]=(s.kills[u.t]||0)+1;if(HUMAN[u.t]&&fac('silent')>-90)s.fac=Object.assign(s.fac||{},{silent:fac('silent')-1});if(T.loot)T.loot();if(u.el)add('coin',10);const gx=Math.round(T.xp*((s.cb&&s.cb.mult)||1)*(u.el?1.6:1)*((s.cb&&ENC[s.cb.enc]&&ENC[s.cb.enc].xpm)||1));if(u.t===SHELL_WIN)return;xp(gx);cbLog(`${E(T.n)} переможено. +${gx} досвіду.`)}
 function explode(u){const c=s.cb,d=10*(s.h.ft.fire?2:1);cbLog(`Бочка з олією вибухає: ${d} урону всім поруч! Розлита олія горить.`);fxP({t:'boom',x:u.x,y:u.y},150);addFire(c,u.x,u.y);
   for(const v of c.u)if(v!==u&&v.hp>0&&!EN[v.t].struct&&dist(v.x,v.y,u.x,u.y)<=1){const T=EN[v.t];const x=Math.max(1,d-T.arm);v.hp-=x;v.burn=2;if(!T.obj){cbLog(`${E(T.n)}: −${x}, горить.`);fxP({t:'txt',x:v.x,y:v.y,v:'−'+x,k:'hit'},40)}if(v.hp<=0)kill(v)}
   if(dist(c.hx,c.hy,u.x,u.y)<=1){const x=Math.max(1,Math.round(d/2)-armor());s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},0);cbLog(`Вибух зачепив і тебе: −${x} здоров’я.`)}}
@@ -261,7 +261,8 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   else if(a==='c_breath'&&s.h.ft.breath&&!c.breath){c.breath=1;const v=Math.round(maxHP()*.3);s.h.hp=Math.min(maxHP(),s.h.hp+v);cbLog(`Друге дихання: +${v} здоров’я.`)}
   else if(a==='c_flee'&&!c.boss&&tileAt(c.a,c.hx,c.hy)==='E'){s.cb=null;s.at='';if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.85;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;raidEnd()}if(c.win===MARTIN_RATS_WIN&&s.localZone==='hold'){
     s.localZone='deck';say('Ти відступаєш до сходів і вибираєшся на палубу.','fight');save();
-  }else say('Ти виходиш із бою й повертаєшся до маяка.','fight');dirty=1;return}
+  }else if(c.win===SHELL_WIN){say('Ти відступаєш на сухий уступ мілини.','fight');save()}
+  else say('Ти виходиш із бою й повертаєшся до маяка.','fight');dirty=1;return}
   else if(a==='c_end'){endTurn();dirty=1;return}
   dirty=1;
   if(!surv()){cbEnd('lose');return}
@@ -295,18 +296,19 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
   if(u.hid){if(dist(u.x,u.y,c.hx,c.hy)<=2||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
   if(u.burn>0){u.burn--;u.hp-=3;cbLog(`${E(T.n)} горить: −3.`);fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.bleed>0){u.bleed--;const bd=u.bleedD||2;u.hp-=bd;cbLog(`${E(T.n)} стікає кров’ю: −${bd}.`);fxP({t:'txt',x:u.x,y:u.y,v:'−'+bd,k:'hit'},90);if(u.hp<=0){kill(u);return}}
-  if(u.stun){u.stun=0;unitTurnDone(u);cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
+  if(u.stun){u.stun=0;if(u.t===SHELL_WIN&&u.shellPhase==='open')u.shellPhase=u.hp<22?'guard':'';unitTurnDone(u);cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
   if(u.role&&roleAct(c,u)){unitTurnDone(u);return}
-  if(c.hidden){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);unitTurnDone(u);return}
+  if(c.hidden&&!(u.t===SHELL_WIN&&u.shellPhase)){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);unitTurnDone(u);return}
   const[k,v,nm,rg]=uIntent(u);
   const near=()=>dist(u.x,u.y,c.hx,c.hy)<=1;
-  const hurtHero=(x0,ign)=>{let x=x0*(c.mult||1)*DIFF_DMG*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1);if(u.weak){x*=0.5;u.weak=0}if(c.guard)x*=1-guardPct(near())/100;x=fxShield(c,Math.max(1,Math.round(x)-(ign?0:armor())));s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);return x};
+  const hurtHero=(x0,ign)=>{let x=x0*(c.mult||1)*(T.exact?1:DIFF_DMG)*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1);if(u.weak){x*=0.5;u.weak=0}if(c.guard)x*=1-guardPct(near())/100;x=fxShield(c,Math.max(1,Math.round(x)-(ign?0:armor())));s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);return x};
   const pinc=c.u.filter(v=>v.hp>0&&!isObj(v)&&!EN[v.t].ally&&dist(v.x,v.y,c.hx,c.hy)<=1).length>=2;
   const strike=(dmg,ign)=>{if(wolfBlock(c,u,dmg))return true;const ch=clamp(85+(pinc?10:0)-3*Math.max(0,s.h.a.dex-2)-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge'),5,95);fxP({t:'bump',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='cold'},110);
     if(Math.random()*100>=ch){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.wind=0;u.weak=0;
       if(s.eq.weapon&&Math.random()*100<3*s.h.k.melee+(s.h.ft.riposte?15:0)){cbLog('Контрудар!');dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m')}return false}
     if(s.eq.weapon==='sabre'&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
     const x=hurtHero(dmg*(u.wind?2:1),ign);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
+  if(u.t===SHELL_WIN){shellEnemyAct(c,u,k,v,near,strike,hurtHero);return}
   const al=c.u.find(v=>EN[v.t].ally&&v.hp>0&&dist(v.x,v.y,u.x,u.y)<=1);
   if(al&&['hit','cold','wrap','charge'].includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
   if(STANCE[k]){}
@@ -348,9 +350,14 @@ function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;
 let lastCb=null;
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];for(const w in c.wmg||{})g.push(`Майстерність «${IT[w].n}»: +${c.wmg[w]} (рівень ${wmLv(w)})`);
-  const foe=c.u.find(u=>!isObj(u));s.dlg=s.dlg||[];s.dlg.splice(q0,0,{k:'fight',title:'Перемога',img:foe?{t:'spr',id:foe.t}:null,body:`<p>${m||'Усіх ворогів переможено.'}</p>`,gains:g});if(persist&&c.win===MARTIN_RATS_WIN)save()}
+  const foe=c.u.find(u=>!isObj(u));s.dlg=s.dlg||[];s.dlg.splice(q0,0,{k:'fight',title:'Перемога',img:foe?{t:'spr',id:foe.t}:null,body:`<p>${m||'Усіх ворогів переможено.'}</p>`,gains:g});if(persist&&[MARTIN_RATS_WIN,SHELL_WIN].includes(c.win))save()}
 function finishWin(w){let m='';
-  if(w==='crab1'){s.f.crab1=1;xp(15);unlock('hero');add('fish',2);m='Ти розламуєш панцир. З краба вийде непогана вечеря.';say(m,'story')}
+  if(w===SHELL_WIN&&!s.f.shellbackWon){
+    s.f.shellbackWon=1;if(!has(SHELL_FRAGMENT))giveI(SHELL_FRAGMENT);xp(EN.shellback.xp);
+    m='На камені лишився фрагмент спірального панцира. Ти кладеш його до торби.';
+    chronRec({k:'boss',n:'Переможено: Панцирник',d:m,img:{t:'spr',id:SHELL_WIN},mj:1,ref:'boss:'+SHELL_WIN});say(m,'find');
+  }
+  else if(w==='crab1'){s.f.crab1=1;xp(15);unlock('hero');add('fish',2);m='Ти розламуєш панцир. З краба вийде непогана вечеря.';say(m,'story')}
   else if(w==='raid'){const L=s.h.lvl,k2=s.lure?2:1,c=lastCb||{};add('coin',5*L*k2);add('scrap',3*L*k2);xp(20*L*k2);if(s.lure){const x=['bomb','potion','net'][Math.floor(Math.random()*3)];giveI(x)}
     const br=[...new Set(c.broken||[])];s.dmgB=s.dmgB||{};for(const b of br)s.dmgB[b]=1;
     m=`${s.f.siege1?'':'Перша облога витримана. '}Мла відкочується від маяка. На піску лишилося те, що принесли нападники.${br.length?` Але зламано: ${br.map(b=>BD.find(x=>x.id===b).n.toLowerCase()).join(', ')}. Полагодь у вкладці «Вогнище».`:''}${c.stolen&&Object.keys(c.stolen).length?` Злодії винесли ${costTxt(c.stolen)}.`:''}`;raidEnd();say(m,'fight');s.c.raids=(s.c.raids||0)+1;if(s.c.raids===1||s.c.raids%5===0)mom('raid',s.c.raids===1?'Перша облога':`Відбито ${s.c.raids}-й набіг`,'Мла відкотилася від маяка, не взявши його.',{t:'scene',id:'shore'})}
@@ -358,12 +365,12 @@ function finishWin(w){let m='';
   else if(w&&w.indexOf('L:')===0){const id=w.slice(2),A=findA(id);trustAct(id);const dr=thrOn()?thrDrop(A.fight,A.once||ENC[A.fight].boss):0;if(dr)s.threat=Math.max(0,(s.threat||0)-dr);if(A.once)s.done[id]=1;m=A.win&&A.win();if(dr&&(s.threat||0)>=0)m=(m||'')+` <span class="m">Мла відступила від маяка на ${dr}.</span>`;say(m,'find');relicFor(A.fight)}
   dirty=1;return m}
 function lose(persist=true){const c=s.cb,lost=Math.floor(s.r.coin*0.2);s.r.coin-=lost;s.h.hp=Math.max(1,Math.round(maxHP()*0.3));s.cb=null;s.at='';
-  if(c.win===MARTIN_RATS_WIN){s.localZone='';s.tab='home'}
+  if([MARTIN_RATS_WIN,SHELL_WIN].includes(c.win)){s.localZone='';s.tab='home'}
   if(c.win==='crab1'){s.c.fish=0;unlock('hero')}
   if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.8;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;dmgRandom();raidEnd()}
-  const m=`Тебе здолали. Ти отямився біля вогнища${lost?` і недорахувався ${R('coin',lost)}`:''}.`;say(m,'fight');dlg({k:'fight',title:'Поразка',img:{t:'yard'},body:`<p>${m}</p>`,gains:[c.win==='crab1'?'Злови рибу та поїж на березі. До краба можна повернутися, коли будеш готовий.':'З’їж рибу чи провізію або скористайся лікувальним предметом.','Спробуй іншу зброю: кожна потрібна проти свого ворога.','Укриття, вміння, пояс і захисна стійка рятують життя.']});dirty=1;if(persist&&c.win===MARTIN_RATS_WIN)save()}
-function quickOk(encId){const E0=ENC[encId];return!!s.f.quick&&!E0.boss&&E0.e.filter(([t])=>!EN[t].obj).every(([t])=>s.kills[t]>0)}
-function quickFight(encId,win){if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];let hp=s.h.hp;
+  const m=`Тебе здолали. Ти отямився біля вогнища${lost?` і недорахувався ${R('coin',lost)}`:''}.`;say(m,'fight');dlg({k:'fight',title:'Поразка',img:{t:'yard'},body:`<p>${m}</p>`,gains:[c.win==='crab1'?'Злови рибу та поїж на березі. До краба можна повернутися, коли будеш готовий.':'З’їж рибу чи провізію або скористайся лікувальним предметом.','Спробуй іншу зброю: кожна потрібна проти свого ворога.','Укриття, вміння, пояс і захисна стійка рятують життя.']});dirty=1;if(persist&&[MARTIN_RATS_WIN,SHELL_WIN].includes(c.win))save()}
+function quickOk(encId){const E0=ENC[encId];return!!s.f.quick&&!E0.boss&&!E0.noQuick&&E0.e.filter(([t])=>!EN[t].obj).every(([t])=>s.kills[t]>0)}
+function quickFight(encId,win){if(ENC[encId].noQuick||win===SHELL_WIN)return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];let hp=s.h.hp;
   const units=E0.e.filter(([t])=>!EN[t].obj&&!EN[t].ally).map(([t])=>({T:EN[t],hp:EN[t].hp*DIFF_HP*(E0.mult||1)}));
   const avg=T=>{const o=T.p.filter(p=>['hit','cold','wrap','shoot','bolt','wave','spit','charge'].includes(p[0]));return o.length?o.reduce((a,p)=>a+p[1],0)/T.p.length:0};
   let g=0;

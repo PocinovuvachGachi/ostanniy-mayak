@@ -37,7 +37,7 @@ function zinoviiAsk(id){
 const zinoviiTopicGroup=(title,html)=>html?`<div class="zinovii-topic"><h3>${title}</h3><div class="act zinovii-topics">${html}</div></div>`:'';
 function zinoviiFindButtons(){
   return (martinLadleReady()?btn(MARTIN_LADLE_LABEL,'martinLadle','card'):'')+
-    (martinLogReady()?btn(MARTIN_LOG_LABEL,'martinLog','card'):'')+zhFindButtons();
+    (martinLogReady()?btn(martinLogLabel(),'martinLog','card'):'')+martinObjectButtons()+zhFindButtons();
 }
 function zinoviiCardBody(){
   const {role}=MST.zinovii;

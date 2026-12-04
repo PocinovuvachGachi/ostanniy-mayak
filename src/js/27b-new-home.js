@@ -179,6 +179,7 @@ function nhTopicsHorpyna(){
   L.push({id:'hutor',label:'Про хутір',text:'Над нашою затокою стояло шість хат. Сіті сохли на тинах, восени коптили рибу на всю зиму. Тепер там попіл. Не хочу про це довго, хранителю.'+
     (m==='met'?' Мирон каже, що колись відбудуємо. Може, й так.':'')});
   L.push(nhWeaveTopic());
+  if(horpynaPresent()&&shellsStudied())L.push({id:'shells',label:'Про мушлі відпливу',text:SHELL_HINT});
   L.push({id:'zinovii',label:'Про Зиновія',text:z.party?'Зиновій каже, що пиріг треба солити дужче. А я кажу — менше. Хай собі сперечається, зате є з ким.':
     'Зиновій каже, що рибу треба коптити. А я кажу: в’ялити на вітрі, і край. Сперечаємося щовечора. То й добре.'});
   if(z.offer)L.push({id:'petryk',label:'Про Петрика',text:'Він не боїться ні крабів, ні вітру. Боїться тільки туману, хоч і не зізнається. Батько його теж нічого не боявся. Рибалив, доки звичайний шторм не забрав його човен. Задовго до туману, хранителю. Ми тоді й навчилися жити самі.'});
@@ -233,6 +234,7 @@ function nhAsk(key){
   else{
     if(d.nhConversation!=='menu')return;
     const topic=NH_NPC[who].topics().find(t=>t.id===id);if(!topic)return;
+    if(who==='horpyna'&&id==='shells')s.f.shellHint=1;
     s.dlg[0]={k:'story',nhConversation:topic.id,nhWho:who,title:topic.label,img:{t:'face',id:NH_NPC[who].face},
       body:`<p>${Q(topic.text)}</p>`,btns:[['Ще запитання','nhAsk',who+':back'],['Закінчити розмову','dlgok']]};
   }

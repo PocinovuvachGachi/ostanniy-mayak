@@ -97,7 +97,7 @@ function artCtx(){return popB==='cl:shelf'?'shelf':s.tab==='journal'?'journal':'
 // Реєстр дій огляду. Кожна дія: ready(id,ctx) — чи доступна саме тут; html(id,ctx); hint(id,ctx) — де її можна виконати.
 const ART_ACTS=[
   {id:'read',ready:id=>isDoc(id)&&!s.oddRead[id],html:id=>btn('Прочитати','artRead',id)},
-  {id:'show',ready:(id,ctx)=>ctx==='shelf'&&!!OD[id].show?.ready(),html:id=>btn(OD[id].show.label,OD[id].show.act),
+  {id:'show',ready:(id,ctx)=>ctx==='shelf'&&!!OD[id].show?.ready(),html:id=>btn(typeof OD[id].show.label==='function'?OD[id].show.label():OD[id].show.label,OD[id].show.act),
     hint:(id,ctx)=>ctx==='journal'&&OD[id].show?.ready()?'Показати можна біля полиці в нижній залі маяка або в розмові із Зиновієм.':''},
   {id:'gift',ready:(id,ctx)=>ctx==='shelf'&&!!OD[id].gift&&!s.oddFate[id]&&OD[id].gift.ready(),html:id=>btn(OD[id].gift.label,'shelfGive',id),
     hint:(id,ctx)=>ctx==='journal'&&OD[id].gift&&!s.oddFate[id]&&OD[id].gift.ready()?'Передати річ можна біля полиці в нижній залі маяка.':''},
@@ -180,7 +180,7 @@ const CLUE={
   'martin.navLog':{topic:'martin',kind:'part',known:()=>!!s.localProgress?.hold?.navLog,text:()=>'Зворот сторінки суднового журналу: '+Q(NAV_REVERSE),ref:'odd:logpage'},
   'martin.navTalk':{topic:'martin',kind:'say',known:()=>!!s.localProgress?.hold?.navTalk,text:()=>'Зиновій про позначки на кільцях: '+Q(NAV_TALK_Q)},
   'martin.ladle':{topic:'martin',kind:'say',known:()=>!!s.f.martinLadleStory,text:()=>'Зиновій про черпак: '+Q(MARTIN_LADLE_Q),ref:'odd:mladle'},
-  'martin.logMargin':{topic:'martin',kind:'say',known:()=>!!s.f.martinLogStory,text:()=>MARTIN_LOG_MARGIN+' Зиновій: '+Q(MARTIN_LOG_Q),ref:'odd:logpage'},
+  'martin.logMargin':{topic:'martin',kind:'say',known:()=>!!s.f.martinLogStory,text:()=>MARTIN_LOG_MARGIN+' Зиновій: '+Q(MARTIN_LOG_Q+('martinLogHeardTracks' in s.f?' '+martinLogMemory(s.f.martinLogHeardTracks):'')),ref:'odd:logpage'},
   // P4.7.4: фізична знахідка, а не висновок із написів (сховок можна знайти й без жодного прочитаного каменя).
   'stones.cache':{topic:'stones',kind:'fact',known:()=>!!s.f.cache,text:()=>'Під плитою біля вогнища в нижній залі знайшовся сховок Остапа.',ref:'odd:keeperkey'},
   // Зв'язок — лише коли прочитано всі три написи й сховок уже відкрито; лише фактично прочитані слова.
@@ -210,7 +210,8 @@ function notesHTML(sel){
   for(const kind of ['fact','obs','found','part','say','doc','item','hyp']){
     const F=facts.filter(f=>f.kind===kind);if(!F.length)continue;
     h+=`<h4>${NOTE_KINDS[kind]}</h4><ul class="notes-l">${F.map(f=>{
-      const link=f.ref&&f.ref.startsWith('odd:')&&oddKnown(f.ref.slice(4))?btn(kind==='doc'||kind==='item'?f.text:'Відкрити','artOpen',f.ref.slice(4),{cls:'set-link'}):'';
+      const link=f.ref&&f.ref.startsWith('odd:')&&oddKnown(f.ref.slice(4))?btn(kind==='doc'||kind==='item'?f.text:'Відкрити','artOpen',f.ref.slice(4),{cls:'set-link'}):
+        f.ref&&refValid(f.ref)&&refTopic(f.ref)&&refTopic(f.ref)!==cur.id?btn('Нотатки: '+NOTE_TOPICS.find(t=>t.id===refTopic(f.ref)).n,'noteOpen',refTopic(f.ref),{cls:'set-link'}):'';
       return `<li>${f.img?`<span class="note-img">${pimg(f.img,f.iw||54,f.ih||34,'','')}</span>`:''}${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
   }
   return h+'</div>';
@@ -225,11 +226,11 @@ const CHRON_REF={
   set:{valid:st=>own(OSET,st)&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
   // Приховані місця: відсік «Мартина» й прохід у нижній залі маяка (P4.7.4); перехід — до теми їхнього дослідження.
   zone:{valid:id=>id==='navigator'?!!s.localProgress?.hold?.navOpen:id==='keeper'?!!s.localProgress?.hall?.open:
-      id==='kstudy'?!!s.localProgress?.hall?.open&&!!s.localProgress?.kstudy?.visited:false,
-    topic:id=>id==='keeper'?'keeper':id==='kstudy'?'legacy':'martin'},
+      id==='kstudy'?!!s.localProgress?.hall?.open&&!!s.localProgress?.kstudy?.visited:id==='shellShoal'&&!!s.f.shellShoal,
+    topic:id=>id==='keeper'?'keeper':id==='kstudy'?'legacy':id==='shellShoal'?'shells':'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
   loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
-  boss:{valid:t=>own(EN,t)&&!!EN[t].boss}
+  boss:{valid:t=>own(EN,t)&&(t===SHELL_WIN?!!s.f.shellbackWon:!!EN[t].boss)}
 };
 const refSplit=ref=>{const i=typeof ref==='string'?ref.indexOf(':'):-1;return i<1?null:[ref.slice(0,i),ref.slice(i+1)]};
 const refType=r=>r&&own(CHRON_REF,r[0])?CHRON_REF[r[0]]:null;

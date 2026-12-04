@@ -38,25 +38,28 @@ function martinLadleTalk(fromFind){
 }
 
 const MARTIN_LOG_LABEL='Показати сторінку Зиновію';
+const martinLogLabel=()=>s.oddRead.logpage?MARTIN_LOG_LABEL:'Прочитати сторінку разом із Зиновієм';
 const MARTIN_LOG_MARGIN='На полях проступають дві нерівні лінії, від намальованого борту до дверей камбуза.';
 const MARTIN_LOG_Q='Боцманів почерк. Він усе занотовував, навіть коли здавалося, що то дрібниця.';
 const martinLogReady=()=>!!(s.odd.logpage&&s.f.zinovii&&!s.f.martinLogStory);
-OD.logpage.show={label:MARTIN_LOG_LABEL,act:'martinLog',ready:martinLogReady};
-OD.logpage.btns=()=>martinLogReady()?[
-  ['Продовжити','dlgok'],
-  [MARTIN_LOG_LABEL,'martinLog','find']
-]:undefined;
+OD.logpage.show={label:martinLogLabel,act:'martinLog',ready:martinLogReady};
+OD.logpage.btns=()=>[
+  ['Прочитати сторінку','dlgok'],
+  ...(martinLogReady()?[[martinLogLabel(),'martinLog','find']]:[])
+];
 function martinLogTalk(fromFind){
   if(!martinLogReady()||(fromFind?s.dlg[0]?.odd!=='logpage':s.dlg.length>0))return;
   s.f.martinLogStory=1;readOddDocument('logpage');
-  const memory=s.f.tracks
-    ? 'Пам’ятаєш сліди біля маяка? Коли ми їх побачили, я впізнав той холодний пісок. На «Мартині» він лежав біля дверей камбуза.'
-    : 'Отут він приписав: «Палуба суха, а біля дверей пісок». Ми тоді ще не знали, звідки той пісок';
+  s.f.martinLogHeardTracks=s.f.tracks?1:0;
+  const memory=martinLogMemory(s.f.martinLogHeardTracks);
   const story={k:'story',title:'На полях журналу',img:{t:'face',id:'zinovii'},
     body:`<p>Зиновій нахиляє аркуш до вогню. ${MARTIN_LOG_MARGIN}</p><p>${Q(MARTIN_LOG_Q+' '+memory)}.</p>`};
   if(fromFind){s.dlg[0]=story;dirty=1}
   else dlg(story);
 }
+const martinLogMemory=sawTracks=>sawTracks
+    ? 'Пам’ятаєш сліди біля маяка? Коли ми їх побачили, я впізнав той холодний пісок. На «Мартині» він лежав біля дверей камбуза.'
+    : 'Отут він приписав: «Палуба суха, а біля дверей пісок». Ми тоді ще не знали, звідки той пісок';
 
 Object.assign(SHF,{
   tracks:{n:'Сліди на мокрому піску',npc:1,tip:'Натисни, щоб роздивитися.',pos:[88,90],
