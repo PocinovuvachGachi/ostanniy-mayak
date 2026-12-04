@@ -99,7 +99,7 @@ function localState(id){
 }
 const localCanAct=()=>!s.cb&&!s.raid&&!MG&&(!s.dlg.length||s.bellHold&&s.dlg[0].k!=='fight');
 const localEntries=()=>Object.keys(LOCAL_ZONES).filter(id=>localContext(id)&&(LOCAL_ZONES[id].parent||'')===localCurrent());
-function localSwitch(id){deckHaulAt=0;if(typeof xlReset==='function')xlReset();s.localZone=id;popB='';dirty=1;save()}
+function localSwitch(id){deckHaulAt=0;if(typeof xlReset==='function')xlReset();manualHookReset();s.localZone=id;popB='';dirty=1;save()}
 function localEnter(id){
   if(!localCanAct()||!localEntries().includes(id))return false;
   localState(id).visited=1;localSwitch(id);xlOnEnter(id);localDef(id).onEnter?.(localState(id));return true;

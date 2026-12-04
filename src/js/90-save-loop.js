@@ -12,6 +12,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   grotSanitize();
   medSanitize();
   shellCombatSanitize();
+  smallSecretsSanitize();
   toolsSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
@@ -83,7 +84,8 @@ document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;co
   clearTimeout(lpT);lpF=0;const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{lpF=1;showTip(el,x,y)},450)});
 document.addEventListener('pointerup',()=>clearTimeout(lpT));
 document.addEventListener('click',e=>{if(popB&&!e.target.closest('.bpop,[data-a="bpop"]')&&!((popB==='cl:shelf'||residentCard(popB))&&e.target.closest('#dlg'))){popB='';dirty=1;if(!e.target.closest('[data-a]'))render()}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popB){
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&manualHookStop()){render();return}
+  if(e.key==='Escape'&&popB){
   const zinovii=popB===ZINOVII_CARD,resident=nhCardId(popB)?popB:'';
   if((zinovii||resident)&&!localCanAct())return;
   popB='';render();if(zinovii)focusZinoviiCard(false);if(resident)focusNhCard(resident,false);

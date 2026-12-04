@@ -9,7 +9,7 @@ function zinoviiConversationTopics(){
   const topics=[{id:'martin',label:'Про «Мартин»',text:'Ми йшли на маяк, а вогню не було видно. Ту ніч не забудеш.'}];
   if(s.bdSeen?.smoke||s.b.smoke)topics.push({id:'smoke',label:'Про коптильню',text:'Рибу треба берегти. Добре підібрані тріски, тихий дим — і припаси не переведуться так швидко.'});
   if(s.tabs.kitchen)topics.push({id:'kitchen',label:'Про казан',text:'Казан не любить поспіху. Підкидай тріски, коли вогонь стихає. За рівним кипінням легше встежити.'});
-  return [...topics,...zhTopics()];
+  return [...topics,...zhTopics(),...smallZinTopics()];
 }
 function zinoviiConversationMenu(){
   return {k:'story',zinoviiConversation:'menu',title:'Розмова із Зиновієм',img:{t:'face',id:'zinovii'},
@@ -28,6 +28,7 @@ function zinoviiAsk(id){
   else{
     if(d.zinoviiConversation!=='menu')return;
     const topic=zinoviiConversationTopics().find(t=>t.id===id);if(!topic)return;
+    topic.heard?.();
     s.dlg[0]={k:'story',zinoviiConversation:topic.id,title:topic.label,img:{t:'face',id:'zinovii'},
       body:`<p>${Q(topic.text)}</p>`,
       btns:[['Ще запитання','zinoviiAsk','back'],['Закінчити розмову','dlgok']]};

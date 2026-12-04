@@ -118,7 +118,8 @@ LOCAL_ZONES.grotto={tab:'shore',at:'',parent:'',title:()=>'Припливний 
     // Одним каменем — одна позначка; вона лишається на стіні назавжди.
     mark:{label:'Позначити крейдою безпечний рівень',ready:p=>!!p.chalk&&!p.mark,run(p){p.mark=1;say(GROT_TXT.mark,'world')}},
     minerals:{label:'Оглянути прожилки під склепінням',x:140,y:12,art:seen=>grotMineralArt(seen),text:GROT_TXT.minerals},
-    algae:{label:'Оглянути водорості',x:173,y:52,art:seen=>grotAlgaeArt(seen),text:GROT_TXT.algae},
+    algae:{label:'Оглянути водорості',x:173,y:52,art:seen=>grotAlgaeArt(seen),text:GROT_TXT.algae,
+      run(p){p.algae=1;say(GROT_TXT.algae,'world');blueCompare()}},
     pool:{label:'Оглянути водойму',x:GROT_POOL.x,y:GROT_POOL.y,art:seen=>grotPoolArt(seen),text:()=>grotPoolText()},
     // Закидання — штатна дія вудки з тим самим cooldown; особливий улов вирішує grotRoll.
     cast:{label:'Закинути вудку',ready:()=>!!s.f.rod&&!grotBite(),x:90,y:70,art:()=>grotRodArt(false),artKey:()=>0,

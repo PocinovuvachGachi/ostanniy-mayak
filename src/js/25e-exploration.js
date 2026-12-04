@@ -53,6 +53,7 @@ const XL_FINE={hold:{navMarks:{need:'fine'}}};
 function toolsSanitize(){
   // Режим, пляма й утримання не зберігаються: після завантаження завжди звичайні руки.
   if(typeof XL!=='undefined')xlReset();
+  manualHookReset();
   const t=s.tools;
   const ok=t&&typeof t==='object'&&!Array.isArray(t);
   const open={},src=ok&&t.open&&typeof t.open==='object'&&!Array.isArray(t.open)?t.open:{};
@@ -89,10 +90,11 @@ const XTOOLS={
 const toolActive=()=>Object.keys(XTOOLS).find(k=>XTOOLS[k].active())||'';
 // «Руки» вимикають будь-який активний режим; повторне натискання інструмента — теж. Один режим за раз.
 function toolSelect(id){
+  manualHookGuard();
   const cur=toolActive();
   if(id==='hands'){if(cur&&XTOOLS[cur].stop())XL.refocus=cur;return}
   const T=XTOOLS[id];
-  if(!T||!toolOpen(id)||!T.where())return;
+  if(!own(XTOOLS,id)||!T||!toolOpen(id)||!T.where())return;
   if(cur===id){if(T.stop())XL.refocus=id;return}
   if(cur)XTOOLS[cur].stop();
   T.start();
@@ -262,7 +264,8 @@ function xlAim(id,k){
 }
 // Перший фактичний вхід до трюму зі світлом відкриває ручну функцію ліхтаря й коротку довідку.
 function xlOnEnter(id){
-  if(!['hold','kstudy','grotto'].includes(id)||!holdLight())return;
-  toolUnlock('light');
+  if(!['hold','kstudy','grotto','hall','shoreNiche'].includes(id)||!holdLight())return;
+  if(id==='hall'||id==='shoreNiche'){if(!toolUnlock('light'))return}
+  else toolUnlock('light');
   tutOffer('xlight');
 }

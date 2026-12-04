@@ -180,7 +180,7 @@ function localEntryHS(W,H){
   return localEntries().map(id=>{
     const z=localDef(id);
     if(!z.entryArt)return '';
-    return ob('zone:enter:'+id,'zoneEnter',id,obURL('zone:entry:'+id,()=>HI(z.entryArt)()),z.entryX,z.entryY,W,H,z.entry,'<b>'+z.entry+'</b>',{pulse:z.entryCalm?0:1});
+    return ob('zone:enter:'+id,'zoneEnter',id,obURL('zone:entry:'+id+(z.entryArtKey?.()||''),()=>HI(z.entryArt)()),z.entryX,z.entryY,W,H,z.entry,'<b>'+z.entry+'</b>',{pulse:z.entryCalm?0:1});
   }).join('');
 }
 const DECK_HAUL_MS=950;
