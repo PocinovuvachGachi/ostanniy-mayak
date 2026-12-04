@@ -37,6 +37,11 @@ if(art)fs.mkdirSync(art,{recursive:true});
         else if(touch)await loc.tap();
         else await loc.click();
       };
+      const shot=async name=>{
+        await p.waitForFunction(()=>getComputedStyle(document.getElementById('cbin')).display==='none'||
+          Number(getComputedStyle(document.getElementById('cbin')).opacity)<.02);
+        await p.locator('.tac').screenshot({path:path.join(art,name),style:'#toast { visibility:hidden }'});
+      };
       const cell=(x,y)=>p.locator('[data-a="c_cell"][data-i="'+x+','+y+'"]');
       for(const enc of ['rats','raid']){
         const snapshot=raw.find(e=>e.enc===enc&&!e.s.f.fordDone)?.s;
@@ -56,7 +61,7 @@ if(art)fs.mkdirSync(art,{recursive:true});
             intentChip:!!el?.querySelector('.uin')};
         });
         assert.equal(after.pos,v.target);
-        if(art&&enc==='raid'&&width===1280)await p.screenshot({path:path.join(art,'03-raid-1280.png')});
+        if(art&&enc==='raid'&&width===1280)await shot('03-raid-1280.png');
         console.log(JSON.stringify({width,enc,v,after}));
       }
       await restore(shell);
@@ -73,7 +78,7 @@ if(art)fs.mkdirSync(art,{recursive:true});
       assert.ok(danger>1);
       const shellA11y=await p.locator('.shell-danger').first().getAttribute('aria-label');
       assert.match(shellA11y,/Зона сильного удару/);
-      if(art&&width!==1280)await p.screenshot({path:path.join(art,width===360?'01-shellback-360.png':'02-shellback-390.png')});
+      if(art&&width!==1280)await shot(width===360?'01-shellback-360.png':'02-shellback-390.png');
       console.log(JSON.stringify({width,enc:'shellback',danger,a11y:shellA11y,errors}));
       assert.deepEqual(errors,[]);
       await p.close();
