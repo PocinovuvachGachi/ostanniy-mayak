@@ -1383,6 +1383,18 @@ button.nw[data-q="opt"]::after{display:none}
 @keyframes grot-swim{from{translate:0 0}to{translate:30% 4%}}
 @keyframes grot-drip{0%,70%{opacity:0;translate:0 0}72%{opacity:.9}100%{opacity:0;translate:0 900%}}
 .grot-found{margin-top:6px}
+
+/* Мушлева мілина й медальйон */
+.grid .shell-danger { box-shadow: inset 0 0 0 2px #ff9b52; background-color: #672817; }
+.grid .shell-danger::before { content: ''; position: absolute; inset: 2px; pointer-events: none;
+  background: repeating-linear-gradient(135deg, transparent 0 5px, #d5563266 5px 8px); }
+.med-surface { text-align: center; }
+.med-surface img { display: block; width: min(100%, 208px); height: auto; aspect-ratio: 1; margin: .35rem auto;
+  touch-action: none; user-select: none; cursor: grab; }
+.med-surface img:active { cursor: grabbing; }
+.med-bench .act button { min-height: 44px; touch-action: manipulation; }
+
+.med-bench.sheet { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
 </style>
 </head>
 <body>
@@ -4097,7 +4109,7 @@ function fresh(){return{qj:questFresh(true),
   kitchenOrder:null,nhOrder:null,healingV:1,winchMigrationV:1,potTransfer:{grantedLevels:0,legacyCrew:0,inheritedDamage:{}},portableWinch:{discussed:0,restored:0,mountedAt:null},r:Object.fromEntries(RES.map(k=>[k,0])),play:0,tideEpoch:null,reserveFree:{},novUsed:{},novLast:'',tutSeen:{},tutPending:[],eraT:[0],nv:{},nvU:{},mom:[{t:0,k:'start',n:'Пробудження',d:'Ти прокидаєшся в темряві з єдиною жариною в долонях.',img:null,mj:1,e:0}],on:{},fac:{rot:0,cape:0,sails:0,silent:-50},req:{},reqT:{},threat:0,def:{},dmgB:{},glSeen:{},fu:{},exp:[],beam:0,wf:{},mst:{},pop:0,popT:0,wk:{},bog:0,bogFail:0,ht:'gear',sig:0,pack:[],belt:[],wm:{},wup:{},dlg:[],raid:0,raidT:0,
   tot:{ember:0,wood:0,scrap:0,fish:0},
   seen:{ember:1},tabs:{home:1},tab:'home',newTab:{},
-  f:{},fishSpecies:{},hookWater:{gathers:0,pulls:0,wait:0,pending:null},rakeSand:{actions:0,searched:0,lastId:0,wait:0,dry:null,wet:null,wetDeferred:false},shfCyc:null,shfDeferred:{},musselCyc:null,c:{gather:0,fish:0,wins:0},cd:{},b:{},floors:{},rs:{},
+  f:{},medallionCasts:0,medallion:{side:'face',face:0,back:0,faceSeen:0,backSeen:0},fishSpecies:{},hookWater:{gathers:0,pulls:0,wait:0,pending:null},rakeSand:{actions:0,searched:0,lastId:0,wait:0,dry:null,wet:null,wetDeferred:false},shfCyc:null,shfDeferred:{},musselCyc:null,c:{gather:0,fish:0,wins:0},cd:{},b:{},floors:{},rs:{},
   h:{lvl:1,xp:0,hp:25,pts:0,sp:0,fp:0,a:{str:2,dex:2,con:2,per:2,int:2},k:{melee:0,mech:0,stealth:0,speech:0,craft:0},ft:{}},
   eq:{weapon:'',ranged:'',armor:'',light:'',charm:''},inv:{},
   pages:[],books:[],odd:{},oddRead:{},oddFate:{},zh:{},nh:{},pk:{},amber:{},shoreFindMiss:{},poolFindCyc:null,localZone:'',localProgress:{},tools:{open:{},fold:0},met:{},seenE:{},kills:{},disc:{},done:{},visited:{},wrong:{},
@@ -4390,10 +4402,10 @@ const alive=c=>c.u.filter(u=>u.hp>0&&!isObj(u)&&!EN[u.t].ally);
 const DIFF_HP=1.12,DIFF_DMG=0.85;
 const ELITE={arm:{n:'броня',d:'+2 броні'},fury:{n:'лють',d:'+30% урону'},swift:{n:'прудкість',d:'+2 до ходу, +10% ухилення'},mist:{n:'туман',d:'+20% ухилення'},tough:{n:'живучість',d:'+50% здоров’я'}};
 const eliteCh=()=>Math.min(0.35,Math.max(0,(s.h.lvl-3)*0.045));
-function mkUnit(t,x,y,mult,o){const T=EN[t];const hp=Math.round(T.hp*(T.obj?1:(mult||1)*(T.ally?1:DIFF_HP)));const u={t,x,y,hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};
+function mkUnit(t,x,y,mult,o){const T=EN[t];const hp=Math.round(T.hp*(T.obj||T.exact?1:(mult||1)*(T.ally?1:DIFF_HP)));const u={t,x,y,hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};
   if(o&&o.elite&&!T.obj&&!T.boss&&!T.ally){const ks=Object.keys(ELITE);u.el=ks[Math.floor(Math.random()*ks.length)];if(u.el==='tough')u.hp=u.max=Math.round(hp*1.5)}
   if(T.amb)u.hid=1;return u}
-const uArm=u=>EN[u.t].arm+(u.el==='arm'?2:0)+(u.ward?2:0);
+const uArm=u=>u.t===SHELL_WIN&&u.shellPhase==='open'?0:EN[u.t].arm+(u.el==='arm'?2:0)+(u.ward?2:0);
 const HUMAN={scout:1,brute:1,smuggler:1,harpooner:1,medic:1};
 function unitAt(c,x,y){return c.u.find(u=>u.hp>0&&u.x===x&&u.y===y)}
 function los(c,x0,y0,x1,y1){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*4;
@@ -4431,8 +4443,8 @@ function cbEnd(k){const c=s.cb;if(c&&fxHold()){c.over=k;c.overT=Date.now()+300;i
   if(k==='lose')lose();else win()}
 function cbOverTick(){const c=s.cb;if(!c||!c.over)return;if(Date.now()<c.overT||Date.now()<fxBusy+650)return;const k=c.over;c.over=0;if(k==='lose')lose();else win();dirty=1}
 /* скільки може завдати ворог наприкінці ходу, якщо влучить (для попередження) */
-function foeThreat(c,u){const T=EN[u.t];if(u.hp<=0||isObj(u)||T.ally||u.hid||u.stun||u.role)return 0;const[k,v,,rg]=uIntent(u);const d=dist(u.x,u.y,c.hx,c.hy),mv=u.pin>0||u.snare>0?0:T.mv+(u.el==='swift'?2:0);
-  const m=(c.mult||1)*DIFF_DMG*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1)*(u.weak?.5:1)*(c.guard?1-guardPct(d<=1)/100:1);
+function foeThreat(c,u){const T=EN[u.t];if(u.hp<=0||isObj(u)||T.ally||u.hid||u.stun||u.role)return 0;const[k,v,,rg]=uIntent(u);if(u.t===SHELL_WIN&&k==='shellSweep')return shellZoneHas(u,c.hx,c.hy)?Math.max(1,v-armor()):0;const d=dist(u.x,u.y,c.hx,c.hy),mv=u.pin>0||u.snare>0?0:T.mv+(u.el==='swift'?2:0);
+  const m=(c.mult||1)*(T.exact?1:DIFF_DMG)*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1)*(u.weak?.5:1)*(c.guard?1-guardPct(d<=1)/100:1);
   const hit=(x,ign)=>Math.max(1,Math.round(x*m)-(ign?0:armor()));
   if(['hit','cold','wrap','charge'].includes(k))return d-1<=mv?hit(v*(u.wind?2:1)*(k==='charge'&&d>=2?1.3:1)+(T.pack?1:0),k==='cold'):0;
   if(['shoot','bolt','spit'].includes(k))return d<=(rg||1)+mv?hit(v,k==='bolt'):0;
@@ -4443,7 +4455,7 @@ const famRs=u=>!!s.rs['a_'+FAM[u.t]];
 const pierceBonus=()=>(s.h.ft.crack?1:0)+(s.rs.weak?1:0)+(s.rs.a_stone?1:0);
 const lastStand=()=>s.h.ft.last&&s.h.hp<maxHP()/3?1.5:1;
 
-function startFight(encId,win){if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];
+function startFight(encId,win){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFightReady()||!localState('shellShoal').lair||!localCanAct()))return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];
   const mult=(E0.mult||1)*(E0.fixed?1:E0.boss?1+(FOEST[stageNo()]-1)*.4:FOEST[stageNo()]),sn=snap(),hpm=win==='raid'&&fuL('hall')>=3?0.85:1;const u=E0.e.map(([t,x,y,role,ex])=>{const T=EN[t];if(!T.obj&&!T.ally)s.seenE[t]=1;const v=mkUnit(t,x,y,mult*hpm,{elite:!E0.noElite&&Math.random()<eliteCh()});if(role)v.role=role;if(ex)Object.assign(v,ex);if(T.ally&&s.h.ft.leader){v.hp=v.max=Math.round(v.max*1.5)}return v});
   const foes=u.filter(x=>!EN[x.t].obj&&!EN[x.t].ally);
   s.cb={enc:encId,a:E0.a,map:ARENA[E0.a].slice(),round:0,fire:[],fx:[],fxt:0,hx:E0.h[0],hy:E0.h[1],u,ap:maxAP()+(s.h.ft.shadow?2:0),guard:0,sand:0,wrap:0,breath:0,sel:u.indexOf(foes[0]),win,boss:!!E0.boss,cds:{},traps:[],mode:'',mult,sn,wmg:{},
@@ -4468,7 +4480,7 @@ function envTurn(c){c.round=(c.round||0)+1;const E0=ENC[c.enc]||{};
       c.u.push({t:tp,x:q[0],y:q[1],hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0});s.seenE[tp]=1;add.push(E(T.n));fxP({t:'appear',x:q[0],y:q[1]},160)}
     if(add.length)cbLog(`Підмога: ${add.join(', ')}!`)}}
 function cbLog(m){s.cb.log.unshift(m);if(s.cb.log.length>9)s.cb.log.length=9}
-function uIntent(u){const T=EN[u.t];return T.p[u.step%T.p.length]}
+function uIntent(u){if(u.t===SHELL_WIN&&own(SHELL_INTENTS,u.shellPhase))return SHELL_INTENTS[u.shellPhase];const T=EN[u.t];return T.p[u.step%T.p.length]}
 function uStance(u){const k=uIntent(u)[0];return STANCE[k]?k:''}
 function selU(){const c=s.cb;let u=c.u[c.sel];if(!u||u.hp<=0||u.hid||EN[u.t].ally||EN[u.t].struct){c.sel=c.u.findIndex(x=>x.hp>0&&!isObj(x)&&!x.hid&&!EN[x.t].ally);if(c.sel<0)c.sel=c.u.findIndex(x=>x.hp>0);u=c.u[c.sel]}return u}
 const fadeEva=()=>s.rs.a_fog?0:(s.eq.light?20:40);
@@ -4502,7 +4514,7 @@ function dmgTo(u,base,mult,pierce,src){const T=EN[u.t],c=s.cb;gripFree(c,u);let 
 function kill(u){const T=EN[u.t],c=s.cb;u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){explode(u);return}
   if(u.loot&&c){c.recov=(c.recov||0)+1;cbLog('Награбоване повернуто!')}
   if(T.burst&&c&&dist(u.x,u.y,c.hx,c.hy)<=1){const x=Math.max(1,Math.round(6*DIFF_DMG)-armor());s.h.hp-=x;fxP({t:'boom',x:u.x,y:u.y,cold:1},100);fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},80);cbLog(`${E(T.n)} розсипається крижаним вибухом: −${x} здоров’я.`)}
-  s.kills[u.t]=(s.kills[u.t]||0)+1;if(HUMAN[u.t]&&fac('silent')>-90)s.fac=Object.assign(s.fac||{},{silent:fac('silent')-1});if(T.loot)T.loot();if(u.el)add('coin',10);const gx=Math.round(T.xp*((s.cb&&s.cb.mult)||1)*(u.el?1.6:1)*((s.cb&&ENC[s.cb.enc]&&ENC[s.cb.enc].xpm)||1));xp(gx);cbLog(`${E(T.n)} переможено. +${gx} досвіду.`)}
+  s.kills[u.t]=(s.kills[u.t]||0)+1;if(HUMAN[u.t]&&fac('silent')>-90)s.fac=Object.assign(s.fac||{},{silent:fac('silent')-1});if(T.loot)T.loot();if(u.el)add('coin',10);const gx=Math.round(T.xp*((s.cb&&s.cb.mult)||1)*(u.el?1.6:1)*((s.cb&&ENC[s.cb.enc]&&ENC[s.cb.enc].xpm)||1));if(u.t===SHELL_WIN)return;xp(gx);cbLog(`${E(T.n)} переможено. +${gx} досвіду.`)}
 function explode(u){const c=s.cb,d=10*(s.h.ft.fire?2:1);cbLog(`Бочка з олією вибухає: ${d} урону всім поруч! Розлита олія горить.`);fxP({t:'boom',x:u.x,y:u.y},150);addFire(c,u.x,u.y);
   for(const v of c.u)if(v!==u&&v.hp>0&&!EN[v.t].struct&&dist(v.x,v.y,u.x,u.y)<=1){const T=EN[v.t];const x=Math.max(1,d-T.arm);v.hp-=x;v.burn=2;if(!T.obj){cbLog(`${E(T.n)}: −${x}, горить.`);fxP({t:'txt',x:v.x,y:v.y,v:'−'+x,k:'hit'},40)}if(v.hp<=0)kill(v)}
   if(dist(c.hx,c.hy,u.x,u.y)<=1){const x=Math.max(1,Math.round(d/2)-armor());s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},0);cbLog(`Вибух зачепив і тебе: −${x} здоров’я.`)}}
@@ -4641,7 +4653,8 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   else if(a==='c_breath'&&s.h.ft.breath&&!c.breath){c.breath=1;const v=Math.round(maxHP()*.3);s.h.hp=Math.min(maxHP(),s.h.hp+v);cbLog(`Друге дихання: +${v} здоров’я.`)}
   else if(a==='c_flee'&&!c.boss&&tileAt(c.a,c.hx,c.hy)==='E'){s.cb=null;s.at='';if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.85;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;raidEnd()}if(c.win===MARTIN_RATS_WIN&&s.localZone==='hold'){
     s.localZone='deck';say('Ти відступаєш до сходів і вибираєшся на палубу.','fight');save();
-  }else say('Ти виходиш із бою й повертаєшся до маяка.','fight');dirty=1;return}
+  }else if(c.win===SHELL_WIN){say('Ти відступаєш на сухий уступ мілини.','fight');save()}
+  else say('Ти виходиш із бою й повертаєшся до маяка.','fight');dirty=1;return}
   else if(a==='c_end'){endTurn();dirty=1;return}
   dirty=1;
   if(!surv()){cbEnd('lose');return}
@@ -4675,18 +4688,19 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
   if(u.hid){if(dist(u.x,u.y,c.hx,c.hy)<=2||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
   if(u.burn>0){u.burn--;u.hp-=3;cbLog(`${E(T.n)} горить: −3.`);fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.bleed>0){u.bleed--;const bd=u.bleedD||2;u.hp-=bd;cbLog(`${E(T.n)} стікає кров’ю: −${bd}.`);fxP({t:'txt',x:u.x,y:u.y,v:'−'+bd,k:'hit'},90);if(u.hp<=0){kill(u);return}}
-  if(u.stun){u.stun=0;unitTurnDone(u);cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
+  if(u.stun){u.stun=0;if(u.t===SHELL_WIN&&u.shellPhase==='open')u.shellPhase=u.hp<22?'guard':'';unitTurnDone(u);cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
   if(u.role&&roleAct(c,u)){unitTurnDone(u);return}
-  if(c.hidden){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);unitTurnDone(u);return}
+  if(c.hidden&&!(u.t===SHELL_WIN&&u.shellPhase)){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);unitTurnDone(u);return}
   const[k,v,nm,rg]=uIntent(u);
   const near=()=>dist(u.x,u.y,c.hx,c.hy)<=1;
-  const hurtHero=(x0,ign)=>{let x=x0*(c.mult||1)*DIFF_DMG*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1);if(u.weak){x*=0.5;u.weak=0}if(c.guard)x*=1-guardPct(near())/100;x=fxShield(c,Math.max(1,Math.round(x)-(ign?0:armor())));s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);return x};
+  const hurtHero=(x0,ign)=>{let x=x0*(c.mult||1)*(T.exact?1:DIFF_DMG)*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1);if(u.weak){x*=0.5;u.weak=0}if(c.guard)x*=1-guardPct(near())/100;x=fxShield(c,Math.max(1,Math.round(x)-(ign?0:armor())));s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);return x};
   const pinc=c.u.filter(v=>v.hp>0&&!isObj(v)&&!EN[v.t].ally&&dist(v.x,v.y,c.hx,c.hy)<=1).length>=2;
   const strike=(dmg,ign)=>{if(wolfBlock(c,u,dmg))return true;const ch=clamp(85+(pinc?10:0)-3*Math.max(0,s.h.a.dex-2)-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge'),5,95);fxP({t:'bump',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='cold'},110);
     if(Math.random()*100>=ch){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.wind=0;u.weak=0;
       if(s.eq.weapon&&Math.random()*100<3*s.h.k.melee+(s.h.ft.riposte?15:0)){cbLog('Контрудар!');dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m')}return false}
     if(s.eq.weapon==='sabre'&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
     const x=hurtHero(dmg*(u.wind?2:1),ign);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
+  if(u.t===SHELL_WIN){shellEnemyAct(c,u,k,v,near,strike,hurtHero);return}
   const al=c.u.find(v=>EN[v.t].ally&&v.hp>0&&dist(v.x,v.y,u.x,u.y)<=1);
   if(al&&['hit','cold','wrap','charge'].includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
   if(STANCE[k]){}
@@ -4728,9 +4742,14 @@ function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;
 let lastCb=null;
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];for(const w in c.wmg||{})g.push(`Майстерність «${IT[w].n}»: +${c.wmg[w]} (рівень ${wmLv(w)})`);
-  const foe=c.u.find(u=>!isObj(u));s.dlg=s.dlg||[];s.dlg.splice(q0,0,{k:'fight',title:'Перемога',img:foe?{t:'spr',id:foe.t}:null,body:`<p>${m||'Усіх ворогів переможено.'}</p>`,gains:g});if(persist&&c.win===MARTIN_RATS_WIN)save()}
+  const foe=c.u.find(u=>!isObj(u));s.dlg=s.dlg||[];s.dlg.splice(q0,0,{k:'fight',title:'Перемога',img:foe?{t:'spr',id:foe.t}:null,body:`<p>${m||'Усіх ворогів переможено.'}</p>`,gains:g});if(persist&&[MARTIN_RATS_WIN,SHELL_WIN].includes(c.win))save()}
 function finishWin(w){let m='';
-  if(w==='crab1'){s.f.crab1=1;xp(15);unlock('hero');add('fish',2);m='Ти розламуєш панцир. З краба вийде непогана вечеря.';say(m,'story')}
+  if(w===SHELL_WIN&&!s.f.shellbackWon){
+    s.f.shellbackWon=1;if(!has(SHELL_FRAGMENT))giveI(SHELL_FRAGMENT);xp(EN.shellback.xp);
+    m='На камені лишився фрагмент спірального панцира. Ти кладеш його до торби.';
+    chronRec({k:'boss',n:'Переможено: Панцирник',d:m,img:{t:'spr',id:SHELL_WIN},mj:1,ref:'boss:'+SHELL_WIN});say(m,'find');
+  }
+  else if(w==='crab1'){s.f.crab1=1;xp(15);unlock('hero');add('fish',2);m='Ти розламуєш панцир. З краба вийде непогана вечеря.';say(m,'story')}
   else if(w==='raid'){const L=s.h.lvl,k2=s.lure?2:1,c=lastCb||{};add('coin',5*L*k2);add('scrap',3*L*k2);xp(20*L*k2);if(s.lure){const x=['bomb','potion','net'][Math.floor(Math.random()*3)];giveI(x)}
     const br=[...new Set(c.broken||[])];s.dmgB=s.dmgB||{};for(const b of br)s.dmgB[b]=1;
     m=`${s.f.siege1?'':'Перша облога витримана. '}Мла відкочується від маяка. На піску лишилося те, що принесли нападники.${br.length?` Але зламано: ${br.map(b=>BD.find(x=>x.id===b).n.toLowerCase()).join(', ')}. Полагодь у вкладці «Вогнище».`:''}${c.stolen&&Object.keys(c.stolen).length?` Злодії винесли ${costTxt(c.stolen)}.`:''}`;raidEnd();say(m,'fight');s.c.raids=(s.c.raids||0)+1;if(s.c.raids===1||s.c.raids%5===0)mom('raid',s.c.raids===1?'Перша облога':`Відбито ${s.c.raids}-й набіг`,'Мла відкотилася від маяка, не взявши його.',{t:'scene',id:'shore'})}
@@ -4738,12 +4757,12 @@ function finishWin(w){let m='';
   else if(w&&w.indexOf('L:')===0){const id=w.slice(2),A=findA(id);trustAct(id);const dr=thrOn()?thrDrop(A.fight,A.once||ENC[A.fight].boss):0;if(dr)s.threat=Math.max(0,(s.threat||0)-dr);if(A.once)s.done[id]=1;m=A.win&&A.win();if(dr&&(s.threat||0)>=0)m=(m||'')+` <span class="m">Мла відступила від маяка на ${dr}.</span>`;say(m,'find');relicFor(A.fight)}
   dirty=1;return m}
 function lose(persist=true){const c=s.cb,lost=Math.floor(s.r.coin*0.2);s.r.coin-=lost;s.h.hp=Math.max(1,Math.round(maxHP()*0.3));s.cb=null;s.at='';
-  if(c.win===MARTIN_RATS_WIN){s.localZone='';s.tab='home'}
+  if([MARTIN_RATS_WIN,SHELL_WIN].includes(c.win)){s.localZone='';s.tab='home'}
   if(c.win==='crab1'){s.c.fish=0;unlock('hero')}
   if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.8;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;dmgRandom();raidEnd()}
-  const m=`Тебе здолали. Ти отямився біля вогнища${lost?` і недорахувався ${R('coin',lost)}`:''}.`;say(m,'fight');dlg({k:'fight',title:'Поразка',img:{t:'yard'},body:`<p>${m}</p>`,gains:[c.win==='crab1'?'Злови рибу та поїж на березі. До краба можна повернутися, коли будеш готовий.':'З’їж рибу чи провізію або скористайся лікувальним предметом.','Спробуй іншу зброю: кожна потрібна проти свого ворога.','Укриття, вміння, пояс і захисна стійка рятують життя.']});dirty=1;if(persist&&c.win===MARTIN_RATS_WIN)save()}
-function quickOk(encId){const E0=ENC[encId];return!!s.f.quick&&!E0.boss&&E0.e.filter(([t])=>!EN[t].obj).every(([t])=>s.kills[t]>0)}
-function quickFight(encId,win){if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];let hp=s.h.hp;
+  const m=`Тебе здолали. Ти отямився біля вогнища${lost?` і недорахувався ${R('coin',lost)}`:''}.`;say(m,'fight');dlg({k:'fight',title:'Поразка',img:{t:'yard'},body:`<p>${m}</p>`,gains:[c.win==='crab1'?'Злови рибу та поїж на березі. До краба можна повернутися, коли будеш готовий.':'З’їж рибу чи провізію або скористайся лікувальним предметом.','Спробуй іншу зброю: кожна потрібна проти свого ворога.','Укриття, вміння, пояс і захисна стійка рятують життя.']});dirty=1;if(persist&&[MARTIN_RATS_WIN,SHELL_WIN].includes(c.win))save()}
+function quickOk(encId){const E0=ENC[encId];return!!s.f.quick&&!E0.boss&&!E0.noQuick&&E0.e.filter(([t])=>!EN[t].obj).every(([t])=>s.kills[t]>0)}
+function quickFight(encId,win){if(ENC[encId].noQuick||win===SHELL_WIN)return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];let hp=s.h.hp;
   const units=E0.e.filter(([t])=>!EN[t].obj&&!EN[t].ally).map(([t])=>({T:EN[t],hp:EN[t].hp*DIFF_HP*(E0.mult||1)}));
   const avg=T=>{const o=T.p.filter(p=>['hit','cold','wrap','shoot','bolt','wave','spit','charge'].includes(p[0]));return o.length?o.reduce((a,p)=>a+p[1],0)/T.p.length:0};
   let g=0;
@@ -4859,6 +4878,7 @@ function rodObserve(fromHook){
 function fishBiteCheck(place='shore'){
   const first=!s.f.fishBiteSeen;
   if(s.bite||!s.f.tideSeen||s.c.fish<(first?5:4)||s.dlg.length||s.tutPending.some(id=>id!=='fishBite'&&tutReady(id)))return;
+  medCountCast(place);
   if(first){fishBiteOffer(place);return}
   const progress=s.fishSpecies[place]||(s.fishSpecies[place]={casts:0,offered:false});
   if(!progress.offered)progress.casts=Math.min(FISH_FIRST_SPECIES,progress.casts+1);
@@ -5269,6 +5289,7 @@ const setDone=st=>!!(s.oset||{})[st]||(st==='martin'&&!!s.f.martinSet);
 function setCheck(id){const st=OD[id]&&OD[id].set;if(!st||(s.oset||{})[st])return;
   // Давній запис про виплату за «Мартина» дійсний і без позначки в oset: нормалізуємо без повторної виплати.
   if(st==='martin'&&s.f.martinSet){s.oset={...s.oset,martin:1};chronRec(chronSetRec(st));dirty=1;return}
+  if(st==='martin'&&!s.oddRead.logpage)return;
   const all=Object.keys(OD).filter(k=>OD[k].set===st);if(!all.every(k=>s.odd[k]))return;
   s.oset=s.oset||{};s.oset[st]=1;OSET[st].gain();chronRec(chronSetRec(st));dlg({k:'find',title:`Набір: ${OSET[st].n}`,img:{t:'icon',id:ODI[id]},body:`<p>Речі лягли на полицю поруч — і разом вони щось розповідають. Здається, ти став уважнішим до світу.</p>`,gains:[OSET[st].gt]});if(OSET[st].after)OSET[st].after()}
 // Придатна ручна дія дає одну спробу після сюжетних перевірок.
@@ -6245,7 +6266,7 @@ function artCtx(){return popB==='cl:shelf'?'shelf':s.tab==='journal'?'journal':'
 // Реєстр дій огляду. Кожна дія: ready(id,ctx) — чи доступна саме тут; html(id,ctx); hint(id,ctx) — де її можна виконати.
 const ART_ACTS=[
   {id:'read',ready:id=>isDoc(id)&&!s.oddRead[id],html:id=>btn('Прочитати','artRead',id)},
-  {id:'show',ready:(id,ctx)=>ctx==='shelf'&&!!OD[id].show?.ready(),html:id=>btn(OD[id].show.label,OD[id].show.act),
+  {id:'show',ready:(id,ctx)=>ctx==='shelf'&&!!OD[id].show?.ready(),html:id=>btn(typeof OD[id].show.label==='function'?OD[id].show.label():OD[id].show.label,OD[id].show.act),
     hint:(id,ctx)=>ctx==='journal'&&OD[id].show?.ready()?'Показати можна біля полиці в нижній залі маяка або в розмові із Зиновієм.':''},
   {id:'gift',ready:(id,ctx)=>ctx==='shelf'&&!!OD[id].gift&&!s.oddFate[id]&&OD[id].gift.ready(),html:id=>btn(OD[id].gift.label,'shelfGive',id),
     hint:(id,ctx)=>ctx==='journal'&&OD[id].gift&&!s.oddFate[id]&&OD[id].gift.ready()?'Передати річ можна біля полиці в нижній залі маяка.':''},
@@ -6328,7 +6349,7 @@ const CLUE={
   'martin.navLog':{topic:'martin',kind:'part',known:()=>!!s.localProgress?.hold?.navLog,text:()=>'Зворот сторінки суднового журналу: '+Q(NAV_REVERSE),ref:'odd:logpage'},
   'martin.navTalk':{topic:'martin',kind:'say',known:()=>!!s.localProgress?.hold?.navTalk,text:()=>'Зиновій про позначки на кільцях: '+Q(NAV_TALK_Q)},
   'martin.ladle':{topic:'martin',kind:'say',known:()=>!!s.f.martinLadleStory,text:()=>'Зиновій про черпак: '+Q(MARTIN_LADLE_Q),ref:'odd:mladle'},
-  'martin.logMargin':{topic:'martin',kind:'say',known:()=>!!s.f.martinLogStory,text:()=>MARTIN_LOG_MARGIN+' Зиновій: '+Q(MARTIN_LOG_Q),ref:'odd:logpage'},
+  'martin.logMargin':{topic:'martin',kind:'say',known:()=>!!s.f.martinLogStory,text:()=>MARTIN_LOG_MARGIN+' Зиновій: '+Q(MARTIN_LOG_Q+('martinLogHeardTracks' in s.f?' '+martinLogMemory(s.f.martinLogHeardTracks):'')),ref:'odd:logpage'},
   // P4.7.4: фізична знахідка, а не висновок із написів (сховок можна знайти й без жодного прочитаного каменя).
   'stones.cache':{topic:'stones',kind:'fact',known:()=>!!s.f.cache,text:()=>'Під плитою біля вогнища в нижній залі знайшовся сховок Остапа.',ref:'odd:keeperkey'},
   // Зв'язок — лише коли прочитано всі три написи й сховок уже відкрито; лише фактично прочитані слова.
@@ -6358,7 +6379,8 @@ function notesHTML(sel){
   for(const kind of ['fact','obs','found','part','say','doc','item','hyp']){
     const F=facts.filter(f=>f.kind===kind);if(!F.length)continue;
     h+=`<h4>${NOTE_KINDS[kind]}</h4><ul class="notes-l">${F.map(f=>{
-      const link=f.ref&&f.ref.startsWith('odd:')&&oddKnown(f.ref.slice(4))?btn(kind==='doc'||kind==='item'?f.text:'Відкрити','artOpen',f.ref.slice(4),{cls:'set-link'}):'';
+      const link=f.ref&&f.ref.startsWith('odd:')&&oddKnown(f.ref.slice(4))?btn(kind==='doc'||kind==='item'?f.text:'Відкрити','artOpen',f.ref.slice(4),{cls:'set-link'}):
+        f.ref&&refValid(f.ref)&&refTopic(f.ref)&&refTopic(f.ref)!==cur.id?btn('Нотатки: '+NOTE_TOPICS.find(t=>t.id===refTopic(f.ref)).n,'noteOpen',refTopic(f.ref),{cls:'set-link'}):'';
       return `<li>${f.img?`<span class="note-img">${pimg(f.img,f.iw||54,f.ih||34,'','')}</span>`:''}${kind==='doc'||kind==='item'?link+(kind==='doc'&&!s.oddRead[f.ref.slice(4)]?' <span class="m">не прочитано</span>':''):f.text+(link?' '+link:'')}</li>`}).join('')}</ul>`;
   }
   return h+'</div>';
@@ -6373,11 +6395,11 @@ const CHRON_REF={
   set:{valid:st=>own(OSET,st)&&setDone(st),open:st=>{jnGo('journal','shelf');JN.sel='';JN.focus='set-'+st}},
   // Приховані місця: відсік «Мартина» й прохід у нижній залі маяка (P4.7.4); перехід — до теми їхнього дослідження.
   zone:{valid:id=>id==='navigator'?!!s.localProgress?.hold?.navOpen:id==='keeper'?!!s.localProgress?.hall?.open:
-      id==='kstudy'?!!s.localProgress?.hall?.open&&!!s.localProgress?.kstudy?.visited:false,
-    topic:id=>id==='keeper'?'keeper':id==='kstudy'?'legacy':'martin'},
+      id==='kstudy'?!!s.localProgress?.hall?.open&&!!s.localProgress?.kstudy?.visited:id==='shellShoal'&&!!s.f.shellShoal,
+    topic:id=>id==='keeper'?'keeper':id==='kstudy'?'legacy':id==='shellShoal'?'shells':'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
   loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
-  boss:{valid:t=>own(EN,t)&&!!EN[t].boss}
+  boss:{valid:t=>own(EN,t)&&(t===SHELL_WIN?!!s.f.shellbackWon:!!EN[t].boss)}
 };
 const refSplit=ref=>{const i=typeof ref==='string'?ref.indexOf(':'):-1;return i<1?null:[ref.slice(0,i),ref.slice(i+1)]};
 const refType=r=>r&&own(CHRON_REF,r[0])?CHRON_REF[r[0]]:null;
@@ -6632,7 +6654,7 @@ function klPanelHTML(p){
 const KSTUDY_INTRO='За кам’яною стіною відкривається невелика кімната. На полицях стоять книги, на столі лежать пожовклі аркуші. У повітрі пахне воском, старим деревом та сирим каменем. Здається, останній відвідувач залишив це місце поспіхом.';
 const KS_DOCS=['kdiary','kreg','kobs','kdraw'];
 // Зауваження рев'ю #198: «такого знака ти ще не бачив» — лише поки напис у гроті (P4.7.6) не оглянуто.
-const kstudyPlateText=()=>KS_TXT.plate+(grotInscSeen()?'':' Такого знака ти ще не бачив.');
+const kstudyPlateText=()=>KS_TXT.plate+(grotInscSeen()||medSideSeen('face')?'':' Такого знака ти ще не бачив.');
 const kstudyP=()=>s.localProgress?.kstudy&&typeof s.localProgress.kstudy==='object'?s.localProgress.kstudy:{};
 const kstudyDarkSeen=()=>!!kstudyP().visited;
 // Що кабінет успадковано від поколінь хранителів — лише після прочитаного реєстру чи щоденника.
@@ -6689,7 +6711,7 @@ LOCAL_ZONES.kstudy={tab:'tower',at:'',parent:'keeper',title:()=>kstudyLegacyKnow
     // Табличку в основі приладу вихоплює рухоме світло (каганця досить); далі — свідомий огляд.
     plate:{label:'Оглянути табличку',ready:p=>!!p.xl?.plate,x:190,y:107,art:seen=>kstudyPlateArt(seen),
       found:'Світло вихоплює в основі приладу маленьку табличку.',text:()=>kstudyPlateText(),
-      run(p){p.plate=1;say(kstudyPlateText(),'world');grotMatchCheck()}},
+      run(p){p.plate=1;say(kstudyPlateText(),'world');grotMatchCheck();medCompare()}},
     xlWax:{label:'Оглянути патьоки воску',ready:p=>!!p.xl?.xlWax,x:232,y:62,art:seen=>kstudyWaxArt(seen),
       found:'Світло вихоплює застиглі патьоки на краю стола.',text:KS_TXT.xlWax},
     desk:{label:'Оглянути письмовий стіл',x:226,y:70,art:seen=>kstudyDeskArt(seen),
@@ -6893,7 +6915,7 @@ LOCAL_ZONES.grotto={tab:'shore',at:'',parent:'',title:()=>'Припливний 
       found:'Світло лягає на гладку плиту над полицею — на ній вирізані знаки.',
       text:p=>p.insc?GROT_TXT.insc:p.inscTop?GROT_TXT.inscHigh:'',obsReady:p=>!!(p.insc||p.inscTop),
       run(p){
-        if(tideLow()&&grotLightOn('insc')){const first=!p.insc;p.insc=1;say(GROT_TXT.insc,'world');if(first)chronRec(grotRec('insc'));grotMatchCheck();return}
+        if(tideLow()&&grotLightOn('insc')){const first=!p.insc;p.insc=1;say(GROT_TXT.insc,'world');if(first)chronRec(grotRec('insc'));grotMatchCheck();medCompare();return}
         if(!tideLow()){p.inscTop=1;say(GROT_TXT.inscHigh,'world');return}
         say(GROT_TXT.inscDim,'world');
       }},
@@ -7007,6 +7029,231 @@ function grotSanitize(){
   }
 }
 FISH_SPOTS.grotto={name:'Водойма в гроті',species:''};
+/* P4.7.7: ознаки мушель, підказка Горпини й локальна зона на березі. */
+const SHELL_OBSERVATIONS={
+  spiral:'У спіральній мушлі застряг чорний зернистий пісок. Біля маяка пісок світлий.',
+  pearl:'На перламутровій стулці лишився вапняний обідок, наче вона приросла до крейдяної скелі.',
+  ear:'Ззовні мушля-вушко гладка від хвиль, а в заглибині ще тримається пасмо червоної водорості.'
+};
+const SHELL_HINT='Бачила такі між скелями, де на відпливі оголюється кам’яниста смуга. Течія зносить їх туди докупи. Чому саме туди — хтозна.';
+const SHELL_WIN='shellback';
+const SHELL_FRAGMENT='shellbackFragment';
+const shellStudied=id=>!!(s.odd[id]&&s.f['shellLook:'+id]);
+const shellsStudied=()=>Object.keys(SHELL_OBSERVATIONS).every(shellStudied);
+function shellInspect(id){
+  const inCard=s.tab==='journal'&&s.jt==='shelf'&&JN.sel===id||popB==='cl:shelf'&&shelfVisible()&&shelfSelected===id;
+  if(!inCard||!own(SHELL_OBSERVATIONS,id)||!s.odd[id]||shellStudied(id)||!localCanAct()||s.dlg.length)return;
+  s.f['shellLook:'+id]=1;
+  say(SHELL_OBSERVATIONS[id]+(shellsStudied()?' Мушлі лягли поруч, хоча море принесло їх із різних місць. Горпина добре знає цей берег.':''),'world');
+  save();
+}
+for(const [id,text] of Object.entries(SHELL_OBSERVATIONS)){
+  OD[id].more=()=>shellStudied(id)?text:'';
+}
+ART_ACTS.push({id:'shellLook',ready:(id,ctx)=>['shelf','journal'].includes(ctx)&&own(SHELL_OBSERVATIONS,id)&&!shellStudied(id),
+  html:id=>btn('Роздивитися мушлю','shellInspect',id)});
+NOTE_TOPICS.push({id:'shells',n:'Мушлі відпливу'});
+for(const [id,text] of Object.entries(SHELL_OBSERVATIONS)){
+  CLUE['shells.'+id]={topic:'shells',kind:'fact',known:()=>shellStudied(id),text:()=>text,ref:'odd:'+id};
+}
+CLUE['shells.together']={topic:'shells',kind:'fact',known:shellsStudied,
+  text:()=>'У кожної мушлі свій слід, хоча всі вони лежали на одному березі.'};
+CLUE['shells.hint']={topic:'shells',kind:'say',known:()=>!!s.f.shellHint,text:()=>Q(SHELL_HINT)};
+CLUE['shells.shoal']={topic:'shells',kind:'fact',known:()=>!!s.f.shellShoal,text:()=>'Між скелями є прохід до Мушлевої мілини.'};
+CLUE['shells.trophy']={topic:'shells',kind:'fact',known:()=>!!s.odd.largeShell,text:()=>'У спорожнілому лігві лишилася велика мушля.',ref:'odd:largeShell'};
+
+const shellPassVisible=()=>atShore()&&s.f.shellHint&&!s.f.shellShoal&&tideLow();
+function shellPassLook(){
+  if(!shellPassVisible()||!localCanAct()||s.dlg.length)return;
+  s.f.shellShoal=1;
+  say('Вода відійшла від скель. За смугою мокрого каміння видно стежку поміж двох уступів.','world');
+  chronRec({k:'disc',n:'Мушлева мілина',d:'На відпливі відкрився прохід між скелями.',img:null,mj:1,ref:'zone:shellShoal'});
+  save();
+}
+function shellShoreList(){
+  return (shellPassVisible()?'<div class="act">'+btn('Оглянути кам’янисту смугу','shellPassLook')+'</div>':'')+
+    (medGlintVisible()?'<div class="act">'+btn('Оглянути металевий відблиск','medGlintLook')+'</div>':'');
+}
+OD.largeShell={n:'Велика мушля',d:'На внутрішньому боці — широкий перламутровий слід. Мушлю сховало у лігві між каменями.',xp:0};
+ODI.largeShell='shell';
+SHELF_SECT[0].ids.push('largeShell');
+IT[SHELL_FRAGMENT]={n:'Фрагмент панцира Панцирника',ic:'◔',unique:1,
+  d:'Унікальна знахідка. На зламі видно шари спірального панцира. Призначення невідоме.'};
+ICO[SHELL_FRAGMENT]=ICO.o_spiral;
+
+const shellFightReady=()=>localCurrent()==='shellShoal'&&!s.f.shellbackWon;
+LOCAL_ZONES.shellShoal={
+  tab:'shore',at:'',parent:'',title:()=>'Мушлева мілина',entry:'Пройти до Мушлевої мілини',
+  ready:()=>!!s.f.shellShoal&&(!!s.localProgress.shellShoal?.visited||tideLow()),
+  entryCalm:1,entryArt:()=>shellPassArt(true),entryX:116,entryY:21,
+  desc:()=>s.f.shellbackWon?'Над плесом тихо. Між скелями видно порожнє лігво.':'Під скелями розлилася неглибока водойма. Вище води тягнеться сухий кам’яний уступ.',
+  background:()=>shellShoalArt(),exitY:94,
+  objects:{
+    pool:{label:'Оглянути неглибоку водойму',x:117,y:89,art:()=>shellPoolArt(),
+      text:'Крізь прозору воду видно пісок і кілька розбитих стулок.'},
+    lair:{label:'Оглянути лігво',ready:p=>!p.lair&&!s.f.shellbackWon,next:'fight',x:244,y:54,art:()=>shellLairArt(false),
+      text:'Під каменем ворушиться молюск. Його тіло ховається під твердим спіральним панциром.'},
+    fight:{label:'Стати до бою з Панцирником',ready:p=>!!p.lair&&shellFightReady(),x:244,y:54,art:()=>shellLairArt(true),
+      run:()=>startFight(SHELL_WIN,SHELL_WIN)},
+    trophy:{label:p=>p.trophy?'Роздивитися порожнє лігво':'Оглянути спорожніле лігво',
+      ready:()=>!!s.f.shellbackWon,x:244,y:54,art:()=>shellLairArt(false),
+      text:'Лігво спорожніло. Течія тихо перебирає камінці біля входу.',
+      run(p){if(!p.trophy){p.trophy=1;odd('largeShell','Між камінням лежить ціла мушля.')}
+        else say(this.text,'world')}}
+  }
+};
+
+EN.shellback={n:'Панцирник',ch:'П',hp:55,arm:3,mv:1,eva:0,xp:40,exact:1,
+  d:'Морський молюск під важким спіральним панциром.',
+  p:[['hit',6,'Звичайний удар']]};
+ARENA.shellback=[
+  '###########',
+  '#.........#',
+  '#.......#.#',
+  'E.........#',
+  '#.....~~..#',
+  '#..#..~~..#',
+  '###########'
+];
+ENC.shellback={a:'shellback',h:[0,3],e:[['shellback',5,3]],fixed:1,noElite:1,noQuick:1};
+
+const SHELL_INTENTS={
+  guard:['shellGuard',0,'Ховається в панцир'],
+  sweep:['shellSweep',12,'Сильний удар у позначеній зоні'],
+  open:['shellOpen',0,'Вразливий: броня 0']
+};
+const shellZoneHas=(u,x,y)=>!!u.shellTarget&&dist(...u.shellTarget,x,y)<=1;
+function shellEnemyAct(c,u,k,v,near,strike,hurtHero){
+  if(k==='shellGuard'){
+    u.shellTarget=[c.hx,c.hy];u.shellPhase='sweep';
+    cbLog('Панцирник ховається в панцир. Позначені клітини накриє сильний удар наприкінці наступного ходу.');
+  }else if(k==='shellSweep'){
+    const [x,y]=u.shellTarget;
+    fxP({t:'boom',x,y,r:1},200);
+    if(shellZoneHas(u,c.hx,c.hy))cbLog('Сильний удар Панцирника: −'+hurtHero(v)+' здоров’я.');
+    else cbLog('Панцирник б’є в позначену зону. Ти поза нею.');
+    delete u.shellTarget;u.shellPhase='open';
+    cbLog('Панцир відхилився. Панцирник вразливий до кінця твого наступного ходу.');
+  }else if(k==='shellOpen'){
+    u.shellPhase=u.hp<22?'guard':'';
+  }else{
+    if(!near())moveUnit(c,u,'melee');
+    if(near()&&u.hp>0){strike(v);u.shellPhase='guard'}
+  }
+  unitTurnDone(u);
+}
+function shellCombatSanitize(){
+  const c=s.cb;if(c?.enc!==SHELL_WIN)return;
+  const u=Array.isArray(c.u)&&c.u.find(v=>v?.t===SHELL_WIN);
+  if(!u||s.f.shellbackWon||c.win!==SHELL_WIN||c.a!==SHELL_WIN){s.cb=null;return}
+  if(!own(SHELL_INTENTS,u.shellPhase))delete u.shellPhase;
+  const p=u.shellTarget;
+  if(u.shellPhase==='sweep'&&(!Array.isArray(p)||p.length!==2||
+    !p.every((n,i)=>Number.isInteger(n)&&n>=0&&n<(i?ARENA.shellback.length:ARENA.shellback[0].length)))){
+    delete u.shellTarget;u.shellPhase='guard';
+  }
+  if(u.shellPhase!=='sweep')delete u.shellTarget;
+}
+/* P4.7.7: запасний шлях, стан поверхонь і висновки про оглянуті знаки. */
+const MED_CASTS=30,MED_FULL=15;
+const MED_SIDES=['face','back'];
+const MED_TXT={
+  face:'На лицьовому боці вибито ромб, перетятий віссю, з двосхилим контуром і точкою всередині. Уздовж краю йдуть тонкі поділки.',
+  back:'На звороті — кільце з тонкими поділками й незвичайні пази. Для чого вони, поки незрозуміло.',
+  study:'Знак на медальйоні повторює знак із латунної таблички в кабінеті.',
+  grotto:'Знак на медальйоні повторює один зі знаків на плиті в гроті.',
+  all:'Один знак повторюється на трьох речах: медальйоні, табличці з кабінету й плиті гроту.'
+};
+const medSideSeen=id=>!!(s.odd.medallion&&s.medallion?.[id+'Seen']);
+const medStudyMatch=()=>medSideSeen('face')&&!!s.localProgress.kstudy?.plate;
+const medGrotMatch=()=>medSideSeen('face')&&grotInscSeen();
+const medGlintVisible=()=>s.medallionCasts>=MED_CASTS&&!s.odd.medallion&&s.bite?.odd!=='medallion'&&atShore()&&tideLow();
+function medCountCast(place){
+  if(!atShore()||!['shore','deep'].includes(place)||s.odd.medallion||s.medallionCasts>=MED_CASTS)return;
+  s.medallionCasts++;
+  dirty=1;
+}
+function medGlintLook(){
+  if(!medGlintVisible()||!localCanAct()||s.dlg.length)return;
+  odd('medallion','Дві хвилі розходяться, і між камінням на мить блискає мідь.');
+  save();
+}
+function medSanitize(){
+  const m=s.medallion;
+  s.medallionCasts=Number.isFinite(s.medallionCasts)?clamp(Math.trunc(s.medallionCasts),0,MED_CASTS):0;
+  s.medallion={side:m?.side==='back'?'back':'face'};
+  for(const id of MED_SIDES){
+    const bits=s.odd.medallion&&Number.isInteger(m?.[id])?clamp(m[id],0,MED_FULL):0;
+    s.medallion[id]=bits;
+    s.medallion[id+'Seen']=bits===MED_FULL&&m?.[id+'Seen']===1?1:0;
+  }
+}
+const medBenchReady=()=>!!(s.odd.medallion&&s.floors.work&&atWorkshop()&&!localCurrent());
+const medAtBench=()=>medBenchReady()&&popB==='wk:medallion'&&localCanAct()&&!s.dlg.length;
+function medAction(action){
+  if(action==='medBench'){
+    if(!medBenchReady()||!localCanAct()||s.dlg.length)return;
+    popB='wk:medallion';dirty=1;return;
+  }
+  if(!medAtBench())return;
+  const m=s.medallion,id=m.side;
+  if(action==='medFlip')m.side=id==='face'?'back':'face';
+  if(action==='medClean'){
+    const slot=[0,1,2,3].find(i=>!(m[id]&(1<<i)));
+    if(slot!==undefined)medClean(id,slot);
+  }
+  if(action==='medInspect'&&m[id]===MED_FULL&&!medSideSeen(id)){
+    m[id+'Seen']=1;
+    say(MED_TXT[id],'world');
+    chronRec({k:'note',n:id==='face'?'Лице медальйона':'Зворот медальйона',
+      d:MED_TXT[id],img:null,mj:1,ref:'medallion:'+id});
+    medCompare();
+  }
+  dirty=1;save();
+}
+function medClean(id,slot){
+  if(!medAtBench()||s.medallion.side!==id||!Number.isInteger(slot)||slot<0||slot>3)return false;
+  const m=s.medallion,bit=1<<slot;
+  if(m[id]&bit)return false;
+  m[id]|=bit;save();
+  return true;
+}
+function medCompare(){
+  const study=medStudyMatch(),grotto=medGrotMatch();
+  if(study&&grotto){
+    chronRec(medRec('all'));return;
+  }
+  if(study)chronRec(medRec('study'));
+  if(grotto)chronRec(medRec('grotto'));
+}
+const medRec=id=>({k:'note',n:'Мідний медальйон',d:MED_TXT[id],img:null,mj:1,
+  ref:id==='all'?'note:medallion':'medallion:'+id});
+NOTE_TOPICS.push({id:'medallion',n:OD.medallion.n});
+const medClue=(known,text,ref)=>({topic:'medallion',kind:'fact',known,text,ref});
+CLUE['medallion.find']=medClue(()=>!!s.odd.medallion,()=>OD.medallion.d,'odd:medallion');
+for(const id of MED_SIDES)CLUE['medallion.'+id]=medClue(()=>medSideSeen(id),()=>MED_TXT[id],'odd:medallion');
+CLUE['medallion.study']=medClue(medStudyMatch,()=>MED_TXT.study,'zone:kstudy');
+CLUE['medallion.grotto']=medClue(medGrotMatch,()=>MED_TXT.grotto,'grot:insc');
+CLUE['medallion.all']=medClue(()=>medStudyMatch()&&medGrotMatch(),()=>MED_TXT.all,'odd:medallion');
+
+ART_ACTS.push({
+  id:'medallionBench',ready:(id,ctx)=>id==='medallion'&&ctx==='bench',
+  html:()=>btn('Перевернути','medFlip')+
+    btn('Очистити наступну ділянку','medClean','',{ok:()=>s.medallion[s.medallion.side]!==MED_FULL})+
+    btn('Оглянути очищену сторону','medInspect','',{ok:()=>s.medallion[s.medallion.side]===MED_FULL&&!medSideSeen(s.medallion.side)}),
+  hint:(id,ctx)=>id==='medallion'&&['shelf','journal'].includes(ctx)?
+    'Патину можна зняти біля верстака в майстерні.':''
+});
+
+for(const id of MED_SIDES)Object.assign(CLUE['medallion.'+id],{
+  img:()=>medSurfaceURL(id,MED_FULL),iw:64,ih:64
+});
+CLUE['legacy.medallion']={topic:'legacy',kind:'fact',known:medStudyMatch,text:()=>MED_TXT.study,ref:'odd:medallion'};
+CLUE['grotto.medallion']={topic:'grotto',kind:'fact',known:medGrotMatch,text:()=>MED_TXT.grotto,ref:'odd:medallion'};
+CHRON_REF.medallion={
+  valid:id=>MED_SIDES.includes(id)?medSideSeen(id):id==='study'?medStudyMatch():id==='grotto'&&medGrotMatch(),
+  topic:()=>'medallion'
+};
 /* ============ ЕТАП I: ІНСТРУМЕНТИ Й ПЕРШИЙ СЕКРЕТ ============
    Граблі — перший інструмент, що змінює берег: уламок віддає більше брухту.
    Три камені з вибитими літерами (P4.7.4, #195): перший — на піску біля маяка, другий виходить із води на відпливі,
@@ -7123,25 +7370,28 @@ function martinLadleTalk(fromFind){
 }
 
 const MARTIN_LOG_LABEL='Показати сторінку Зиновію';
+const martinLogLabel=()=>s.oddRead.logpage?MARTIN_LOG_LABEL:'Прочитати сторінку разом із Зиновієм';
 const MARTIN_LOG_MARGIN='На полях проступають дві нерівні лінії, від намальованого борту до дверей камбуза.';
 const MARTIN_LOG_Q='Боцманів почерк. Він усе занотовував, навіть коли здавалося, що то дрібниця.';
 const martinLogReady=()=>!!(s.odd.logpage&&s.f.zinovii&&!s.f.martinLogStory);
-OD.logpage.show={label:MARTIN_LOG_LABEL,act:'martinLog',ready:martinLogReady};
-OD.logpage.btns=()=>martinLogReady()?[
-  ['Продовжити','dlgok'],
-  [MARTIN_LOG_LABEL,'martinLog','find']
-]:undefined;
+OD.logpage.show={label:martinLogLabel,act:'martinLog',ready:martinLogReady};
+OD.logpage.btns=()=>[
+  ['Прочитати сторінку','dlgok'],
+  ...(martinLogReady()?[[martinLogLabel(),'martinLog','find']]:[])
+];
 function martinLogTalk(fromFind){
   if(!martinLogReady()||(fromFind?s.dlg[0]?.odd!=='logpage':s.dlg.length>0))return;
   s.f.martinLogStory=1;readOddDocument('logpage');
-  const memory=s.f.tracks
-    ? 'Пам’ятаєш сліди біля маяка? Коли ми їх побачили, я впізнав той холодний пісок. На «Мартині» він лежав біля дверей камбуза.'
-    : 'Отут він приписав: «Палуба суха, а біля дверей пісок». Ми тоді ще не знали, звідки той пісок';
+  s.f.martinLogHeardTracks=s.f.tracks?1:0;
+  const memory=martinLogMemory(s.f.martinLogHeardTracks);
   const story={k:'story',title:'На полях журналу',img:{t:'face',id:'zinovii'},
     body:`<p>Зиновій нахиляє аркуш до вогню. ${MARTIN_LOG_MARGIN}</p><p>${Q(MARTIN_LOG_Q+' '+memory)}.</p>`};
   if(fromFind){s.dlg[0]=story;dirty=1}
   else dlg(story);
 }
+const martinLogMemory=sawTracks=>sawTracks
+    ? 'Пам’ятаєш сліди біля маяка? Коли ми їх побачили, я впізнав той холодний пісок. На «Мартині» він лежав біля дверей камбуза.'
+    : 'Отут він приписав: «Палуба суха, а біля дверей пісок». Ми тоді ще не знали, звідки той пісок';
 
 Object.assign(SHF,{
   tracks:{n:'Сліди на мокрому піску',npc:1,tip:'Натисни, щоб роздивитися.',pos:[88,90],
@@ -7354,6 +7604,7 @@ function nhTopicsHorpyna(){
   L.push({id:'hutor',label:'Про хутір',text:'Над нашою затокою стояло шість хат. Сіті сохли на тинах, восени коптили рибу на всю зиму. Тепер там попіл. Не хочу про це довго, хранителю.'+
     (m==='met'?' Мирон каже, що колись відбудуємо. Може, й так.':'')});
   L.push(nhWeaveTopic());
+  if(horpynaPresent()&&shellsStudied())L.push({id:'shells',label:'Про мушлі відпливу',text:SHELL_HINT});
   L.push({id:'zinovii',label:'Про Зиновія',text:z.party?'Зиновій каже, що пиріг треба солити дужче. А я кажу — менше. Хай собі сперечається, зате є з ким.':
     'Зиновій каже, що рибу треба коптити. А я кажу: в’ялити на вітрі, і край. Сперечаємося щовечора. То й добре.'});
   if(z.offer)L.push({id:'petryk',label:'Про Петрика',text:'Він не боїться ні крабів, ні вітру. Боїться тільки туману, хоч і не зізнається. Батько його теж нічого не боявся. Рибалив, доки звичайний шторм не забрав його човен. Задовго до туману, хранителю. Ми тоді й навчилися жити самі.'});
@@ -7408,6 +7659,7 @@ function nhAsk(key){
   else{
     if(d.nhConversation!=='menu')return;
     const topic=NH_NPC[who].topics().find(t=>t.id===id);if(!topic)return;
+    if(who==='horpyna'&&id==='shells')s.f.shellHint=1;
     s.dlg[0]={k:'story',nhConversation:topic.id,nhWho:who,title:topic.label,img:{t:'face',id:NH_NPC[who].face},
       body:`<p>${Q(topic.text)}</p>`,btns:[['Ще запитання','nhAsk',who+':back'],['Закінчити розмову','dlgok']]};
   }
@@ -8087,6 +8339,35 @@ function amberPopHTML(){
 function amberListHTML(){
   if(!amberHere())return '';
   return `<div class="tdet amber-list"><b>Бурштин на камені</b><p class="m">${amberDesc()}</p><div class="act">${amberButtons()}</div></div>`;
+}
+/* P4.7.7: спогади про речі з чинного набору «Мартина». */
+const MARTIN_MEMENTOS={
+  mplate:{label:'Показати дошку з назвою Зиновію',
+    text:'Літери з борту блищали, якщо їх відмити. На палубі тим часом вітер так і норовив знести вечерю. От ми й прилаштовували миски поміж згорнутих линв, щоб не бігати за ними від борту до борту.'},
+  mbell:{label:'Показати язичок дзвона Зиновію',
+    text:'На вахті по дзвону знали, коли мінятися. У камбузі я теж прислухався: хто з вахти, той прийде по гаряче, хоч би яка була година.'}
+};
+const martinObjectReady=id=>own(MARTIN_MEMENTOS,id)&&s.f.zinovii&&s.odd[id]&&!s.f['martinTalk:'+id];
+function martinObjectTalk(id){
+  if(!martinObjectReady(id)||!localCanAct()||s.dlg.length)return;
+  const inCard=popB===ZINOVII_CARD&&zinoviiCardContext();
+  const inShelf=popB==='cl:shelf'&&shelfVisible()&&shelfSelected===id;
+  if(!inCard&&!inShelf)return;
+  s.f['martinTalk:'+id]=1;
+  dlg({k:'story',title:OD[id].n,img:{t:'face',id:'zinovii'},body:'<p>'+Q(MARTIN_MEMENTOS[id].text)+'</p>'});
+  save();
+}
+function martinObjectButtons(){
+  return Object.keys(MARTIN_MEMENTOS).filter(martinObjectReady)
+    .map(id=>btn(MARTIN_MEMENTOS[id].label,'martinObject',id)).join('');
+}
+ART_ACTS.push({
+  id:'martinObject',ready:(id,ctx)=>ctx==='shelf'&&martinObjectReady(id),
+  html:id=>btn(MARTIN_MEMENTOS[id].label,'martinObject',id)
+});
+for(const [id,m] of Object.entries(MARTIN_MEMENTOS)){
+  CLUE['martin.'+id]={topic:'martin',kind:'say',known:()=>!!(s.odd[id]&&s.f['martinTalk:'+id]),
+    text:()=>Q(m.text),ref:'odd:'+id};
 }
 /* ============ ЕТАП II: ПРИЧАЛ — ДОВІРА Й ПРОХАННЯ ============
    Перший перехід бродом приводить у селище, яке давно не вірить маяку. Довіра Причалу — словами:
@@ -9383,6 +9664,11 @@ function act0(a,i){
   if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
+  if(a==='shellInspect'){shellInspect(i);return}
+  if(a==='shellPassLook'){shellPassLook();return}
+  if(a==='medGlintLook'){medGlintLook();return}
+  if(['medBench','medFlip','medClean','medInspect'].includes(a)){medAction(a);return}
+  if(a==='martinObject'){martinObjectTalk(i);return}
   if(a==='grotLook'&&!localCurrent()){grotLook();return}
   if(localCurrent()&&LOCAL_OUTDOOR_ACTIONS.has(a))return;
   const F=s.f;
@@ -9799,7 +10085,7 @@ function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мо
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
   if(s.f.wreck)al+=`<div class="act">${btn('Розбирати уламки човна','scrapw','',{cd:'scrapw',cs:2})}</div>`;
-  al+=grotShoreList()+localEntryButtons();
+  al+=grotShoreList()+shellShoreList()+localEntryButtons();
   if(shoreHookReady())al+=`<div class="act">${btn('Змайструвати багор','hook','',{ok:()=>afford(HOOKC)})}<span class="ccs">${costTxt(HOOKC)}</span></div>`;
   if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;al+=`<div class="act">${btn('Змайструвати просту вудку','craft','rod',{ok:()=>afford(c)})}<span class="ccs">${costTxt(c)}</span></div>`}
   if(s.f.rod)al+=`<div class="act">${btn(s.f.rodUp?'Прибережна вода':'Рибалити','fishing','',{cd:'fishing',cs:3})}</div>`;
@@ -9861,7 +10147,7 @@ function rLens(){const{path,out,pos}=beam();let g='';
   return `<section><h2>Ліхтарня</h2>${s.f.won?'<p>Промінь іде крізь вікно в море. Маяк горить.</p>':`<p>Вогонь горить, але світло б’ється об стіни. Натискай на дзеркала, щоб повернути їх. Вікно на море позначене <b>O</b>.</p>${s.f.ostap?`<p class="hint">${P('Остап')}: ${Q('Світло біжить прямо, доки дзеркало не поверне його. Не всі дзеркала стоять на його шляху')}.</p>`:''}`}<div class="grid g9" style="margin-top:8px">${g}</div></section>`}
 
 function rWork(){const L=rWorkList(),i=L.indexOf('</section>')+10;return`<div class="wkmain">${L.slice(0,i)}</div>${L.length>i?`<section><details class="ledg"${s.ldOpen?' open':''}><summary>Кузня й розбір</summary>${L.slice(i)}</details></section>`:''}`}
-function rWorkList(){let h=`<section class="wkb"><h2>Креслення на верстаку</h2><p class="m">Що можна змайструвати з того, що є. Нові креслення приходять від людей, із записів і знахідок.</p>`;const vis=RC.filter(rcVisible);
+function rWorkList(){let h=`<section class="wkb"><h2>Креслення на верстаку</h2><p class="m">Що можна змайструвати з того, що є. Нові креслення приходять від людей, із записів і знахідок.</p>`+medBenchButton();const vis=RC.filter(rcVisible);
   if(rodHookReady())h+=`<div class="act">${btn('Оглянути старий гачок','rodReach','hook')}</div>`;
   if(!vis.length)h+=`<p class="m">Поки що нічого нового. Шукай креслення й вивчай записи.</p>`;
   h+=`<div class="bag">`;
@@ -10057,11 +10343,13 @@ const INDOOR={hold:1,cave:1,tower:1,store:1,mine:1,monastery:1};
 /* шанс влучити — на самій цілі, коли її можна вдарити чи підстрелити */
 /* смужка здоров'я під постаттю; намір ворога над нею */
 function uBar(hp,mx,k){const p=Math.max(0,Math.min(100,hp/mx*100));return`<i class="uhp ${k}${p<34?' lo':''}" aria-hidden="true"><b style="width:${p.toFixed(0)}%"></b></i>`}
-function uIntentChip(u){if(u.stun)return'';const[k,v]=uIntent(u);if(STANCE[k])return'';const ic=k==='shoot'||k==='aim'?'ishoot':k==='heal'?'iheal':['hit','cold','wrap'].includes(k)?'ihit':'';if(!ic)return'';
+function uIntentChip(u){if(u.stun)return'';const[k,v]=uIntent(u);if(k==='shellSweep')return '<i class="uin k-ihit" aria-hidden="true">⚠ '+v+'</i>';if(STANCE[k])return'';const ic=k==='shoot'||k==='aim'?'ishoot':k==='heal'?'iheal':['hit','cold','wrap'].includes(k)?'ihit':'';if(!ic)return'';
   const n=['hit','cold','wrap'].includes(k)?v*(u.wind?2:1):k==='shoot'||k==='heal'?v:'';return`<i class="uin k-${ic}"><img src="${stiURL(ic)}" alt="">${n}</i>`}
 function chBadge(c,u){const d=dist(c.hx,c.hy,u.x,u.y);const ch=d<=1?meleeCh(u):canShoot(u)?shotCh(u):null;if(ch==null)return'';return`<i class="chb${ch>=75?' hi':ch<50?' lo':''}">${Math.round(ch)}%</i>`}
 function rCombat(){const c=s.cb;setGrid(c);const u0=selU(),hv=heavyAP(),fl=AFL[c.a]||'sand';
-  const intentTxt=u=>{const[k,v,nm,rg]=uIntent(u);if(STANCE[k])return`зараз: ${nm.toLowerCase()} (${U(STANCE[k])})`;
+  const intentTxt=u=>{const[k,v,nm,rg]=uIntent(u);if(k==='shellOpen'||k==='shellGuard')return nm;
+    if(k==='shellSweep')return nm+' наприкінці ходу, '+v+' урону';
+    if(STANCE[k])return`зараз: ${nm.toLowerCase()} (${U(STANCE[k])})`;
     const dmg=['hit','cold','wrap'].includes(k)?`, ${v*(u.wind?2:1)} урону`:k==='shoot'?`, ${v} урону${u.aimed?', прицільно':''}`:k==='heal'?`, +${v}`:'';
     return`наприкінці ходу: ${nm.toLowerCase()}${dmg}${rg?`, дальність ${rg}`:''}${k==='cold'?', крізь броню':''}`};
     const TT={'#':'<b>Скеля</b><br>Повне укриття: крізь неї не видно й не пройти. Стань за нею — і стрільці тебе не дістануть.','+':'<b>Ящик</b><br>Пів-укриття: постріли крізь нього влучають на 25% гірше. Пройти не можна.','~':'<b>Вода</b><br>Крок сюди коштує 2 ОД. Тут можуть чатувати ті, хто плаває.','E':'<b>Вихід</b><br>Стань сюди й натисни «Втекти», щоб вийти з бою.','f':'<b>Туман</b><br>Крізь нього не видно: ні ти, ні вороги не стріляють через туман. Пройти можна.','.':'<b>Чиста земля</b>'};
@@ -10078,8 +10366,9 @@ function rCombat(){const c=s.cb;setGrid(c);const u0=selU(),hv=heavyAP(),fl=AFL[c
       return`<b>${T.n}</b><br>Здоров’я ${u.hp}/${u.max}, броня ${Math.max(0,uArm(u)-(u.armDown||0))}, ухилення ${evaOf(u)}%${u.el?`<br><b>Ветеран: ${ELITE[u.el].n}</b> (${ELITE[u.el].d})`:''}${u.role?`<br>${u.role==='thief'?(u.loot?'Несе награбоване!':'Лізе до складу по припаси.'):'Хоче ламати будівлі.'}`:''}${T.thorns?'<br>Колючий: удар упритул ранить і тебе.':''}${T.grip?'<br>Вчіплюється: поки тримає, ти не можеш відійти. Удар по ньому скидає хватку.':''}${T.burst?'<br>Помираючи, вибухає холодом.':''}${T.fly?', літає':''}${T.swim?', плаває':''}.<br>${intentTxt(u)}.<br>Відстань ${d}. ${inReach(u)?`Удар влучить на ${meleeCh(u)}%`:'Задалеко для удару'}${s.eq.ranged?(canShoot(u)?`, постріл — на ${shotCh(u)}%`:', пострілом не дістати'):''}.${sts.length?`<br>Стан: ${sts.join(', ')}.`:''}`}
     const cvx=shooters.length&&!solid(t)?coverAt(x,y):-2;
     return(TT[t]||TT['.'])+(c.fire&&c.fire.some(q=>q.x===x&&q.y===y)?'<br><b>Горить!</b> Хто стоїть тут наприкінці ходу ворогів, отримує 3 урону.':'')+(cvx===-1?'<br>Звідси тебе не побачить жоден стрілець: огляд закриває перешкода.':cvx===-3?'<br>Стрільці сюди не дістануть.':cvx>0?`<br>Укриття від стрільців: −${cvx}%.`:cvx===0?'<br>Тут ти відкритий для пострілу.':'')+(c.traps.some(q=>q.x===x&&q.y===y)?'<br>Тут твій капкан.':'')+(solid(t)?'':D[y][x]<=c.ap?`<br>Дійдеш за ${D[y][x]} ОД.`:'<br>Цього ходу не дійдеш.')};
+  const shell=alive(c).find(u=>u.t===SHELL_WIN&&u.shellPhase==='sweep');
   const reachMap=heroMoveMap(c);const isTrap=(x,y)=>c.traps.some(t=>t.x===x&&t.y===y);let g='';const usePx=!!tileURL('floor',fl),arU=usePx?arenaURL(c):'';
-  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const t=tileAt(c.a,x,y),u=unitAt(c,x,y),me=c.hx===x&&c.hy===y;let ch='·',cls='',lab='',spr='';
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const t=tileAt(c.a,x,y),u=unitAt(c,x,y),me=c.hx===x&&c.hy===y;const warned=shell&&shellZoneHas(shell,x,y)&&!solid(t);let ch='·',cls='',lab='',spr='';
     if(me){ch='@';cls='me'+(c.hidden?' hidme':'');lab='Ти';spr='hero'}
     else if(u&&u.hid){}
     else if(u){const T=EN[u.t];ch=T.ch;cls=(T.ally?'al':T.struct?'ob st':T.obj?'ob':'fo')+(u===u0?' sel':'')+(u.el?' eli':'');lab=`${u.nm||T.n}, здоров’я ${u.hp}`;spr=u.t}
@@ -10091,6 +10380,7 @@ function rCombat(){const c=s.cb;setGrid(c);const u0=selU(),hv=heavyAP(),fl=AFL[c
     if(c.mode){if(cellOk(c.mode,x,y))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
     const inner=(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
+    if(warned){cls+=' shell-danger';lab=(lab?lab+' · ':'')+'Зона сильного удару';}
     g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap))}${bg}>${inner}</button>`}
   const pad=[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,''],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].map(([dx,dy,a])=>dx||dy?btn(a,'c_mv',`${dx},${dy}`,{lab:'Крок'}):btn('кінець','c_end','',{lab:'Завершити хід',cls:'toggle'})).join('');
 const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
@@ -10111,6 +10401,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   <ul class="clog" aria-live="polite">${c.log.map(x=>`<li>${x}</li>`).join('')}</ul></div><div>
   <p class="m">Здоров’я ${Math.max(0,Math.ceil(s.h.hp))} / ${maxHP()}, броня ${armor()}</p>${(()=>{if(c.over)return'';const t=cbThreat(c);return t>=s.h.hp?`<p class="m warn"><b>Небезпека!</b> Якщо всі вороги влучать, наприкінці ходу ти втратиш до ${t} здоров’я — більше, ніж маєш. Відійди, сховайся за укриття, стань у захисну стійку або підлікуйся.</p>`:t?`<p class="m">Наприкінці ходу вороги можуть завдати до ${t} урону.</p>`:''})()}<div class="bar"><i style="width:${Math.max(0,s.h.hp/maxHP()*100)}%"></i></div>
   <p class="ap" aria-label="Очки дії: ${c.ap}">${'●'.repeat(c.ap)}${'○'.repeat(Math.max(0,maxAP()-c.ap))}</p>
+  ${shell?'<p class="m warn" role="status">Позначені клітини: відійди до кінця ходу. Сильний удар накриє цю зону.</p>':''}
   ${wolfCmdHTML(c)}
   ${c.enc==='rsiege'?'<p class="m"><b>Оборона Причалу.</b> Утопленики йдуть ламати хати, вовки кидаються на людей. Бережи рибалок і хати.</p>':''}
   ${c.win==='raid'?'<p class="m"><b>Оборона маяка.</b> Захисти склад і будівлі: злодії тягнуть припаси до води праворуч, руйнівники ламають будівлі. Поруч із пошкодженою будівлею її можна полагодити.</p>':''}
@@ -10186,7 +10477,15 @@ function restoreTideFocus(el,root){
     return;
   }
   if(el.dataset.a==='navLog'){root.querySelector('.nav-reverse')?.focus();return}
-  if(el.dataset.a==='grotLook'){(root.querySelector('[data-a="zoneEnter"][data-i="grotto"]')||match)?.focus({preventScroll:true});return}
+  if(['grotLook','shellPassLook'].includes(el.dataset.a)){
+    const id=el.dataset.a==='grotLook'?'grotto':'shellShoal';
+    (root.querySelector('[data-a="zoneEnter"][data-i="'+id+'"]')||match)?.focus({preventScroll:true});return;
+  }
+  if(el.closest('.med-bench')){
+    const inspect=root.querySelector('[data-a="medInspect"]:not(:disabled)');
+    (match||inspect||root.querySelector('[data-a="medFlip"]'))?.focus({preventScroll:true});
+    return;
+  }
   if(el.dataset.a==='zoneEnter'){
     // Перемальовування без входу (фонове) лишає фокус на тому самому вході; після входу — на «назад».
     if(localCurrent()!==el.dataset.i&&match){match.focus({preventScroll:true});return}
@@ -10224,7 +10523,7 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
   const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
   const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
@@ -11068,7 +11367,7 @@ function bpopHTML(){const id=popB;if(!id)return'';let nm,lvl,d,btns='',extra='';
   return html}
 function placePop(){try{let L=document.getElementById('popl');if(!popB||s.cb){if(L&&L.innerHTML){L.innerHTML='';L.dataset.sig=''}return}
   if(!L){L=document.createElement('div');L.id='popl';document.body.appendChild(L)}
-  const el=document.querySelector(popB==='hearth'?'.scn [data-k="hearth"]':/^(fl|wk|st|mp|hr|fk|tr|lc|sh|cl|kt):/.test(popB)?`#stage .scn [data-k="${popB}"]`:`.scn [data-k="b:${popB}"],.scn [data-k^="b:${popB}"]`);if(!el){L.innerHTML='';return}
+  const el=document.querySelector(popB==='hearth'?'.scn [data-k="hearth"]':/^(fl|wk|st|mp|hr|fk|tr|lc|sh|cl|kt):/.test(popB)?`#stage .scn [data-k="${popB==='wk:medallion'?'wk:bench':popB}"]`:`.scn [data-k="b:${popB}"],.scn [data-k^="b:${popB}"]`);if(!el){L.innerHTML='';return}
   const html=bpopHTML(),sg=hsh(html);if(L.dataset.sig!==sg){L.innerHTML=html;L.dataset.sig=sg}const c=L.firstElementChild;if(!c)return;
   if(residentCard(popB))c.inert=!localCanAct();
   if(innerWidth<=560||(window.matchMedia&&matchMedia('(max-width:560px)').matches)){c.classList.add('sheet');return}c.classList.remove('sheet');
@@ -11115,7 +11414,7 @@ function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22
   if(s.ship)h+=ob('ship','hsgo','ship',obURL('ship3',shipObj3),168,0,W,H,'Торговий когг','<b>Торговий когг</b><br>Подивитися обміни.',{pulse:1,always:1,idle:'i-bob'});
   if(s.f.boat)h+=ob('pier','hsgo','pier',obURL('pier3'+((s.exp||[]).length?'o':''),()=>pierObj3({boatOut:!!(s.exp||[]).length})),231,48,W,H,'Пристань','<b>Пристань</b><br>Виходи в море й кораблі.');
   if(s.f.wreck)h+=ob('wreck','scrapw','',obURL('wreck3',wreckObj3),186,69,W,H,'Розбирати уламки','<b>Уламки човна</b><br>Цвяхи, скоби, обшивка: усе згодиться.'+(has('rake')?'<br>Граблі допомагають діставати дрібний брухт.':''),{pulse:1,cd:'scrapw',cs:2,inner:'<i class="spk"></i>'});
-  h+=localEntryHS(W,H)+grotShoreHS(W,H);
+  h+=localEntryHS(W,H)+grotShoreHS(W,H)+shellShoreHS(W,H);
   if(s.f.rod)h+=shoreRodHS(W,H);
   else if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;h+=ob('rod','craft','rod',obURL('rod3',rodObj3),162,45,W,H,'Змайструвати просту вудку',`<b>Проста вудка</b><br>Жердина, линва й гачок.<br>Ціна: ${costTxt(c)}`,{pulse:1,always:1,ok:afford(c)})}
   h+=dryRackHS(W,H)+shoreFordHS(W,H)+shoreMusselHS(W,H)+shoreSaltHS(W,H)+shoreFightHS(W,H)+shoreRuneHS(W,H)+pkShoreHS(W,H)+amberHS(W,H);
@@ -12045,6 +12344,98 @@ function navigatorRoomScenery(p){
   const glow=storm?{x:114,y:71,r:219,e:.6,c:[192,216,209],n:4}:{x:110,y:84,r:155,e:.63,c:WARM,n:4};
   return chest+lightLayers(W,H,{fire:storm?[]:[glow],win:storm?[glow]:[]});
 }
+/* Спільний знак drawKeeperSign. Патина закриває пікселі до очищення відповідних ділянок. */
+const MED_SIZE=64;
+function medSurfaceArt(id,bits){
+  const b=pbuf(MED_SIZE,MED_SIZE);
+  b.ng=1;
+  ppoly(b,[[26,9],[26,4],[29,1],[35,1],[38,4],[38,9],[35,12],[29,12]],'e');
+  prect(b,30,4,5,4,'0');
+  for(let y=10;y<MED_SIZE;y++)for(let x=0;x<MED_SIZE;x++){
+    const dx=x-32,dy=y-35,r=Math.hypot(dx,dy);
+    if(r>27)continue;
+    const a=Math.atan2(dy,dx);
+    pset(b,x,y,r>25?'d':r>22&&Math.cos(a*24)>.85?'c':r>23?'f':hh2(x,y)<.08?'e':'f');
+  }
+  if(id==='face'){
+    drawKeeperSign(b,17,19,.23,'c','d');
+  }else{
+    for(let k=0;k<24;k++){
+      const a=k*Math.PI/12;
+      pline(b,Math.round(32+Math.cos(a)*17),Math.round(35+Math.sin(a)*17),
+        Math.round(32+Math.cos(a)*20),Math.round(35+Math.sin(a)*20),'d');
+    }
+    for(const [x,y,w,h] of [[24,25,4,12],[36,28,5,15],[29,43,7,3]]){
+      prect(b,x,y,w,h,'c');pline(b,x,y+h-1,x+w-1,y+h-1,'d');
+    }
+  }
+  for(let y=9;y<MED_SIZE;y++)for(let x=0;x<MED_SIZE;x++){
+    const slot=medQuadrant(x/MED_SIZE,y/MED_SIZE);
+    if(Math.hypot(x-32,y-35)>25||(bits&(1<<slot)))continue;
+    const grain=hh2(x,y);
+    pset(b,x,y,grain<.1?'k':grain>.88?'l':'k');
+  }
+  if(id==='face'&&!(bits&2)){pline(b,42,26,45,25,'l');pline(b,42,28,45,27,'l')}
+  return b;
+}
+const medQuadrant=(x,y)=>(x>=.5?1:0)+(y>=.5?2:0);
+const medSurfaceURL=(id,bits)=>pxURL('med:'+id+':'+bits,()=>medSurfaceArt(id,bits));
+const medBenchButton=()=>medBenchReady()?btn('Мідний медальйон на верстаку','medBench'):'';
+let medStroke=null;
+function medBenchHTML(){
+  const id=s.medallion.side,side=id==='face'?'Лицьовий бік':'Зворот';
+  // Залишаємо зображення тим самим DOM-вузлом, доки палець або миша на ньому.
+  const bits=medStroke?.id===id?medStroke.bits:s.medallion[id];
+  return `<div class="bpop wide med-bench" role="dialog" aria-label="Мідний медальйон на верстаку">
+    <div class="bph"><b>Верстак</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>
+    <div class="med-surface"><b>${side}</b><img class="px" draggable="false" data-med-side="${id}" src="${medSurfaceURL(id,bits)}" alt="${side} медальйона">
+    <p class="m">Проведи по патині пальцем або мишею. Можна скористатися кнопкою очищення.</p></div>
+    ${artDetailHTML('medallion','bench')}</div>`;
+}
+function medPointerMove(e){
+  const st=medStroke;
+  if(!st||st.pointer!==e.pointerId)return;
+  const r=st.el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  const dx=x-st.x,dy=y-st.y,d=Math.hypot(dx,dy);
+  if(d<.04)return;
+  const steps=Math.min(50,Math.ceil(d/.04));
+  for(let i=1;i<=steps;i++){
+    const a=st.x+dx*i/steps,b=st.y+dy*i/steps;
+    if(Math.hypot(a-.5,b-35/MED_SIZE)<=25/MED_SIZE)medClean(st.id,medQuadrant(a,b));
+  }
+  st.x=x;st.y=y;
+  st.el.src=medSurfaceURL(st.id,s.medallion[st.id]);
+}
+function medPointerEnd(e){
+  if(medStroke?.pointer!==e.pointerId)return;
+  medStroke=null;dirty=1;
+}
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest?.('[data-med-side]');
+  if(!el||!medAtBench()||medStroke||e.button!==0)return;
+  const r=el.getBoundingClientRect(),id=el.dataset.medSide;
+  medStroke={el,id,bits:s.medallion[id],pointer:e.pointerId,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};
+  el.setPointerCapture?.(e.pointerId);
+});
+document.addEventListener('pointermove',medPointerMove);
+document.addEventListener('pointerup',medPointerEnd);
+document.addEventListener('pointercancel',medPointerEnd);
+document.addEventListener('lostpointercapture',medPointerEnd);
+
+// Дотик до огляду відразу після мазка може лишитися без синтетичного click.
+// Підтверджуємо лише короткий рух на тій самій кнопці; сама дія ідемпотентна.
+let medInspectTouch=null;
+document.addEventListener('pointerdown',e=>{
+  const button=e.pointerType==='touch'&&e.target.closest?.('.med-bench [data-a="medInspect"]:enabled');
+  if(button)medInspectTouch={button,id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+document.addEventListener('pointerup',e=>{
+  const tap=medInspectTouch;
+  if(tap?.id!==e.pointerId)return;
+  medInspectTouch=null;
+  if(tap.button.contains(e.target)&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<10)tap.button.click();
+});
+document.addEventListener('pointercancel',e=>{if(medInspectTouch?.id===e.pointerId)medInspectTouch=null});
 /* Об’єкт на камені та предмет у торбі походять із PR #67 (Vitaliy Sazoniuk і Codex). */
 IT.mussel={n:'Мідії',ic:'()',use:'heal',v:6,d:'Відновлюють 6 здоров’я. У бою з пояса за 1 ОД.'};
 ICO.mussel=['............','.....dd.....','....d99d....','...d9a8d....','..d9a88d....','..d9888d....','..d888d....','...ddd......','.....yyy....','............','............','............'];
@@ -12717,7 +13108,8 @@ function studyScene(){const tr=floorBuilt('study')?fuL('study'):0,st={tr,ph:GR},
 function roomPopHTML(id){const card=(nm,lv,body,act)=>`<div class="bpop" role="dialog" aria-label="${nm}"><div class="bph"><b>${nm}</b>${lv?`<span class="bplv">${lv}</span>`:''}<button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>${body}${act?`<div class="act">${act}</div>`:''}</div>`;
   if(id.startsWith('wk:r:')){const rc=RC.find(r=>r.id===id.slice(5));if(!rc||!rcVisible(rc))return'';const c=rcCost(rc),nm=rc.tool?rc.n:IT[rc.out].n,d=rc.tool?rc.d:itemShort(rc.out),cr=rc.craft||0;
     return card(nm,rc.multi&&has(rc.out)?'є '+s.inv[rc.out]:'',`<p class="m">${d}</p>${rc.src?`<p class="m src">${rc.src}</p>`:''}${cr?`<p class="m">${chk('craft',cr)}</p>`:''}`,`${btn(rc.action||'Зробити','craft',rc.id,{ok:()=>st('craft')>=cr&&afford(rcCost(rc),rc.it),cls:'main'})}<span class="ccs">${costChips(c,rc.it)}</span>`)}
-  if(id==='wk:bench'){const vis=RC.filter(rcVisible);return card('Верстак',fuL('work')?'облаштовано: '+fuL('work'):'',`<p class="m">${vis.length?`Креслень на дошці: ${vis.length}. Натискай на них, щоб зробити річ.`:'Поки що нічого нового. Шукай креслення й вивчай записи.'}</p>${vis.length>15?`<div class="rlist">${vis.slice(15).map(rc=>`<div class="row"><span>${rc.tool?rc.n:IT[rc.out].n}</span>${btn(rc.action||'Зробити','craft',rc.id,{ok:()=>st('craft')>=(rc.craft||0)&&afford(rcCost(rc),rc.it)})}</div>`).join('')}</div>`:''}`,rodHookReady()?btn('Оглянути старий гачок','rodReach','hook'):'')}
+  if(id==='wk:medallion')return medBenchReady()?medBenchHTML():'';
+  if(id==='wk:bench'){const vis=RC.filter(rcVisible);return card('Верстак',fuL('work')?'облаштовано: '+fuL('work'):'',`<p class="m">${vis.length?`Креслень на дошці: ${vis.length}. Натискай на них, щоб зробити річ.`:'Поки що нічого нового. Шукай креслення й вивчай записи.'}</p>${vis.length>15?`<div class="rlist">${vis.slice(15).map(rc=>`<div class="row"><span>${rc.tool?rc.n:IT[rc.out].n}</span>${btn(rc.action||'Зробити','craft',rc.id,{ok:()=>st('craft')>=(rc.craft||0)&&afford(rcCost(rc),rc.it)})}</div>`).join('')}</div>`:''}`,(rodHookReady()?btn('Оглянути старий гачок','rodReach','hook'):'')+medBenchButton())}
   if(id==='wk:forge'){const own=WEAP.filter(has);return card('Горн і ковадло','',`<p class="hand">Горн теплий. Була б тільки добра річ, щоб прикласти її до клинка.</p><div class="rlist">${own.map(w=>{const tier=wF(w),nx=WF[w][tier],rel=nx?REL[w][tier]:'',cst=nx?wfCost(tier):null,hr=rel&&has(rel),ml=nx&&wmLv(w)<WFM[tier],why=!nx?'':!hr?'бракує особливої знахідки':ml?`спершу майстерність ${WFM[tier]}`:'';
       return`<div class="row"><span>${pimg(wIco(w),20,20)} ${wN(w)}${!nx?' <span class="done">краще не буде</span>':why?` <span class="m">— ${why}</span>`:''}</span>${nx&&!why?`${btn('Удосконалити','wup',w,{ok:()=>afford(cst)})}<span class="ccs">${costChips(cst)}</span>`:''}</div>`}).join('')}</div>`,'')}
   if(id==='wk:scrap'){const dl=Object.keys(s.inv).filter(canDism);return card('Ящик для розбору','',`<p class="m">Те, що в руках, не чіпаємо.</p><div class="rlist">${dl.map(d=>{const v=dismVal(d);return v?`<div class="row"><span>${pimg(icoURL(d),20,20)} ${IT[d].n}${s.inv[d]>1?' × '+s.inv[d]:''} <span class="m">→ ${costTxt(v)}</span></span>${btn('Розібрати','dism',d)}</div>`:''}).join('')}</div>`,'')}
@@ -12908,6 +13300,82 @@ function fxLoc(dt){const k=SK,W=LCW,C=LKS[s.at]||{},dark=C.dark;
   for(const[x,y]of X.sp||[])if(fxEvery('sp'+x,3,7))for(let i=0;i<10;i++)FX.ps.push({x:(x+fxR(-6,6))*k,y:y*k,vx:fxR(-25,25),vy:fxR(-60,-25),gr:200,life:0,max:fxR(.5,.9),kind:'splash'});
   if(X.ff){FX.ffl=FX.ffl||Array.from({length:12},()=>({x:fxR(20,420),y:fxR(120,220),ph:fxR(0,6.3)}));for(const f of FX.ffl){f.x+=Math.sin(t*.7+f.ph)*dt*6;f.y+=Math.cos(t*.5+f.ph)*dt*4;const a=Math.max(0,Math.sin(t*1.6+f.ph));if(a>.2){fxPx(f.x*k,f.y*k,fxCol('I',a));fxPx(f.x*k+1,f.y*k,fxCol('J',a*.5))}}}
   for(const[x,y]of X.dr||[]){const ph=((t+x*.013)%2.2)/2.2;if(ph<.7){fxPx(x*k,(y+ph*60)*k,fxCol('U',.7))}else if(ph<.8){fxPx(x*k-1,(y+42)*k,fxCol('U',.5));fxPx(x*k+1,(y+42)*k,fxCol('U',.5))}}}
+/* Відкритий кам'янистий берег, спокійна водойма й спіральний молюск. */
+function shellPassArt(open){
+  const b=pbuf(38,23);
+  ppoly(b,[[0,22],[2,13],[8,2],[13,5],[16,16],[13,22]],'8');
+  ppoly(b,[[22,22],[23,14],[27,3],[34,2],[37,13],[37,22]],'8');
+  ppoly(b,[[2,13],[8,2],[13,5],[11,14]],'a');
+  ppoly(b,[[23,14],[27,3],[34,2],[32,11]],'9');
+  ppoly(b,[[14,22],[16,14],[22,12],[24,22]],open?'1':'9');
+  pline(b,3,20,12,18,'3');pline(b,25,20,35,15,'3');
+  return b;
+}
+function medGlintArt(){
+  const b=pbuf(31,18);
+  ppoly(b,[[0,16],[6,8],[13,10],[16,17]],'8');
+  ppoly(b,[[15,17],[19,7],[25,6],[30,15],[28,17]],'9');
+  pline(b,11,14,18,14,'e');pline(b,14,13,17,13,'f');
+  pset(b,16,12,'g');return b;
+}
+function shellShoreHS(W,H){
+  let h='';
+  if(shellPassVisible())h+=ob('shoal:pass','shellPassLook','',obURL('shoal:pass',()=>HI(shellPassArt)(false)),
+    116,21,W,H,'Оглянути кам’янисту смугу','<b>Кам’яниста смуга</b><br>Між уступами проглядає вузька стежка.');
+  if(medGlintVisible())h+=ob('shoal:glint','medGlintLook','',obURL('shoal:glint',()=>HI(medGlintArt)()),
+    60,40,W,H,'Оглянути металевий відблиск','<b>Металевий відблиск</b><br>Між камінням щось зблиснуло.');
+  return h;
+}
+function shellShoalArt(){
+  const b=pbuf(LZW,LZH,'5');
+  for(let y=0;y<LZH;y++)for(let x=0;x<LZW;x++){
+    const grain=hh2(x,y),edge=54+7*Math.sin(x/30);
+    pset(b,x,y,y<32?y<18?'5':'4':y<edge?'3':grain<.1?'a':grain>.92?'8':'9');
+  }
+  for(const [x,y,w,h] of [[0,18,104,66],[78,35,52,32],[204,26,116,73],[174,53,53,38],[0,91,76,58],[246,107,74,42]]){
+    polyFill(b,[[x,y+h],[x+w*.13,y+h*.33],[x+w*.4,y],[x+w*.78,y+h*.07],[x+w,y+h*.66],[x+w,y+h]],(i,j)=>{
+      const layer=(j-y+(i-x)*.18)%13,g=hh2(i,j);
+      pset(b,i,j,layer<1?'8':layer<3?'a':g>.94?'a':(j-y)/h>.75?'8':'9');
+    });
+  }
+  ppoly(b,[[88,114],[109,87],[158,78],[209,79],[256,97],[281,122],[255,139],[152,142],[99,129]],'8');
+  polyFill(b,[[92,115],[115,91],[157,83],[208,84],[251,101],[271,122],[253,134],[155,137],[103,125]],(x,y)=>{
+    const line=(y+Math.sin(x/12)*2)%11;
+    pset(b,x,y,line<1?'5':hh2(x,y)<.055?'3':'4');
+  });
+  ppoly(b,[[0,128],[35,105],[71,93],[113,78],[167,69],[198,69],[191,76],[159,80],[106,94],[72,115],[49,149],[0,149]],'b');
+  for(let k=0;k<78;k++){
+    const x=Math.floor(hh2(k,21)*LZW),y=62+Math.floor(hh2(k,22)*85);
+    if(x>95&&x<270&&y>95&&y<135)continue;
+    prect(b,x,y,2+k%4,1+(k%3===0),'8');
+  }
+  return b;
+}
+function shellPoolArt(){
+  const b=pbuf(57,30);
+  pline(b,3,24,19,23,'5');pline(b,29,14,52,15,'5');pline(b,11,9,26,8,'6');
+  ppoly(b,[[22,23],[25,20],[28,22],[30,25],[23,25]],'b');
+  ppoly(b,[[41,19],[44,17],[46,21],[41,22]],'a');
+  return b;
+}
+function shellLairArt(occupied){
+  const b=pbuf(54,39);
+  ppoly(b,[[0,34],[4,20],[17,3],[41,5],[50,16],[53,34]],'8');
+  ppoly(b,[[4,20],[17,3],[41,5],[50,16],[35,14],[20,15],[11,24]],'a');
+  ppoly(b,[[11,33],[13,25],[21,18],[36,18],[43,25],[45,33]],'0');
+  if(occupied)pblit(b,SPR24.shellback,15,12);
+  return b;
+}
+SPR24.shellback=(()=>{
+  const b=pbuf(24,24);
+  ppoly(b,[[1,22],[3,19],[7,18],[17,17],[20,18],[23,21],[23,23],[1,23]],'m');
+  ppoly(b,[[3,20],[2,16],[3,9],[7,4],[12,2],[17,4],[21,9],[22,15],[19,20],[13,22],[6,22]],'e');
+  ppoly(b,[[4,16],[4,10],[8,5],[13,3],[18,6],[21,11],[19,17],[14,20],[7,20]],'f');
+  const pts=[[4,17],[5,12],[8,8],[13,6],[17,8],[18,12],[16,15],[12,17],[9,15],[9,12],[12,10],[15,11],[14,13],[12,13]];
+  for(let i=1;i<pts.length;i++)pline(b,...pts[i-1],...pts[i],'c');
+  pline(b,2,22,5,21,'n');pline(b,20,21,23,21,'n');
+  return Array.from({length:b.h},(_,y)=>b.p.slice(y*b.w,(y+1)*b.w).join(''));
+})();
 /* Припливний грот (P4.7.6): природна печера під скелями берега. Піксель-арт кодом у PAL.
    Рівень води — шар над об'єктами за чинним shoreTideLevel (ступені 0…1); водойма й затоплений прохід — завжди з водою.
    Знак хранителів на плиті — та сама drawKeeperSign із кабінету (P4.7.5), не перемальований. */
@@ -13642,7 +14110,7 @@ function zinoviiAsk(id){
 const zinoviiTopicGroup=(title,html)=>html?`<div class="zinovii-topic"><h3>${title}</h3><div class="act zinovii-topics">${html}</div></div>`:'';
 function zinoviiFindButtons(){
   return (martinLadleReady()?btn(MARTIN_LADLE_LABEL,'martinLadle','card'):'')+
-    (martinLogReady()?btn(MARTIN_LOG_LABEL,'martinLog','card'):'')+zhFindButtons();
+    (martinLogReady()?btn(martinLogLabel(),'martinLog','card'):'')+martinObjectButtons()+zhFindButtons();
 }
 function zinoviiCardBody(){
   const {role}=MST.zinovii;
@@ -14489,6 +14957,8 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   hallSanitize();
   kstudySanitize();
   grotSanitize();
+  medSanitize();
+  shellCombatSanitize();
   toolsSanitize();
   portableWinchSanitize();
   sanitizePotTransfer();
@@ -14537,7 +15007,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(!d.seenI){s.seenI={};for(const k in s.inv)s.seenI[k]=1}
   if(!d.nv&&s.tabs.hero&&!s.h.bg)s.h.bg='old';delete s.tabs.talents;if(s.tab==='talents'){s.tab='hero';s.ht='talents'}
   if(s.cb){if(!s.cb.map)s.cb.map=ARENA[s.cb.a].slice();setGrid(s.cb)}
-  const resolvedRats=s.cb?.win===MARTIN_RATS_WIN&&!!s.cb.over;
+  const resolvedLocalFight=[MARTIN_RATS_WIN,SHELL_WIN].includes(s.cb?.win)&&!!s.cb.over;
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
   if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[k])s.wf[k]=1}delete s.wup;
   if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);logIds();if(s.eq.ranged===undefined)s.eq.ranged='';
@@ -14546,7 +15016,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
-  if(migratedChron||migratedFx||quietDone||migratedHold||resolvedRats||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
+  if(migratedChron||migratedFx||quietDone||migratedHold||resolvedLocalFight||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
   }catch(e){s=fresh();if(typeof xlReset==='function')xlReset()}finally{if(typeof jnReset==='function')jnReset()}}
 
 let tipEl=null,lpT=0,lpF=0;
@@ -14651,8 +15121,20 @@ const DBG=[
   ['Грот: вхід',()=>{s.tabs.shore=1;s.f.tideSeen=1;if(s.tideEpoch==null)s.tideEpoch=Date.now();s.f.grotto=1;s.localZone='';s.tab='shore';s.at='';s.dlg=[];localEnter('grotto')}],
   ['Грот: наступний цикл',()=>{if(s.tideEpoch!=null)s.tideEpoch-=TIDE*1000}],
   ['Печерна риба',()=>{for(const id of GROT_SPECIES){giveI(id);s.f[id+'Caught']=1}}],
+  ['Мушлі: знайдений набір',()=>{s.b.hearth=1;s.tabs.journal=1;s.tabs.shore=1;s.tab='journal';s.jt='shelf';
+    s.f.looked=1;s.f.horpyna=1;s.dlg=[];
+    for(const id of Object.keys(SHELL_OBSERVATIONS)){odd(id,undefined,{popup:false});setCheck(id)}s.dlg=[]}],
+  ['Мілина: прохід',()=>{dbgShellShore();s.f.shellHint=1}],
+  ['Мілина: перед боєм',()=>{dbgShellShore();s.f.shellHint=1;s.f.shellShoal=1;localEnter('shellShoal');localState('shellShoal').lair=1;
+    s.tabs.hero=1;s.h.hp=maxHP();giveI('oar');giveI('mussel',3)}],
+  ['Мілина: після перемоги',()=>{dbgShellShore();s.f.shellHint=1;s.f.shellShoal=1;s.f.shellbackWon=1;localEnter('shellShoal');
+    if(!has(SHELL_FRAGMENT))giveI(SHELL_FRAGMENT)}],
+  ['Медальйон: відблиск',()=>{dbgShellShore();if(!s.odd.medallion)s.medallionCasts=MED_CASTS}],
+  ['Медальйон: патина',()=>{s.floors.work=1;s.tabs.work=1;s.tabs.tower=1;s.tab='tower';s.tt='work';s.at='';s.localZone='';
+    s.dlg=[];odd('medallion',undefined,{popup:false});medAction('medBench')}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
+function dbgShellShore(){s.tabs.shore=1;s.tab='shore';s.at='';s.localZone='';s.dlg=[];s.dbgTide='low'}
 /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */
 function dbgSkip(sec){for(let r=sec;r>0;r-=5)produce(Math.min(5,r));const ms=sec*1000;for(const k in s.cd)s.cd[k]-=ms;
   for(const k of['flotT','shipT','lostT'])if(s[k])s[k]-=ms;for(const e of s.exp||[])e.until-=ms;checks();say(`Налагодження: минуло ${sec>=3600?sec/3600+' год':sec/60+' хв'}.`,'world')}

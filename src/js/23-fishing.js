@@ -20,6 +20,7 @@ function rodObserve(fromHook){
 function fishBiteCheck(place='shore'){
   const first=!s.f.fishBiteSeen;
   if(s.bite||!s.f.tideSeen||s.c.fish<(first?5:4)||s.dlg.length||s.tutPending.some(id=>id!=='fishBite'&&tutReady(id)))return;
+  medCountCast(place);
   if(first){fishBiteOffer(place);return}
   const progress=s.fishSpecies[place]||(s.fishSpecies[place]={casts:0,offered:false});
   if(!progress.offered)progress.casts=Math.min(FISH_FIRST_SPECIES,progress.casts+1);

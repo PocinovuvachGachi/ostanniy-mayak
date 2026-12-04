@@ -28,8 +28,20 @@ const DBG=[
   ['Грот: вхід',()=>{s.tabs.shore=1;s.f.tideSeen=1;if(s.tideEpoch==null)s.tideEpoch=Date.now();s.f.grotto=1;s.localZone='';s.tab='shore';s.at='';s.dlg=[];localEnter('grotto')}],
   ['Грот: наступний цикл',()=>{if(s.tideEpoch!=null)s.tideEpoch-=TIDE*1000}],
   ['Печерна риба',()=>{for(const id of GROT_SPECIES){giveI(id);s.f[id+'Caught']=1}}],
+  ['Мушлі: знайдений набір',()=>{s.b.hearth=1;s.tabs.journal=1;s.tabs.shore=1;s.tab='journal';s.jt='shelf';
+    s.f.looked=1;s.f.horpyna=1;s.dlg=[];
+    for(const id of Object.keys(SHELL_OBSERVATIONS)){odd(id,undefined,{popup:false});setCheck(id)}s.dlg=[]}],
+  ['Мілина: прохід',()=>{dbgShellShore();s.f.shellHint=1}],
+  ['Мілина: перед боєм',()=>{dbgShellShore();s.f.shellHint=1;s.f.shellShoal=1;localEnter('shellShoal');localState('shellShoal').lair=1;
+    s.tabs.hero=1;s.h.hp=maxHP();giveI('oar');giveI('mussel',3)}],
+  ['Мілина: після перемоги',()=>{dbgShellShore();s.f.shellHint=1;s.f.shellShoal=1;s.f.shellbackWon=1;localEnter('shellShoal');
+    if(!has(SHELL_FRAGMENT))giveI(SHELL_FRAGMENT)}],
+  ['Медальйон: відблиск',()=>{dbgShellShore();if(!s.odd.medallion)s.medallionCasts=MED_CASTS}],
+  ['Медальйон: патина',()=>{s.floors.work=1;s.tabs.work=1;s.tabs.tower=1;s.tab='tower';s.tt='work';s.at='';s.localZone='';
+    s.dlg=[];odd('medallion',undefined,{popup:false});medAction('medBench')}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
+function dbgShellShore(){s.tabs.shore=1;s.tab='shore';s.at='';s.localZone='';s.dlg=[];s.dbgTide='low'}
 /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */
 function dbgSkip(sec){for(let r=sec;r>0;r-=5)produce(Math.min(5,r));const ms=sec*1000;for(const k in s.cd)s.cd[k]-=ms;
   for(const k of['flotT','shipT','lostT'])if(s[k])s[k]-=ms;for(const e of s.exp||[])e.until-=ms;checks();say(`Налагодження: минуло ${sec>=3600?sec/3600+' год':sec/60+' хв'}.`,'world')}

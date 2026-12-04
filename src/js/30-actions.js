@@ -34,6 +34,11 @@ function act0(a,i){
   if(a==='xlTool'){toolSelect(i);return}
   if(a==='xlFold'){s.tools.fold=s.tools.fold?0:1;dirty=1;save();return}
   if(a==='xlInspect'){xlInspect();return}
+  if(a==='shellInspect'){shellInspect(i);return}
+  if(a==='shellPassLook'){shellPassLook();return}
+  if(a==='medGlintLook'){medGlintLook();return}
+  if(['medBench','medFlip','medClean','medInspect'].includes(a)){medAction(a);return}
+  if(a==='martinObject'){martinObjectTalk(i);return}
   if(a==='grotLook'&&!localCurrent()){grotLook();return}
   if(localCurrent()&&LOCAL_OUTDOOR_ACTIONS.has(a))return;
   const F=s.f;

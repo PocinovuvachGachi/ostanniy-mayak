@@ -143,7 +143,7 @@ LOCAL_ZONES.grotto={tab:'shore',at:'',parent:'',title:()=>'Припливний 
       found:'Світло лягає на гладку плиту над полицею — на ній вирізані знаки.',
       text:p=>p.insc?GROT_TXT.insc:p.inscTop?GROT_TXT.inscHigh:'',obsReady:p=>!!(p.insc||p.inscTop),
       run(p){
-        if(tideLow()&&grotLightOn('insc')){const first=!p.insc;p.insc=1;say(GROT_TXT.insc,'world');if(first)chronRec(grotRec('insc'));grotMatchCheck();return}
+        if(tideLow()&&grotLightOn('insc')){const first=!p.insc;p.insc=1;say(GROT_TXT.insc,'world');if(first)chronRec(grotRec('insc'));grotMatchCheck();medCompare();return}
         if(!tideLow()){p.inscTop=1;say(GROT_TXT.inscHigh,'world');return}
         say(GROT_TXT.inscDim,'world');
       }},
