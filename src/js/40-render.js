@@ -135,7 +135,7 @@ function rHome(){let h=`<div>`;
   if(s.f.looked&&s.seen.wood){const n=s.b.hearth||0;
     al+=`<div class="act">${btn(`${n?'Підкинути дров':'Скласти вогнище'} (${costTxt(bCost(HEARTH))})`,'bld','hearth',{ok:()=>afford(bCost(HEARTH)),cls:n?'':'main'})}${n?btn(s.on.hearth===false?'Розпалити':'Пригасити','tog','hearth',{cls:'toggle'}):''}</div>`;
     if(n)h+=`<p class="m">Вогнище, рівень ${n}: дає +${2*n} жару/с і спалює ${fr(0.12*n)} плавника/с. Без плавника ледь тліє.</p><p class="m">${V(()=>reserveText('hearth'))}</p>${reserveButton('hearth')}`}
-  if(s.tabs.tower)al+=btn('Нагору, до поверхів','tab','tower',{cls:'toggle'});if(s.tabs.shore)al+=btn('До берега','tab','shore',{cls:'toggle'});al+=nhListButtons()+trapCatchListButton();
+  if(s.tabs.tower)al+=btn('Нагору, до поверхів','tab','tower',{cls:'toggle'});if(s.tabs.shore)al+=btn('До берега','tab','shore',{cls:'toggle'});al+=nhListButtons()+trapCatchListButton()+smallYardList();
   h+=`<details class="alist"><summary>Усі дії списком</summary><div>${al}</div></details></section>`;
   const earlyFood=earlyCookingHTML();if(earlyFood)h+='<section>'+earlyFood+'</section>';
   if(thrOn())h+=rDefense();
@@ -159,12 +159,12 @@ function shoreImg(){
   const sig=[phase,level,s.f.fordSeen?1:0,FORD.map(p=>s.ford?.[p.id]?1:0).join(''),Math.min(12,Math.ceil(s.r.wood/12)),s.seen.scrap?Math.min(6,Math.ceil(s.r.scrap/10)):0,s.seen.fish&&s.r.fish>=1?Math.min(5,Math.ceil(s.r.fish/8)):0,Math.min(3,s.b.pot||0),GR].join(':');
   return pimgA('s3:'+sig,()=>shoreBg3({ph:GR,phase,tide:level,fordSeen:s.f.fordSeen,ford:s.ford,wood:s.r.wood,scrapSeen:s.seen.scrap,scrap:s.r.scrap,fishSeen:s.seen.fish,fish:s.r.fish,pot:s.b.pot}),864,360,'scene','Берег',21,WATER3);
 }
-function rShore(){let h=`<section><h2>Берег під маяком</h2><p>Мокрий пісок, водорості й плавник, викинутий прибоєм. Туман ховає обрій.</p>`;
+function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяком</h2><p>Мокрий пісок, водорості й плавник, викинутий прибоєм. Туман ховає обрій.</p>`;
   if(tideKnown()||s.tideEpoch!=null)h+=`<p class="tide-status"><strong aria-live="polite">${V(()=>tideStatus()[0])}</strong><span class="tide-clock">${V(()=>tideStatus()[1])}</span></p>`;
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
   if(s.f.wreck)al+=`<div class="act">${btn('Розбирати уламки човна','scrapw','',{cd:'scrapw',cs:2})}</div>`;
-  al+=grotShoreList()+shellShoreList()+localEntryButtons();
+  al+=grotShoreList()+shellShoreList()+smallShoreList()+localEntryButtons();
   if(shoreHookReady())al+=`<div class="act">${btn('Змайструвати багор','hook','',{ok:()=>afford(HOOKC)})}<span class="ccs">${costTxt(HOOKC)}</span></div>`;
   if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;al+=`<div class="act">${btn('Змайструвати просту вудку','craft','rod',{ok:()=>afford(c)})}<span class="ccs">${costTxt(c)}</span></div>`}
   if(s.f.rod)al+=`<div class="act">${btn(s.f.rodUp?'Прибережна вода':'Рибалити','fishing','',{cd:'fishing',cs:3})}</div>`;
@@ -540,6 +540,8 @@ let paintedTide='',paintingTide=false;
 function tideViewKey(){
   if(s.cb)return '';
   const t=tidePhase(),low=Number(tideLow(t));
+  if(s.tab==='home'&&smallRead('wallLetter'))return `dawn:${Number(smallDawn())}`;
+  if(localCurrent()==='shoreNiche')return `niche:${low}`;
   if(localCurrent()==='grotto')return `grot:${tideStage(t)}:${low}:${shoreTideLevel(t)}`;
   if(atShore())return `shore:${tideStage(t)}:${low?String(tideCyc()):'high'}:${hookWaterVisible()?shoreTideLevel(t):''}`;
   if(s.tab==='map'&&(['bay','shoal'].includes(s.at)||!s.at&&(s.disc.bay||s.disc.fort)))return `map:${s.at}:${low}`;
@@ -594,7 +596,7 @@ function restoreTideFocus(el,root){
   (match||fallback)?.focus({preventScroll:true});
 }
 function render(){
-  localSanitize();xlGuard();
+  localSanitize();xlGuard();manualHookGuard();
   if(popB===ZINOVII_CARD&&(!zinoviiCardContext()||s.cb||s.raid))popB='';
   if(nhCardId(popB)&&(!nhCardContext()||s.cb||s.raid))popB='';
   tideRenderTime=Date.now();
@@ -602,7 +604,7 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action?.startsWith('small')||action?.startsWith('manual')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
   const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
   const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');

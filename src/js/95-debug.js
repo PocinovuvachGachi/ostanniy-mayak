@@ -39,10 +39,18 @@ const DBG=[
   ['Медальйон: відблиск',()=>{dbgShellShore();if(!s.odd.medallion)s.medallionCasts=MED_CASTS}],
   ['Медальйон: патина',()=>{s.floors.work=1;s.tabs.work=1;s.tabs.tower=1;s.tab='tower';s.tt='work';s.at='';s.localZone='';
     s.dlg=[];odd('medallion',undefined,{popup:false});medAction('medBench')}],
+  ['Цеглина: нижня зала',()=>{s.b.hearth=1;s.floors.hall=1;s.tabs.tower=1;s.tab='tower';s.tt='cut';s.at='';s.localZone='';
+    s.dlg=[];giveI('lamp');localEnter('hall')}],
+  ['Тінь: прочитаний лист',()=>{dbgSmallYard();smallFind('wallLetter');readOddDocument('wallLetter')}],
+  ['Схованка: кільце',()=>{dbgShellShore();s.f.hook=1}],
+  ['Вогники: затінок',()=>{dbgShellShore();giveI('lamp');s.f.horpyna=1;localEnter('shoreNiche')}],
+  ['Старе дерево: двір',()=>{dbgSmallYard()}],
+  ['«Ластівка»: дошка',()=>{dbgShellShore();s.f.wreck=1;s.f.hook=1;s.f.zinovii=1;s.f.looked=1}],
   ['Скинути звички',()=>{s.mgW={};s.mgUn={};s.mgHab={};s.mgSeen={}}],
 ];
 function dbgShellShore(){s.tabs.shore=1;s.tab='shore';s.at='';s.localZone='';s.dlg=[];s.dbgTide='low'}
-/* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */
+function dbgSmallYard(){s.tab='home';s.at='';s.localZone='';s.dlg=[];s.f.looked=1;s.f.zinovii=1}
+ /* Перемотка: гра живе так, ніби минув час; таймери подій теж зсуваються. */
 function dbgSkip(sec){for(let r=sec;r>0;r-=5)produce(Math.min(5,r));const ms=sec*1000;for(const k in s.cd)s.cd[k]-=ms;
   for(const k of['flotT','shipT','lostT'])if(s[k])s[k]-=ms;for(const e of s.exp||[])e.until-=ms;checks();say(`Налагодження: минуло ${sec>=3600?sec/3600+' год':sec/60+' хв'}.`,'world')}
 function dbgUI(){if(!DBG_ON||typeof document==='undefined'||!document.body||!document.body.appendChild)return;const el=document.createElement('div');el.id='dbg';

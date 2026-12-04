@@ -175,6 +175,7 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false
   const newHook=hookWaterTick(shoreDt);
   rakeSandTick(shoreDt,newHook||!!(s.flot&&s.flot!==oldFlot)||!!(s.shf&&s.shf!==oldShf));
   rodWaterTick();localZoneTick();grotTick();
+  if(s.f.smallRing||s.f.swallowCrateSeen)manualHookUnlock();
 }
 
 

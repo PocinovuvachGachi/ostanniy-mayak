@@ -91,7 +91,7 @@ function xlPanelHTML(){
     // Контекстне налаштування світла: лише пряме покращення, штатною дією.
     if(tools.includes('light')){const better=betterLightOwned();if(better)h+=btn('Взяти: '+IT[better].n.toLowerCase(),'equip',better,{cls:'xl-sub'})}
   }
-  return h+`<p class="xl-stat" id="xlstat">${xlActive()&&!XL.paused?(XL.status||''):''}</p></div>`;
+  return h+manualHookControls()+`<p class="xl-stat" id="xlstat">${xlActive()&&!XL.paused?(XL.status||''):''}</p></div>`;
 }
 
 /* ---- синхронізація DOM із пам'яттю (без render) ---- */
@@ -101,7 +101,7 @@ function xlSync(){
   let sr=document.getElementById('xlsr');
   if(!sr&&document.body?.appendChild){sr=document.createElement('p');sr.id='xlsr';sr.className='sr';sr.setAttribute('role','status');sr.setAttribute('aria-live','polite');document.body.appendChild(sr)}
   const stat=document.getElementById('xlstat');
-  if(!xlActive()){if(stat&&stat.textContent)stat.textContent='';if(XL.refocus){const id=XL.refocus;XL.refocus='';document.querySelector('[data-a="xlTool"][data-i="'+id+'"]')?.focus({preventScroll:true})}return}
+  if(!xlActive()){document.querySelector('[data-sk="zone:shoreNiche:glow"].blue-lit')?.classList.remove('blue-lit');if(stat&&stat.textContent)stat.textContent='';if(XL.refocus){const id=XL.refocus;XL.refocus='';document.querySelector('[data-a="xlTool"][data-i="'+id+'"]')?.focus({preventScroll:true})}return}
   const sc=xlScene();if(!sc)return;
   const L=lightNow(),W=LZW,H=LZH,core=Math.max(14,xlCore(L));
   const pct=(v,t)=>(v/t*100).toFixed(3)+'%';
@@ -115,6 +115,8 @@ function xlSync(){
     for(const k of['maskPosition','webkitMaskPosition'])hid.style[k]=pos;
   }
   // Виявлені деталі поза плямою тьмяні, у плямі — повністю видимі.
+  const glow=sc.querySelector('[data-sk="zone:shoreNiche:glow"]');
+  if(glow)glow.classList.toggle('blue-lit',xlBoxHit({x:173,y:65,w:39,h:25},XL.x,XL.y,xlCore(L)));
   const p=localState(XL.zone);
   for(const el of sc.querySelectorAll('.ob.xl-known')){
     const k=(el.dataset.i||'').split(':')[1],o=localDef(XL.zone).objects[k];

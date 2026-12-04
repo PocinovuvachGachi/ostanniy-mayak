@@ -1356,7 +1356,18 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
       await p.evaluate(()=>{s.inv.lamp=1;s.eq.light='lamp';act('zoneBack','kstudy');act('zoneEnter','kstudy');render()});await p.waitForTimeout(200);await calm();
       await hit(p.locator('[data-a="xlTool"][data-i="light"]'));
       A(await p.evaluate(()=>xlActive()),'ручне світло в кімнаті'+tag);
-      await p.evaluate(()=>{xlMove(198,108);render()});await p.waitForTimeout(150);
+      if(touch)await p.evaluate(()=>{xlMove(198,108);render()});
+      else{
+        // Програмний xlMove не повертає курсор, який після ввімкнення лишився поза сценою.
+        await p.mouse.move(1,1);
+        const [x,y]=await p.locator('#stage .scn').evaluate(el=>{
+          el.scrollIntoView({block:'center',behavior:'instant'});
+          const r=el.getBoundingClientRect();
+          return [r.left+el.clientLeft+198/LZW*el.clientWidth,r.top+el.clientTop+108/LZH*el.clientHeight];
+        });
+        await p.mouse.move(x,y,{steps:8});
+      }
+      await p.waitForTimeout(150);
       A(await p.evaluate(()=>s.localProgress.kstudy.xl?.plate===1&&!s.localProgress.kstudy.plate),'світло виявило табличку'+tag);
       await hit(p.locator('[data-a="xlTool"][data-i="hands"]'));
       A(await onTop('zone:kstudy:plate')==='ok','табличка — видима зона натискання'+tag);
@@ -3277,6 +3288,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
   }
 
   await require('./browser/p477.js')(page,A);
+  await require('./browser/p478.js')(page,A);
 
   for (const e of errs) A(0, 'помилка в консолі: ' + e);
   await b.close();
@@ -3284,7 +3296,7 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
   process.exit(fails ? 1 : 0);
 })().catch(e => {
   const target=e.message.split('\n').find(line=>line.includes('waiting for locator'));
-  const at=e.stack?.split('\n').find(line=>line.includes('browser.js:'));
+  const at=e.stack?.split('\n').find(line=>/[\\/]tests[\\/]browser(?:[\\/][^:]+)?\.js:\d+:\d+/.test(line));
   console.log('FAIL',e.message.split('\n')[0],at?.trim()||'',target?.trim()||'');
   console.log('fails',1);
   process.exit(1);
