@@ -32,6 +32,7 @@ const noise = /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|fonts\
         const data = JSON.parse(snapshot);
         Date.now = () => data.ts;
         localStorage.setItem(KEY, snapshot);load();s.dlg=[];s.lastAct=Date.now();auS().on=audio;
+        if (['shore','home'].includes(action)) act('tab',action);
         if (action==='card') {act('tab','journal');act('jt','shelf')}
         if (action==='hall') {act('tab','tower');act('tt','cut');act('zoneEnter','hall')}
         render();
@@ -60,8 +61,13 @@ const noise = /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|fonts\
         assert.equal(await p.locator('[data-med-known="face"]').count(),1);
         assert.equal(await p.locator('[data-med-known="back"]').count(),0);
         await shot('03-medallion-one-side');
-        await restore('late','shore');await fits('Пізній берег');await shot('04-late-shore');
-        await restore('late','hall');await fits('Пізній маяк');await shot('05-late-hall');
+        for (const [scene, file] of [['shore','04-late-shore'], ['hall','05-late-hall'], ['home','06-late-yard']]) {
+          await restore('late',scene);
+          const current = await p.evaluate(() => localCurrent() || s.tab);
+          assert.equal(current,scene);
+          await fits(scene);
+          await shot(file);
+        }
       }
       assert.deepEqual(errors,[], 'Консоль ' + width);
       await p.close();

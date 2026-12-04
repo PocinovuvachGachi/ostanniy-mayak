@@ -7212,8 +7212,8 @@ function medArchiveImage(){
   return seen?pimg(medSurfaceURL(seen,MED_FULL),72,72,'',MED_SIDE_NAME[seen]):pimg(icoURL(artIcon('medallion')),72,72,'','');
 }
 function medArchiveSides(){
-  return MED_SIDES.filter(medSideSeen).map(id=>`<div class="med-known" data-med-known="${id}">
-    ${pimg(medSurfaceURL(id,MED_FULL),56,56,'',MED_SIDE_NAME[id])}<div><b>${MED_SIDE_NAME[id]}</b><p>${MED_TXT[id]}</p></div></div>`).join('');
+  return MED_SIDES.filter(medSideSeen).map((id,index)=>`<div class="med-known" data-med-known="${id}">
+    ${index?pimg(medSurfaceURL(id,MED_FULL),56,56,'',MED_SIDE_NAME[id]):''}<div><b>${MED_SIDE_NAME[id]}</b><p>${MED_TXT[id]}</p></div></div>`).join('');
 }
 const medStudyMatch=()=>medSideSeen('face')&&!!s.localProgress.kstudy?.plate;
 const medGrotMatch=()=>medSideSeen('face')&&grotInscSeen();
