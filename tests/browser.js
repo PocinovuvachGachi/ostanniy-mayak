@@ -5,25 +5,12 @@
    - незвичайне клювання на сцені й у списку дій;
    - події, що прийшли без гравця, ховаються в дзвіночок. */
 const path = require('path');
-const { chromium } = require('playwright');
 const URL = process.env.BROWSER_GAME_URL || 'file://' + path.join(__dirname, '..', 'docs', 'index.html');
 let fails = 0;
 const A = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|fonts\.g/.test(t);
 
-(async () => {
-  const b = await chromium.launch();
-  const errs = [];
-  const page = async (w, h, options={}) => {
-    const p = await b.newPage({ viewport: { width: w, height: h }, ...options });
-    p.on('pageerror', e => errs.push(e.message));
-    p.on('console', m => { if (m.type() === 'error' && !isNoise(m.text() + ' ' + m.location().url)) errs.push(m.text()); });
-    p.on('requestfailed', () => {});
-    await p.goto(URL);
-    await p.waitForTimeout(400);
-    return p;
-  };
-
+async function settlement(page) {
   // Довідник і урок на вузькому екрані: лише відомі механіки.
   {
     const p = await page(390, 844);
@@ -692,6 +679,9 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await close('предмет А');A(!(await texts()).some(x=>/предмет А/.test(x)),'закрите не повертається старішою копією · '+width+' '+(await texts()).join('/'));
     await p.close();
   }
+}
+
+async function exploration(page) {
   // P4.7.2 (#191): панель і рухоме світло в трюмі «Мартина». Вхід справжніми кліками зі збереження бота
   // «перед першим входом у трюм»; миша, справжні дотики (CDP touch: дотик, перетягування плями, свайп сторінки),
   // клавіатура (Tab/Enter/стрілки/Escape), resize, перехід між зонами, діалог, бій, reload, reduced motion.
@@ -1842,6 +1832,9 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+}
+
+async function coast(page) {
   // Ранні інструменти: доступні на березі, не у майстерні.
   {
     const p = await page(390, 844);
@@ -3287,18 +3280,61 @@ const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED
     await p.close();
   }
 
+}
+
+async function secrets(page) {
   await require('./browser/p477.js')(page,A);
   await require('./browser/p478.js')(page,A);
   await require('./browser/p479.js')(page,A);
 
-  for (const e of errs) A(0, 'помилка в консолі: ' + e);
-  await b.close();
-  console.log('fails', fails);
-  process.exit(fails ? 1 : 0);
-})().catch(e => {
-  const target=e.message.split('\n').find(line=>line.includes('waiting for locator'));
-  const at=e.stack?.split('\n').find(line=>/[\\/]tests[\\/]browser(?:[\\/][^:]+)?\.js:\d+:\d+/.test(line));
-  console.log('FAIL',e.message.split('\n')[0],at?.trim()||'',target?.trim()||'');
-  console.log('fails',1);
-  process.exit(1);
-});
+}
+
+const suites = {settlement, exploration, coast, secrets};
+module.exports = Object.keys(suites);
+
+async function main(suite) {
+  const { chromium } = require('playwright');
+  const b = await chromium.launch();
+  const errs = [];
+  const page = async (w, h, options={}) => {
+    const started = process.env.BROWSER_PROFILE === '1' ? performance.now() : null;
+    const caller = started === null ? '' : new Error().stack.split('\n')[2]?.trim();
+    const p = await b.newPage({ viewport: { width: w, height: h }, ...options });
+    p.on('pageerror', e => errs.push(e.message));
+    p.on('console', m => { if (m.type() === 'error' && !isNoise(m.text() + ' ' + m.location().url)) errs.push(m.text()); });
+    p.on('requestfailed', () => {});
+    if (started !== null) p.once('close', () => console.log('PROFILE', ((performance.now() - started) / 1000).toFixed(2), `${w}x${h}`, caller));
+    await p.goto(URL);
+    await p.waitForTimeout(400);
+    return p;
+  };
+
+  try {
+    for (const name of suite ? [suite] : Object.keys(suites)) {
+      console.log('Сценарії:', name);
+      const started = performance.now();
+      await suites[name](page);
+      console.log('Тривалість:', name, ((performance.now() - started) / 1000).toFixed(1), 'с');
+    }
+  } finally {
+    await b.close();
+    for (const e of errs) A(false, 'помилка в консолі: ' + e);
+  }
+}
+
+if (require.main === module) {
+  const suite = process.argv[2];
+  if (suite && !Object.hasOwn(suites, suite)) {
+    console.error('FAIL невідома група браузерних сценаріїв:', suite);
+    process.exitCode = 1;
+  } else {
+    main(suite).catch(e => {
+      const target = e.message.split('\n').find(line => line.includes('waiting for locator'));
+      const at = e.stack?.split('\n').find(line => /[\\/]tests[\\/]browser(?:[\\/][^:]+)?\.js:\d+:\d+/.test(line));
+      A(false, [e.message.split('\n')[0], at?.trim(), target?.trim()].filter(Boolean).join(' '));
+    }).finally(() => {
+      console.log('fails', fails);
+      process.exitCode = fails ? 1 : 0;
+    });
+  }
+}
