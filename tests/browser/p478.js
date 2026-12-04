@@ -152,7 +152,7 @@ module.exports=async function checkP478(page,A){
       for(const building of BD)building.show=()=>true;
       for(const id of Object.keys(BANC))s.b[id]=5;
       Object.assign(s.b,{hearth:5,house:4});s.pop=8;
-      s.nh={look:1,offer:1,stage:4,party:1};s.pk={open:1,hint:1};
+      s.nh={look:1,offer:1,stage:4,party:1,lesson:1};s.pk={open:1,hint:1};s.inv.kiddrawing=1;
       s.inv.rake=1;s.rakeSand.dry={id:1,kind:'dry'};s.rakeSand.wet={id:2,kind:'wet',cycle:tideCyc()};
       s.sealCyc=tideCyc();s.dlg=[];popB='';render();
     });
@@ -162,7 +162,7 @@ module.exports=async function checkP478(page,A){
         await tab('shore');
       }
       const overlap=await p.evaluate(()=>{
-        const buttons=[...document.querySelectorAll('#stage .scn button[data-a]')];
+        const buttons=[...document.querySelectorAll('#stage .scn button[data-a], #stage .scn [data-sk="amb:petryk"]')];
         const targets=buttons.filter(el=>el.dataset.k?.startsWith('small:')||el.dataset.i==='shoreNiche');
         const result=[];
         for(const target of targets){
@@ -171,7 +171,7 @@ module.exports=async function checkP478(page,A){
             if(other===target)continue;
             const b=other.getBoundingClientRect();
             if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)
-              result.push([target.dataset.k,other.dataset.k]);
+              result.push([target.dataset.k,other.dataset.k||other.dataset.sk]);
           }
         }
         return result;

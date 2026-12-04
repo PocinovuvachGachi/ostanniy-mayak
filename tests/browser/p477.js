@@ -80,7 +80,9 @@ module.exports=async function checkP477(page,A){
       const a=at(from),b=at(to);
       if(touch){
         await screen.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a]});
-        await screen.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[b]});
+        for(let i=1;i<=7;i++)await screen.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
+          x:a.x+(b.x-a.x)*i/7,y:a.y+(b.y-a.y)*i/7
+        }]});
         await screen.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       }else{
         await p.mouse.move(a.x,a.y);await p.mouse.down();await p.mouse.move(b.x,b.y,{steps:7});await p.mouse.up();
