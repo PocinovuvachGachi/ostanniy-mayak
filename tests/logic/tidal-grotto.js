@@ -208,6 +208,33 @@ A(!bad&&!s.odd.medallion,'у гроті — лише два особливі в�
 // Берег незмінний: та сама гарантія камбали.
 base();s.fishSpecies={shore:{casts:15,offered:false}};s.cd.fishing=0;draws(.99,.99);act('fishing');
 A(s.bite?.kind==='species'&&s.bite.species==='flounder'&&s.bite.place==='shore','берегова гарантія камбали без змін');
+/* 11б. Рев'ю #200 (1): фактичне отримання займає цикл виду — не більше однієї особини за цикл; pending не губиться. */
+for(const sp of GROT_SPECIES){
+  const other=GROT_SPECIES.find(x=>x!==sp);
+  base();open();enter();lamp();act('zoneBack','grotto');act('zoneEnter','grotto');phase(sp==='silverfin'?'low':'high');
+  s.f[sp+'Caught']=1;s.inv[sp]=1;s.grotFish={[other]:3};
+  const aim=()=>{if(sp==='silverfin')lightAt('pool');else xlStop()};
+  const N=tideCyc();aim();draws(0);cast();A(s.bite?.species===sp&&grotFishState()[sp]===N,'pending із циклу N: '+sp);
+  xlStop();nextCycle();reload();act('zoneEnter','grotto');
+  A(tideCyc()===N+1&&s.bite?.place==='grotto'&&s.bite.species===sp,'pending пережив reload і перехід на N+1: '+sp);
+  Z('catch');A(s.inv[sp]===2&&grotFishState()[sp]===N+1&&grotFishState()[other]===3,'забрано в N+1 — займає N+1, інший вид не обмежено: '+sp);
+  aim();draws(0,0,0);cast();A(!s.bite&&s.inv[sp]===2,'N+1: друга особина неможлива навіть за RNG=0: '+sp);
+  nextCycle();aim();draws(0);cast();A(s.bite?.species===sp&&grotFishState()[sp]===N+2,'N+2 — знову можна: '+sp);
+  Z('catch');A(s.inv[sp]===3,'N+2 отримано: '+sp);
+  // Годинник назад: забирання не зменшує watermark.
+  s.tideEpoch+=5*TIDE*1000;s.bite={kind:'species',place:'grotto',species:sp};Z('catch');A(grotFishState()[sp]===N+2,'годинник назад не зменшує цикл: '+sp);
+  // Відпускання не змінює цикл появи.
+  nextCycle(10);const M=tideCyc();s.grotFish[sp]=M-1;s.bite={kind:'species',place:'grotto',species:sp};Z('release');
+  A(!s.bite&&grotFishState()[sp]===M-1,'відпускання не змінює цикл: '+sp);
+}
+/* 11в. Рев'ю #200 (2): гротовий улов не змінює берегового навчання. */
+base();open();enter();delete s.f.fishBiteSeen;delete s.f.fishBiteResolved;s.fishSpecies={shore:{casts:4,offered:false}};
+const shoreFlags=()=>JSON.stringify([s.f.fishBiteSeen,s.f.fishBiteResolved,s.fishSpecies,s.f.rodRipple]);const sf0=shoreFlags();
+s.bite={kind:'species',place:'grotto',species:'silverfin'};Z('catch');A(shoreFlags()===sf0&&s.inv.silverfin===1,'забраний гротовий улов — берегові прапорці незмінні');
+s.bite={kind:'species',place:'grotto',species:'shadowfish'};Z('release');A(shoreFlags()===sf0&&!s.bite,'відпущений — теж');
+act('zoneBack','grotto');rodWaterTick();A(!s.f.rodRipple,'рух води біля вудки ще не відкривається');
+s.bite={kind:'fish',place:'shore',amount:2};act('bigfish');A(s.f.fishBiteResolved===1,'справжній береговий улов — як раніше');
+rodWaterTick();A(s.f.rodRipple===1,'після берегового — рух води відкривається');
 // Санітизація місця й виду.
 base();s.f.grotto=1;for(const [b,ok] of [[{kind:'snag',place:'grotto',amount:2},null],[{kind:'species',place:'grotto',species:'cod'},null],[{kind:'species',place:'shore',species:'silverfin'},null],
   [{kind:'fish',place:'вигадка',amount:2},'shore'],[{kind:'species',place:'grotto',species:'shadowfish'},'grotto']]){s.bite=b;s.grotFish={silverfin:'x',shadowfish:-1,cod:3};reload();

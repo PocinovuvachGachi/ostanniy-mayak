@@ -48,7 +48,8 @@ function fishBiteOffer(place='shore',kind){
 const fishBonusFits=()=>!!s.bite&&(s.bite.kind!=='fish'||s.r.fish+s.bite.amount<=capOf('fish'));
 function fishBiteResolve(keep){
   const bite=s.bite;
-  s.bite=null;s.f.fishBiteResolved=1;
+  // Гротовий улов (P4.7.6) не чіпає берегового навчання: прапорці берега лише від берегового клювання.
+  s.bite=null;if(bite?.place!=='grotto')s.f.fishBiteResolved=1;
   if(popB==='sh:bite')popB='';
   if(!keep){say('Ти попустив волосінь. Поплавець знову гойдається на воді.','world');return}
   sfx('splash');

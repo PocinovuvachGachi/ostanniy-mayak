@@ -87,6 +87,13 @@ function grotRoll(){
   sfx('fishBite');
 }
 const grotBite=()=>s.bite?.place==='grotto';
+// Фактичне отримання теж займає цикл виду: улов, що чекав із циклу N, забраний у N+1, — це особина циклу N+1.
+// Watermark лише зростає (годинник назад не зменшує); інший вид не обмежується; відпускання цикл не змінює.
+function grotKeep(){
+  const sp=s.bite.species,g=grotFishState(),cyc=tideCyc();
+  fishBiteResolve(true);
+  if(GROT_SPECIES.includes(sp))g[sp]=Math.max(Number.isInteger(g[sp])?g[sp]:0,cyc);
+}
 function grotCast(){
   if(localCurrent()!=='grotto'||!s.f.rod||grotBite()||onCd('fishing')||!localCanAct())return;
   setCd('fishing',3);add('fish',wolf());s.c.fish++;
@@ -117,7 +124,7 @@ LOCAL_ZONES.grotto={tab:'shore',at:'',parent:'',title:()=>'Припливний 
     cast:{label:'Закинути вудку',ready:()=>!!s.f.rod&&!grotBite(),x:90,y:70,art:()=>grotRodArt(false),artKey:()=>0,
       cd:'fishing',cs:3,opts:()=>({cls:'grot-rod',idle:'i-sway',inner:'<i class="bob" aria-hidden="true"></i>'}),run:()=>grotCast()},
     catch:{label:()=>fishBiteLabel()+': витягнути',ready:()=>grotBite(),x:90,y:70,art:()=>grotRodArt(true),artKey:()=>1,
-      opts:()=>({cls:'grot-rod rod-catch',inner:'<i class="bob" aria-hidden="true"></i>'}),run(){if(grotBite())fishBiteResolve(true)}},
+      opts:()=>({cls:'grot-rod rod-catch',inner:'<i class="bob" aria-hidden="true"></i>'}),run(){if(grotBite())grotKeep()}},
     release:{label:'Відпустити',ready:()=>grotBite(),run(){if(grotBite())fishBiteResolve(false)}},
     shelf:{label:'Оглянути нижню полицю',ready:p=>!p.down&&!(p.shelf&&tideLow()),x:196,y:108,art:()=>grotShelfArt(),artKey:()=>0,
       text:()=>grotShelfText(),next:'down',run(p){p.shelf=1;say(grotShelfText(),'world')}},
