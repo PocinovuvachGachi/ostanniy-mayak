@@ -1417,6 +1417,10 @@ button.nw[data-q="opt"]::after{display:none}
   74%,82% { opacity:1; transform:translate(4%,-7%); }
 }
 @keyframes atmos-hermit { from { transform:translateX(-5%); } to { transform:translateX(6%); } }
+
+.med-known{display:flex;align-items:flex-start;gap:.65rem;margin:.65rem 0}
+.med-known img{flex:0 0 auto}
+.med-known p{margin:.2rem 0}
 </style>
 </head>
 <body>
@@ -6320,8 +6324,10 @@ function artDetailHTML(id,ctx){
   const acts=ART_ACTS.filter(a=>a.ready(id,ctx)).map(a=>a.html(id,ctx)).join('');
   const hints=ART_ACTS.map(a=>a.hint?.(id,ctx)).filter(Boolean).map(t=>`<p class="m">${t}</p>`).join('');
   const kind=isDoc(id)?(s.oddRead[id]?'документ':'документ · не прочитано'):sectOf(id).n;
+  const medallion=id==='medallion'&&ctx!=='bench';
   return `<article class="art-detail" aria-labelledby="art-h-${id}">
-    <div class="shelf-item">${pimg(icoURL(artIcon(id)),72,72,'','')}<div><span class="art-k">${kind}</span><h3 id="art-h-${id}" tabindex="-1">${it.n}</h3><p>${artText(id)}</p></div></div>
+    <div class="shelf-item">${medallion?medArchiveImage():pimg(icoURL(artIcon(id)),72,72,'','')}<div><span class="art-k">${kind}</span><h3 id="art-h-${id}" tabindex="-1">${it.n}</h3><p>${medallion?medArchiveText():artText(id)}</p></div></div>
+    ${medallion?medArchiveSides():''}
     ${hints}<div class="act">${acts}${artTopicLinks(id)}</div></article>`;
 }
 
@@ -7194,6 +7200,21 @@ const MED_TXT={
   all:'Один знак повторюється на трьох речах: медальйоні, табличці з кабінету й плиті гроту.'
 };
 const medSideSeen=id=>!!(s.odd.medallion&&s.medallion?.[id+'Seen']);
+const MED_SIDE_NAME={face:'Лицьовий бік',back:'Зворот'};
+const medCleaned=()=>MED_SIDES.every(id=>s.medallion[id]===MED_FULL);
+function medArchiveText(){
+  if(medCleaned())return MED_SIDES.every(medSideSeen)?'Обидва боки очищено й оглянуто.':'Обидва боки очищено. Деталі ще можна роздивитися біля верстака.';
+  if(MED_SIDES.some(id=>s.medallion[id]))return 'Частину патини вже знято.';
+  return OD.medallion.d;
+}
+function medArchiveImage(){
+  const seen=MED_SIDES.find(medSideSeen);
+  return seen?pimg(medSurfaceURL(seen,MED_FULL),72,72,'',MED_SIDE_NAME[seen]):pimg(icoURL(artIcon('medallion')),72,72,'','');
+}
+function medArchiveSides(){
+  return MED_SIDES.filter(medSideSeen).map((id,index)=>`<div class="med-known" data-med-known="${id}">
+    ${index?pimg(medSurfaceURL(id,MED_FULL),56,56,'',MED_SIDE_NAME[id]):''}<div><b>${MED_SIDE_NAME[id]}</b><p>${MED_TXT[id]}</p></div></div>`).join('');
+}
 const medStudyMatch=()=>medSideSeen('face')&&!!s.localProgress.kstudy?.plate;
 const medGrotMatch=()=>medSideSeen('face')&&grotInscSeen();
 const medGlintVisible=()=>s.medallionCasts>=MED_CASTS&&!s.odd.medallion&&s.bite?.odd!=='medallion'&&atShore()&&tideLow();
@@ -7270,7 +7291,7 @@ ART_ACTS.push({
   html:()=>btn('Перевернути','medFlip')+
     btn('Очистити наступну ділянку','medClean','',{ok:()=>s.medallion[s.medallion.side]!==MED_FULL})+
     btn('Оглянути очищену сторону','medInspect','',{ok:()=>s.medallion[s.medallion.side]===MED_FULL&&!medSideSeen(s.medallion.side)}),
-  hint:(id,ctx)=>id==='medallion'&&['shelf','journal'].includes(ctx)?
+  hint:(id,ctx)=>id==='medallion'&&['shelf','journal'].includes(ctx)&&!medCleaned()?
     'Патину можна зняти біля верстака в майстерні.':''
 });
 
