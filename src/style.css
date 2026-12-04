@@ -1388,3 +1388,18 @@ button.nw[data-q="opt"]::after{display:none}
 .small-hook-pull { position:absolute; z-index:150; pointer-events:none; image-rendering:pixelated; animation:small-hook-pull .6s ease-out both; }
 @keyframes small-hook-pull { from { transform:translateY(-9px); opacity:1; } to { transform:translateY(12px); opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .small-hook-pull { animation:none; display:none; } }
+
+/* Берегові явища. Рух усередині спрайта не пересуває зону натискання. */
+.shore-atmos p { margin: .35rem 0; }
+.atmos-wave-still { display:none; position:absolute; inset:0; width:100%; height:100%; z-index:12; pointer-events:none; image-rendering:pixelated; }
+@media (prefers-reduced-motion: reduce) { .atmos-wave-still { display:block; } }
+@media (prefers-reduced-motion: no-preference) {
+  .atmos-sprite.silhouette .obj { animation:atmos-surface 30s linear both; }
+  .atmos-sprite.hermit:not(.retreat) .obj { animation:atmos-hermit 5s steps(7,end) infinite alternate; }
+}
+@keyframes atmos-surface {
+  0%,100% { opacity:.58; transform:translate(-4%,12%); }
+  60% { opacity:.7; transform:translate(4%,7%); }
+  74%,82% { opacity:1; transform:translate(4%,-7%); }
+}
+@keyframes atmos-hermit { from { transform:translateX(-5%); } to { transform:translateX(6%); } }
