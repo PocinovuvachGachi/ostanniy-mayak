@@ -92,7 +92,7 @@ function foeForecast(c,u){
     const certain=accurate&&!conditional&&!depends;
     return {possible:certain?0:damage,certain:certain?damage:0,focusHits:Number(focus&&!u.hid)};
   };
-  const fullFocus=enemyFocusSpend(u)===100;
+  const fullFocus=guaranteedFocus(enemyFocusSpend(u));
   const meleeForecast=(damage,depends=false)=>damageForecast(damage,fullFocus,
     depends||!!wolfInterceptor(c)||heroCanParry(),fullFocus);
   if(u.t===SHELL_WIN&&k==='shellSweep'){
@@ -144,7 +144,7 @@ function startFight(encId,win){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFig
   tacticalProgress();
   const mult=(E0.mult||1)*(E0.fixed?1:E0.boss?1+(FOEST[stageNo()]-1)*.4:FOEST[stageNo()]),sn=snap(),hpm=win==='raid'&&fuL('hall')>=3?0.85:1;const u=E0.e.map(([t,x,y,role,ex])=>{const T=EN[t];if(!T.obj&&!T.ally)s.seenE[t]=1;const v=mkUnit(t,x,y,mult*hpm,{elite:!E0.noElite&&Math.random()<eliteCh()});if(role)v.role=role;if(ex)Object.assign(v,ex);if(T.ally&&s.h.ft.leader){v.hp=v.max=Math.round(v.max*1.5)}return v});
   const foes=u.filter(x=>!EN[x.t].obj&&!EN[x.t].ally);
-  s.cb={enc:encId,a:E0.a,map:ARENA[E0.a].slice(),round:0,fire:[],fx:[],fxt:0,hx:E0.h[0],hy:E0.h[1],u,ap:maxAP()+(s.h.ft.shadow?2:0),guard:0,sand:0,wrap:0,breath:0,sel:u.indexOf(foes[0]),win,boss:!!E0.boss,cds:{},traps:[],mode:'',mult,sn,wmg:{},
+  s.cb={focusV:FOCUS.saveVersion,enc:encId,a:E0.a,map:ARENA[E0.a].slice(),round:0,fire:[],fx:[],fxt:0,hx:E0.h[0],hy:E0.h[1],u,ap:maxAP()+(s.h.ft.shadow?2:0),guard:0,sand:0,wrap:0,breath:0,sel:u.indexOf(foes[0]),win,boss:!!E0.boss,cds:{},traps:[],mode:'',mult,sn,wmg:{},
     title:win==='raid'?'Набіг Мли':win==='crab1'?'Перша сутичка':win===MARTIN_RATS_WIN?MARTIN_RATS_NAME:win&&win.indexOf('S:')===0?SHF[win.slice(2)].n:(win&&win.indexOf('L:')===0?(()=>{const id=win.slice(2);return`${LOC[id.split('.')[0]].n}`})():'Бій'),
     log:[`${foes.filter(x=>!x.hid).map(x=>E(EN[x.t].n)).join(', ')} — бій починається!${s.h.ft.shadow?' Ти діяв першим: +2 ОД.':''}${E0.waves?' Схоже, вони тут не самі.':''}${E0.tide?' Вода прибуває.':''}${foes.some(x=>x.el)?' Серед них є ветерани.':''}`]};setGrid(s.cb);wolfJoin(s.cb);for(const m of fxFightStart(s.cb))s.cb.log.push(m);
   if(E0.palis)s.cb.map=s.cb.map.map((r,y)=>r.split('').map((ch,x)=>E0.palis.some(q=>q[0]===x&&q[1]===y)&&ch==='.'?'+':ch).join(''));
@@ -171,7 +171,6 @@ function uStance(u){const k=uIntent(u)[0];return STANCE[k]?k:''}
 function selU(){const c=s.cb;let u=c.u[c.sel];if(!validTarget(u)){c.sel=c.u.findIndex(x=>validTarget(x)&&!isObj(x));if(c.sel<0)c.sel=c.u.findIndex(validTarget);u=c.u[c.sel]}return u}
 const fadeEva=()=>s.rs.a_fog?0:(s.eq.light?20:40);
 function evaOf(u,rg){const T=EN[u.t],sv=uStance(u),w=rg?s.eq.ranged:s.eq.weapon;if(u.pin>0)return 0;if(!rg&&w==='knife')return 0;return(u.veil?30:0)+(u.el==='swift'?10:0)+(u.el==='mist'?20:0)-(T.mist&&s.cb&&s.cb.win==='raid'&&s.def&&s.def.brazier?20:0)+T.eva+(sv==='dive'&&!(!rg&&w==='harpoon')?60:0)+(sv==='fade'?fadeEva():0)}
-/* «Зосередження»: кожен промах — +15 % до наступного удару (до +45), влучання скидає */
 function meleeCh(u,pen=0,spend=focusMode(s.cb)){
   const base=isObj(u)?97:80+4*s.h.a.dex+5*s.h.k.melee+(s.h.ft.grip?5:0)+(famRs(u)?10:0)-evaOf(u)-(s.cb.sand?30:0)-pen;
   return focusChance(base,spend,97);
@@ -217,7 +216,7 @@ function heroMelee(u,heavy,free,mult=heavy?1.8:1,spend=focusMode(s.cb)){
   c.ap-=cost;if(!free&&!heavy&&cost===0)c.kfree=1;
   fxP({t:'bump',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},110);
   if(!attackRoll(c,meleeCh(u,heavy?10:0,spend),spend)){cbLog('Промах.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}
-  const W=s.eq.weapon?IT[s.eq.weapon]:{},w=s.eq.weapon,base=wDmg()+s.h.a.str-1+(Math.random()<.5?1:0);dmgTo(u,base,mult,W.pierce||0,'m');if(mult>1)focusAdd(u,-30);bleedOn(u);
+  const W=s.eq.weapon?IT[s.eq.weapon]:{},w=s.eq.weapon,base=wDmg()+s.h.a.str-1+(Math.random()<.5?1:0);dmgTo(u,base,mult,W.pierce||0,'m');if(mult>1)focusAdd(u,-FOCUS.heavyLoss);bleedOn(u);
   if(EN[u.t].thorns){const x=EN[u.t].thorns;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},60);cbLog(`Голки впиваються в руку: −${x} здоров’я.`)}
   if(w==='oar'&&wF('oar')>=2){c.oarN=(c.oarN||0)+1;if(c.oarN%3===0&&u.hp>0&&!isObj(u)){stunUnit(u);cbLog(`Підсік: ${E(EN[u.t].n)} оглушений.`)}}
   if(w==='harpoon'&&wF('harpoon')>=1&&u.hp>0&&!isObj(u)){u.pin=Math.max(u.pin,1);cbLog(`Зазубрини тримають ворога «${EN[u.t].n}» на місці.`)}
@@ -318,7 +317,7 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   else if(a==='c_menu')c.menu=c.menu===i?'':i;
   else if(a==='c_help'&&tutReady(i)&&i.startsWith('tac'))c.help=c.help===i?'':i;
   else if(a==='c_spend'&&focusOpen()&&FOCUS_COSTS.includes(+i)&&+i<=focusValue(c))c.focusSpend=+i;
-  else if(a==='c_focus'&&focusOpen()&&c.ap>=1&&focusValue(c)<100){c.ap--;focusAdd(c,25);cbLog('Ти зосереджуєшся.')}
+  else if(a==='c_focus'&&focusOpen()&&c.ap>=1&&focusValue(c)<focusMax(c)){c.ap--;focusAdd(c,FOCUS.concentrate);cbLog('Ти зосереджуєшся.')}
   else if(a==='c_will')useWill(i);
   else if(a==='c_leg')s.legOpen=!s.legOpen;
   else if(a==='c_hide'&&c.ap>=2&&!c.hidden){c.ap-=2;const ch=hideCh();if(Math.random()*100<ch){c.hidden=1;cbLog('Ти зникаєш з очей ворогів. Наступний удар буде критичним.')}else cbLog('Сховатися не вдалося: тебе бачать.')}
@@ -334,7 +333,7 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   else if(a==='c_bomb'){const u=selU();if(u)heroBomb(u)}
   else if(a==='c_wcmd'){c.wcmd=i||'';cbLog(i==='grab'?'Ти показуєш вовкові на ціль: «Хапай!»':i==='heel'?'«До ноги!» — вовк стає поруч.':'Вовк знову діє сам.')}
   else if(a==='c_guard'&&c.ap>=1&&!c.guard){c.guard=c.ap;c.ap=0;cbLog(`Ти стаєш у захисну стійку: удари зблизька −${guardPct(1)}%, постріли й чари −${guardPct(0)}%.`);endTurn();dirty=1;return}
-  else if(a==='c_sw'){const it=IT[i];if(it&&packHas(i)&&has(i)&&c.ap>=1&&s.eq[it.slot]!==i){c.ap-=1;s.eq[it.slot]=i;c.mode='';cbLog(`Ти береш у руки: ${I(wN(i))}.`)}}
+  else if(a==='c_sw'){const it=IT[i];if(it&&packHas(i)&&has(i)&&c.ap>=1&&s.eq[it.slot]!==i){c.ap-=1;s.eq[it.slot]=i;if(focusOpen())c.focus=focusValue(c);c.mode='';cbLog(`Ти береш у руки: ${I(wN(i))}.`)}}
   else if(a==='c_item'&&c.ap>=1&&beltHas(i)&&IT[i]?.use==='heal'){
     const use=useHealingItem(i);
     if(use){c.ap--;
@@ -398,8 +397,8 @@ function roleAct(c,u){const T=EN[u.t];const structs=c.u.filter(v=>v.hp>0&&EN[v.t
   const d=Math.round((4+s.h.lvl*0.5)*DIFF_DMG);tg.hp-=d;fxP({t:'txt',x:tg.x,y:tg.y,v:'−'+d,k:'hit'},120);cbLog(`${E(T.n)} ламає: ${tg.nm||EN[tg.t].n} −${d}.`);if(tg.hp<=0)kill(tg);return true}
 function foeConcentrate(u,message){
   cbLog(message);
-  if(focusOpen()&&focusValue(u)<100){
-    focusAdd(u,25);
+  if(focusOpen()&&focusValue(u)<focusMax(u)){
+    focusAdd(u,FOCUS.concentrate);
     cbLog(`${E(EN[u.t].n)} зосереджується.`);
   }
 }
@@ -414,7 +413,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
   const near=()=>meleeAt(c,u.x,u.y);
   const hurtHero=(base,ign)=>{
     const x=fxShield(c,foeDamage(c,u,base,ign,near()));
-    if(k==='shellSweep'&&x>0)focusAdd(c,-30);
+    if(k==='shellSweep'&&x>0)focusAdd(c,-FOCUS.heavyLoss);
     u.weak=0;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);
     return x;
   };
@@ -424,7 +423,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
     if(!attackRoll(u,focusChance(ch,spend,95),spend)){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.wind=0;u.weak=0;
       if(s.eq.weapon&&Math.random()*100<3*s.h.k.melee+(s.h.ft.riposte?15:0)){cbLog('Контрудар!');dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m')}return false}
     if(heroCanParry()&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
-    const x=hurtHero(dmg*(u.wind?2:1),ign);if(x>0&&(u.wind||k==='charge'))focusAdd(c,-30);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
+    const x=hurtHero(dmg*(u.wind?2:1),ign);if(x>0&&(u.wind||k==='charge'))focusAdd(c,-FOCUS.heavyLoss);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
   if(u.t===SHELL_WIN){shellEnemyAct(c,u,k,v,near,strike,hurtHero);return}
   const al=adjacentAlly(c,u);
   if(al&&FOE_MELEE.includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
@@ -450,7 +449,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
     if(!ok())moveUnit(c,u,'ranged',r);if(u.hp<=0)return;
     if(!ok())foeConcentrate(u,`${E(T.n)} не бачить тебе.`);
     else if(k==='aim'){u.aimed=1;cbLog(`${E(T.n)} цілиться в тебе. Сховайся за скелю!`)}
-    else if(k==='sand'){c.sand=1;focusAdd(c,-40);cbLog(`${E(T.n)} кидає пісок в очі: наступного ходу влучати важче.`)}
+    else if(k==='sand'){c.sand=1;focusAdd(c,-FOCUS.sandLoss);cbLog(`${E(T.n)} кидає пісок в очі: наступного ходу влучати важче.`)}
     else{fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='bolt'},170);const d=dist(u.x,u.y,c.hx,c.hy);const ch=clamp(70+(u.aimed?20:0)-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge')-(c.hidden?100:0)-cover(c,c.hx,c.hy,u.x,u.y)-3*Math.max(0,s.h.a.dex-2)-3*Math.max(0,d-3),5,95);u.aimed=0;
       const spend=enemyFocusSpend(u);
       if(c.smoke||!attackRoll(u,focusChance(ch,spend,95),spend)){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо${c.smoke?' крізь дим':''}.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.weak=0}

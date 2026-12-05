@@ -32,7 +32,7 @@ const url=process.env.BROWSER_GAME_URL||'file://'+path.join(__dirname,'../../doc
         assert.equal(await action('c_will').count(),0);
         await page.evaluate(()=>{
           s.cb=null;s.f.crab1=1;s.f.zinovii=1;s.f.rats=1;s.f.willBrothCooked=1;
-          s.eq.weapon='oar';s.eq.ranged='sling';startFight('rats','test');const c=s.cb;
+          s.h.a.per=5;s.eq.weapon='oar';s.eq.ranged='sling';startFight('rats','test');const c=s.cb;
           c.map=['.......','.......','.......','.......'];c.hx=1;c.hy=1;
           c.u=[mkUnit('rat',2,1,1),mkUnit('rat',2,2,1)];c.sel=0;c.ap=1;s.dlg=[];
           render();
@@ -44,18 +44,21 @@ const url=process.env.BROWSER_GAME_URL||'file://'+path.join(__dirname,'../../doc
         await press(cell(2,2));
         assert.equal(await cell(2,2).getAttribute('aria-pressed'),'true');
         if(width===360)assert.equal(await page.evaluate(()=>document.activeElement.dataset.i),'2,2');
+        assert.equal(await action('c_spend','5').isEnabled(),false);
         await press(action('c_focus'));
+        assert.equal(await page.getByText('Фокус 5/24',{exact:true}).count(),1);
+        assert.equal(await page.getByRole('meter',{name:'Фокус 0/20'}).count(),2);
         assert.equal(await page.evaluate(()=>s.cb.ap),0);
         assert.equal(await action('c_end').isEnabled(),true);
-        await press(action('c_spend','25'));
-        assert.equal(await action('c_spend','25').getAttribute('aria-pressed'),'true');
+        await press(action('c_spend','5'));
+        assert.equal(await action('c_spend','5').getAttribute('aria-pressed'),'true');
         await press(action('c_menu','Воля'));
         await press(action('c_will','absolute'));
-        assert.deepEqual(await page.evaluate(()=>[s.cb.ap,s.cb.focus,willNow()]),[0,100,1]);
-        await press(action('c_spend','100'));
+        assert.deepEqual(await page.evaluate(()=>[s.cb.ap,s.cb.focus,willNow()]),[0,24,1]);
+        await press(action('c_spend','20'));
         await page.evaluate(()=>{s.cb.u[1].hp=1;render()});
         await press(action('c_will','strike'));
-        assert.deepEqual(await page.evaluate(()=>[s.cb.ap,s.cb.focus,willNow(),s.cb.sel]),[0,0,0,0]);
+        assert.deepEqual(await page.evaluate(()=>[s.cb.ap,s.cb.focus,willNow(),s.cb.sel]),[0,4,0,0]);
         if(width===360){
           assert.equal(await page.evaluate(()=>document.activeElement.dataset.i),'Воля');
           assert.equal(await page.evaluate(()=>{
@@ -65,9 +68,9 @@ const url=process.env.BROWSER_GAME_URL||'file://'+path.join(__dirname,'../../doc
         }
         assert.equal(await page.getByText('постріл 100%',{exact:true}).count(),0);
         await page.reload();
-        assert.deepEqual(await page.evaluate(()=>[s.cb.ap,s.cb.focus,willNow(),s.cb.sel]),[0,0,0,0]);
-        assert.equal(await action('c_spend','100').getAttribute('aria-pressed'),'true');
-        assert.equal(await action('c_spend','100').isEnabled(),false);
+        assert.deepEqual(await page.evaluate(()=>[s.cb.ap,s.cb.focus,willNow(),s.cb.sel]),[0,4,0,0]);
+        assert.equal(await action('c_spend','20').getAttribute('aria-pressed'),'true');
+        assert.equal(await action('c_spend','20').isEnabled(),false);
         if(!touch)await page.waitForFunction(()=>Date.now()>=fxBusy);
         await press(action('c_end'));
         assert.ok(await page.evaluate(()=>!s.cb||s.cb.ap>0));

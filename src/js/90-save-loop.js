@@ -14,11 +14,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   shellCombatSanitize();
   if(!s.will||typeof s.will!=='object'||Array.isArray(s.will))s.will=null;
   tacticalProgress();
-  if(s.cb){
-    s.cb.focus=focusOpen()?focusValue(s.cb):0;
-    if(!FOCUS_COSTS.includes(s.cb.focusSpend))s.cb.focusSpend=0;
-    for(const u of s.cb.u)u.focus=focusOpen()?focusValue(u):0;
-  }
+  if(s.cb)loadCombatFocus(s.cb);
   smallSecretsSanitize();
   atmosphereSanitize();
   toolsSanitize();
