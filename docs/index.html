@@ -1421,6 +1421,19 @@ button.nw[data-q="opt"]::after{display:none}
 .med-known{display:flex;align-items:flex-start;gap:.65rem;margin:.65rem 0}
 .med-known img{flex:0 0 auto}
 .med-known p{margin:.2rem 0}
+
+/* Постійні бойові дії під полем, ситуативні дії в окремих групах. */
+.cb-controls{display:grid;gap:8px;margin:8px 0}
+.cb-primary{margin:0}
+.cb-resource{background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--rule);border-radius:6px;padding:6px 8px}
+.cb-resource p,.cb-forecast p{margin:4px 0}
+.cb-resource .bar{margin:3px 0 5px}
+.cb-options,.cb-menu{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}
+.cb-options button,.cb-menu button,.cb-resource>button{min-height:44px}
+.cb-options [data-a="c_spend"]{min-width:40px;padding-inline:6px}
+.tac button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.cb-context[hidden]{display:none}
+.foe-focus{width:3rem;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -3196,7 +3209,7 @@ function itemShort(id){const it=IT[id];if(!it)return'';
   if(it.slot==='armor')return`Броня ${it.arm}${it.hp?`, +${it.hp} здоров’я`:''}${it.ap?`, ${it.ap} ОД`:''}, вага ${it.wt||0}`;
   if(it.slot==='light')return`Світло в руці${it.per?`, +${it.per} Пильність`:''}`;
   if(it.slot==='charm')return[it.per?`+${it.per} Пильність`:'',it.hp?`+${it.hp} здоров’я`:'',it.ap?`+${it.ap} ОД`:'',it.rareFind?`рідкісні знахідки на березі +${Math.round((it.rareFind-1)*100)}% від звичайного шансу`:''].filter(Boolean).join(', ');
-  if(healingItem(id))return foodEffectsText(it);if(it.use==='net')return'Знерухомлює ворога';if(it.use==='snare')return'Плутає ворогові ноги';if(it.use==='smoke')return'Ховає від пострілів';if(it.use==='bomb')return`${it.v} урону по площі`;
+  if(healingItem(id)||it.use==='will')return foodEffectsText(it);if(it.use==='net')return'Знерухомлює ворога';if(it.use==='snare')return'Плутає ворогові ноги';if(it.use==='smoke')return'Ховає від пострілів';if(it.use==='bomb')return`${it.v} урону по площі`;
   return U(it.d).split('. ')[0].replace(/\.$/,'')}
 const TA=x=>`data-tip="${String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}"`;
 const itemTip=id=>TA(`<b>${WT[id]?wN(id):IT[id].n}</b><br>${itemLong(id)}`);
@@ -4132,7 +4145,7 @@ const TABS=[['home','Вогнище'],['shore','Берег'],['tower','Маяк'
 const SUBT={kitchen:'Кухня',work:'Майстерня',study:'Кабінет'};
 
 /* ============ STATE ============ */
-function fresh(){return{qj:questFresh(true),
+function fresh(){return{qj:questFresh(true),will:null,
   kitchenOrder:null,nhOrder:null,healingV:1,winchMigrationV:1,potTransfer:{grantedLevels:0,legacyCrew:0,inheritedDamage:{}},portableWinch:{discussed:0,restored:0,mountedAt:null},r:Object.fromEntries(RES.map(k=>[k,0])),play:0,tideEpoch:null,reserveFree:{},novUsed:{},novLast:'',tutSeen:{},tutPending:[],eraT:[0],nv:{},nvU:{},mom:[{t:0,k:'start',n:'Пробудження',d:'Ти прокидаєшся в темряві з єдиною жариною в долонях.',img:null,mj:1,e:0}],on:{},fac:{rot:0,cape:0,sails:0,silent:-50},req:{},reqT:{},threat:0,def:{},dmgB:{},glSeen:{},fu:{},exp:[],beam:0,wf:{},mst:{},pop:0,popT:0,wk:{},bog:0,bogFail:0,ht:'gear',sig:0,pack:[],belt:[],wm:{},wup:{},dlg:[],raid:0,raidT:0,
   tot:{ember:0,wood:0,scrap:0,fish:0},
   seen:{ember:1},tabs:{home:1},tab:'home',newTab:{},
@@ -4300,7 +4313,7 @@ function storyCheck(quiet){s.bts=s.bts||{};
     if(!s.chs.includes(ch.id)&&ch.beats.every(b=>s.bts[b[0]])){s.chs.push(ch.id);s.chSeen=s.chs.length;dirty=1;if(quiet)return;mom('chap',`Розділ ${ROM(ix+1)} · ${ch.n}`,ch.d,ch.img&&ch.img.t==='yard'?{t:'yard',st:yardSt()}:ch.img,1,ch.id);
       const nx=CH.find((c,k)=>k>ix&&!c.side&&!s.chs.includes(c.id));
       s.dlg=s.dlg||[];s.dlg.push({k:'story',chap:1,no:ix+1,sub:ch.n,title:`Розділ ${ix+1}. ${ch.n}`,img:ch.img,body:`<p>${ch.beats.map(b=>b[3]).join(' ')}</p>${nx&&!ch.side&&chStarted(CH.indexOf(nx))?`<p class="m">${nx.d}</p>`:''}<p class="stamp">✎ ${dateTxt(s.play)}</p>`});eraCheck()}})}
-function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tutTick(false);mgHelpCheck();
+function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tacticalProgress();tutTick(false);mgHelpCheck();
   if(!F.lk&&s.tot.ember>=10){F.lk=1;dirty=1}
   if(!F.wreck&&s.c.gather>=18&&s.b.hearth&&novCan()){novMark();F.wreck=1;dlg({k:'world',title:'Уламки в прибої',img:{t:'ob',k:'wreck3',f:'wreckObj3'},body:'<p>Збираючи плавник, ти забрідаєш далі вздовж берега — і натрапляєш на щось більше за гілляку. Між каменями застряг розбитий рибальський човен: ребра шпангоутів, дошки обшивки, іржаві цвяхи.</p><p>Хвилі приносять його по шматку. Добре залізо тут на вагу золота.</p>',gains:['Відкрилося: розбирати уламки']});tutOffer('wreck')}
   earlyToolTick();
@@ -4419,6 +4432,107 @@ function repairPotPart(part){
   say('Полагоджено: '+POT_PART_NAMES[part].toLowerCase()+' пастки в прибої.','world');
   dirty=1;save();
 }
+/* Спільні ресурси бою й одноразові сюжетні нагороди. */
+const FOCUS={
+  baseMax:20,freePer:1,step:5,guaranteeCost:20,accuracyPerPoint:2,
+  miss:3,concentrate:5,heavyLoss:6,sandLoss:8,stunLoss:10,
+  saveVersion:1,legacyScale:5
+};
+const FOCUS_COSTS=Array.from({length:FOCUS.guaranteeCost/FOCUS.step+1},(_,i)=>i*FOCUS.step);
+const heroFocusMax=()=>FOCUS.baseMax+Math.max(0,st('per')-FOCUS.freePer);
+const focusMax=who=>who===s.cb?heroFocusMax():who.focusMax??EN[who.t]?.focusMax??FOCUS.baseMax;
+const guaranteedFocus=spend=>spend===FOCUS.guaranteeCost;
+const focusBonus=spend=>spend*FOCUS.accuracyPerPoint;
+const focusOpen=()=>!!s.f.crab1;
+const willOpen=()=>!!s.f.zinovii;
+const willMax=()=>willOpen()?2+Number(!!s.floors.gallery)+Number(keeperWillReady()):0;
+const keeperWillReady=()=>!!kstudyP().device&&KS_DOCS.every(id=>s.odd[id]&&s.oddRead[id]);
+const willNow=()=>clamp(Math.trunc(Number(s.will?.value)||0),0,willMax());
+function tacticalProgress(){
+  if(willOpen()){
+    const w=s.will||(s.will={value:2,gallery:false,keeper:false});
+    for(const [key,ready] of [['gallery',s.floors.gallery],['keeper',keeperWillReady()]]){
+      if(ready&&!w[key]){
+        w[key]=true;
+        w.value=willNow()+1;
+      }
+    }
+    w.value=willNow();
+  }
+}
+const focusValue=who=>clamp(Math.trunc(Number(who.focus)||0),0,focusMax(who));
+const focusPoints=who=>focusValue(who)+'/'+focusMax(who);
+function focusAdd(who,delta){
+  if(!focusOpen()||!delta)return;
+  const before=focusValue(who);
+  who.focus=clamp(before+delta,0,focusMax(who));
+  const change=who.focus-before;
+  if(change&&(who===s.cb||!who.hid&&!isObj(who))){
+    const name=who===s.cb?'Ти':E(EN[who.t].n);
+    cbLog(`${name} · фокус ${focusPoints(who)} (${change>0?'+':'−'}${Math.abs(change)}).`);
+  }
+}
+function stunUnit(u){
+  if(!u.stun)focusAdd(u,-FOCUS.stunLoss);
+  u.stun=1;
+}
+const focusMode=c=>focusOpen()?(c.focusSpend||0):0;
+const focusEnough=c=>focusMode(c)<=focusValue(c);
+const focusChance=(base,spend,cap)=>guaranteedFocus(spend)?100:clamp(base+focusBonus(spend),5,cap);
+function attackRoll(who,ch,spend){
+  focusAdd(who,-spend);
+  if(Math.random()*100<ch)return true;
+  focusAdd(who,FOCUS.miss);
+  return false;
+}
+const enemyFocusSpend=u=>focusOpen()?Math.min(FOCUS.guaranteeCost,Math.floor(focusValue(u)/FOCUS.step)*FOCUS.step):0;
+function loadCombatFocus(c){
+  const legacy=c.focusV!==FOCUS.saveVersion;
+  for(const who of [c,...c.u]){
+    if(legacy)who.focus=Math.floor((Number(who.focus)||0)/FOCUS.legacyScale);
+    who.focus=focusOpen()?focusValue(who):0;
+  }
+  if(legacy){
+    c.focusSpend/=FOCUS.legacyScale;
+    c.log=(c.log||[]).map(line=>line==='Абсолютна концентрація: фокус 100.'?'Абсолютна концентрація: фокус відновлено.':line);
+  }
+  if(!focusOpen()||!FOCUS_COSTS.includes(c.focusSpend))c.focusSpend=0;
+  c.focusV=FOCUS.saveVersion;
+}
+const validTarget=u=>!!u&&u.hp>0&&!u.hid&&!EN[u.t].ally&&!EN[u.t].struct;
+const meleeCost=(heavy,free)=>free?0:heavy?heavyAP():s.eq.weapon==='knife'&&wmLv('knife')>=3&&!s.cb.kfree?0:wAP();
+const WILL_ACTIONS={
+  strike:{name:'Вольовий удар',desc:'Ближній удар зі зброєю · урон ×1,8.',ready:willOpen},
+  breath:{name:'Другий подих',desc:'Відновлює 25% максимального здоров’я.',ready:()=>willOpen()&&s.f.willBrothCooked},
+  absolute:{name:'Абсолютна концентрація',desc:'Відновлює фокус до твого максимуму.',ready:()=>willOpen()&&s.f.rats}
+};
+function willWhy(id,u){
+  const c=s.cb;
+  if(!WILL_ACTIONS[id]?.ready?.()||!c||c.over)return 'Дія ще недоступна.';
+  if(!willNow())return 'Не вистачає волі.';
+  if(id==='breath'&&s.h.hp>=maxHP())return 'Здоров’я повне.';
+  if(id==='absolute'&&focusValue(c)===focusMax(c))return 'Фокус повний.';
+  if(id==='strike'){
+    if(!s.eq.weapon)return 'Спершу візьми зброю ближнього бою.';
+    if(!validTarget(u)||isObj(u))return 'Обери живого ворога.';
+    if(!inReach(u))return 'Ціль задалеко або за перешкодою.';
+    if(!focusEnough(c))return 'Обери доступну витрату фокусу.';
+  }
+  return '';
+}
+function useWill(id){
+  const c=s.cb,u=c.u[c.sel];
+  if(willWhy(id,u))return;
+  s.will.value--;
+  if(id==='strike')heroMelee(u,false,true,1.8);
+  if(id==='breath'){
+    const hp=Math.min(maxHP()-s.h.hp,Math.round(maxHP()*.25));
+    s.h.hp+=hp;
+    cbLog(`Другий подих: +${fr(hp)} здоров’я.`);
+    fxP({t:'txt',x:c.hx,y:c.hy,v:'+'+fr(hp),k:'heal'},120);
+  }
+  if(id==='absolute'){c.focus=focusMax(c);cbLog(`Абсолютна концентрація: фокус ${focusPoints(c)}.`)}
+}
 /* ============ TACTICAL COMBAT ============ */
 let GW=11,GH=7;
 function setGrid(c){const m=(c&&c.map)||ARENA[c.a];GH=m.length;GW=m[0].length}
@@ -4471,23 +4585,101 @@ const fxHold=()=>typeof requestAnimationFrame==='function'&&typeof window!=='und
 function cbEnd(k){const c=s.cb;if(c&&fxHold()){c.over=k;c.overT=Date.now()+300;if(k==='lose')cbLog('Ти падаєш на коліна…');else cbLog('Останній ворог падає.');dirty=1;return}
   if(k==='lose')lose();else win()}
 function cbOverTick(){const c=s.cb;if(!c||!c.over)return;if(Date.now()<c.overT||Date.now()<fxBusy+650)return;const k=c.over;c.over=0;if(k==='lose')lose();else win();dirty=1}
-/* скільки може завдати ворог наприкінці ходу, якщо влучить (для попередження) */
-function foeThreat(c,u){const T=EN[u.t];if(u.hp<=0||isObj(u)||T.ally||u.hid||u.stun||u.role)return 0;const[k,v,,rg]=uIntent(u);if(u.t===SHELL_WIN&&k==='shellSweep')return shellZoneHas(u,c.hx,c.hy)?Math.max(1,v-armor()):0;const d=dist(u.x,u.y,c.hx,c.hy),mv=u.pin>0||u.snare>0?0:T.mv+(u.el==='swift'?2:0);
-  const m=(c.mult||1)*(T.exact?1:DIFF_DMG)*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1)*(u.weak?.5:1)*(c.guard?1-guardPct(d<=1)/100:1);
-  const hit=(x,ign)=>Math.max(1,Math.round(x*m)-(ign?0:armor()));
-  if(['hit','cold','wrap','charge'].includes(k))return d-1<=mv?hit(v*(u.wind?2:1)*(k==='charge'&&d>=2?1.3:1)+(T.pack?1:0),k==='cold'):0;
-  if(['shoot','bolt','spit'].includes(k))return d<=(rg||1)+mv?hit(v,k==='bolt'):0;
-  if(k==='wave')return d<=rg?hit(v):0;if(k==='hook')return d<=rg?hit(6):0;return 0}
-function cbThreat(c){if(c.hidden||c.smoke)return 0;return c.u.reduce((a,u)=>a+foeThreat(c,u),0)}
+/* Оцінка з поточних позицій: рух інших юнітів може змінити доступні шляхи. */
+const meleeAt=(c,x,y)=>dist(x,y,c.hx,c.hy)<=1;
+const rangedAt=(c,x,y,range,hx=c.hx,hy=c.hy)=>{
+  const d=dist(x,y,hx,hy);
+  return d<=range&&(d<=1||los(c,x,y,hx,hy));
+};
+const FOE_SHOTS=['shoot','bolt','spit'];
+const FOE_MELEE=['hit','cold','wrap','charge'];
+function foeDamage(c,u,base,ign,near){
+  const T=EN[u.t];
+  const guard=Math.min(60,15*(c.guard||0));
+  const mult=(c.mult||1)*(T.exact?1:DIFF_DMG)*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1)*(u.weak?.5:1);
+  return Math.max(1,Math.round(base*mult*(1-(near?guard:Math.round(guard/2))/100))-(ign?0:armor()));
+}
+const oarWard=()=>s.eq.weapon==='oar'&&wF('oar')>=1?.75:1;
+const packBonus=(c,u)=>EN[u.t].pack?c.u.filter(o=>o!==u&&o.hp>0&&EN[o.t].pack&&meleeAt(c,o.x,o.y)).length:0;
+function hookLanding(c,u){
+  const nx=u.x+sgn(c.hx-u.x),ny=u.y+sgn(c.hy-u.y);
+  return canStand(c,nx,ny,'walk')&&!unitAt(c,nx,ny)?[nx,ny]:null;
+}
+const trapAt=(c,x,y)=>c.traps.findIndex(t=>t.x===x&&t.y===y);
+const trapDamage=u=>Math.max(1,8+2*st('mech')+(s.h.ft.engineer?4:0)-uArm(u));
+const turnStatusDamage=u=>(u.burn?3:0)+(u.bleed?u.bleedD||2:0);
+function foeSurvivesMove(c,u,pos){
+  return !pos||pos[0]===u.x&&pos[1]===u.y||trapAt(c,...pos)<0||u.hp>turnStatusDamage(u)+trapDamage(u);
+}
+const foeHasStock=(c,u)=>c.u.some(v=>v.hp>0&&EN[v.t].struct&&(u.role!=='thief'||v.t==='stock'));
+const ambushRevealsNearby=(c,u)=>dist(u.x,u.y,c.hx,c.hy)<=2;
+const adjacentAlly=(c,u)=>c.u.find(v=>EN[v.t].ally&&v.hp>0&&dist(v.x,v.y,u.x,u.y)<=1);
+const heroCanParry=()=>s.eq.weapon==='sabre';
+function foeForecast(c,u){
+  const T=EN[u.t],nil={possible:0,certain:0,focusHits:0};
+  if(u.hp<=0||T.obj||T.ally||u.stun||u.hp<=turnStatusDamage(u))return nil;
+  const [k,v,,rg]=uIntent(u),near=meleeAt(c,u.x,u.y),d=dist(u.x,u.y,c.hx,c.hy);
+  const stock=u.role&&foeHasStock(c,u);
+  if(u.role==='thief'&&u.loot||stock&&!near)return nil;
+  const earlierActor=c.u.slice(0,c.u.indexOf(u)).some(v=>v.hp>0&&!isObj(v));
+  const conditional=earlierActor||stock||u.hid&&!ambushRevealsNearby(c,u);
+  const damageForecast=(damage,accurate,depends=false,focus=false)=>{
+    const certain=accurate&&!conditional&&!depends;
+    return {possible:certain?0:damage,certain:certain?damage:0,focusHits:Number(focus&&!u.hid)};
+  };
+  const fullFocus=guaranteedFocus(enemyFocusSpend(u));
+  const meleeForecast=(damage,depends=false)=>damageForecast(damage,fullFocus,
+    depends||!!wolfInterceptor(c)||heroCanParry(),fullFocus);
+  if(u.t===SHELL_WIN&&k==='shellSweep'){
+    return shellZoneHas(u,c.hx,c.hy)?damageForecast(foeDamage(c,u,v,false,near),true):nil;
+  }
+  if(c.hidden)return nil;
+  const damage=(base,ign=false,close=near)=>foeDamage(c,u,base,ign,close);
+  if(k==='wave')return d<=rg?damageForecast(damage(v*oarWard()),true):nil;
+  if(k==='hook'){
+    if(near)return meleeForecast(damage(7*(u.wind?2:1)));
+    if(!rangedAt(c,u.x,u.y,rg))return nil;
+    const pulled=hookLanding(c,u);
+    return damageForecast(pulled?damage(4,false,true):damage(6),true);
+  }
+  if(FOE_MELEE.includes(k)){
+    const ally=u.t!==SHELL_WIN&&adjacentAlly(c,u);
+    if(ally&&!near&&!earlierActor)return nil;
+    if(!near){
+      const plan=foeMovePlan(c,u,'melee');
+      if(!plan?.attack||!foeSurvivesMove(c,u,plan.best))return nil;
+    }
+    const base=k==='charge'?v*(near?1:1.3):(k==='cold'&&s.rs.a_fog?Math.ceil(v/2):v)+packBonus(c,u);
+    return meleeForecast(damage(base*(u.wind?2:1),k==='cold',true),!near||!!ally);
+  }
+  if(FOE_SHOTS.includes(k)&&!c.smoke){
+    const range=rg||1;
+    const pos=rangedAt(c,u.x,u.y,range)?[u.x,u.y]:foeMovePlan(c,u,'ranged',range)?.best;
+    if(pos&&rangedAt(c,...pos,range)&&foeSurvivesMove(c,u,pos)){
+      const moves=pos[0]!==u.x||pos[1]!==u.y;
+      return damageForecast(damage(v*oarWard(),k==='bolt',meleeAt(c,...pos)),fullFocus,moves,fullFocus);
+    }
+  }
+  return nil;
+}
+function cbForecast(c){
+  setGrid(c);
+  return c.u.reduce((sum,u)=>{
+    const f=foeForecast(c,u);
+    return {possible:sum.possible+f.possible,certain:sum.certain+f.certain,focusHits:sum.focusHits+f.focusHits};
+  },{possible:0,certain:0,focusHits:0});
+}
+function cbThreat(c){const {possible,certain}=cbForecast(c);return possible+certain}
 const FAM={leech:'eel',urchin:'crab',harpooner:'silent',medic:'silent',wolf:'fog',gullking:'gull',icedrowned:'fog',toad:'eel',crab:'crab',bigcrab:'crab',crabking:'crab',gull:'gull',eel:'eel',scout:'silent',brute:'silent',gnat:'silent',rat:'silent',hound:'silent',smuggler:'silent',wraith:'fog',drowned:'fog',witch:'fog',heart:'fog',shark:'shark',sentinel:'stone'};
 const famRs=u=>!!s.rs['a_'+FAM[u.t]];
 const pierceBonus=()=>(s.h.ft.crack?1:0)+(s.rs.weak?1:0)+(s.rs.a_stone?1:0);
 const lastStand=()=>s.h.ft.last&&s.h.hp<maxHP()/3?1.5:1;
 
 function startFight(encId,win){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFightReady()||!localState('shellShoal').lair||!localCanAct()))return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];
+  tacticalProgress();
   const mult=(E0.mult||1)*(E0.fixed?1:E0.boss?1+(FOEST[stageNo()]-1)*.4:FOEST[stageNo()]),sn=snap(),hpm=win==='raid'&&fuL('hall')>=3?0.85:1;const u=E0.e.map(([t,x,y,role,ex])=>{const T=EN[t];if(!T.obj&&!T.ally)s.seenE[t]=1;const v=mkUnit(t,x,y,mult*hpm,{elite:!E0.noElite&&Math.random()<eliteCh()});if(role)v.role=role;if(ex)Object.assign(v,ex);if(T.ally&&s.h.ft.leader){v.hp=v.max=Math.round(v.max*1.5)}return v});
   const foes=u.filter(x=>!EN[x.t].obj&&!EN[x.t].ally);
-  s.cb={enc:encId,a:E0.a,map:ARENA[E0.a].slice(),round:0,fire:[],fx:[],fxt:0,hx:E0.h[0],hy:E0.h[1],u,ap:maxAP()+(s.h.ft.shadow?2:0),guard:0,sand:0,wrap:0,breath:0,sel:u.indexOf(foes[0]),win,boss:!!E0.boss,cds:{},traps:[],mode:'',mult,sn,wmg:{},
+  s.cb={focusV:FOCUS.saveVersion,enc:encId,a:E0.a,map:ARENA[E0.a].slice(),round:0,fire:[],fx:[],fxt:0,hx:E0.h[0],hy:E0.h[1],u,ap:maxAP()+(s.h.ft.shadow?2:0),guard:0,sand:0,wrap:0,breath:0,sel:u.indexOf(foes[0]),win,boss:!!E0.boss,cds:{},traps:[],mode:'',mult,sn,wmg:{},
     title:win==='raid'?'Набіг Мли':win==='crab1'?'Перша сутичка':win===MARTIN_RATS_WIN?MARTIN_RATS_NAME:win&&win.indexOf('S:')===0?SHF[win.slice(2)].n:(win&&win.indexOf('L:')===0?(()=>{const id=win.slice(2);return`${LOC[id.split('.')[0]].n}`})():'Бій'),
     log:[`${foes.filter(x=>!x.hid).map(x=>E(EN[x.t].n)).join(', ')} — бій починається!${s.h.ft.shadow?' Ти діяв першим: +2 ОД.':''}${E0.waves?' Схоже, вони тут не самі.':''}${E0.tide?' Вода прибуває.':''}${foes.some(x=>x.el)?' Серед них є ветерани.':''}`]};setGrid(s.cb);wolfJoin(s.cb);for(const m of fxFightStart(s.cb))s.cb.log.push(m);
   if(E0.palis)s.cb.map=s.cb.map.map((r,y)=>r.split('').map((ch,x)=>E0.palis.some(q=>q[0]===x&&q[1]===y)&&ch==='.'?'+':ch).join(''));
@@ -4511,14 +4703,18 @@ function envTurn(c){c.round=(c.round||0)+1;const E0=ENC[c.enc]||{};
 function cbLog(m){s.cb.log.unshift(m);if(s.cb.log.length>9)s.cb.log.length=9}
 function uIntent(u){if(u.t===SHELL_WIN&&own(SHELL_INTENTS,u.shellPhase))return SHELL_INTENTS[u.shellPhase];const T=EN[u.t];return T.p[u.step%T.p.length]}
 function uStance(u){const k=uIntent(u)[0];return STANCE[k]?k:''}
-function selU(){const c=s.cb;let u=c.u[c.sel];if(!u||u.hp<=0||u.hid||EN[u.t].ally||EN[u.t].struct){c.sel=c.u.findIndex(x=>x.hp>0&&!isObj(x)&&!x.hid&&!EN[x.t].ally);if(c.sel<0)c.sel=c.u.findIndex(x=>x.hp>0);u=c.u[c.sel]}return u}
+function selU(){const c=s.cb;let u=c.u[c.sel];if(!validTarget(u)){c.sel=c.u.findIndex(x=>validTarget(x)&&!isObj(x));if(c.sel<0)c.sel=c.u.findIndex(validTarget);u=c.u[c.sel]}return u}
 const fadeEva=()=>s.rs.a_fog?0:(s.eq.light?20:40);
 function evaOf(u,rg){const T=EN[u.t],sv=uStance(u),w=rg?s.eq.ranged:s.eq.weapon;if(u.pin>0)return 0;if(!rg&&w==='knife')return 0;return(u.veil?30:0)+(u.el==='swift'?10:0)+(u.el==='mist'?20:0)-(T.mist&&s.cb&&s.cb.win==='raid'&&s.def&&s.def.brazier?20:0)+T.eva+(sv==='dive'&&!(!rg&&w==='harpoon')?60:0)+(sv==='fade'?fadeEva():0)}
-/* «Зосередження»: кожен промах — +15 % до наступного удару (до +45), влучання скидає */
-function focusMiss(c){if(!c)return;c.focus=Math.min(45,(c.focus||0)+15);cbLog(`Ти зосереджуєшся: +${c.focus}% до наступного удару.`)}
-function meleeCh(u,pen=0){const c=s.cb;if(isObj(u))return 97;return clamp(80+(c.focus||0)+4*s.h.a.dex+5*s.h.k.melee+(s.h.ft.grip?5:0)+(famRs(u)?10:0)-evaOf(u)-(c.sand?30:0)-pen,5,97)}
-function shotCh(u,bonus=0){const c=s.cb,d=dist(c.hx,c.hy,u.x,u.y);if(isObj(u))return 95;
-  return clamp(70+(c.focus||0)+4*st('per')+3*s.h.a.dex+(s.h.ft.steady?5:0)+(s.h.ft.eye?10:0)+(famRs(u)?10:0)+(s.eq.ranged==='crossbow'&&wmLv('crossbow')>=3?10:0)+(s.eq.ranged==='pistol'&&wF('pistol')>=1?15:0)+(c.aim||0)+bonus-4*Math.max(0,d-3)-(s.eq.ranged==='pistol'?0:cover(c,u.x,u.y,c.hx,c.hy))-evaOf(u,1)-(c.sand?30:0),5,95)}
+function meleeCh(u,pen=0,spend=focusMode(s.cb)){
+  const base=isObj(u)?97:80+4*s.h.a.dex+5*s.h.k.melee+(s.h.ft.grip?5:0)+(famRs(u)?10:0)-evaOf(u)-(s.cb.sand?30:0)-pen;
+  return focusChance(base,spend,97);
+}
+function shotCh(u,bonus=0,spend=focusMode(s.cb)){
+  const c=s.cb,d=dist(c.hx,c.hy,u.x,u.y);
+  const base=isObj(u)?95:70+4*st('per')+3*s.h.a.dex+(s.h.ft.steady?5:0)+(s.h.ft.eye?10:0)+(famRs(u)?10:0)+(s.eq.ranged==='crossbow'&&wmLv('crossbow')>=3?10:0)+(s.eq.ranged==='pistol'&&wF('pistol')>=1?15:0)+(c.aim||0)+bonus-4*Math.max(0,d-3)-(s.eq.ranged==='pistol'?0:cover(c,u.x,u.y,c.hx,c.hy))-evaOf(u,1)-(c.sand?30:0);
+  return focusChance(base,spend,95);
+}
 function canShoot(u){const c=s.cb;if(!s.eq.ranged)return false;const d=dist(c.hx,c.hy,u.x,u.y);return d>1&&d<=rngOf()&&los(c,c.hx,c.hy,u.x,u.y)}
 function canBomb(u){const c=s.cb;const d=dist(c.hx,c.hy,u.x,u.y);return has('bomb')&&d<=4&&(d<=1||los(c,c.hx,c.hy,u.x,u.y))}
 function dmgTo(u,base,mult,pierce,src){const T=EN[u.t],c=s.cb;gripFree(c,u);let d=base+(famRs(u)?1:0);const w=src==='r'?s.eq.ranged:src==='m'?s.eq.weapon:'';
@@ -4532,7 +4728,7 @@ function dmgTo(u,base,mult,pierce,src){const T=EN[u.t],c=s.cb;gripFree(c,u);let 
   if(crit)d*=1.5;d*=mult*lastStand();
   const sv=uStance(u);
   if(sv&&w==='cleaver'&&src==='m'&&wF('cleaver')>=1){u.step++;cbLog(`Сокира збиває ворога «${T.n}» зі стійки!`)}
-  else if(sv==='shell'){if(w==='oar'){u.stun=1;cbLog(`Весло перевертає ворога «${T.n}» догори черевом!`)}else d*=(w==='cleaver'?0.5:0.25)}
+  else if(sv==='shell'){if(w==='oar'){stunUnit(u);cbLog(`Весло перевертає ворога «${T.n}» догори черевом!`)}else d*=(w==='cleaver'?0.5:0.25)}
   else if(sv==='stone')d*=0.5;
   if(crit&&w==='knife'&&src==='m'&&wF('knife')>=2&&c){c.ap+=1;cbLog('Стилет: +1 ОД.')}
   const arm=Math.max(0,uArm(u)-(u.armDown||0)-(pierce||0)-pierceBonus());d=Math.max(1,Math.round(d)-arm);u.hp-=d;
@@ -4549,28 +4745,30 @@ function explode(u){const c=s.cb,d=10*(s.h.ft.fire?2:1);cbLog(`Бочка з о�
   if(dist(c.hx,c.hy,u.x,u.y)<=1){const x=Math.max(1,Math.round(d/2)-armor());s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},0);cbLog(`Вибух зачепив і тебе: −${x} здоров’я.`)}}
 function inReach(u){const c=s.cb,d=dist(c.hx,c.hy,u.x,u.y);return d<=1||(d<=reach()&&los(c,c.hx,c.hy,u.x,u.y))}
 function bleedOn(u){const w=s.eq.weapon;if(((s.h.ft.bleed&&['knife','sabre','cleaver'].includes(w))||(w==='knife'&&wmLv('knife')>=1))&&!isObj(u)&&u.hp>0){u.bleed=3;u.bleedD=w==='knife'&&wF('knife')>=1?4:2;cbLog(`${E(EN[u.t].n)} стікає кров’ю.`)}}
-function heroMelee(u,heavy,free){const c=s.cb;if(!u||EN[u.t].struct||EN[u.t].ally||u.hid)return false;let cost=free?0:(heavy?heavyAP():wAP());const kf=!free&&!heavy&&s.eq.weapon==='knife'&&wmLv('knife')>=3&&!c.kfree;if(kf)cost=0;
-  if(c.ap<cost||!inReach(u))return false;c.ap-=cost;if(kf)c.kfree=1;
+function heroMelee(u,heavy,free,mult=heavy?1.8:1,spend=focusMode(s.cb)){
+  const c=s.cb,cost=meleeCost(heavy,free);
+  if(!validTarget(u)||c.ap<cost||!inReach(u)||spend>focusValue(c))return false;
+  c.ap-=cost;if(!free&&!heavy&&cost===0)c.kfree=1;
   fxP({t:'bump',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},110);
-  if(Math.random()*100>=meleeCh(u,heavy?10:0)){cbLog('Промах.');focusMiss(s.cb);fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}s.cb.focus=0;
-  const W=s.eq.weapon?IT[s.eq.weapon]:{},w=s.eq.weapon,base=wDmg()+s.h.a.str-1+(Math.random()<.5?1:0);dmgTo(u,base,heavy?1.8:1,W.pierce||0,'m');bleedOn(u);
+  if(!attackRoll(c,meleeCh(u,heavy?10:0,spend),spend)){cbLog('Промах.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}
+  const W=s.eq.weapon?IT[s.eq.weapon]:{},w=s.eq.weapon,base=wDmg()+s.h.a.str-1+(Math.random()<.5?1:0);dmgTo(u,base,mult,W.pierce||0,'m');if(mult>1)focusAdd(u,-FOCUS.heavyLoss);bleedOn(u);
   if(EN[u.t].thorns){const x=EN[u.t].thorns;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},60);cbLog(`Голки впиваються в руку: −${x} здоров’я.`)}
-  if(w==='oar'&&wF('oar')>=2){c.oarN=(c.oarN||0)+1;if(c.oarN%3===0&&u.hp>0&&!isObj(u)){u.stun=1;cbLog(`Підсік: ${E(EN[u.t].n)} оглушений.`)}}
+  if(w==='oar'&&wF('oar')>=2){c.oarN=(c.oarN||0)+1;if(c.oarN%3===0&&u.hp>0&&!isObj(u)){stunUnit(u);cbLog(`Підсік: ${E(EN[u.t].n)} оглушений.`)}}
   if(w==='harpoon'&&wF('harpoon')>=1&&u.hp>0&&!isObj(u)){u.pin=Math.max(u.pin,1);cbLog(`Зазубрини тримають ворога «${EN[u.t].n}» на місці.`)}
   if(w==='cleaver'&&wF('cleaver')>=2){const v=c.u.find(x=>x!==u&&x.hp>0&&!isObj(x)&&dist(x.x,x.y,c.hx,c.hy)<=1);if(v){cbLog('Широкий замах зачіпає ще одного!');dmgTo(v,Math.ceil(base/2),1,W.pierce||0,'m')}}
   if(s.eq.weapon==='harpoon'&&wmLv('harpoon')>=5){const b=unitAt(c,u.x+sgn(u.x-c.hx),u.y+sgn(u.y-c.hy));if(b&&b!==u&&b.hp>0){cbLog('Гарпун прошиває наскрізь!');dmgTo(b,Math.ceil((wDmg()+s.h.a.str-1)/2),1,W.pierce||0,'m')}}
   return true}
 const rangedDmg=()=>IT[s.eq.ranged].dmg+2*wF(s.eq.ranged)+Math.floor(st('per')/2)+(s.rs.a_gull?1:0)+(s.eq.ranged==='sling'&&wmLv('sling')>=5?2:0);
-function heroShoot(u,o={}){const c=s.cb,cost=o.cost||shotAP();if(!u||EN[u.t].struct||EN[u.t].ally||u.hid||c.ap<cost||!canShoot(u))return false;c.ap-=cost;const w=s.eq.ranged;
+function heroShoot(u,o={}){const c=s.cb,cost=o.cost||shotAP();if(!validTarget(u)||c.ap<cost||!canShoot(u)||!focusEnough(c))return false;c.ap-=cost;const w=s.eq.ranged;
   fxP({t:'shot',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},170);
-  if(Math.random()*100>=shotCh(u,o.bonus||0)){cbLog('Постріл мимо.');focusMiss(s.cb);fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}s.cb.focus=0;
+  if(!attackRoll(c,shotCh(u,o.bonus||0),focusMode(c))){cbLog('Постріл мимо.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}
   const pr=(IT[w].pierce||0)+(w==='crossbow'&&wmLv('crossbow')>=5?2:0)+(w==='crossbow'&&wF('crossbow')>=1?1:0);dmgTo(u,rangedDmg()+(s.h.ft.sniper&&dist(c.hx,c.hy,u.x,u.y)>=5?5:0),o.mult||1,pr,'r');
   if(w==='sling'&&wF('sling')>=1){const v=c.u.find(x=>x!==u&&x.hp>0&&!isObj(x)&&dist(x.x,x.y,u.x,u.y)<=1);if(v){cbLog('Рикошет!');dmgTo(v,Math.ceil(rangedDmg()/2),1,0,'r')}}
   if(w==='pistol'&&wF('pistol')>=2&&u.hp>0){cbLog('Другий пістоль!');dmgTo(u,Math.ceil(rangedDmg()/2),1,pr,'r')}
-  if(u.hp>0&&!isObj(u)){if(w==='sling'&&wmLv('sling')>=1&&Math.random()<0.25){u.stun=1;cbLog(`Камінь у скроню: ${E(EN[u.t].n)} оглушений.`)}
+  if(u.hp>0&&!isObj(u)){if(w==='sling'&&wmLv('sling')>=1&&Math.random()<0.25){stunUnit(u);cbLog(`Камінь у скроню: ${E(EN[u.t].n)} оглушений.`)}
     if(w==='crossbow'&&wmLv('crossbow')>=1){const nx=u.x+sgn(u.x-c.hx),ny=u.y+sgn(u.y-c.hy),T=EN[u.t];if(canStand(c,nx,ny,T.swim?'swim':'walk')&&!unitAt(c,nx,ny)&&!(nx===c.hx&&ny===c.hy)){fxP({t:'mv',x0:u.x,y0:u.y,x1:nx,y1:ny,d:160},100);u.x=nx;u.y=ny;cbLog(`Важкий болт відкидає ворога «${T.n}».`);trapCheck(u)}}}
   return true}
-function heroBomb(u){const c=s.cb;if(c.ap<2||!canBomb(u)||!beltHas('bomb'))return;c.ap-=2;s.inv.bomb--;const d=Math.round(IT.bomb.v*(s.h.ft.fire?2:1)*(s.h.ft.bombard?1.5:1));
+function heroBomb(u){const c=s.cb;if(!validTarget(u)||c.ap<2||!canBomb(u)||!beltHas('bomb'))return;c.ap-=2;s.inv.bomb--;const d=Math.round(IT.bomb.v*(s.h.ft.fire?2:1)*(s.h.ft.bombard?1.5:1));
   cbLog(`Бомба вибухає біля цілі: ${d} урону всім поруч.`);fxP({t:'shot',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y,d:260},240);fxP({t:'boom',x:u.x,y:u.y},150);addFire(c,u.x,u.y);
   for(const v of c.u.slice())if(v.hp>0&&dist(v.x,v.y,u.x,u.y)<=1){const T=EN[v.t];const x=Math.max(1,d-T.arm);v.hp-=x;v.burn=2;if(!T.obj){cbLog(`${E(T.n)}: −${x}, горить.`);fxP({t:'txt',x:v.x,y:v.y,v:'−'+x,k:'hit'},40)}if(v.hp<=0)kill(v)}
   if(dist(c.hx,c.hy,u.x,u.y)<=1){const x=Math.max(1,Math.round(d/2)-armor());s.h.hp-=x;cbLog(`Тебе теж зачепило: −${x} здоров’я.`)}}
@@ -4600,43 +4798,44 @@ const ABL={
   vanish:{n:'Розчинитися',ap:2,cd:4,tgt:'none',d:'Сховатися навіть на очах у ворога. Наступний удар критичний.'},
   shout:{n:'Голос маяка',ap:2,cd:4,tgt:'none',d:'Наступна атака кожного ворога вдвічі слабша.'},
 };
-function abList(){const L=[],w=s.eq.weapon,m1=wmLv(w)>=1;if(m1&&w==='oar')L.push('push');if(m1&&w==='harpoon')L.push('pull');if(m1&&w==='cleaver')L.push('sweep');if(m1&&w==='sabre')L.push('lunge');
+function abList(){if(s.cb?.win==='crab1'&&!focusOpen())return [];const L=[],w=s.eq.weapon,m1=wmLv(w)>=1;if(m1&&w==='oar')L.push('push');if(m1&&w==='harpoon')L.push('pull');if(m1&&w==='cleaver')L.push('sweep');if(m1&&w==='sabre')L.push('lunge');
   for(const id of['trip','shove','aimed','pin','roll','trap','shout'])if(s.h.ft[id])L.push(id);if(s.h.ft.cleave||s.h.ft.whirl)L.push('whirl');if(s.h.ft.qshot&&s.eq.ranged)L.push('qshot');if(s.h.ft.vanish)L.push('vanish');if(fuL('lantern')>=1&&s.cb&&(s.cb.win==='raid'||s.cb.win==='crab1'))L.push('beam');return L}
-function trapCheck(u){const c=s.cb;const i=c.traps.findIndex(t=>t.x===u.x&&t.y===u.y);if(i<0||isObj(u))return;c.traps.splice(i,1);const T=EN[u.t];const x=Math.max(1,8+2*st('mech')+(s.h.ft.engineer?4:0)-uArm(u));u.hp-=x;u.stun=1;fxP({t:'txt',x:u.x,y:u.y,v:'−'+x,k:'hit'},80);cbLog(`${E(T.n)} потрапляє в капкан: −${x}, оглушений.`);if(u.hp<=0)kill(u)}
+function trapCheck(u){const c=s.cb;const i=trapAt(c,u.x,u.y);if(i<0||isObj(u))return;c.traps.splice(i,1);const T=EN[u.t];const x=trapDamage(u);u.hp-=x;stunUnit(u);fxP({t:'txt',x:u.x,y:u.y,v:'−'+x,k:'hit'},80);cbLog(`${E(T.n)} потрапляє в капкан: −${x}, оглушений.`);if(u.hp<=0)kill(u)}
 function pushUnit(u,n,hurt){const x0=u.x,y0=u.y;pushUnit0(u,n,hurt);if(u.x!==x0||u.y!==y0)fxP({t:'mv',x0,y0,x1:u.x,y1:u.y,d:180},120)}
 function pushUnit0(u,n,hurt){const c=s.cb,dx=sgn(u.x-c.hx),dy=sgn(u.y-c.hy),T=EN[u.t],mode=T.swim?'swim':'walk';
   for(let i=0;i<n;i++){const nx=u.x+dx,ny=u.y+dy,o=unitAt(c,nx,ny);
-    if(!canStand(c,nx,ny,mode)||o||(nx===c.hx&&ny===c.hy)){const x=Math.max(1,hurt-T.arm);u.hp-=x;u.stun=1;cbLog(`${E(T.n)} врізається в перешкоду: −${x}, оглушений.`);
+    if(!canStand(c,nx,ny,mode)||o||(nx===c.hx&&ny===c.hy)){const x=Math.max(1,hurt-T.arm);u.hp-=x;stunUnit(u);cbLog(`${E(T.n)} врізається в перешкоду: −${x}, оглушений.`);
       if(o&&isObj(o)&&o.hp>0){o.hp=0;kill(o)}if(u.hp<=0)kill(u);return}
     u.x=nx;u.y=ny;trapCheck(u);if(u.hp<=0)return}
   cbLog(`${E(T.n)} відлітає назад.`)}
-function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||c.ap<A.ap||(c.cds[id]||0)>0)return false;
+const focusedAb=id=>['push','shove','trip','pull','lunge','aimed','pin','qshot','sweep','whirl'].includes(id);
+function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||!abList().includes(id)||c.ap<A.ap||(c.cds[id]||0)>0||focusedAb(id)&&!focusEnough(c))return false;
   if(A.tgt==='cell')return true;if(A.tgt==='none')return id==='vanish'?!c.hidden:!['sweep','whirl'].includes(id)||alive(c).some(v=>!v.hid&&dist(v.x,v.y,c.hx,c.hy)<=1);
-  if(!u||u.hp<=0||isObj(u))return false;const d=dist(c.hx,c.hy,u.x,u.y);
+  if(!validTarget(u)||isObj(u))return false;const d=dist(c.hx,c.hy,u.x,u.y);
   if(A.tgt==='adj')return d<=1;if(A.tgt==='ray4')return d>1&&d<=4&&los(c,c.hx,c.hy,u.x,u.y);
   if(A.tgt==='d2'){if(d!==2)return false;const mx=c.hx+sgn(u.x-c.hx),my=c.hy+sgn(u.y-c.hy);return canStand(c,mx,my,'walk')&&!unitAt(c,mx,my)}
   if(A.tgt==='shot')return canShoot(u);if(A.tgt==='los')return los(c,c.hx,c.hy,u.x,u.y);return false}
 function cellOk(id,x,y){const c=s.cb;if(!canStand(c,x,y,'walk')||unitAt(c,x,y)||(x===c.hx&&y===c.hy))return false;
   if(id==='roll'){const D=costMap(c,c.hx,c.hy,'walk');return D[y][x]<=2}
   if(id==='trap')return dist(x,y,c.hx,c.hy)===1&&!c.traps.some(t=>t.x===x&&t.y===y);return false}
-function useAb(id){const c=s.cb,A=ABL[id],u=selU();if(!abOk(id,u))return;
+function useAb(id){const c=s.cb,A=ABL[id],u=c.u[c.sel];if(!abOk(id,u))return;
   if(A.tgt==='cell'){c.mode=c.mode===id?'':id;return}
   const T=u?EN[u.t]:null;c.cds[id]=A.cd;
   if(id==='aimed'){heroShoot(u,{cost:A.ap,bonus:25,mult:1.5});return}
   if(id==='qshot'){heroShoot(u,{cost:2,bonus:-15});return}
   if(id==='pin'){if(heroShoot(u,{cost:A.ap})&&u.hp>0){u.pin=1;cbLog(`${E(T.n)} притиснутий і не зможе рухатися.`)}return}
   c.ap-=A.ap;
-  if(id==='push'||id==='shove'||id==='trip'){if(Math.random()*100>=meleeCh(u)){cbLog('Промах.');return}
-    if(id==='trip'){u.stun=1;cbLog(`${E(T.n)} падає й пропустить наступну дію.`)}else{cbLog(id==='push'?'Відмах веслом!':'Таран!');pushUnit(u,id==='push'?(wmLv('oar')>=5?2:1):2,id==='push'?(wmLv('oar')>=5?7:4):6)}}
-  else if(id==='pull'){if(Math.random()*100>=meleeCh(u)){cbLog('Гарпун пролетів мимо.');return}
+  if(id==='push'||id==='shove'||id==='trip'){if(!attackRoll(c,meleeCh(u),focusMode(c))){cbLog('Промах.');return}
+    if(id==='trip'){stunUnit(u);cbLog(`${E(T.n)} падає й пропустить наступну дію.`)}else{cbLog(id==='push'?'Відмах веслом!':'Таран!');pushUnit(u,id==='push'?(wmLv('oar')>=5?2:1):2,id==='push'?(wmLv('oar')>=5?7:4):6)}}
+  else if(id==='pull'){if(!attackRoll(c,meleeCh(u),focusMode(c))){cbLog('Гарпун пролетів мимо.');return}
     dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(u.hp>0){const tx=c.hx+sgn(u.x-c.hx),ty=c.hy+sgn(u.y-c.hy);
       if(canStand(c,tx,ty,T.swim?'swim':'walk')&&!unitAt(c,tx,ty)){fxP({t:'mv',x0:u.x,y0:u.y,x1:tx,y1:ty,d:200},150);u.x=tx;u.y=ty;cbLog(`${E(T.n)} підтягнуто впритул.`);trapCheck(u)}else cbLog(`${E(T.n)} не зрушив з місця.`)}}
-  else if(id==='sweep'||id==='whirl'){cbLog(id==='whirl'?'Вихор!':'Удар навідліг!');for(const v of alive(c).slice())if(!v.hid&&dist(v.x,v.y,c.hx,c.hy)<=1)heroMelee(v,0,true)}
+  else if(id==='sweep'||id==='whirl'){cbLog(id==='whirl'?'Вихор!':'Удар навідліг!');let spend=focusMode(c);for(const v of alive(c).slice())if(validTarget(v)&&dist(v.x,v.y,c.hx,c.hy)<=1){heroMelee(v,false,true,1,spend);spend=0}}
   else if(id==='vanish'){c.hidden=1;cbLog('Ти розчиняєшся в тінях.')}
   else if(id==='lunge'){const x0=c.hx,y0=c.hy;c.hx+=sgn(u.x-c.hx);c.hy+=sgn(u.y-c.hy);fxP({t:'mv',x0,y0,x1:c.hx,y1:c.hy,d:150},140);cbLog('Випад!');heroMelee(u,0,true)}
   else if(id==='beam'){fxP({t:'shot',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y,d:120},110);fxP({t:'boom',x:u.x,y:u.y},120);cbLog('Промінь маяка падає з вершини башти!');dmgTo(u,25*(T.mist?2:1),1,99,'')}
   else if(id==='shout'){for(const v of c.u)if(v.hp>0&&!isObj(v))v.weak=1;cbLog('Твій голос гримить над шхерами. Наступні удари ворогів удвічі слабші.')}}
-function useCellAb(id,x,y){const c=s.cb,A=ABL[id];if(!cellOk(id,x,y)||c.ap<A.ap)return;c.ap-=A.ap;c.cds[id]=A.cd;c.mode='';
+function useCellAb(id,x,y){const c=s.cb,A=ABL[id];if(!abOk(id,null)||!cellOk(id,x,y))return;c.ap-=A.ap;c.cds[id]=A.cd;c.mode='';
   if(id==='roll'){fxP({t:'mv',x0:c.hx,y0:c.hy,x1:x,y1:y,d:200},180);c.hx=x;c.hy=y;cbLog('Перекат!')}else{c.traps.push({x,y});cbLog('Капкан поставлено.')}}
 
 const hideCh=()=>{const c=s.cb;const seen=alive(c).filter(u=>!u.hid&&dist(u.x,u.y,c.hx,c.hy)<=5&&los(c,u.x,u.y,c.hx,c.hy)).length;return clamp(35+10*st('stealth')-15*seen,5,95)};
@@ -4649,7 +4848,12 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
       if(u&&(u.hid||EN[u.t].ally||EN[u.t].struct)){if(!u.hid&&EN[u.t].struct&&st('mech')>=1&&dist(u.x,u.y,c.hx,c.hy)<=1)cAct('c_fix');return}
       if(u){const ix=c.u.indexOf(u);if(c.sel!==ix){c.sel=ix}else if(inReach(u))heroMelee(u,0);else if(canShoot(u))heroShoot(u)}
       else heroMove(x,y)}}
-  else if(a==='c_sel')c.sel=+i;
+  else if(a==='c_sel'){if(validTarget(c.u[+i]))c.sel=+i}
+  else if(a==='c_menu')c.menu=c.menu===i?'':i;
+  else if(a==='c_help'&&tutReady(i)&&i.startsWith('tac'))c.help=c.help===i?'':i;
+  else if(a==='c_spend'&&focusOpen()&&FOCUS_COSTS.includes(+i)&&+i<=focusValue(c))c.focusSpend=+i;
+  else if(a==='c_focus'&&focusOpen()&&c.ap>=1&&focusValue(c)<focusMax(c)){c.ap--;focusAdd(c,FOCUS.concentrate);cbLog('Ти зосереджуєшся.')}
+  else if(a==='c_will')useWill(i);
   else if(a==='c_leg')s.legOpen=!s.legOpen;
   else if(a==='c_hide'&&c.ap>=2&&!c.hidden){c.ap-=2;const ch=hideCh();if(Math.random()*100<ch){c.hidden=1;cbLog('Ти зникаєш з очей ворогів. Наступний удар буде критичним.')}else cbLog('Сховатися не вдалося: тебе бачать.')}
   else if(a==='c_scare'){const u=selU();if(u&&scareOk(u)&&c.ap>=2){c.ap-=2;u.scared=1;if(Math.random()*100<scareCh()){u.hp=0;s.fac=Object.assign(s.fac||{},{silent:Math.min(100,fac('silent')+2)});s.kills[u.t]=(s.kills[u.t]||0)+1;if(EN[u.t].loot)EN[u.t].loot();const g=Math.round(EN[u.t].xp*0.6);xp(g);fxP({t:'txt',x:u.x,y:u.y,v:'здається',k:'heal'},120);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0);cbLog(`${E(EN[u.t].n)} кидає зброю й тікає. +${g} досвіду.`)}else cbLog(`${E(EN[u.t].n)} не злякався.`)}}
@@ -4658,13 +4862,13 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   else if(a==='c_mv'){c.mode='';const[dx,dy]=i.split(',').map(Number),nx=c.hx+dx,ny=c.hy+dy;
     if(dx&&dy&&(solid(tileAt(c.a,c.hx+dx,c.hy))||solid(tileAt(c.a,c.hx,c.hy+dy))))return;
     const u=unitAt(c,nx,ny);if(u){if(u.hid){u.hid=0;cbLog(`${E(EN[u.t].n)} ховався просто перед тобою!`)}else if(!EN[u.t].ally&&!EN[u.t].struct){c.sel=c.u.indexOf(u);heroMelee(u,0)}}else heroMove(nx,ny)}
-  else if(a==='c_atk'){const u=selU();if(u)heroMelee(u,0)}
-  else if(a==='c_heavy'){const u=selU();if(u)heroMelee(u,1)}
-  else if(a==='c_shoot'){const u=selU();if(u)heroShoot(u)}
+  else if(a==='c_atk'){const u=c.u[c.sel];if(u)heroMelee(u,0)}
+  else if(a==='c_heavy'&&(c.win!=='crab1'||focusOpen())){const u=c.u[c.sel];if(u)heroMelee(u,1)}
+  else if(a==='c_shoot'){const u=c.u[c.sel];if(u)heroShoot(u)}
   else if(a==='c_bomb'){const u=selU();if(u)heroBomb(u)}
   else if(a==='c_wcmd'){c.wcmd=i||'';cbLog(i==='grab'?'Ти показуєш вовкові на ціль: «Хапай!»':i==='heel'?'«До ноги!» — вовк стає поруч.':'Вовк знову діє сам.')}
   else if(a==='c_guard'&&c.ap>=1&&!c.guard){c.guard=c.ap;c.ap=0;cbLog(`Ти стаєш у захисну стійку: удари зблизька −${guardPct(1)}%, постріли й чари −${guardPct(0)}%.`);endTurn();dirty=1;return}
-  else if(a==='c_sw'){const it=IT[i];if(it&&packHas(i)&&has(i)&&c.ap>=1&&s.eq[it.slot]!==i){c.ap-=1;s.eq[it.slot]=i;c.mode='';cbLog(`Ти береш у руки: ${I(wN(i))}.`)}}
+  else if(a==='c_sw'){const it=IT[i];if(it&&packHas(i)&&has(i)&&c.ap>=1&&s.eq[it.slot]!==i){c.ap-=1;s.eq[it.slot]=i;if(focusOpen())c.focus=focusValue(c);c.mode='';cbLog(`Ти береш у руки: ${I(wN(i))}.`)}}
   else if(a==='c_item'&&c.ap>=1&&beltHas(i)&&IT[i]?.use==='heal'){
     const use=useHealingItem(i);
     if(use){c.ap--;
@@ -4685,18 +4889,31 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   }else if(c.win===SHELL_WIN){say('Ти відступаєш на сухий уступ мілини.','fight');save()}
   else say('Ти виходиш із бою й повертаєшся до маяка.','fight');dirty=1;return}
   else if(a==='c_end'){endTurn();dirty=1;return}
+  if(s.cb)selU();
   dirty=1;
   if(!surv()){cbEnd('lose');return}
   if(s.cb&&!alive(s.cb).length){cbEnd('win');return}}
 // pin — чинне знерухомлення (рух і ухилення); snare — проста сітка Горпини: лише рух.
-function moveUnit(c,u,want,rng){if(u.pin>0||u.snare>0)return;const T=Object.assign({},EN[u.t]);T.mv+=(u.el==='swift'?2:0);const mode=T.fly?'fly':T.swim?'swim':'walk';
+function foeMovePlan(c,u,want,rng){
+  if(u.pin>0||u.snare>0)return null;
+  const T=EN[u.t],mv=T.mv+(u.el==='swift'?2:0),mode=T.fly?'fly':T.swim?'swim':'walk';
   const D=costMap(c,u.x,u.y,mode,u);let best=null,bs=Infinity;
-  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){if(D[y][x]>T.mv||!canStand(c,x,y,mode))continue;const o=unitAt(c,x,y);if(o&&o!==u)continue;if(x===c.hx&&y===c.hy)continue;
-    const d=dist(x,y,c.hx,c.hy);let sc;
-    if(want==='melee')sc=d*10+D[y][x];
-    else{const good=d<=rng&&d>1&&los(c,x,y,c.hx,c.hy);sc=(good?0:100)+Math.abs(d-Math.min(rng,3))*3+D[y][x]-(good?cover(c,x,y,c.hx,c.hy)/10+(40-cover(c,c.hx,c.hy,x,y))/8:0)}
-    if(sc<bs){bs=sc;best=[x,y]}}
-  if(best&&(best[0]!==u.x||best[1]!==u.y)){fxWalk(c,u,best[0],best[1],mode);u.x=best[0];u.y=best[1];trapCheck(u)}}
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    if(D[y][x]>mv||!canStand(c,x,y,mode))continue;
+    const occupant=unitAt(c,x,y);
+    if(occupant&&occupant!==u||x===c.hx&&y===c.hy)continue;
+    const d=dist(x,y,c.hx,c.hy);
+    const good=want==='ranged'&&d>1&&rangedAt(c,x,y,rng);
+    const sc=want==='melee'?d*10+D[y][x]:(good?0:100)+Math.abs(d-Math.min(rng,3))*3+D[y][x]-(good?cover(c,x,y,c.hx,c.hy)/10+(40-cover(c,c.hx,c.hy,x,y))/8:0);
+    if(sc<bs){bs=sc;best=[x,y]}
+  }
+  return {mode,best,attack:best&&meleeAt(c,...best)};
+}
+function moveUnit(c,u,want,rng){
+  const plan=foeMovePlan(c,u,want,rng);
+  const best=plan?.best;
+  if(best&&(best[0]!==u.x||best[1]!==u.y)){fxWalk(c,u,...best,plan.mode);[u.x,u.y]=best;trapCheck(u)}
+}
 function moveTo(c,u,tx,ty){if(u.pin>0||u.snare>0)return;const T=EN[u.t],mode=T.fly?'fly':T.swim?'swim':'walk',mv=T.mv+(u.el==='swift'?2:0);const D=costMap(c,u.x,u.y,mode,u);let best=null,bs=Infinity;
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){if(D[y][x]>mv||!canStand(c,x,y,mode))continue;const o=unitAt(c,x,y);if(o&&o!==u)continue;if(x===c.hx&&y===c.hy)continue;const sc=dist(x,y,tx,ty)*10+D[y][x];if(sc<bs){bs=sc;best=[x,y]}}
   if(best&&(best[0]!==u.x||best[1]!==u.y)){fxWalk(c,u,best[0],best[1],mode);u.x=best[0];u.y=best[1];trapCheck(u)}}
@@ -4713,50 +4930,65 @@ function roleAct(c,u){const T=EN[u.t];const structs=c.u.filter(v=>v.hp>0&&EN[v.t
   fxP({t:'bump',x0:u.x,y0:u.y,x1:tg.x,y1:tg.y},110);
   if(u.role==='thief'){u.loot=1;cbLog(`${E(T.n)} хапає припаси зі складу! Не дай йому дійти до води.`);return true}
   const d=Math.round((4+s.h.lvl*0.5)*DIFF_DMG);tg.hp-=d;fxP({t:'txt',x:tg.x,y:tg.y,v:'−'+d,k:'hit'},120);cbLog(`${E(T.n)} ламає: ${tg.nm||EN[tg.t].n} −${d}.`);if(tg.hp<=0)kill(tg);return true}
+function foeConcentrate(u,message){
+  cbLog(message);
+  if(focusOpen()&&focusValue(u)<focusMax(u)){
+    focusAdd(u,FOCUS.concentrate);
+    cbLog(`${E(EN[u.t].n)} зосереджується.`);
+  }
+}
 function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);if(u.t==='wolfpet'){wolfAct(c,u);return}if(T.ally){allyAct(c,u);return}
-  if(u.hid){if(dist(u.x,u.y,c.hx,c.hy)<=2||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
+  if(u.hid){if(ambushRevealsNearby(c,u)||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
   if(u.burn>0){u.burn--;u.hp-=3;cbLog(`${E(T.n)} горить: −3.`);fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.bleed>0){u.bleed--;const bd=u.bleedD||2;u.hp-=bd;cbLog(`${E(T.n)} стікає кров’ю: −${bd}.`);fxP({t:'txt',x:u.x,y:u.y,v:'−'+bd,k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.stun){u.stun=0;if(u.t===SHELL_WIN&&u.shellPhase==='open')u.shellPhase=u.hp<22?'guard':'';unitTurnDone(u);cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
   if(u.role&&roleAct(c,u)){unitTurnDone(u);return}
   if(c.hidden&&!(u.t===SHELL_WIN&&u.shellPhase)){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);unitTurnDone(u);return}
   const[k,v,nm,rg]=uIntent(u);
-  const near=()=>dist(u.x,u.y,c.hx,c.hy)<=1;
-  const hurtHero=(x0,ign)=>{let x=x0*(c.mult||1)*(T.exact?1:DIFF_DMG)*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1);if(u.weak){x*=0.5;u.weak=0}if(c.guard)x*=1-guardPct(near())/100;x=fxShield(c,Math.max(1,Math.round(x)-(ign?0:armor())));s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);return x};
+  const near=()=>meleeAt(c,u.x,u.y);
+  const hurtHero=(base,ign)=>{
+    const x=fxShield(c,foeDamage(c,u,base,ign,near()));
+    if(k==='shellSweep'&&x>0)focusAdd(c,-FOCUS.heavyLoss);
+    u.weak=0;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);
+    return x;
+  };
   const pinc=c.u.filter(v=>v.hp>0&&!isObj(v)&&!EN[v.t].ally&&dist(v.x,v.y,c.hx,c.hy)<=1).length>=2;
   const strike=(dmg,ign)=>{if(wolfBlock(c,u,dmg))return true;const ch=clamp(85+(pinc?10:0)-3*Math.max(0,s.h.a.dex-2)-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge'),5,95);fxP({t:'bump',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='cold'},110);
-    if(Math.random()*100>=ch){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.wind=0;u.weak=0;
+    const spend=enemyFocusSpend(u);
+    if(!attackRoll(u,focusChance(ch,spend,95),spend)){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.wind=0;u.weak=0;
       if(s.eq.weapon&&Math.random()*100<3*s.h.k.melee+(s.h.ft.riposte?15:0)){cbLog('Контрудар!');dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m')}return false}
-    if(s.eq.weapon==='sabre'&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
-    const x=hurtHero(dmg*(u.wind?2:1),ign);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
+    if(heroCanParry()&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
+    const x=hurtHero(dmg*(u.wind?2:1),ign);if(x>0&&(u.wind||k==='charge'))focusAdd(c,-FOCUS.heavyLoss);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
   if(u.t===SHELL_WIN){shellEnemyAct(c,u,k,v,near,strike,hurtHero);return}
-  const al=c.u.find(v=>EN[v.t].ally&&v.hp>0&&dist(v.x,v.y,u.x,u.y)<=1);
-  if(al&&['hit','cold','wrap','charge'].includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
+  const al=adjacentAlly(c,u);
+  if(al&&FOE_MELEE.includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
   if(STANCE[k]){}
-  else if(k==='charge'){const d0=dist(u.x,u.y,c.hx,c.hy);if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;if(near()){const far=d0>=2;if(far)cbLog(`${E(T.n)} кидається стрибком!`);strike(v*(far?1.3:1))}else cbLog(`${E(T.n)} не дістає до тебе.`)}
-  else if(k==='hook'){const d0=dist(u.x,u.y,c.hx,c.hy);if(d0>1&&d0<=rg&&los(c,u.x,u.y,c.hx,c.hy)){fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);const nx=u.x+sgn(c.hx-u.x),ny=u.y+sgn(c.hy-u.y);
-      if(canStand(c,nx,ny,'walk')&&!unitAt(c,nx,ny)){fxP({t:'mv',x0:c.hx,y0:c.hy,x1:nx,y1:ny,d:200},180);c.hx=nx;c.hy=ny;const x=hurtHero(4);cbLog(`${E(T.n)}: гарпун чіпляє тебе й підтягує впритул, −${x}.`)}else{const x=hurtHero(6);cbLog(`${E(T.n)}: гарпун, −${x}.`)}}
+  else if(k==='charge'){const d0=dist(u.x,u.y,c.hx,c.hy);if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;if(near()){const far=d0>=2;if(far)cbLog(`${E(T.n)} кидається стрибком!`);strike(v*(far?1.3:1))}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
+  else if(k==='hook'){if(!near()&&rangedAt(c,u.x,u.y,rg)){fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);
+      const landing=hookLanding(c,u);
+      if(landing){const [nx,ny]=landing;fxP({t:'mv',x0:c.hx,y0:c.hy,x1:nx,y1:ny,d:200},180);c.hx=nx;c.hy=ny;const x=hurtHero(4);cbLog(`${E(T.n)}: гарпун чіпляє тебе й підтягує впритул, −${x}.`)}else{const x=hurtHero(6);cbLog(`${E(T.n)}: гарпун, −${x}.`)}}
     else if(near()){strike(7)}else{moveUnit(c,u,'ranged',rg);cbLog(`${E(T.n)} заходить збоку.`)}}
   else if(k==='horn')hornAct(c,u);
   else if(k==='ward'){const tg=c.u.filter(v=>v!==u&&v.hp>0&&!isObj(v)&&!EN[v.t].ally).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(tg){tg.ward=1;cbLog(`${E(T.n)} прикриває щитом: ${E(EN[tg.t].n)} +2 броні.`)}else cbLog(`${E(T.n)} чекає.`)}
   else if(k==='call2'){const n=c.u.filter(v=>v.hp>0&&v.t==='gull').length;if(n<3){const q=freeNear(c,u.x,u.y);if(q){const nu=mkUnit('gull',q[0],q[1],c.mult||1);c.u.push(nu);s.seenE.gull=1;fxP({t:'appear',x:q[0],y:q[1]},160);cbLog(`${E(T.n)} скликає зграю: прилітає ${E('чайка')}.`)}}else cbLog(`${E(T.n)} кружляє над зграєю.`)}
   else if(k==='hit'||k==='cold'||k==='wrap'){if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;
-    const pk=T.pack?c.u.filter(o=>o!==u&&o.hp>0&&EN[o.t].pack&&dist(o.x,o.y,c.hx,c.hy)<=1).length:0;if(pk&&near())cbLog(`${E(T.n)} сміливішає поруч зі своїми: +${pk}.`);
-    if(near()){const ok=strike((k==='cold'&&s.rs.a_fog?Math.ceil(v/2):v)+pk,k==='cold');if(ok&&k==='wrap'){c.wrap=1;cbLog(`${E(T.n)} обвиває тебе: наступного ходу −2 очки дії.`)}}else cbLog(`${E(T.n)} не дістає до тебе.`)}
+    const pk=packBonus(c,u);if(pk&&near())cbLog(`${E(T.n)} сміливішає поруч зі своїми: +${pk}.`);
+    if(near()){const ok=strike((k==='cold'&&s.rs.a_fog?Math.ceil(v/2):v)+pk,k==='cold');if(ok&&k==='wrap'){c.wrap=1;cbLog(`${E(T.n)} обвиває тебе: наступного ходу −2 очки дії.`)}}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
   else if(k==='wind'){if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;u.wind=1;cbLog(`${E(T.n)} замахується. Наступний його удар подвійний.`)}
   else if(k==='veil'){for(const v of c.u)if(v.hp>0&&!isObj(v))v.veil=1;cbLog(`${E(T.n)}: ${nm.toLowerCase()}. Влучити в них важче.`)}
   else if(k==='mend'){const tg=c.u.filter(v=>v.hp>0&&!isObj(v)&&v.hp<v.max).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(tg){const h=Math.round(v*(c.mult||1));tg.hp=Math.min(tg.max,tg.hp+h);fxP({t:'txt',x:tg.x,y:tg.y,v:'+'+h,k:'heal'},150);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, ${E(EN[tg.t].n)} +${h}.`)}else cbLog(`${E(T.n)} чекає.`)}
-  else if(k==='wave'){fxP({t:'boom',x:u.x,y:u.y,r:rg,cold:1},200);if(dist(u.x,u.y,c.hx,c.hy)<=rg){let x0=v;if(s.eq.weapon==='oar'&&wF('oar')>=1)x0*=0.75;const x=hurtHero(x0);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я.`)}else cbLog(`${E(T.n)}: ${nm.toLowerCase()} не дістає до тебе.`)}
+  else if(k==='wave'){fxP({t:'boom',x:u.x,y:u.y,r:rg,cold:1},200);if(dist(u.x,u.y,c.hx,c.hy)<=rg){const x=hurtHero(v*oarWard());cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я.`)}else cbLog(`${E(T.n)}: ${nm.toLowerCase()} не дістає до тебе.`)}
   else if(k==='call'){const n=c.u.filter(v=>v.hp>0&&v.t==='drowned').length;if(n<3){const spots=[];for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(dist(x,y,u.x,u.y)===2&&canStand(c,x,y,'walk')&&tileAt(c.a,x,y)!=='~'&&!unitAt(c,x,y)&&!(x===c.hx&&y===c.hy))spots.push([x,y]);
       if(spots.length){const[x,y]=spots[Math.floor(Math.random()*spots.length)],hp=Math.round(EN.drowned.hp*(c.mult||1)*DIFF_HP);fxP({t:'appear',x,y},160);c.u.push({t:'drowned',x,y,hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0});cbLog(`${E(T.n)}: з води підводиться ${E('Утопленик')}.`)}}else cbLog(`${E(T.n)} пульсує.`)}
-  else if(k==='shoot'||k==='aim'||k==='sand'||k==='bolt'||k==='spit'){const r=rg||1;const ok=()=>{const d=dist(u.x,u.y,c.hx,c.hy);return d<=r&&(d<=1||los(c,u.x,u.y,c.hx,c.hy))};
+  else if(k==='shoot'||k==='aim'||k==='sand'||k==='bolt'||k==='spit'){const r=rg||1;const ok=()=>rangedAt(c,u.x,u.y,r);
     if(!ok())moveUnit(c,u,'ranged',r);if(u.hp<=0)return;
-    if(!ok())cbLog(`${E(T.n)} не бачить тебе.`);
+    if(!ok())foeConcentrate(u,`${E(T.n)} не бачить тебе.`);
     else if(k==='aim'){u.aimed=1;cbLog(`${E(T.n)} цілиться в тебе. Сховайся за скелю!`)}
-    else if(k==='sand'){c.sand=1;cbLog(`${E(T.n)} кидає пісок в очі: наступного ходу влучати важче.`)}
+    else if(k==='sand'){c.sand=1;focusAdd(c,-FOCUS.sandLoss);cbLog(`${E(T.n)} кидає пісок в очі: наступного ходу влучати важче.`)}
     else{fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='bolt'},170);const d=dist(u.x,u.y,c.hx,c.hy);const ch=clamp(70+(u.aimed?20:0)-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge')-(c.hidden?100:0)-cover(c,c.hx,c.hy,u.x,u.y)-3*Math.max(0,s.h.a.dex-2)-3*Math.max(0,d-3),5,95);u.aimed=0;
-      if(c.smoke||Math.random()*100>=ch){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо${c.smoke?' крізь дим':''}.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.weak=0}
-      else{const x=hurtHero(v*(s.eq.weapon==='oar'&&wF('oar')>=1?0.75:1),k==='bolt');cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${k==='bolt'?', крізь броню':''}${k==='spit'&&!s.h.ft.iron?'. Отрута!':''}.`);if(k==='spit'&&!s.h.ft.iron)c.poison=3}}}
+      const spend=enemyFocusSpend(u);
+      if(c.smoke||!attackRoll(u,focusChance(ch,spend,95),spend)){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо${c.smoke?' крізь дим':''}.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.weak=0}
+      else{const x=hurtHero(v*oarWard(),k==='bolt');cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${k==='bolt'?', крізь броню':''}${k==='spit'&&!s.h.ft.iron?'. Отрута!':''}.`);if(k==='spit'&&!s.h.ft.iron)c.poison=3}}}
   else if(k==='heal'){u.hp=Math.min(u.max,u.hp+v);fxP({t:'txt',x:u.x,y:u.y,v:'+'+v,k:'heal'},150);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, +${v} здоров’я.`)}
   unitTurnDone(u)}
 // Кінець дії ворога: усі гілки зменшують знерухомлення однаково — pin (рух і ухилення) і snare (лише рух).
@@ -4767,7 +4999,7 @@ function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;
   envTurn(c);if(c.poison>0){c.poison--;s.h.hp-=2;fxP({t:'txt',x:c.hx,y:c.hy,v:'−2',k:'hurt'},80);cbLog('Отрута пече: −2 здоров’я.')}if(!surv()){cbEnd('lose');return}
   if(!alive(c).length){cbEnd('win');return}
   for(const k in c.cds)if(c.cds[k]>0&&c.cds[k]<99)c.cds[k]--;
-  c.guard=0;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?2:0));fxTurnStart(c)}
+  c.guard=0;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?2:0));selU();fxTurnStart(c)}
 let lastCb=null;
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];for(const w in c.wmg||{})g.push(`Майстерність «${IT[w].n}»: +${c.wmg[w]} (рівень ${wmLv(w)})`);
@@ -4784,7 +5016,7 @@ function finishWin(w){let m='';
     m=`${s.f.siege1?'':'Перша облога витримана. '}Мла відкочується від маяка. На піску лишилося те, що принесли нападники.${br.length?` Але зламано: ${br.map(b=>BD.find(x=>x.id===b).n.toLowerCase()).join(', ')}. Полагодь у вкладці «Вогнище».`:''}${c.stolen&&Object.keys(c.stolen).length?` Злодії винесли ${costTxt(c.stolen)}.`:''}`;raidEnd();say(m,'fight');s.c.raids=(s.c.raids||0)+1;if(s.c.raids===1||s.c.raids%5===0)mom('raid',s.c.raids===1?'Перша облога':`Відбито ${s.c.raids}-й набіг`,'Мла відкотилася від маяка, не взявши його.',{t:'scene',id:'shore'})}
   else if(w&&w.indexOf('S:')===0){m=shfWin(w.slice(2));say(m,'fight')}
   else if(w&&w.indexOf('L:')===0){const id=w.slice(2),A=findA(id);trustAct(id);const dr=thrOn()?thrDrop(A.fight,A.once||ENC[A.fight].boss):0;if(dr)s.threat=Math.max(0,(s.threat||0)-dr);if(A.once)s.done[id]=1;m=A.win&&A.win();if(dr&&(s.threat||0)>=0)m=(m||'')+` <span class="m">Мла відступила від маяка на ${dr}.</span>`;say(m,'find');relicFor(A.fight)}
-  dirty=1;return m}
+  tacticalProgress();dirty=1;return m}
 function lose(persist=true){const c=s.cb,lost=Math.floor(s.r.coin*0.2);s.r.coin-=lost;s.h.hp=Math.max(1,Math.round(maxHP()*0.3));s.cb=null;s.at='';
   if([MARTIN_RATS_WIN,SHELL_WIN].includes(c.win)){s.localZone='';s.tab='home'}
   if(c.win==='crab1'){s.c.fish=0;unlock('hero')}
@@ -9221,7 +9453,8 @@ function wolfBite(c,u,tg){fxP({t:'bump',x0:u.x,y0:u.y,x1:tg.x,y1:tg.y},110);if(M
   if(c.wcmd==='grab'&&wHas('grab')&&tg.hp>0&&!EN[tg.t].boss){tg.pin=Math.max(tg.pin||0,1);cbLog(`${u.nm} притискає ${E(EN[tg.t].n.toLowerCase())} до землі!`)}
   if(tg.hp<=0)kill(tg)}
 /* «До ноги!»: частину ударів по героєві бере вовк */
-function wolfBlock(c,u,dmg){if(c.wcmd!=='heel'||!wHas('heel'))return false;const w=c.u.find(v=>v.t==='wolfpet'&&v.hp>0&&dist(v.x,v.y,c.hx,c.hy)<=1);if(!w||Math.random()>.35)return false;
+const wolfInterceptor=c=>c.wcmd==='heel'&&wHas('heel')&&c.u.find(v=>v.t==='wolfpet'&&v.hp>0&&dist(v.x,v.y,c.hx,c.hy)<=1);
+function wolfBlock(c,u,dmg){const w=wolfInterceptor(c);if(!w||Math.random()>.35)return false;
   const d=Math.max(1,Math.round(dmg));w.hp-=d;fxP({t:'txt',x:w.x,y:w.y,v:'−'+d,k:'hurt'},130);cbLog(`${w.nm} кидається між тобою й ${E(EN[u.t].n.toLowerCase())}: −${d}.`);if(w.hp<=0)kill(w);return true}
 function wolfCmdHTML(c){const w=c.u.find(v=>v.t==='wolfpet'&&v.hp>0);if(!w||!(wHas('grab')||wHas('heel')))return'';
   const L=[['','сам'],...(wHas('grab')?[['grab','хапай мою ціль']]:[]),...(wHas('heel')?[['heel','до ноги']]:[])];
@@ -9307,6 +9540,7 @@ function useConfirm(id){
   s.dlg.shift();useHealingItem(id,true);
 }
 function foodEffectsText(it,id){
+  if(it.use==='will')return '+1 воля';
   const out=[];
   if(it.v)out.push(`${it.v} HP одразу`);
   if(it.regen)out.push(`До ${it.regen[0]} HP за ${it.regen[1]} с поза боєм`);
@@ -9394,12 +9628,13 @@ Object.assign(IT,{
   cod:{n:'Тріска',ic:'~',d:'Риба з глибшої води. Інгредієнт для кухні.'},
   bakedflounder:{n:'Запечена камбала',ic:'(~)',use:'heal',v:20,d:'Відновлює 20 здоров’я. У бою доступна з пояса за 1 ОД.'},
   smokedcod:{n:'Копчена тріска',ic:'(~)',d:'З цієї страви виходить 3 звичайні провізії.'},
+  willbroth:{n:'Підбадьорливий відвар',ic:'(~)',use:'will',d:'Відновлює 1 волю поза боєм.'},
   ash:{n:'Риба в золі',ic:'(~)',use:'heal',v:12,d:'Відновлює 12 здоров’я. Найпростіша страва на світі.'},
   soupherb:{n:'Юшка з травами',ic:'(~)',use:'regen',regen:[36,180],d:'Відновлює до 36 здоров’я за 180 с поза боєм.'},
   musselsoup:{n:'Юшка з мідіями',ic:'(~)',use:'regen',regen:[26,180],d:'Відновлює до 26 здоров’я за 180 с поза боєм.'},
   dried:{n:'В’ялена риба',ic:'(~)',use:'heal',v:10,full:1,d:'Лікує 10 здоров’я. Бадьорість: +1 очко дії на початку наступного бою, займає 2 ситості.'},
   pie:{n:'Рибний пиріг',ic:'(~)',use:'heal',v:25,full:3,d:'Лікує 25 здоров’я. Бадьорість: +1 очко дії на початку трьох наступних боїв, займає 3 ситості.'}});
-ICO.ash=ICO.soup;ICO.soupherb=ICO.soup;ICO.dried=ICO.soup;ICO.pie=['............','............','....8888....','..8ffffff8..','.8fgfgfgff8.','.8ffffffff8.','.8eeeeeeee8.','..8eeeeee8..','...888888...','............','............','............'];
+ICO.willbroth=ICO.soup;ICO.ash=ICO.soup;ICO.soupherb=ICO.soup;ICO.dried=ICO.soup;ICO.pie=['............','............','....8888....','..8ffffff8..','.8fgfgfgff8.','.8ffffffff8.','.8eeeeeeee8.','..8eeeeee8..','...888888...','............','............','............'];
 Object.assign(ICO,{
   flounder:['............','............','............','...cdede....','..deemmd..d.','.cdeemeeddd.','.cdddeeeddd.','..cdeddd..d.','...cccc.....','............','............','............'],
   cod:['............','............','.......4....','...44555..4.','..455665.44.','.4676665544.','.456665555..','..444544.44.','....44....4.','............','............','............'],
@@ -9409,6 +9644,7 @@ Object.assign(ICO,{
 });
 Object.assign(ILD,{flounder:IT.flounder.d,cod:IT.cod.d,bakedflounder:IT.bakedflounder.d,smokedcod:IT.smokedcod.d,musselsoup:IT.musselsoup.d});
 const DISH=[
+  {id:'willbroth',c:{fish:2,wood:1},who:'Зиновій',how:'Дві рибини в казан, тріску під нього. Випий, коли треба зібратися з силами.',plain:true},
   {id:'ash',c:{fish:3},who:'Зиновій',how:'Риба в мокрому листі, просто в жар.',learn:()=>!!s.f.tracks},
   {id:'soup',c:{fish:3,wood:1},who:'Зиновій',how:'Три рибини — у казан, тріску — під нього. Дай юшці зігріти тебе після бою.',learn:()=>!!s.f.tracks},
   {id:'soupherb',c:{fish:4,herb:2},who:'Ганна',how:'Чебрець і полин — і юшка гріє зсередини.',learn:()=>!!s.f.herbsDone},
@@ -9430,13 +9666,32 @@ function addTastyDish(id,name,over={}){
   variant.d=foodEffectsText(variant,id+'_t')+'.';
   IT[id+'_t']=variant;ICO[id+'_t']=ICO[id];ILD[id]=T.d;ILD[id+'_t']=variant.d;
 }
-for(const D of DISH){const n=IT[D.id].n;if(!D.ingredient)addTastyDish(D.id,'Смачна '+n.charAt(0).toLowerCase()+n.slice(1))}
+for(const D of DISH){const n=IT[D.id].n;if(!D.ingredient&&!D.plain)addTastyDish(D.id,'Смачна '+n.charAt(0).toLowerCase()+n.slice(1))}
 const rcpKnown=id=>!!(s.rcp||{})[id];
 // Раннє знання та місце готування не є відкриттям повної кухні.
 const earlyHearthHere=()=>s.tab==='home'&&!s.at&&!localCurrent()&&!!s.f.looked&&!!s.b.hearth&&!s.tabs.kitchen;
 const earlyCookHere=()=>earlyHearthHere()&&s.on.hearth!==false;
 const earlySoupReady=()=>earlyHearthHere()&&zinoviiPresent()&&!rcpKnown('soup');
-const earlyPotVisible=()=>!!(s.b.hearth&&zinoviiPresent()&&rcpKnown('soup')&&!s.tabs.kitchen);
+const earlyPotVisible=()=>!!(s.b.hearth&&zinoviiPresent()&&(rcpKnown('soup')||rcpKnown('willbroth'))&&!s.tabs.kitchen);
+const brothCanLearn=()=>willOpen()&&zinoviiPresent()&&!rcpKnown('willbroth')&&
+  (earlyHearthHere()||atFishKitchen()||zinoviiCardContext());
+function brothLessonButton(){
+  return brothCanLearn()?btn('Навчитися варити відвар','brothLearn'):'';
+}
+function brothLearn(){
+  if(!brothCanLearn()||!localCanAct()||s.dlg.length)return;
+  s.rcp=s.rcp||{};s.rcp.willbroth=1;s.rcpNew=1;
+  dlg({k:'find',title:IT.willbroth.n,img:{t:'icon',id:'willbroth'},
+    body:`<p>${P('Зиновій')} підсуває казан ближче до вогню. ${Q(DISH.find(d=>d.id==='willbroth').how)}</p>`,
+    gains:['Рецепт відвару']});
+  save();
+}
+const canDrinkBroth=()=>willOpen()&&!s.cb&&localCanAct()&&!s.dlg.length&&has('willbroth')&&willNow()<willMax();
+function drinkBroth(){
+  if(!canDrinkBroth())return;
+  s.inv.willbroth--;s.will.value=willNow()+1;
+  say('Ти випиваєш підбадьорливий відвар. +1 воля.','build');save();
+}
 function earlySoupLearn(){
   if(!earlySoupReady()||!localCanAct()||s.dlg.length)return;
   s.rcp=s.rcp||{};s.rcp.soup=1;s.rcpNew=1;
@@ -9450,10 +9705,11 @@ function earlySoupButton(){
 }
 function earlyCookingHTML(withToggle=true){
   if(!earlyHearthHere())return '';
-  const L=DISH.filter(D=>['ash','soup'].includes(D.id)&&rcpKnown(D.id));
-  if(!L.length)return '';
+  const L=DISH.filter(D=>['ash','soup','willbroth'].includes(D.id)&&rcpKnown(D.id));
+  const lesson=brothLessonButton();
+  if(!L.length&&!lesson)return '';
   const off=s.on.hearth===false;
-  return `<div class="early-cooking"><b>Їжа біля вогнища</b>${off?'<p class="m">Спершу розпали вогнище.</p>'+(withToggle?btn('Розпалити','tog','hearth'):''):''}<div class="rlist">${L.map(D=>`<div class="row"><span><b>${IT[D.id].n}</b><br><span class="m">${foodEffectsText(IT[D.id])}${D.id==='ash'?' · у бою з пояса за 1 ОД':' · лише поза боєм'}</span></span><span class="ccs">${costTxt(D.c)}</span>${btn('Приготувати','cookp',D.id,{ok:()=>earlyCookHere()&&localCanAct()&&!s.dlg.length&&dishOk(D)})}</div>`).join('')}</div></div>`;
+  return `<div class="early-cooking"><b>Їжа біля вогнища</b>${lesson}${off?'<p class="m">Спершу розпали вогнище.</p>'+(withToggle?btn('Розпалити','tog','hearth'):''):''}<div class="rlist">${L.map(D=>`<div class="row"><span><b>${IT[D.id].n}</b><br><span class="m">${foodEffectsText(IT[D.id])}${D.id==='ash'?' · у бою з пояса за 1 ОД':' · лише поза боєм'}</span></span><span class="ccs">${costTxt(D.c)}</span>${btn('Приготувати','cookp',D.id,{ok:()=>earlyCookHere()&&localCanAct()&&!s.dlg.length&&dishOk(D)})}</div>`).join('')}</div></div>`;
 }
 function earlyAshTick(){
   if(!earlyHearthHere()||s.f.tracks||!s.f.crab1||!s.f.rod||rcpKnown('ash')||!localCanAct()||s.dlg.length||(s.tutPending||[]).some(tutReady)||!novCan())return;
@@ -9462,7 +9718,7 @@ function earlyAshTick(){
   save();
 }
 function kitTick(){if(typeof MGH!=='undefined'&&!MGH.cook)MGH.cook=MGH_COOK;if(!s.f.tracks&&!s.tabs.kitchen){earlyAshTick();return}if(!s.tabs.kitchen){if(!novCan())return;novMark();s.tabs.kitchen=1;s.ttNew=typeof s.ttNew==='object'&&s.ttNew?s.ttNew:{};s.ttNew.kitchen=1;if(s.tabs.tower)s.newTab.tower=1;dlg({k:'world',title:'Відкрилося: Кухня',body:'<p>У нижній залі, біля вогнища, Зиновій поставив казан і стіл.</p>'});tutOffer('kitchen')}s.rcp=s.rcp||{};
-  for(const D of DISH)if(!D.ingredient&&!s.rcp[D.id]&&D.learn()){const first=!Object.keys(s.rcp).length;if(!first&&!novCan())return;s.rcp[D.id]=1;if(!first){novMark();dlg({k:'find',title:'Новий рецепт',img:{t:'icon',id:D.id},body:`<p><b>${IT[D.id].n}.</b> ${D.who} показує, як: ${D.how.charAt(0).toLowerCase()+D.how.slice(1)}</p>`,gains:['Рецепт на кухні']})}if(!noGap())return}}
+  for(const D of DISH)if(!D.ingredient&&!s.rcp[D.id]&&D.learn?.()){const first=!Object.keys(s.rcp).length;if(!first&&!novCan())return;s.rcp[D.id]=1;if(!first){novMark();dlg({k:'find',title:'Новий рецепт',img:{t:'icon',id:D.id},body:`<p><b>${IT[D.id].n}.</b> ${D.who} показує, як: ${D.how.charAt(0).toLowerCase()+D.how.slice(1)}</p>`,gains:['Рецепт на кухні']})}if(!noGap())return}}
 const atFishKitchen=()=>!s.at&&s.tabs.kitchen&&(s.tab==='kitchen'||s.tab==='tower'&&ttCur()==='kitchen');
 function fishRecipesReady(){
   if(!s.tabs.kitchen||!zinoviiPresent()||(!atFishKitchen()&&!zinoviiCardContext()))return [];
@@ -9477,14 +9733,14 @@ function learnFishRecipe(id){
 function fishRecipeButtons(){
   return fishRecipesReady().map(D=>btn(D.ask,'fishRecipe',D.id)).join('');
 }
-const dishOk=D=>rcpKnown(D.id)&&afford(D.c,D.it)&&(!D.pick||D.pick.some(has))&&(!D.prov||s.r.prov+D.prov<=capOf('prov'));
-function cookDone(id,q){const D=DISH.find(x=>x.id===id),n=q>=2?2:1,it=q>=3?id+'_t':id;giveI(it,n);s.c.cook=(s.c.cook||0)+1;
+const dishOk=D=>(D.id!=='willbroth'||willOpen())&&rcpKnown(D.id)&&afford(D.c,D.it)&&(!D.pick||D.pick.some(has))&&(!D.prov||s.r.prov+D.prov<=capOf('prov'));
+function cookDone(id,q){const D=DISH.find(x=>x.id===id);if(id==='willbroth'){q=0;s.f.willBrothCooked=1;tacticalProgress()}const n=q>=2?2:1,it=q>=3?id+'_t':id;giveI(it,n);s.c.cook=(s.c.cook||0)+1;
   say(q>=3?`${IT[it].n} — ${n} порції! Зиновій куштує й мовчки киває.`:q>=2?`${IT[id].n}: вийшло дві порції.`:`${IT[id].n}: готово.`,'build');kitTick();dirty=1}
-function cook(id,how){if(typeof MGH!=='undefined'&&!MGH.cook)MGH.cook=MGH_COOK;const D=DISH.find(x=>x.id===id);if(!D||!dishOk(D))return;
+function cook(id,how){if(typeof MGH!=='undefined'&&!MGH.cook)MGH.cook=MGH_COOK;const D=DISH.find(x=>x.id===id);if(!D||!dishOk(D)||D.plain&&how!=='plain')return;
   if(!localCanAct()||s.dlg.length)return;
   // Поки великий казан на тихому жару, інші способи на ньому чекають.
   if(atFishKitchen()&&quietPotBusy())return;
-  if(!atFishKitchen()&&!(how==='plain'&&earlyCookHere()&&['ash','soup'].includes(id)))return;
+  if(!atFishKitchen()&&!(how==='plain'&&earlyCookHere()&&['ash','soup','willbroth'].includes(id)))return;
   if(D.ingredient){
     if(!atFishKitchen())return;
     // Один рецепт — явний вибір однієї особливої риби; списується лише вибрана, перевірка повторно тут.
@@ -9572,13 +9828,13 @@ function kitchenScene(){const W=RMW,H=RMH;let h=`<span data-sk="bg" data-sig="bg
   if(cooking)L.fire.push({x:388,y:194,r:57,e:.65,c:FIRE,n:2});
   return`<div class="scn rm wk" data-scn="kt" style="${scnD()}">${h}${fxCanvas('kt',W,H)}${lightLayers(W,H,L)}</div>`}
 function kitPopHTML(id){const head=(t)=>`<div class="bpop wide" role="dialog" aria-label="${t}"><div class="bph"><b>${t}</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>`;
-  if(id==='kt:pot'){const L=DISH.filter(D=>rcpKnown(D.id)),free=()=>!quietPotBusy();return head('Казан')+quietPotHTML()+`<div class="rlist">${L.map(D=>`<div class="row"><span><b>${IT[D.id].n}</b><br><span class="m">${IT[D.id].d}</span></span><span class="ccs">${dishCostTxt(D)}</span>${D.pick?dishPickButtons(D,free):D.ingredient?btn('Приготувати','cookp',D.id,{ok:()=>free()&&dishOk(D)}):btn('Варити біля казана','cook',D.id,{ok:()=>free()&&dishOk(D)})+btn('Звично','cookp',D.id,{ok:()=>free()&&dishOk(D)})}${D.prov?`<span class="m">${V(()=>s.r.prov+D.prov>capOf('prov')?'Потрібне місце для провізії.':'')}</span>`:''}</div>`).join('')}</div>
+  if(id==='kt:pot'){const L=DISH.filter(D=>rcpKnown(D.id)),free=()=>!quietPotBusy();return head('Казан')+quietPotHTML()+`<div class="rlist">${L.map(D=>`<div class="row"><span><b>${IT[D.id].n}</b><br><span class="m">${IT[D.id].d}</span></span><span class="ccs">${dishCostTxt(D)}</span>${D.pick?dishPickButtons(D,free):D.ingredient||D.plain?btn('Приготувати','cookp',D.id,{ok:()=>free()&&dishOk(D)}):btn('Варити біля казана','cook',D.id,{ok:()=>free()&&dishOk(D)})+btn('Звично','cookp',D.id,{ok:()=>free()&&dishOk(D)})}${D.prov?`<span class="m">${V(()=>s.r.prov+D.prov>capOf('prov')?'Потрібне місце для провізії.':'')}</span>`:''}</div>`).join('')}</div>
     <p class="hint">Біля казана: тримай кипіння рівним — вийде дві порції, а коли рівно до кінця — дві смачні. Звично — одна звичайна порція. Інгредієнти не пропадають.</p></div>`}
   if(id==='kt:table')return head('Стіл із припасами')+`<p class="m">Риба ${fmt(s.r.fish)}/${capOf('fish')}, провізія ${fmt(s.r.prov)}/${capOf('prov')}${s.seen.herb?`, трави ${fmt(s.r.herb)}`:''}.</p>${['flounder','cod','mussel','silverfin','shadowfish'].filter(has).map(id=>`<p class="m">${pimg(icoURL(id),20,20,'','')} ${IT[id].n} ×${s.inv[id]}</p>`).join('')}<p class="m">Страви в торбі: ${Object.keys(IT).filter(k=>DISH.some(D=>k===D.id||k===D.id+'_t')&&has(k)).map(k=>`${IT[k].n} ×${s.inv[k]}`).join(', ')||'поки жодної'}.</p>${kitchenOrderProgress()}</div>`;
   if(id==='kt:book'){s.rcpNew=0;return head('Книга рецептів')+cookbookHTML()+'</div>'}
   if(id==='kt:boat'&&zhBoatGiven())return zhKitchenPop();
   return''}
-function rKitchen(){const zt=zhKitchenText();return`<section><h2>Кухня</h2><p class="m">Казан, стіл і книга рецептів — натискай на них у кухні. Біля казана страви виходять кращими.</p>${zt?`<p class="m">${zt}</p>`:''}<div class="act">${fishRecipeButtons()}${kitchenSetupControls()}${quietLessonControls()}</div>${quietPotHTML()}</section>`+kitchenOrderPanel()}
+function rKitchen(){const zt=zhKitchenText();return`<section><h2>Кухня</h2><p class="m">Казан, стіл і книга рецептів — натискай на них у кухні. Біля казана страви виходять кращими.</p>${zt?`<p class="m">${zt}</p>`:''}<div class="act">${brothLessonButton()}${fishRecipeButtons()}${kitchenSetupControls()}${quietLessonControls()}</div>${quietPotHTML()}</section>`+kitchenOrderPanel()}
 /* підвкладки «Маяка»: розріз, кухня, майстерня, кабінет */
 const ttCur=()=>{const t=s.tt||'cut';return t==='cut'||s.tabs[t]?t:'cut'};
 function ttGo(i){s.tt=i;delete s.newTab[i];if(s.ttNew&&typeof s.ttNew==='object')delete s.ttNew[i];snap9(i==='cut'?'tower':i)}
@@ -9653,6 +9909,7 @@ function dishCat(id){
   if(D?.prov)return 'stock';
   const it=IT[id],fx=itemFx(id);
   if(it.use==='heal'||it.use==='regen')return 'heal';
+  if(it.use==='will')return 'fight';
   return FOOD_FX[fx?.id]?.on==='fight'?'fight':'explore';
 }
 const DISH_CATS=[['heal','Лікування'],['fight','Бій'],['explore','Дослідження'],['stock','Запаси']];
@@ -9660,8 +9917,8 @@ const DISH_CATS=[['heal','Лікування'],['fight','Бій'],['explore','Д
 function dishMethods(D){
   const m=[];
   if(s.tabs.kitchen)m.push('звично');
-  else if(['ash','soup'].includes(D.id))m.push('звично, біля вогнища');
-  if(s.tabs.kitchen&&!D.ingredient)m.push('біля казана');
+  else if(['ash','soup','willbroth'].includes(D.id))m.push('звично, біля вогнища');
+  if(s.tabs.kitchen&&!D.ingredient&&!D.plain)m.push('біля казана');
   if(QUIET_DISHES.includes(D.id)&&quietKnown(D.id))m.push('тихий жар');
   if(KITCHEN_ORDER_RECIPES.includes(D.id)&&s.f.kitchenEquipped)m.push('замовлення Зиновію');
   return m;
@@ -10095,7 +10352,7 @@ for(const D of[{id:'zbyten',c:{herb:3,prov:1},who:'Левко',how:'Трави, 
 }
 /* ============ ACTIONS ============ */
 function act0(a,i){
-  if(a.indexOf('c_')===0){cAct(a,i);return}
+  if(a.indexOf('c_')===0){const before=willNow();cAct(a,i);if(a==='c_will'&&before!==willNow())save();return}
   if(a==='tclose'){const id=+i;const x=Number.isInteger(id)&&id>0?s.log.find(x=>x&&x.id===id):null;if(x){x.cl=1;for(const y of s.log)if(y&&y!==x&&!y.cl&&y.m===x.m&&y.t===x.t)y.cl=1}lastToast=null;dirty=1;return}
   if(a==='tutList'){tutLibrary();return}
   if(a==='tutRead'){tutRead(i);return}
@@ -10303,6 +10560,8 @@ function act0(a,i){
   case 'quietCook':quietCook(i);break;
   case 'quietCancel':quietCancel();break;
   case 'eatfull':eatFull();break;
+  case 'brothLearn':brothLearn();break;
+  case 'brothDrink':drinkBroth();break;
   case 'fishRecipe':learnFishRecipe(i);break;
   case 'kitchenSetupTalk':kitchenSetupTalk();break;
   case 'kitchenSetup':kitchenSetup();break;
@@ -10387,7 +10646,7 @@ function rcVisible(rc){if(rc.id==='rod')return false;
 const MLA_A={smith:0.15,gather:0.08,scrapw:0.15,fishing:0.2,blow:0.05,bld:1.5,floor:2,craft:1,wup:1.5,schooner:2,exp:0.8};
 let paidN=0;
 let actOk=1;
-function act(a,i){manualHookGuard();orderResumeRequired=false;nhOrderResume=false;s.lastAct=Date.now();const w=MLA_A[a],fx=SFXA[a];actOk=1;if(!w&&!fx){act0(a,i);manualHookGuard();return}const cd0=s.cd[a],p0=paidN,ap0=s.cb?s.cb.ap:null;act0(a,i);
+function act(a,i){manualHookGuard();orderResumeRequired=false;nhOrderResume=false;s.lastAct=Date.now();const w=MLA_A[a],fx=SFXA[a];actOk=1;if(!w&&!fx){act0(a,i);tacticalProgress();manualHookGuard();return}const cd0=s.cd[a],p0=paidN,ap0=s.cb?s.cb.ap:null;act0(a,i);tacticalProgress();
   actOk=s.cd[a]!==cd0||paidN!==p0||(s.cb&&ap0!==null&&s.cb.ap!==ap0)?1:0;if(actOk){if(w)mlaAdd(w);if(fx)sfx(fx)}}
 /* ============ RENDER ============ */
 function tabKeys(t){const k=[];
@@ -10436,7 +10695,7 @@ function playFx(list){const wrap=$('gwrap'),lay=$('fxl');if(!wrap||!lay||!wrap.g
     else if(e.t==='appear'){const c1=cell(e.x,e.y);if(!c1)continue;const im=c1.b.querySelector('img');if(im&&im.animate)im.animate([{opacity:0,transform:'translateY(6px) scale(.7)'},{opacity:1,transform:'none'}],{duration:380,delay:at,fill:'backwards'})}}}
 let B={},bn=0;
 function D(fn){const k='b'+(bn++);B[k]=fn;return k}
-function btn(label,a,i='',o={}){let at='',cls=o.cls||'',ok=o.ok;
+function btn(label,a,i='',o={}){let at=o.pressed===undefined?'':` aria-pressed="${o.pressed}"`,cls=o.cls||'',ok=o.ok;
   if(o.cd){const k=o.cd,f=ok;ok=()=>!onCd(k)&&(typeof f==='function'?f():f!==false);cls+=' cd';at+=` data-cd="${k}" data-cs="${o.cs}"`}
   if(typeof ok==='function'){at+=` data-ok="${D(ok)}"`;if(!ok())at+=' disabled'}else if(ok===false)at+=' disabled';
   if(o.lab)at+=` aria-label="${o.lab}"`;
@@ -10657,7 +10916,7 @@ function rDoll(){return pimg(heroURL(s.eq),96,96,'herofig','Хранитель')
 function rHero(){const H=s.h;
   const sub=[['gear','Спорядження','pack',0],['arms','Зброя','cleaver',0],['bag','Торба','crate',0],['grow','Розвиток','lore',H.pts+H.sp>0],['talents','Таланти','shard',H.fp>0&&FT.some(f=>tVis(f)&&featOk(f))]];
   const NVK={arms:'arms',bag:'bag',grow:'grow',talents:'tal'};const subv=sub.filter(x=>x[0]==='gear'||s.nv[NVK[x[0]]]).map(x=>[x[0],x[1],x[2],x[3]||(x[0]!=='gear'&&!s.nvU[x[0]])]);if(!subv.some(x=>x[0]===s.ht))s.ht='gear';s.nvU[s.ht]=1;
-  let h=`<div class="sub2" role="tablist">${subv.map(x=>btn(`${pimg(icoURL(x[2]),18,18)}${x[1]}${x[3]?'<span class="dot"></span>':''}`,'ht',x[0],{cls:s.ht===x[0]?'on':''})).join('')}</div>`;
+  let h=(willOpen()?`<p class="m">Воля ${willNow()} / ${willMax()}</p>`:'')+`<div class="sub2" role="tablist">${subv.map(x=>btn(`${pimg(icoURL(x[2]),18,18)}${x[1]}${x[3]?'<span class="dot"></span>':''}`,'ht',x[0],{cls:s.ht===x[0]?'on':''})).join('')}</div>`;
   if(s.ht==='gear'){const ld=carried(),cap=loadCap(),pen=overPen();
     const ds=sl=>{const id=s.eq[sl];return`<div class="dslot${id?'':' e'}" ${id?itemTip(id):''}><div class="ib">${id?pimg(WT[id]?wIco(id):icoURL(id),30,30):''}</div><div style="min-width:0"><small>${SLOT[sl]}</small>${id?`<b>${WT[id]?wN(id):IT[id].n}</b>`:'<span class="m">порожньо</span>'}</div></div>`};
     if(s.nv.bag){if(pen||ld/cap>0.6)h+=`<section><h2>Вантаж</h2><p class="m">Несеш ${ld} з ${cap}. Вантажопідйомність росте із Силою та кращим ранцем.${pen?` <b class="foe">Перевантаження: −${pen} ОД у бою.</b>`:''}</p><div class="bar xp"><i style="width:${Math.min(100,ld/cap*100)}%;${pen?'background:var(--bad)':''}"></i></div></section>`;
@@ -10692,6 +10951,7 @@ function rHero(){const H=s.h;
     for(const id of inv){const it=IT[id];let b='';
       if(it.slot)b=s.eq[it.slot]===id?'<span class="done">у руках</span>':btn('Вдягти','equip',id);
       else if(it.view)b=btn(it.view[0],it.view[1],it.view[2]||'');
+      else if(it.use==='will')b=btn('Випити відвар','brothDrink','',{ok:canDrinkBroth})+(willNow()>=willMax()?'<span class="m">Воля повна.</span>':'');
       else if(healingItem(id))b=btn('Використати','use',id,{ok:()=>!!healingUse(id)||IT[id].use==='food'&&!s.cb})+(IT[id].use==='food'?`<span class="m">${V(()=>{const f=fxFit(itemFx(id));return f&&f!=='ok'?fxFitText(f):''})}</span>`:'');
       h+=`<div class="cell" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(WT[id]?wIco(id):icoURL(id),36,36)}</div><b>${WT[id]?wN(id):it.n}${s.inv[id]>1?` × ${s.inv[id]}`:''}</b><span class="m">${itemShort(id)}</span>${b}</div>`}
     h+=`</div></section>`}
@@ -10815,8 +11075,42 @@ const INDOOR={hold:1,cave:1,tower:1,store:1,mine:1,monastery:1};
 function uBar(hp,mx,k){const p=Math.max(0,Math.min(100,hp/mx*100));return`<i class="uhp ${k}${p<34?' lo':''}" aria-hidden="true"><b style="width:${p.toFixed(0)}%"></b></i>`}
 function uIntentChip(u){if(u.stun)return'';const[k,v]=uIntent(u);if(k==='shellSweep')return '<i class="uin k-ihit" aria-hidden="true">⚠ '+v+'</i>';if(STANCE[k])return'';const ic=k==='shoot'||k==='aim'?'ishoot':k==='heal'?'iheal':['hit','cold','wrap'].includes(k)?'ihit':'';if(!ic)return'';
   const n=['hit','cold','wrap'].includes(k)?v*(u.wind?2:1):k==='shoot'||k==='heal'?v:'';return`<i class="uin k-${ic}"><img src="${stiURL(ic)}" alt="">${n}</i>`}
-function chBadge(c,u){const d=dist(c.hx,c.hy,u.x,u.y);const ch=d<=1?meleeCh(u):canShoot(u)?shotCh(u):null;if(ch==null)return'';return`<i class="chb${ch>=75?' hi':ch<50?' lo':''}">${Math.round(ch)}%</i>`}
+function chBadge(c,u){if(!focusEnough(c))return '';const d=dist(c.hx,c.hy,u.x,u.y);const ch=d<=1?meleeCh(u):canShoot(u)?shotCh(u):null;if(ch==null)return'';return`<i class="chb${ch>=75?' hi':ch<50?' lo':''}">${Math.round(ch)}%</i>`}
+function cbForecastText(c){
+  if(c.over)return '';
+  const {possible,certain,focusHits}=cbForecast(c);
+  const risk=possible+certain>=s.h.hp?' warn':'';
+  return `<div class="cb-forecast${risk}">${certain?`<p class="m">Гарантована атака за поточних умов: ${certain} шкоди до поглинання.</p>`:''}${possible?`<p class="m">Можливі атаки за поточної розстановки: до ${possible} шкоди.</p>`:''}${focusHits?`<p class="m">Витрата ${FOCUS.guaranteeCost} пунктів фокусу гарантує точність, якщо ворог виконає атаку по тобі.</p>`:''}</div>`;
+}
+function combatHelpButton(c,id){
+  return tutReady(id)?btn(TUT[id].n,'c_help',id,{pressed:c.help===id,cls:'toggle'}):'';
+}
+const focusSpendHint=cost=>guaranteedFocus(cost)?'Гарантоване влучання по доступній цілі':cost?`+${focusBonus(cost)} в. п. точності`:'Без бонусу до точності';
+function combatFocusHTML(c){
+  const value=focusValue(c),max=focusMax(c),mode=focusMode(c);
+  return `<div class="cb-resource" role="group" aria-label="Фокус"><p class="m">Фокус ${focusPoints(c)}</p>
+    <div class="bar"><i style="width:${100*value/max}%"></i></div>
+    <div class="cb-options">${btn('Зосередитися · 1 ОД','c_focus','',{ok:c.ap>=1&&value<max})}</div>
+    <div class="cb-options" role="group" aria-label="Витрата фокусу на атаку"><span class="m">Витрата</span>${FOCUS_COSTS.map(cost=>btn(String(cost),'c_spend',cost,{ok:cost<=value,cls:cost===mode?'on':'',pressed:cost===mode,lab:cost+' п. фокусу. '+focusSpendHint(cost)})).join('')}</div>
+    <p class="m">${focusSpendHint(mode)}</p>
+    ${combatHelpButton(c,'tacFocus')}
+    ${mode>value?'<p class="m warn" role="status">Фокусу бракує. Обери меншу витрату або зосередься.</p>':''}
+  </div>`;
+}
+function combatWillHTML(c,u){
+  const value=willNow(),max=willMax(),actions=Object.entries(WILL_ACTIONS).filter(([,a])=>a.ready());
+  return `<div class="cb-resource" role="group" aria-label="Воля"><p class="m">Воля ${value} / ${max}</p>
+    <div class="bar"><i style="width:${value/max*100}%"></i></div>
+    ${combatHelpButton(c,'tacWill')}
+    ${btn('Вольові дії','c_menu','Воля',{pressed:c.menu==='Воля',cls:c.menu==='Воля'?'on':''})}
+    ${c.menu==='Воля'?`<div class="cb-options">${actions.map(([id,a])=>{
+      const why=willWhy(id,u);
+      return `<div>${btn(a.name,'c_will',id,{ok:!why})}<p class="m">${why||`${a.desc} 1 воля · 0 ОД.`}</p></div>`;
+    }).join('')}${combatHelpButton(c,'tacBreath')}${combatHelpButton(c,'tacAbsolute')}</div>`:''}
+  </div>`;
+}
 function rCombat(){const c=s.cb;setGrid(c);const u0=selU(),hv=heavyAP(),fl=AFL[c.a]||'sand';
+  const enoughFocus=focusEnough(c),noFocus='Обери доступну витрату фокусу.';
   const intentTxt=u=>{const[k,v,nm,rg]=uIntent(u);if(k==='shellOpen'||k==='shellGuard')return nm;
     if(k==='shellSweep')return nm+' наприкінці ходу, '+v+' урону';
     if(STANCE[k])return`зараз: ${nm.toLowerCase()} (${U(STANCE[k])})`;
@@ -10824,8 +11118,8 @@ function rCombat(){const c=s.cb;setGrid(c);const u0=selU(),hv=heavyAP(),fl=AFL[c
     return`наприкінці ходу: ${nm.toLowerCase()}${dmg}${rg?`, дальність ${rg}`:''}${k==='cold'?', крізь броню':''}`};
     const TT={'#':'<b>Скеля</b><br>Повне укриття: крізь неї не видно й не пройти. Стань за нею — і стрільці тебе не дістануть.','+':'<b>Ящик</b><br>Пів-укриття: постріли крізь нього влучають на 25% гірше. Пройти не можна.','~':'<b>Вода</b><br>Крок сюди коштує 2 ОД. Тут можуть чатувати ті, хто плаває.','E':'<b>Вихід</b><br>Стань сюди й натисни «Втекти», щоб вийти з бою.','f':'<b>Туман</b><br>Крізь нього не видно: ні ти, ні вороги не стріляють через туман. Пройти можна.','.':'<b>Чиста земля</b>'};
   const shooters=c.hidden?[]:alive(c).filter(u=>!u.hid&&['shoot','aim','bolt','wave','spit','hook'].includes(uIntent(u)[0]));
-  const exposed=(x,y,u)=>{const it=uIntent(u),r=it[3]||1,d=dist(x,y,u.x,u.y);return it[0]==='wave'?d<=r:d<=r&&(d<=1||los(c,u.x,u.y,x,y))};
-  const coverAt=(x,y)=>{let any=0,hid=0,minC=99;for(const u of shooters){const it=uIntent(u),r=it[3]||1,d=dist(x,y,u.x,u.y);if(it[0]==='wave'){if(d<=r){any=1;minC=0}continue}if(d>r)continue;if(d<=1||los(c,u.x,u.y,x,y)){any=1;minC=Math.min(minC,cover(c,x,y,u.x,u.y))}else hid=1}return any?minC:hid?-1:-3};
+  const exposed=(x,y,u)=>{const it=uIntent(u),r=it[3]||1,d=dist(x,y,u.x,u.y);return it[0]==='wave'?d<=r:(!c.smoke||!FOE_SHOTS.includes(it[0]))&&rangedAt(c,u.x,u.y,r,x,y)};
+  const coverAt=(x,y)=>{let any=0,hid=0,minC=99;for(const u of shooters){const it=uIntent(u),r=it[3]||1,d=dist(x,y,u.x,u.y);if(it[0]==='wave'){if(d<=r){any=1;minC=0}continue}if(d>r||c.smoke&&FOE_SHOTS.includes(it[0]))continue;if(exposed(x,y,u)){any=1;minC=Math.min(minC,cover(c,x,y,u.x,u.y))}else hid=1}return any?minC:hid?-1:-3};
   const threatTxt=()=>{const L=shooters.filter(u=>exposed(c.hx,c.hy,u));return L.length?`<br><b>Під прицілом:</b> ${L.map(u=>{const cv=uIntent(u)[0]==='wave'?0:cover(c,c.hx,c.hy,u.x,u.y);return`${EN[u.t].n}${uIntent(u)[0]==='aim'?' (цілиться)':''}${cv?`, укриття −${cv}%`:', без укриття'}`}).join('; ')}.`:(shooters.length?'<br>Жоден стрілець тебе зараз не бачить.':'')};
   const cellTip=(x,y,t,u,me,D)=>{if(me)return`<b>Ти</b><br>Здоров’я ${Math.max(0,Math.ceil(s.h.hp))}/${maxHP()}, броня ${armor()}, очок дії ${c.ap}.${c.guard?`<br>Захисна стійка: зблизька −${guardPct(1)}%, здалеку −${guardPct(0)}%.`:''}${c.smoke?'<br>У диму: постріли ворогів мимо.':''}${threatTxt()}`;
     if(u&&u.hid)u=null;
@@ -10833,7 +11127,7 @@ function rCombat(){const c=s.cb;setGrid(c);const u0=selU(),hv=heavyAP(),fl=AFL[c
     if(u&&EN[u.t].struct)return`<b>${u.nm||EN[u.t].n}</b><br>Міцність ${u.hp}/${u.max}. ${EN[u.t].d}${st('mech')>=1?'<br>Стань поруч і натисни, щоб полагодити (2 ОД).':''}`;
     if(u){const T=EN[u.t];if(T.obj)return`<b>${T.n}</b><br>${T.d}`;const d=dist(c.hx,c.hy,u.x,u.y);
       const sts=[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean);
-      return`<b>${T.n}</b><br>Здоров’я ${u.hp}/${u.max}, броня ${Math.max(0,uArm(u)-(u.armDown||0))}, ухилення ${evaOf(u)}%${u.el?`<br><b>Ветеран: ${ELITE[u.el].n}</b> (${ELITE[u.el].d})`:''}${u.role?`<br>${u.role==='thief'?(u.loot?'Несе награбоване!':'Лізе до складу по припаси.'):'Хоче ламати будівлі.'}`:''}${T.thorns?'<br>Колючий: удар упритул ранить і тебе.':''}${T.grip?'<br>Вчіплюється: поки тримає, ти не можеш відійти. Удар по ньому скидає хватку.':''}${T.burst?'<br>Помираючи, вибухає холодом.':''}${T.fly?', літає':''}${T.swim?', плаває':''}.<br>${intentTxt(u)}.<br>Відстань ${d}. ${inReach(u)?`Удар влучить на ${meleeCh(u)}%`:'Задалеко для удару'}${s.eq.ranged?(canShoot(u)?`, постріл — на ${shotCh(u)}%`:', пострілом не дістати'):''}.${sts.length?`<br>Стан: ${sts.join(', ')}.`:''}`}
+      return`<b>${T.n}</b><br>Здоров’я ${u.hp}/${u.max}, броня ${Math.max(0,uArm(u)-(u.armDown||0))}, ухилення ${evaOf(u)}%${u.el?`<br><b>Ветеран: ${ELITE[u.el].n}</b> (${ELITE[u.el].d})`:''}${u.role?`<br>${u.role==='thief'?(u.loot?'Несе награбоване!':'Лізе до складу по припаси.'):'Хоче ламати будівлі.'}`:''}${T.thorns?'<br>Колючий: удар упритул ранить і тебе.':''}${T.grip?'<br>Вчіплюється: поки тримає, ти не можеш відійти. Удар по ньому скидає хватку.':''}${T.burst?'<br>Помираючи, вибухає холодом.':''}${T.fly?', літає':''}${T.swim?', плаває':''}.<br>${intentTxt(u)}.<br>Відстань ${d}. ${!enoughFocus?noFocus:inReach(u)?`Удар влучить на ${meleeCh(u)}%`:'Задалеко для удару'}${enoughFocus&&s.eq.ranged?(canShoot(u)?`, постріл — на ${shotCh(u)}%`:', пострілом не дістати'):''}.${sts.length?`<br>Стан: ${sts.join(', ')}.`:''}`}
     const cvx=shooters.length&&!solid(t)?coverAt(x,y):-2;
     return(TT[t]||TT['.'])+(c.fire&&c.fire.some(q=>q.x===x&&q.y===y)?'<br><b>Горить!</b> Хто стоїть тут наприкінці ходу ворогів, отримує 3 урону.':'')+(cvx===-1?'<br>Звідси тебе не побачить жоден стрілець: огляд закриває перешкода.':cvx===-3?'<br>Стрільці сюди не дістануть.':cvx>0?`<br>Укриття від стрільців: −${cvx}%.`:cvx===0?'<br>Тут ти відкритий для пострілу.':'')+(c.traps.some(q=>q.x===x&&q.y===y)?'<br>Тут твій капкан.':'')+(solid(t)?'':D[y][x]<=c.ap?`<br>Дійдеш за ${D[y][x]} ОД.`:'<br>Цього ходу не дійдеш.')};
   const shell=alive(c).find(u=>u.t===SHELL_WIN&&u.shellPhase==='sweep');
@@ -10851,15 +11145,15 @@ function rCombat(){const c=s.cb;setGrid(c);const u0=selU(),hv=heavyAP(),fl=AFL[c
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
     const inner=(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
     if(warned){cls+=' shell-danger';lab=(lab?lab+' · ':'')+'Зона сильного удару';}
-    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap))}${bg}>${inner}</button>`}
+    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${x===c.hx&&y===c.hy?0:-1}"${validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap))}${bg}>${inner}</button>`}
   const pad=[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,''],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].map(([dx,dy,a])=>dx||dy?btn(a,'c_mv',`${dx},${dy}`,{lab:'Крок'}):btn('кінець','c_end','',{lab:'Завершити хід',cls:'toggle'})).join('');
 const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   const PP=(x,y)=>`left:${(x+0.5)/GW*100}%;top:${(y+0.5)/GH*100}%`,SH=(cl,sz)=>`<svg viewBox="0 0 10 12"><path d="M5 .5L9.5 2.3V6c0 2.8-2.2 4.7-4.5 5.5C2.7 10.7.5 8.8.5 6V2.3Z" fill="${cl}" stroke="#0b1418" stroke-width="1"/></svg>`;
   let lines='',marks='';const VX=x=>(x+0.5)*10,VY=y=>(y+0.5)*10;
   for(const u of shooters)if(exposed(c.hx,c.hy,u)){const aim=uIntent(u)[0]==='aim';lines+=`<line class="${aim?'aim':'fire'}" x1="${VX(u.x)}" y1="${VY(u.y)}" x2="${VX(c.hx)}" y2="${VY(c.hy)}"/>`;
     const cv=uIntent(u)[0]==='wave'?0:cover(c,c.hx,c.hy,u.x,u.y);const mx=c.hx+(u.x-c.hx)*0.35,my=c.hy+(u.y-c.hy)*0.35;marks+=`<span class="gm lbl ${cv?'ok':'bad'}" style="${PP(mx,my)}">${cv?`укриття −${cv}%`:aim?'цілиться':'відкритий'}</span>`}
-  if(s.eq.ranged&&u0&&!isObj(u0)){const d=dist(c.hx,c.hy,u0.x,u0.y);if(d>1&&d<=rngOf()+2){const ok=canShoot(u0);lines+=`<line class="own${ok?'':' no'}" x1="${VX(c.hx)}" y1="${VY(c.hy)}" x2="${VX(u0.x)}" y2="${VY(u0.y)}"/>`;
-    marks+=`<span class="gm lbl ${ok?'ok':''}" style="${PP(u0.x,u0.y-0.62)}">${ok?`постріл ${shotCh(u0)}%`:d>rngOf()?'задалеко':'не видно'}</span>`}}
+  if(s.eq.ranged&&u0&&!isObj(u0)){const d=dist(c.hx,c.hy,u0.x,u0.y);if(d>1&&d<=rngOf()+2){const clear=canShoot(u0),ok=clear&&enoughFocus;lines+=`<line class="own${ok?'':' no'}" x1="${VX(c.hx)}" y1="${VY(c.hy)}" x2="${VX(u0.x)}" y2="${VY(u0.y)}"/>`;
+    marks+=`<span class="gm lbl ${ok?'ok':''}" style="${PP(u0.x,u0.y-0.62)}">${ok?`постріл ${shotCh(u0)}%`:clear?'бракує фокусу':d>rngOf()?'задалеко':'не видно'}</span>`}}
   if(shooters.length&&!c.mode)for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const t=tileAt(c.a,x,y);if(solid(t)||unitAt(c,x,y)||(x===c.hx&&y===c.hy)||reachMap[y][x]>c.ap)continue;const cv=coverAt(x,y);
     if(cv===-1||cv>0)marks+=`<span class="gm" style="${PP(x+0.3,y-0.3)};width:${30/GW}%">${SH(cv===-1?'#7fe08c':cv>=40?'#f0b84a':'#e7d6a0')}</span>`}
   if(c.guard)marks+=`<span class="gm" style="${PP(c.hx-0.28,c.hy+0.25)};width:${42/GW}%">${SH('#7fb8e0')}</span>`;
@@ -10867,33 +11161,31 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
     if(L.length)marks+=`<span class="stis" style="left:${u.x/GW*100}%;top:${(u.y+.62)/GH*100}%;width:${100/GW}%">${L.slice(0,4).map(k=>`<img src="${stiURL(k)}" alt="">`).join('')}</span>`}
   const gst=`grid-template-columns:repeat(${GW},minmax(0,1fr))`,gw=Math.round(60*GW);
   let h=`<section><h2>Бій${c.round?` <span class="m">· хід ${c.round+1}</span>`:''}</h2><div class="tac${GW>11?' wide':''}"><div><div class="arf${arenaIn(c.a)?' in':''}" style="max-width:${gw+24}px"><div class="gwrap" id="gwrap">${arU?`<img class="arbg" src="${arU}" alt=""><div class="hlt" style="${PP(c.hx,c.hy)};width:${(arenaIn(c.a)||GR!=='y'?560:300)/GW}%"></div>`:''}<div class="grid${usePx?' px':''}${arU?' ar':''}" style="${gst}">${g}</div><svg class="gfx" viewBox="0 0 ${GW*10} ${GH*10}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${marks}<div class="fxl" id="fxl"></div>${c.over?`<div class="cbover ${c.over}"><b>${c.over==='lose'?'Тебе здолали':'Перемога'}</b></div>`:''}</div></div>
-  ${s.legOpen?`<p class="legend">Червона лінія — хто вистрілить у тебе наприкінці ходу, жовта — хто цілиться, зелена — твій постріл. Щити на клітинках: зелений — там тебе не побачить жоден стрілець, жовтий — укриття. Синій щит на тобі — захисна стійка. Туман закриває огляд, вогонь обпікає. Наведи курсор на клітинку чи ворога (на телефоні — затримай палець), щоб побачити підказку. Скеля ховає повністю; ящики дають пів-укриття; вода — крок за 2 ОД; стрілки зліва — вихід. Бочка з олією вибухає від удару. Жовта рамка: куди дійдеш цього ходу. Дії — іконки праворуч: наведи на іконку (на телефоні затримай палець), щоб прочитати, що вона робить і скільки коштує.</p>`:''}${arU?'':`<div class="pad" aria-label="Рух">${pad}</div>`}
+  ${s.legOpen?`<p class="legend">Червона лінія — хто може вистрілити з поточної позиції, жовта — хто цілиться, зелена — твій постріл. Щити на клітинках: зелений — там тебе не побачить жоден стрілець, жовтий — укриття. Синій щит на тобі — захисна стійка. Туман закриває огляд, вогонь обпікає. Наведи курсор на клітинку чи ворога (на телефоні — затримай палець), щоб побачити підказку. Скеля ховає повністю; ящики дають пів-укриття; вода — крок за 2 ОД; стрілки зліва — вихід. Бочка з олією вибухає від удару. Жовта рамка: куди дійдеш цього ходу. Дії — іконки під полем: наведи на іконку (на телефоні затримай палець), щоб прочитати, що вона робить і скільки коштує.</p>`:''}${arU?'':`<div class="pad" aria-label="Рух">${pad}</div>`}
   <ul class="clog" aria-live="polite">${c.log.map(x=>`<li>${x}</li>`).join('')}</ul></div><div>
-  <p class="m">Здоров’я ${Math.max(0,Math.ceil(s.h.hp))} / ${maxHP()}, броня ${armor()}</p>${(()=>{if(c.over)return'';const t=cbThreat(c);return t>=s.h.hp?`<p class="m warn"><b>Небезпека!</b> Якщо всі вороги влучать, наприкінці ходу ти втратиш до ${t} здоров’я — більше, ніж маєш. Відійди, сховайся за укриття, стань у захисну стійку або підлікуйся.</p>`:t?`<p class="m">Наприкінці ходу вороги можуть завдати до ${t} урону.</p>`:''})()}<div class="bar"><i style="width:${Math.max(0,s.h.hp/maxHP()*100)}%"></i></div>
-  <p class="ap" aria-label="Очки дії: ${c.ap}">${'●'.repeat(c.ap)}${'○'.repeat(Math.max(0,maxAP()-c.ap))}</p>
   ${shell?'<p class="m warn" role="status">Позначені клітини: відійди до кінця ходу. Сильний удар накриє цю зону.</p>':''}
   ${wolfCmdHTML(c)}
   ${c.enc==='rsiege'?'<p class="m"><b>Оборона Причалу.</b> Утопленики йдуть ламати хати, вовки кидаються на людей. Бережи рибалок і хати.</p>':''}
   ${c.win==='raid'?'<p class="m"><b>Оборона маяка.</b> Захисти склад і будівлі: злодії тягнуть припаси до води праворуч, руйнівники ламають будівлі. Поруч із пошкодженою будівлею її можна полагодити.</p>':''}
   ${c.u.some(u=>EN[u.t].ally&&u.hp>0)?`<p class="m">Союзники: ${c.u.filter(u=>EN[u.t].ally&&u.hp>0).map(u=>`${u.nm||EN[u.t].n.toLowerCase()} ${u.hp}/${u.max}`).join(', ')}.</p>`:''}
-  <p class="m">${[c.hidden?'<b>Ти в тіні:</b> тебе не бачать, наступний удар критичний.':'',c.poison?`Отруєний: −2 здоров’я ще ${c.poison} х.`:'',c.smoke?'У диму: постріли ворогів мимо.':'',c.guard?`Захисна стійка: зблизька −${guardPct(1)}%, здалеку −${guardPct(0)}%.`:'',c.sand?'Засліплений: влучність −30%.':'',c.focus?`<b>Зосередження:</b> +${c.focus}% до наступного удару.`:'',gripU(c)?`<b>${EN[gripU(c).t].n} тримає тебе за ногу:</b> не відійдеш, доки не вдариш його.`:'',cv?`Укриття від цілі: її постріли −${cv}%.`:''].filter(Boolean).join(' ')||'Натисни на ворога, щоб вибрати ціль, і ще раз, щоб атакувати. На клітинку — щоб піти туди.'}</p>
-  <ul class="foes">${c.u.map((u,ix)=>u.hp>0&&!isObj(u)&&!EN[u.t].ally&&!u.hid?`<li class="${u===u0?'on':''}" ${TA(`<b>${EN[u.t].n}</b><br>${EN[u.t].d}`)}>${usePx?`<img class="fimg" src="${sprURL(u.t)}" alt="">`:''}<div>${btn(EN[u.t].n+(u.el?' ★':''),'c_sel',ix,{cls:u===u0?'on':''})}${u.el?`<span class="elchip">${ELITE[u.el].n}</span>`:''}${u.role?`<span class="habit">${u.role==='thief'?(u.loot?'несе здобич':'злодій'):'руйнівник'}</span>`:''}<span class="m">${u.hp}/${u.max}</span>${[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean).map(x=>`<span class="habit">${x}</span>`).join('')}<br><span class="m">${intentTxt(u)}</span></div></li>`:'').join('')}</ul>`;
+  <p class="m">${[c.hidden?'<b>Ти в тіні:</b> тебе не бачать, наступний удар критичний.':'',c.poison?`Отруєний: −2 здоров’я ще ${c.poison} х.`:'',c.smoke?'У диму: постріли ворогів мимо.':'',c.guard?`Захисна стійка: зблизька −${guardPct(1)}%, здалеку −${guardPct(0)}%.`:'',c.sand?'Засліплений: влучність −30%.':'',gripU(c)?`<b>${EN[gripU(c).t].n} тримає тебе за ногу:</b> не відійдеш, доки не вдариш його.`:'',cv?`Укриття від цілі: її постріли −${cv}%.`:''].filter(Boolean).join(' ')||'Натисни на ворога, щоб вибрати ціль, і ще раз, щоб атакувати. На клітинку — щоб піти туди.'}</p>
+  <ul class="foes">${c.u.map((u,ix)=>u.hp>0&&!isObj(u)&&!EN[u.t].ally&&!u.hid?`<li class="${u===u0?'on':''}" ${TA(`<b>${EN[u.t].n}</b><br>${EN[u.t].d}`)}>${usePx?`<img class="fimg" src="${sprURL(u.t)}" alt="">`:''}<div>${btn(EN[u.t].n+(u.el?' ★':''),'c_sel',ix,{cls:u===u0?'on':'',pressed:u===u0})}${u.el?`<span class="elchip">${ELITE[u.el].n}</span>`:''}${u.role?`<span class="habit">${u.role==='thief'?(u.loot?'несе здобич':'злодій'):'руйнівник'}</span>`:''}<span class="m">${u.hp}/${u.max}${focusOpen()?` · Фокус ${focusPoints(u)} <meter class="foe-focus" aria-label="Фокус ${focusPoints(u)}" min="0" max="${focusMax(u)}" value="${focusValue(u)}"></meter>`:''}</span>${[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean).map(x=>`<span class="habit">${x}</span>`).join('')}<br><span class="m">${intentTxt(u)}</span></div></li>`:'').join('')}</ul>`;
   const trs=w=>w&&WT[w]?U([WT[w].tr,...WF[w].slice(0,wF(w)).map(f=>f.tr)].join(' ')):'';
   const tip=(n,ap,L,w)=>`<b>${n}</b>${ap?` <span class="tap">· ${ap} ОД</span>`:''}${L.filter(Boolean).map(x=>'<br>'+x).join('')}${w?`<span class="twhy">${w}</span>`:''}`;
   const d0=u0?dist(c.hx,c.hy,u0.x,u0.y):0,noT='Спершу обери ціль: натисни на ворога на полі.',noAP='Не вистачає очок дії.';
-  const G=[];let ga='';
-  const wa=wAP(),wn=s.eq.weapon?wN(s.eq.weapon):'кулаки';
-  const mW=!u0?noT:!inR?`Ціль за ${d0} кл. ${reach()>1?'Гарпуном дістанеш із двох клітинок.':'Підійди впритул.'}`:c.ap<wa?noAP:'';
-  ga+=ib('c_atk','',{url:s.eq.weapon?wIco(s.eq.weapon):icoURL('a_fist'),ok:!mW,ap:wa,lab:'Удар',tip:tip(`Удар: ${wn}`,wa,[u0?`Шанс влучити: <b>${meleeCh(u0)}%</b>`:'',s.eq.weapon?trs(s.eq.weapon):'Без зброї б’єш кулаками.'],mW)});
-  const mH=!u0?noT:!inR?'Ціль задалеко для удару.':c.ap<hv?noAP:'';
-  ga+=ib('c_heavy','',{url:hvURL(),ok:!mH,ap:hv,lab:'Потужний удар',tip:tip('Потужний удар',hv,['Урон ×1,8, але влучність на 10% нижча.',u0?`Шанс влучити: <b>${meleeCh(u0,10)}%</b>`:''],mH)});
-  if(s.eq.ranged){const sa=shotAP(),cs=u0&&canShoot(u0),mS=!u0?noT:!cs?(d0<=1?'Впритул не вистрілиш: відійди хоча б на клітинку.':d0>rngOf()?`Задалеко: дальність ${rngOf()}.`:'Ціль не видно: заважає перешкода.'):c.ap<sa?noAP:'';
-    ga+=ib('c_shoot','',{url:wIco(s.eq.ranged),ok:!mS,ap:sa,lab:'Постріл',tip:tip(`Постріл: ${wN(s.eq.ranged)}`,sa,[cs?`Шанс влучити: <b>${shotCh(u0)}%</b>`:'',`Дальність ${rngOf()}.`,wF(s.eq.ranged)?WF[s.eq.ranged].slice(0,wF(s.eq.ranged)).map(f=>f.tr).join(' '):''],mS)})}
+  const G=[];let ga='',mS='';
+  const wa=meleeCost(false,false),wn=s.eq.weapon?wN(s.eq.weapon):'кулаки';
+  const mW=!enoughFocus?noFocus:!u0?noT:!inR?`Ціль за ${d0} кл. ${reach()>1?'Гарпуном дістанеш із двох клітинок.':'Підійди впритул.'}`:c.ap<meleeCost(false,false)?noAP:'';
+  ga+=ib('c_atk','',{url:s.eq.weapon?wIco(s.eq.weapon):icoURL('a_fist'),ok:!mW,why:mW,ap:wa,lab:'Удар',tip:tip(`Удар: ${wn}`,wa,[u0&&enoughFocus?`Шанс влучити: <b>${meleeCh(u0)}%</b>`:'',s.eq.weapon?trs(s.eq.weapon):'Без зброї б’єш кулаками.'],mW)});
+  const mH=!enoughFocus?noFocus:!u0?noT:!inR?'Ціль задалеко для удару.':c.ap<hv?noAP:'';
+  if(c.win!=='crab1'||focusOpen())ga+=ib('c_heavy','',{url:hvURL(),ok:!mH,why:mH,ap:hv,lab:'Потужний удар',tip:tip('Потужний удар',hv,['Урон ×1,8, але влучність на 10% нижча.',u0&&enoughFocus?`Шанс влучити: <b>${meleeCh(u0,10)}%</b>`:''],mH)});
+  if(s.eq.ranged){const sa=shotAP(),cs=u0&&canShoot(u0);mS=!enoughFocus?noFocus:!u0?noT:!cs?(d0<=1?'Впритул не вистрілиш: відійди хоча б на клітинку.':d0>rngOf()?`Задалеко: дальність ${rngOf()}.`:'Ціль не видно: заважає перешкода.'):c.ap<sa?noAP:'';
+    ga+=ib('c_shoot','',{url:wIco(s.eq.ranged),ok:!mS,why:mS,ap:sa,lab:'Постріл',tip:tip(`Постріл: ${wN(s.eq.ranged)}`,sa,[cs&&enoughFocus?`Шанс влучити: <b>${shotCh(u0)}%</b>`:'',`Дальність ${rngOf()}.`,wF(s.eq.ranged)?WF[s.eq.ranged].slice(0,wF(s.eq.ranged)).map(f=>f.tr).join(' '):''],mS)})}
   G.push(['Атака',ga]);
   const abs=abList();
   if(abs.length){let gb='';for(const id of abs){const A=ABL[id],cd=c.cds[id]||0,on=c.mode===id,ok=abOk(id,u0);
-      const m=on?'':cd>=99?'Уже використано в цьому бою.':cd?`Перезарядка: ще ${cd} х.`:c.ap<A.ap?noAP:!ok?abWhy(id,u0):'';
-      gb+=ib('c_ab',id,{ic:'a_'+id,ok:ok||on,ap:A.ap,cd:cd>=99?'✕':cd||'',on,lab:A.n,tip:tip(A.n,A.ap,[A.d,A.cd&&A.cd<99?`Відновлюється ${A.cd} х.`:'',on?'<i>Обери підсвічену клітинку. Натисни іконку ще раз, щоб скасувати.</i>':''],m)})}
+      const m=on?'':cd>=99?'Уже використано в цьому бою.':cd?`Перезарядка: ще ${cd} х.`:c.ap<A.ap?noAP:!ok?(focusedAb(id)&&!enoughFocus?noFocus:abWhy(id,u0)) :'';
+      gb+=ib('c_ab',id,{ic:'a_'+id,ok:ok||on,why:m,ap:A.ap,cd:cd>=99?'✕':cd||'',on,lab:A.n,tip:tip(A.n,A.ap,[A.d,A.cd&&A.cd<99?`Відновлюється ${A.cd} х.`:'',on?'<i>Обери підсвічену клітинку. Натисни іконку ще раз, щоб скасувати.</i>':''],m)})}
     G.push(['Вміння',gb])}
   const sw=(s.pack||[]).filter(k=>has(k)&&s.eq[IT[k].slot]!==k),belt=(s.belt||[]).filter(has);
   if(sw.length||belt.length){let gi='';
@@ -10904,26 +11196,44 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
       else if(it.use==='snare'){a='c_snare';m=!u0||isObj(u0)?noT:c.ap<1?noAP:!snareOk(c,u0)?'Сітку кидають до 3 клітинок, у ціль на видноті.':'';if(u0&&u0.pin>0)L.push('<i>Ціль уже притиснута міцніше: сітка не додасть ходів.</i>')}
       else if(it.use==='smoke'){a='c_smoke';m=c.ap<1?noAP:c.smoke?'Ти вже в диму.':''}
       else continue;
-      gi+=ib(a,a==='c_item'?k:'',{ic:k,ok:!m,ap,cnt:n,lab:it.n,tip:tip(`${it.n} × ${n}`,ap,L,m)})}
+      gi+=ib(a,a==='c_item'?k:'',{ic:k,ok:!m,why:m,ap,cnt:n,lab:it.n,tip:tip(`${it.n} × ${n}`,ap,L,m)})}
     for(const k of sw)gi+=ib('c_sw',k,{url:wIco(k),ok:c.ap>=1,ap:1,sw:1,lab:'Взяти: '+wN(k),tip:tip(`Взяти в руки: ${wN(k)}`,1,[itemShort(k),WT[k]?trs(k):''],c.ap<1?noAP:'')});
     G.push(['Пояс і ранець',gi])}
   const sc=u0&&scareOk(u0),fixv=c.u.find(x=>x.hp>0&&EN[x.t].struct&&x.hp<x.max&&dist(x.x,x.y,c.hx,c.hy)<=1);
   let gh='';
   {const g0=Math.max(1,c.ap),gm=Math.min(60,15*g0),gr=Math.round(gm/2);gh+=ib('c_guard','',{ic:'a_guard',ok:c.ap>=1&&!c.guard,ap:c.ap||1,on:!!c.guard,lab:'Захисна стійка',tip:tip('Захисна стійка',c.ap||1,[`Витрачає всі очки дії, що лишилися, і завершує хід.`,`Зараз: удари зблизька <b>−${gm}%</b>, постріли й чари <b>−${gr}%</b>.`,'Кожне очко дає −15% зблизька, найбільше −60%. Від пострілів краще рятує укриття.'],c.guard?'Ти вже в стійці.':c.ap<1?noAP:'')})}
+  const guardButton=gh;gh='';
   if(s.nv.grow||st('stealth')>0)gh+=ib('c_hide','',{ic:'a_hide',ok:!c.hidden&&c.ap>=2,ap:2,on:!!c.hidden,lab:'Сховатися',tip:tip('Сховатися',2,[`Шанс: <b>${hideCh()}%</b>. Що менше ворогів тебе бачить, то легше.`,'Вороги втрачають тебе з очей, а наступний удар буде критичним.'],c.hidden?'Ти вже в тіні.':c.ap<2?noAP:'')});
   if(sc)gh+=ib('c_scare','',{ic:'a_scare',ok:c.ap>=2,ap:2,lab:'Залякати',tip:tip('Залякати',2,[`Шанс: <b>${scareCh()}%</b>. Поранений супротивник може скласти зброю. Одна спроба на кожного.`],c.ap<2?noAP:'')});
   if(fixv&&st('mech')>=1)gh+=ib('c_fix','',{ic:'a_fix',ok:c.ap>=2,ap:2,lab:'Полагодити',tip:tip(`Полагодити: ${fixv.nm||'укріплення'}`,2,[`+${(6+3*st('mech'))*(s.h.ft.engineer?2:1)} міцності будівлі поруч.`],c.ap<2?noAP:'')});
   if(s.h.ft.breath)gh+=ib('c_breath','',{ic:'a_breath',ok:!c.breath,lab:'Друге дихання',tip:tip('Друге дихання',0,[`Відновити ${Math.round(maxHP()*.3)} здоров’я. Без очок дії, раз за бій.`],c.breath?'Уже використано в цьому бою.':'')});
   G.push(['Герой',gh]);
   const ex=tileAt(c.a,c.hx,c.hy)==='E';
-  const thr=cbThreat(c);let gt=ib('c_end','',{ic:'a_end',ok:!c.over,cls:'endt',txt:'Кінець ходу',lab:'Завершити хід',tip:tip('Завершити хід',0,['Вороги роблять те, що задумали, а тоді в тебе знову повні очки дії.',thr?`Якщо всі влучать: до −${thr} здоров’я${thr>=s.h.hp?' — <b>цього досить, щоб тебе здолати</b>':''}.`:''],'')});
-  gt+=ib('c_flee','',{ic:'a_flee',ok:!c.boss&&ex,lab:'Втекти',tip:tip('Втекти з бою',0,[c.win==='raid'?'Нападники розтягнуть частину припасів.':c.win===MARTIN_RATS_WIN&&s.localZone==='hold'?'Повернешся на палубу.':'Повернешся до маяка без здобичі.'],c.boss?'З цього бою не втекти.':!ex?'Стань на клітинку виходу: стрілка на лівому краю поля.':'')});
-  gt+=ib('c_leg','',{ic:'a_leg',ok:true,on:!!s.legOpen,lab:'Як читати поле бою',tip:tip('Як читати поле бою',0,[s.legOpen?'Сховати пояснення під полем.':'Показати під полем, що означають лінії, щити й клітинки.'],'')});
+  const endButton=ib('c_end','',{ic:'a_end',ok:!c.over,cls:'endt',txt:'Кінець ходу',lab:'Завершити хід',tip:tip('Завершити хід',0,['Вороги діють, після чого твої ОД відновлюються.'],'')});
+  const fleeButton=ib('c_flee','',{ic:'a_flee',ok:!c.boss&&ex,lab:'Втекти',tip:tip('Втекти з бою',0,[c.win==='raid'?'Нападники розтягнуть частину припасів.':c.win===MARTIN_RATS_WIN&&s.localZone==='hold'?'Повернешся на палубу.':'Повернешся до маяка без здобичі.'],c.boss?'З цього бою не втекти.':!ex?'Стань на клітинку виходу: стрілка на лівому краю поля.':'')});
+  const gt=ib('c_leg','',{ic:'a_leg',ok:true,on:!!s.legOpen,lab:'Як читати поле бою',tip:tip('Як читати поле бою',0,[s.legOpen?'Сховати пояснення під полем.':'Показати під полем, що означають лінії, щити й клітинки.'],'')});
   G.push(['Хід',gt]);
-  let BAR=`<div class="abar" role="toolbar" aria-label="Дії в бою">${G.filter(g=>g[1]).map(g=>`<div class="ag"><span class="agl">${g[0]}</span><div class="agi">${g[1]}</div></div>`).join('')}</div>`;
+  const menus=G.slice(1).filter(g=>g[1]);
+  let BAR=`<div class="cb-controls">
+  <div class="cb-readout">
+    <p class="m">Здоров’я ${Math.max(0,Math.ceil(s.h.hp))} / ${maxHP()}, броня ${armor()}</p>
+    <div class="bar"><i style="width:${Math.max(0,s.h.hp/maxHP()*100)}%"></i></div>
+    <p class="ap" aria-label="Очки дії: ${c.ap}">ОД ${c.ap} <span aria-hidden="true">${'●'.repeat(c.ap)}${'○'.repeat(Math.max(0,maxAP()-c.ap))}</span></p>
+  </div>
+  ${cbForecastText(c)}
+
+    <div class="abar cb-primary" role="group" aria-label="Основні дії">${ga}${guardButton}${endButton}${ex&&!c.boss?fleeButton:''}</div>
+    ${c.over?'':mW&&(!s.eq.ranged||mS)?`<p class="m cb-reason">${mW}</p>`:''}
+    ${focusOpen()?combatFocusHTML(c):''}
+    ${willOpen()?combatWillHTML(c,u0):''}
+    <div class="cb-menu" role="group" aria-label="Інші дії">${menus.map(([name])=>btn(name,'c_menu',name,{cls:c.menu===name?'on':'',pressed:c.menu===name})).join('')}</div>
+    ${menus.map(([name,body])=>`<div class="abar cb-context" role="group" aria-label="${name}"${c.menu===name?'':' hidden'}>${body}${name==='Вміння'?combatHelpButton(c,'tacWork') : ''}</div>`).join('')}
+    ${s.eq.ranged==='sling'?combatHelpButton(c,'tacSling'):''}
+    ${c.help&&c.help.startsWith('tac')&&tutReady(c.help)?`<div class="cb-help" role="note">${TUT[c.help].body}</div>`:''}
+  </div>`;
   if(c.mode)BAR+=`<p class="m"><b>Обери підсвічену клітинку</b> для вміння «${ABL[c.mode].n}». Натисни іконку ще раз, щоб скасувати.</p>`;
   if(overPen())BAR+=`<p class="m foe">Перевантаження: −${overPen()} ОД.</p>`;
-  h=h.replace('<ul class="foes">',BAR+'<ul class="foes">');
+  h=h.replace('<ul class="clog"',BAR+'<ul class="clog"');
   h+=`</div></div></section>`;
   return h}
 const TR={chron:rChron,folk:rFolk,talents:rTalents,home:rHome,shore:rShore,tower:()=>ttBar()+({work:rWork,kitchen:rKitchen,study:rStudy}[ttCur()]||rTower)(),work:rWork,study:rStudy,hero:rHero,map:rMap,trade:rTrade,journal:rJournal};
@@ -10941,6 +11251,8 @@ function tideViewKey(){
 function restoreTideFocus(el,root){
   if(!root||el.isConnected||document.activeElement!==document.body)return;
   if(el.id&&!el.dataset?.a&&el.closest('section.jr,section.chr,.shelf-pop')){const t=document.getElementById(el.id);if(t){t.focus({preventScroll:true});return}}
+  const shoreSummary=root.querySelector('.shore-alist > summary');
+  if(el.matches('.shore-alist > summary')){shoreSummary?.focus({preventScroll:true});return}
   const match=el.tagName==='SUMMARY'?root.querySelector('summary'):[...root.querySelectorAll('[data-a]')].find(b=>!b.disabled&&
     (el.dataset.sk?b.dataset.sk===el.dataset.sk:b.dataset.a===el.dataset.a&&b.dataset.i===el.dataset.i));
   if(el.closest('#kitchen-orders')){
@@ -10982,7 +11294,20 @@ function restoreTideFocus(el,root){
     (entry||nextAction||root.querySelector('[data-a="zoneBack"]'))?.focus();
     return;
   }
-  const nextRake=el.dataset.a==='rakeSand'?root.querySelector('[data-a="rakeSand"]'):null;
+  const nextRake=el.dataset.a==='rakeSand'?(el.closest('.shore-alist')?shoreSummary:root.querySelector('[data-a="rakeSand"]')):null;
+  if(el.closest('.tac')&&s.cb){
+    const action=el.dataset.a;
+    const fallback={
+      c_sel:'.foes button[aria-pressed="true"]',
+      c_cell:'.grid [tabindex="0"]',
+      c_will:'[data-a="c_menu"][data-i="Воля"]',
+      c_focus:'[data-a="c_spend"][data-i="0"]',
+      c_spend:'[data-a="c_spend"][data-i="0"]'
+    }[action]||'.cb-primary [data-a="c_end"]';
+    if(match)match.focus({preventScroll:true});
+    else root.querySelector(fallback)?.focus();
+    return;
+  }
   const fallback=nextRake||(root.id==='popl'?root.querySelector('.bpx'):root.id==='stage'?root.querySelector('[data-k="gather"]'):root.querySelector('summary'));
   (match||fallback)?.focus({preventScroll:true});
 }
@@ -10995,7 +11320,7 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action==='atmosObserve'||action?.startsWith('small')||action?.startsWith('manual')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=!!focused?.closest?.('.tac')||paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action==='atmosObserve'||action?.startsWith('small')||action?.startsWith('manual')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-alist > summary,.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
   const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
   const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
@@ -11082,7 +11407,7 @@ function aMark(root,old){if(RM()||!root||!root.querySelectorAll||!old.size)retur
 
 /* ============ v14: COMBAT ICONS ============ */
 function ib(a,i,o){const dis=!o.ok,u=o.url||icoURL(o.ic||'crate'),lab=String(o.lab||'').replace(/"/g,'&quot;');
-  return`<button type="button" class="ib${dis?' dis':''}${o.on?' on':''}${o.cls?' '+o.cls:''}" data-a="${a}" data-i="${i||''}"${dis?' aria-disabled="true"':''} aria-label="${lab}" ${TA(o.tip||lab)}>${u?`<img class="px" src="${u}" alt="" width="36" height="36">`:`<span class="ibt">${lab.slice(0,2)}</span>`}${o.txt?`<span class="ibx">${o.txt}</span>`:''}${o.ap?`<span class="apb">${o.ap}</span>`:''}${o.cnt!=null?`<span class="cnt">${o.cnt}</span>`:''}${o.cd?`<span class="cdo">${o.cd}</span>`:''}${o.sw?'<span class="swb">⇄</span>':''}</button>`}
+  return`<button type="button" class="ib${dis?' dis':''}${o.on?' on':''}${o.cls?' '+o.cls:''}" data-a="${a}" data-i="${i||''}"${dis?' aria-disabled="true"':''}${o.why?` aria-description="${esc(o.why)}"` : ''} aria-label="${lab}" ${TA(o.tip||lab)}>${u?`<img class="px" src="${u}" alt="" width="36" height="36">`:`<span class="ibt">${lab.slice(0,2)}</span>`}${o.txt?`<span class="ibx">${o.txt}</span>`:''}${o.ap?`<span class="apb">${o.ap}</span>`:''}${o.cnt!=null?`<span class="cnt">${o.cnt}</span>`:''}${o.cd?`<span class="cdo">${o.cd}</span>`:''}${o.sw?'<span class="swb">⇄</span>':''}</button>`}
 const guardPct=m=>{const c=s.cb;if(!c||!c.guard)return 0;const v=Math.min(60,15*c.guard);return m?v:Math.round(v/2)};
 function hvURL(){const w=s.eq.weapon;if(!w||!ICO[w])return icoURL('a_heavy');const f=wF(w);
   return pxURL('hv:'+w+f,()=>{const b=sprBuf(ICO[w],12,12);if(f&&WFRC[f]){const m=WFRC[f];b.p=b.p.map(c=>m[c]||c)}
@@ -14805,7 +15130,7 @@ function zinoviiFindButtons(){
 function zinoviiCardBody(){
   const {role}=MST.zinovii;
   const description=s.bdSeen?.smoke||s.b.smoke?MST.zinovii.d:'З «Мартина». Тепер живе біля маяка.';
-  const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+fishRecipeButtons()+quietLessonControls();
+  const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+brothLessonButton()+fishRecipeButtons()+quietLessonControls();
   const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons())+
     zinoviiTopicGroup('Знання',knowledge)+zinoviiTopicGroup('Знахідки',zinoviiFindButtons())+
     zinoviiTopicGroup('Допомога',holdOilHTML()+kitchenSetupControls()+
@@ -15605,6 +15930,12 @@ const TUT={
   tide:{n:'Приплив і відплив',ready:()=>s.f.tideSeen,body:'<p>Приблизно кожні 15 хвилин море відступає; відплив триває близько 5 хвилин. На березі з’являються калюжі, де можна збирати рибу та знахідки.</p><p>Час до зміни води показано у вкладці «Берег». Не потрібно чекати біля калюжі: займись іншими справами.</p>'},
   mussels:{n:'Мідії на камені',ready:()=>!!s.f.musselGathered,body:'<p>Коли вода спадає, з каменя можна зняти одну порцію мідій. Зібране залишається в торбі. На березі мідії також можна з’їсти через список дій.</p><p>Мідії відновлюють 6 здоров’я. У бою їх можна з’їсти з пояса за одне очко дії.</p>'},
   combat:{n:'Перший бій',ready:()=>s.f.crabWarn||s.f.crab1||s.cb,body:'<div class="tut-diagram" aria-hidden="true"><span class="tut-cell player">Ти<i></i></span><span class="tut-cell step">→</span><span class="tut-cell enemy">Ворог<i></i></span></div><p>Натискай на клітинку, щоб пересуватися, або обирай ворога для удару. Рух і атаки витрачають очки дії.</p><p>Зелені та червоні смужки під постатями показують здоров’я. Позначка над ворогом — його намір. Враховуй напрямок удару й відстань.</p><p>Коли завершиш дії, натисни «Кінець ходу»: вороги виконають свої дії, а твої очки відновляться.</p>'},
+  tacFocus:{n:'Фокус у бою',ready:focusOpen,body:`<p>Промах дає ${FOCUS.miss} пункти фокусу, а зосередження за 1 ОД — ${FOCUS.concentrate}. Твій базовий запас — ${FOCUS.baseMax}, ще по пункту за кожну одиницю Сприйняття понад ${FOCUS.freePer}. Перед атакою обери витрату: ${FOCUS_COSTS.slice(0,-1).map(n=>n+' за +'+focusBonus(n)+' в. п.').join(', ')} до звичайної межі точності. Витрата ${FOCUS.guaranteeCost} дає певне влучання по доступній цілі.</p><p>Невитрачені пункти лишаються до кінця бою. Вороги теж накопичують і витрачають фокус. Потужний удар збиває ${FOCUS.heavyLoss}, пісок — ${FOCUS.sandLoss}, оглушення — ${FOCUS.stunLoss}.</p>`},
+  tacWork:{n:'Прийоми зброї',ready:()=>focusOpen()&&s.floors.work,body:'<p>Вправляйся зі зброєю, щоб відкрити її прийоми. Відмах веслом відштовхує ворога. Якщо той вріжеться в перешкоду, він пропустить дію. Доступні прийоми знайдеш під кнопкою «Вміння» в бою.</p>'},
+  tacSling:{n:'Бій із пращею',ready:()=>focusOpen()&&s.f.dryRack&&!!s.floors.work&&has('sling'),body:'<p>Споряди пращу у вкладці «Герой». Для пострілу відійди від цілі щонайменше на клітинку. Скеля й туман перекривають огляд, ящики дають часткове укриття.</p>'},
+  tacWill:{n:'Воля в бою',ready:willOpen,body:'<p>Вольовий удар витрачає 1 волю і діє навіть при 0 ОД. Волю можна витрачати кілька разів за хід. Запас зберігається між боями. Зиновій навчить варити підбадьорливий відвар, який повертає 1 волю поза боєм.</p>'},
+  tacBreath:{n:'Другий подих',ready:WILL_ACTIONS.breath.ready,body:'<p>Другий подих повертає чверть максимального здоров’я за 1 волю. Доступний до завершення ходу навіть при 0 ОД.</p>'},
+  tacAbsolute:{n:'Абсолютна концентрація',ready:WILL_ACTIONS.absolute.ready,body:'<p>За 1 волю фокус відновлюється до твого максимуму. Витрату фокусу для наступної атаки обираєш самостійно.</p>'},
   hero:{n:'Спорядження героя',ready:()=>s.tabs.hero,body:'<p>У вкладці «Герой» переглядай здоров’я і спорядження. Натискай на предмети, щоб побачити їхні властивості або спорядити їх.</p><p>Риба й провізія відновлюють здоров’я поза боєм. Мідії, ліки та миттєві лікувальні страви можна використати з пояса в бою. Юшка відновлює сили поступово під час інших справ поза боєм.</p>'},
   kitchen:{n:'Кухня',ready:()=>s.tabs.kitchen,body:'<p>Відкрий кухню у вкладці «Маяк». Вибери відомий рецепт, перевір інгредієнти та приготуй їжу.</p><p>Картка покаже, коли й як діє страва. Юшка відновлює сили поступово поза боєм, а деякі страви додають очко дії на початку бою.</p>'},
   kitchenOrder:{n:'Замовлення Зиновію',ready:()=>s.f.kitchenOrderSeen,body:'<p>Зиновій готує по одній порції. Інгредієнти списуються на початку роботи понад запас у резерві. Якщо бракує сировини, замовлення чекає.</p><p>Можеш скасувати порції, які ще не почалися. Коли залишиш гру, Зиновій завершить уже оплачену порцію. Готові страви забери зі столу в кухні.</p>'},
@@ -15617,7 +15948,7 @@ const TUT={
   fishBite:{n:'Незвичайне клювання',ready:()=>s.f.fishBiteSeen,body:'<p>Якщо поплавець пірнув або волосінь натяглася, натисни на вудку й обери «Витягнути улов». Ця дія є також у списку дій на березі.</p><p>Звичайний улов уже в кошику. Можеш залишити волосінь і повернутися пізніше, закинути знову або відпустити.</p>'},
   map:{n:'Мапа й подорожі',ready:()=>s.tabs.map,body:'<p>На вкладці «Мапа» натисни на відоме місце, щоб відкрити його картку і вирушити туди.</p><p>Розмовляй із людьми, досліджуй місцевість та повертайся до маяка. Нові напрямки з’являються за ходом подій.</p>'}
 };
-const tutKnown=id=>!!(s.tutSeen||{})[id];
+const tutKnown=id=>id.startsWith('tac')?tutReady(id):!!(s.tutSeen||{})[id];
 const tutReady=id=>!!(TUT[id]&&TUT[id].ready());
 const tutIds=()=>Object.keys(TUT).filter(tutKnown);
 function tutOffer(id){if(!tutReady(id)||tutKnown(id))return;s.tutPending=s.tutPending||[];if(s.tutPending.includes(id))return;
@@ -15656,6 +15987,9 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   grotSanitize();
   medSanitize();
   shellCombatSanitize();
+  if(!s.will||typeof s.will!=='object'||Array.isArray(s.will))s.will=null;
+  tacticalProgress();
+  if(s.cb)loadCombatFocus(s.cb);
   smallSecretsSanitize();
   atmosphereSanitize();
   toolsSanitize();
@@ -15724,6 +16058,14 @@ function showTip(el,x,y){const t=el.getAttribute('data-tip'),d=$('tip');if(!t||!
 function hideTip(){const d=$('tip');if(d&&d.style)d.style.display='none';tipEl=null}
 document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)showTip(el,e.clientX,e.clientY);else if(tipEl)hideTip()});
 document.addEventListener('mousemove',e=>{if(tipEl)showTip(tipEl,e.clientX,e.clientY)});
+document.addEventListener('focusin',e=>{
+  const el=e.target;
+  if(el.matches?.('.tac button[data-tip]:focus-visible')){
+    const box=el.getBoundingClientRect();
+    showTip(el,box.left,box.bottom);
+  }
+});
+document.addEventListener('focusout',e=>{if(e.target===tipEl)hideTip()});
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const el=e.target.closest&&e.target.closest('[data-tip]');if(!el)return;
   if(!el.closest('button')){showTip(el,e.clientX,e.clientY);setTimeout(hideTip,4000);return}
   clearTimeout(lpT);lpF=0;const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{lpF=1;showTip(el,x,y)},450)});
@@ -15774,6 +16116,11 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.matches&&e.target.matches('input[data-rid]')){act('riddle',e.target.dataset.rid);render();save();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.dataset.a){e.preventDefault();act(e.target.dataset.a,e.target.dataset.i);render();save();return}
   if(s.cb&&!(e.target.matches&&e.target.matches('input'))){const K={ArrowUp:'0,-1',ArrowDown:'0,1',ArrowLeft:'-1,0',ArrowRight:'1,0',Home:'-1,-1',PageUp:'1,-1',End:'-1,1',PageDown:'1,1'};
+    if(K[e.key]&&e.key.startsWith('Arrow')&&e.target.dataset?.a==='c_cell'&&!e.shiftKey){
+      const [x,y]=e.target.dataset.i.split(',').map(Number),[dx,dy]=K[e.key].split(',').map(Number);
+      const next=document.querySelector(`.grid [data-i="${x+dx},${y+dy}"]`);
+      e.preventDefault();next?.focus();return;
+    }
     if(K[e.key]){e.preventDefault();act('c_mv',K[e.key]);render();save()}}});
 document.addEventListener('pointerdown',()=>{ptr=1;s.lastAct=Date.now()});
 document.addEventListener('keydown',()=>{s.lastAct=Date.now()},true);
