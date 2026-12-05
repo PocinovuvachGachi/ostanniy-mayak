@@ -87,6 +87,14 @@ function showTip(el,x,y){const t=el.getAttribute('data-tip'),d=$('tip');if(!t||!
 function hideTip(){const d=$('tip');if(d&&d.style)d.style.display='none';tipEl=null}
 document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)showTip(el,e.clientX,e.clientY);else if(tipEl)hideTip()});
 document.addEventListener('mousemove',e=>{if(tipEl)showTip(tipEl,e.clientX,e.clientY)});
+document.addEventListener('focusin',e=>{
+  const el=e.target;
+  if(el.matches?.('.tac button[data-tip]:focus-visible')){
+    const box=el.getBoundingClientRect();
+    showTip(el,box.left,box.bottom);
+  }
+});
+document.addEventListener('focusout',e=>{if(e.target===tipEl)hideTip()});
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const el=e.target.closest&&e.target.closest('[data-tip]');if(!el)return;
   if(!el.closest('button')){showTip(el,e.clientX,e.clientY);setTimeout(hideTip,4000);return}
   clearTimeout(lpT);lpF=0;const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{lpF=1;showTip(el,x,y)},450)});

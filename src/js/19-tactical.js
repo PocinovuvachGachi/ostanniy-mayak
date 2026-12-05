@@ -44,7 +44,7 @@ const WILL_ACTIONS={
 };
 function willWhy(id,u){
   const c=s.cb;
-  if(!WILL_ACTIONS[id]?.ready()||!c||c.over)return 'Дія ще недоступна.';
+  if(!WILL_ACTIONS[id]?.ready?.()||!c||c.over)return 'Дія ще недоступна.';
   if(!willNow())return 'Не вистачає волі.';
   if(id==='breath'&&s.h.hp>=maxHP())return 'Здоров’я повне.';
   if(id==='absolute'&&focusValue(c)===100)return 'Фокус повний.';

@@ -9,7 +9,7 @@ const url=process.env.BROWSER_GAME_URL||'file://'+path.join(__dirname,'../../doc
   try{
     for(const width of [360,390,1280]){
       const touch=width===390;
-      const page=await browser.newPage({viewport:{width,height:900},hasTouch:touch,
+      const page=await browser.newPage({viewport:{width,height:width===360?640:900},hasTouch:touch,
         reducedMotion:touch?'reduce':'no-preference',serviceWorkers:'block'});
       try{
         const errors=[];
@@ -32,7 +32,7 @@ const url=process.env.BROWSER_GAME_URL||'file://'+path.join(__dirname,'../../doc
         assert.equal(await action('c_will').count(),0);
         await page.evaluate(()=>{
           s.cb=null;s.f.crab1=1;s.f.zinovii=1;s.f.rats=1;s.f.willBrothCooked=1;
-          s.eq.weapon='oar';startFight('rats','test');const c=s.cb;
+          s.eq.weapon='oar';s.eq.ranged='sling';startFight('rats','test');const c=s.cb;
           c.map=['.......','.......','.......','.......'];c.hx=1;c.hy=1;
           c.u=[mkUnit('rat',2,1,1),mkUnit('rat',2,2,1)];c.sel=0;c.ap=1;s.dlg=[];
           render();
@@ -56,6 +56,14 @@ const url=process.env.BROWSER_GAME_URL||'file://'+path.join(__dirname,'../../doc
         await page.evaluate(()=>{s.cb.u[1].hp=1;render()});
         await press(action('c_will','strike'));
         assert.deepEqual(await page.evaluate(()=>[s.cb.ap,s.cb.focus,willNow(),s.cb.sel]),[0,0,0,0]);
+        if(width===360){
+          assert.equal(await page.evaluate(()=>document.activeElement.dataset.i),'Воля');
+          assert.equal(await page.evaluate(()=>{
+            const rect=document.activeElement.getBoundingClientRect();
+            return rect.top>=0&&rect.bottom<=innerHeight;
+          }),true);
+        }
+        assert.equal(await page.getByText('постріл 100%',{exact:true}).count(),0);
         await page.reload();
         assert.deepEqual(await page.evaluate(()=>[s.cb.ap,s.cb.focus,willNow(),s.cb.sel]),[0,0,0,0]);
         assert.equal(await action('c_spend','100').getAttribute('aria-pressed'),'true');

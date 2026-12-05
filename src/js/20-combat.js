@@ -70,10 +70,16 @@ function hookLanding(c,u){
   const nx=u.x+sgn(c.hx-u.x),ny=u.y+sgn(c.hy-u.y);
   return canStand(c,nx,ny,'walk')&&!unitAt(c,nx,ny)?[nx,ny]:null;
 }
+const trapAt=(c,x,y)=>c.traps.findIndex(t=>t.x===x&&t.y===y);
+const trapDamage=u=>Math.max(1,8+2*st('mech')+(s.h.ft.engineer?4:0)-uArm(u));
+const turnStatusDamage=u=>(u.burn?3:0)+(u.bleed?u.bleedD||2:0);
+function foeSurvivesMove(c,u,pos){
+  return !pos||pos[0]===u.x&&pos[1]===u.y||trapAt(c,...pos)<0||u.hp>turnStatusDamage(u)+trapDamage(u);
+}
 const foeHasStock=(c,u)=>c.u.some(v=>v.hp>0&&EN[v.t].struct&&(u.role!=='thief'||v.t==='stock'));
 function foeForecast(c,u){
   const T=EN[u.t],nil={possible:0,certain:0};
-  if(u.hp<=0||T.obj||T.ally||u.hid||u.stun||u.hp<=(u.burn?3:0)+(u.bleed?u.bleedD||2:0))return nil;
+  if(u.hp<=0||T.obj||T.ally||u.stun||u.hp<=turnStatusDamage(u))return nil;
   const [k,v,,rg]=uIntent(u),near=meleeAt(c,u.x,u.y),d=dist(u.x,u.y,c.hx,c.hy);
   if(u.role==='thief'&&u.loot||u.role&&foeHasStock(c,u)&&!near)return nil;
   if(u.t===SHELL_WIN&&k==='shellSweep'){
@@ -89,14 +95,17 @@ function foeForecast(c,u){
     return {possible:0,certain:pulled?damage(4,false,true):damage(6)};
   }
   if(FOE_MELEE.includes(k)){
-    if(!near&&!foeMovePlan(c,u,'melee')?.attack)return nil;
+    if(!near){
+      const plan=foeMovePlan(c,u,'melee');
+      if(!plan?.attack||!foeSurvivesMove(c,u,plan.best))return nil;
+    }
     const base=k==='charge'?v*(near?1:1.3):(k==='cold'&&s.rs.a_fog?Math.ceil(v/2):v)+packBonus(c,u);
     return {possible:damage(base*(u.wind?2:1),k==='cold',true),certain:0};
   }
   if(FOE_SHOTS.includes(k)&&!c.smoke){
     const range=rg||1;
     const pos=rangedAt(c,u.x,u.y,range)?[u.x,u.y]:foeMovePlan(c,u,'ranged',range)?.best;
-    if(pos&&rangedAt(c,...pos,range))return {possible:damage(v*oarWard(),k==='bolt',meleeAt(c,...pos)),certain:0};
+    if(pos&&rangedAt(c,...pos,range)&&foeSurvivesMove(c,u,pos))return {possible:damage(v*oarWard(),k==='bolt',meleeAt(c,...pos)),certain:0};
   }
   return nil;
 }
@@ -239,7 +248,7 @@ const ABL={
 };
 function abList(){if(s.cb?.win==='crab1'&&!focusOpen())return [];const L=[],w=s.eq.weapon,m1=wmLv(w)>=1;if(m1&&w==='oar')L.push('push');if(m1&&w==='harpoon')L.push('pull');if(m1&&w==='cleaver')L.push('sweep');if(m1&&w==='sabre')L.push('lunge');
   for(const id of['trip','shove','aimed','pin','roll','trap','shout'])if(s.h.ft[id])L.push(id);if(s.h.ft.cleave||s.h.ft.whirl)L.push('whirl');if(s.h.ft.qshot&&s.eq.ranged)L.push('qshot');if(s.h.ft.vanish)L.push('vanish');if(fuL('lantern')>=1&&s.cb&&(s.cb.win==='raid'||s.cb.win==='crab1'))L.push('beam');return L}
-function trapCheck(u){const c=s.cb;const i=c.traps.findIndex(t=>t.x===u.x&&t.y===u.y);if(i<0||isObj(u))return;c.traps.splice(i,1);const T=EN[u.t];const x=Math.max(1,8+2*st('mech')+(s.h.ft.engineer?4:0)-uArm(u));u.hp-=x;stunUnit(u);fxP({t:'txt',x:u.x,y:u.y,v:'−'+x,k:'hit'},80);cbLog(`${E(T.n)} потрапляє в капкан: −${x}, оглушений.`);if(u.hp<=0)kill(u)}
+function trapCheck(u){const c=s.cb;const i=trapAt(c,u.x,u.y);if(i<0||isObj(u))return;c.traps.splice(i,1);const T=EN[u.t];const x=trapDamage(u);u.hp-=x;stunUnit(u);fxP({t:'txt',x:u.x,y:u.y,v:'−'+x,k:'hit'},80);cbLog(`${E(T.n)} потрапляє в капкан: −${x}, оглушений.`);if(u.hp<=0)kill(u)}
 function pushUnit(u,n,hurt){const x0=u.x,y0=u.y;pushUnit0(u,n,hurt);if(u.x!==x0||u.y!==y0)fxP({t:'mv',x0,y0,x1:u.x,y1:u.y,d:180},120)}
 function pushUnit0(u,n,hurt){const c=s.cb,dx=sgn(u.x-c.hx),dy=sgn(u.y-c.hy),T=EN[u.t],mode=T.swim?'swim':'walk';
   for(let i=0;i<n;i++){const nx=u.x+dx,ny=u.y+dy,o=unitAt(c,nx,ny);
