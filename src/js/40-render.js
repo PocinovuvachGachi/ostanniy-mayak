@@ -601,6 +601,8 @@ function tideViewKey(){
 function restoreTideFocus(el,root){
   if(!root||el.isConnected||document.activeElement!==document.body)return;
   if(el.id&&!el.dataset?.a&&el.closest('section.jr,section.chr,.shelf-pop')){const t=document.getElementById(el.id);if(t){t.focus({preventScroll:true});return}}
+  const shoreSummary=root.querySelector('.shore-alist > summary');
+  if(el.matches('.shore-alist > summary')){shoreSummary?.focus({preventScroll:true});return}
   const match=el.tagName==='SUMMARY'?root.querySelector('summary'):[...root.querySelectorAll('[data-a]')].find(b=>!b.disabled&&
     (el.dataset.sk?b.dataset.sk===el.dataset.sk:b.dataset.a===el.dataset.a&&b.dataset.i===el.dataset.i));
   if(el.closest('#kitchen-orders')){
@@ -642,7 +644,7 @@ function restoreTideFocus(el,root){
     (entry||nextAction||root.querySelector('[data-a="zoneBack"]'))?.focus();
     return;
   }
-  const nextRake=el.dataset.a==='rakeSand'?root.querySelector('[data-a="rakeSand"]'):null;
+  const nextRake=el.dataset.a==='rakeSand'?(el.closest('.shore-alist')?shoreSummary:root.querySelector('[data-a="rakeSand"]')):null;
   if(el.closest('.tac')&&s.cb){
     const action=el.dataset.a;
     const fallback={
@@ -668,7 +670,7 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=!!focused?.closest?.('.tac')||paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action==='atmosObserve'||action?.startsWith('small')||action?.startsWith('manual')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=!!focused?.closest?.('.tac')||paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action==='atmosObserve'||action?.startsWith('small')||action?.startsWith('manual')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-alist > summary,.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
   const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
   const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');

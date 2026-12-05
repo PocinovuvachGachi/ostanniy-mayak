@@ -2784,10 +2784,27 @@ async function coast(page) {
     const wood=stage.locator('[data-sk="sand-sweep:5"] .rake-reward');
     A(await wood.evaluate(e=>e.getAttribute('src')===icoURL('wood')&&getComputedStyle(e).animationName==='none')
       &&await wet.evaluate(e=>e===document.activeElement),'плавник має власний спрайт, фокус переходить до другої ділянки');
+    // Знімок одразу після обробника кліку. Спрайт нагороди живе лише протягом ефекту.
+    await p.evaluate(()=>{
+      const capture=e=>{
+        if(!e.target.closest('.shore-alist [data-a="rakeSand"][data-i="4"]'))return;
+        document.removeEventListener('click',capture);
+        const glass=document.querySelector('[data-sk="sand-sweep:4"] .rake-reward');
+        window.wetRakeResult={
+          sprite:glass?.getAttribute('src')===icoURL(ODI.seaglass),
+          shelf:shelfItems().includes('seaglass')&&s.oddNew===1&&!s.dlg.length,
+          focus:document.activeElement?.matches('.shore-alist > summary')
+        };
+      };
+      document.addEventListener('click',capture);
+    });
     await list.locator('[data-a="rakeSand"][data-i="4"]').click();
-    const glass=stage.locator('[data-sk="sand-sweep:4"] .rake-reward');
-    A(await glass.evaluate(e=>e.getAttribute('src')===icoURL(ODI.seaglass))&&await p.evaluate(()=>s.odd.seaglass&&s.oddNew===1&&!s.dlg.length)
-      &&await list.locator('summary').evaluate(e=>e===document.activeElement),'знахідка зі списку потрапляє на полицю, зберігає фокус і власний спрайт');
+    const wetRakeResult=await p.evaluate(()=>window.wetRakeResult);
+    A(wetRakeResult?.sprite&&wetRakeResult.shelf&&wetRakeResult.focus,
+      'знахідка зі списку потрапляє на полицю, зберігає фокус і власний спрайт '+JSON.stringify(wetRakeResult));
+    await p.evaluate(()=>render());
+    A(await list.locator('summary').evaluate(e=>e===document.activeElement),
+      'фокус на заголовку списку переживає фоновий рендер після знахідки');
     A(await p.evaluate(()=>document.documentElement.scrollWidth<=390),'одночасні точки й список не розширюють сторінку');
     await p.close();
   }
