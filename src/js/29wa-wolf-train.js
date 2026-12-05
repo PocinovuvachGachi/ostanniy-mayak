@@ -44,7 +44,8 @@ function wolfBite(c,u,tg){fxP({t:'bump',x0:u.x,y0:u.y,x1:tg.x,y1:tg.y},110);if(M
   if(c.wcmd==='grab'&&wHas('grab')&&tg.hp>0&&!EN[tg.t].boss){tg.pin=Math.max(tg.pin||0,1);cbLog(`${u.nm} притискає ${E(EN[tg.t].n.toLowerCase())} до землі!`)}
   if(tg.hp<=0)kill(tg)}
 /* «До ноги!»: частину ударів по героєві бере вовк */
-function wolfBlock(c,u,dmg){if(c.wcmd!=='heel'||!wHas('heel'))return false;const w=c.u.find(v=>v.t==='wolfpet'&&v.hp>0&&dist(v.x,v.y,c.hx,c.hy)<=1);if(!w||Math.random()>.35)return false;
+const wolfInterceptor=c=>c.wcmd==='heel'&&wHas('heel')&&c.u.find(v=>v.t==='wolfpet'&&v.hp>0&&dist(v.x,v.y,c.hx,c.hy)<=1);
+function wolfBlock(c,u,dmg){const w=wolfInterceptor(c);if(!w||Math.random()>.35)return false;
   const d=Math.max(1,Math.round(dmg));w.hp-=d;fxP({t:'txt',x:w.x,y:w.y,v:'−'+d,k:'hurt'},130);cbLog(`${w.nm} кидається між тобою й ${E(EN[u.t].n.toLowerCase())}: −${d}.`);if(w.hp<=0)kill(w);return true}
 function wolfCmdHTML(c){const w=c.u.find(v=>v.t==='wolfpet'&&v.hp>0);if(!w||!(wHas('grab')||wHas('heel')))return'';
   const L=[['','сам'],...(wHas('grab')?[['grab','хапай мою ціль']]:[]),...(wHas('heel')?[['heel','до ноги']]:[])];

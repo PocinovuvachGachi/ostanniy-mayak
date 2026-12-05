@@ -77,35 +77,53 @@ function foeSurvivesMove(c,u,pos){
   return !pos||pos[0]===u.x&&pos[1]===u.y||trapAt(c,...pos)<0||u.hp>turnStatusDamage(u)+trapDamage(u);
 }
 const foeHasStock=(c,u)=>c.u.some(v=>v.hp>0&&EN[v.t].struct&&(u.role!=='thief'||v.t==='stock'));
+const ambushRevealsNearby=(c,u)=>dist(u.x,u.y,c.hx,c.hy)<=2;
+const adjacentAlly=(c,u)=>c.u.find(v=>EN[v.t].ally&&v.hp>0&&dist(v.x,v.y,u.x,u.y)<=1);
+const heroCanParry=()=>s.eq.weapon==='sabre';
 function foeForecast(c,u){
-  const T=EN[u.t],nil={possible:0,certain:0};
+  const T=EN[u.t],nil={possible:0,certain:0,focusHits:0};
   if(u.hp<=0||T.obj||T.ally||u.stun||u.hp<=turnStatusDamage(u))return nil;
   const [k,v,,rg]=uIntent(u),near=meleeAt(c,u.x,u.y),d=dist(u.x,u.y,c.hx,c.hy);
-  if(u.role==='thief'&&u.loot||u.role&&foeHasStock(c,u)&&!near)return nil;
+  const stock=u.role&&foeHasStock(c,u);
+  if(u.role==='thief'&&u.loot||stock&&!near)return nil;
+  const earlierActor=c.u.slice(0,c.u.indexOf(u)).some(v=>v.hp>0&&!isObj(v));
+  const conditional=earlierActor||stock||u.hid&&!ambushRevealsNearby(c,u);
+  const damageForecast=(damage,accurate,depends=false,focus=false)=>{
+    const certain=accurate&&!conditional&&!depends;
+    return {possible:certain?0:damage,certain:certain?damage:0,focusHits:Number(focus&&!u.hid)};
+  };
+  const fullFocus=enemyFocusSpend(u)===100;
+  const meleeForecast=(damage,depends=false)=>damageForecast(damage,fullFocus,
+    depends||!!wolfInterceptor(c)||heroCanParry(),fullFocus);
   if(u.t===SHELL_WIN&&k==='shellSweep'){
-    return shellZoneHas(u,c.hx,c.hy)?{possible:0,certain:foeDamage(c,u,v,false,near)}:nil;
+    return shellZoneHas(u,c.hx,c.hy)?damageForecast(foeDamage(c,u,v,false,near),true):nil;
   }
   if(c.hidden)return nil;
   const damage=(base,ign=false,close=near)=>foeDamage(c,u,base,ign,close);
-  if(k==='wave')return d<=rg?{possible:0,certain:damage(v*oarWard())}:nil;
+  if(k==='wave')return d<=rg?damageForecast(damage(v*oarWard()),true):nil;
   if(k==='hook'){
-    if(near)return {possible:damage(7*(u.wind?2:1)),certain:0};
+    if(near)return meleeForecast(damage(7*(u.wind?2:1)));
     if(!rangedAt(c,u.x,u.y,rg))return nil;
     const pulled=hookLanding(c,u);
-    return {possible:0,certain:pulled?damage(4,false,true):damage(6)};
+    return damageForecast(pulled?damage(4,false,true):damage(6),true);
   }
   if(FOE_MELEE.includes(k)){
+    const ally=u.t!==SHELL_WIN&&adjacentAlly(c,u);
+    if(ally&&!near&&!earlierActor)return nil;
     if(!near){
       const plan=foeMovePlan(c,u,'melee');
       if(!plan?.attack||!foeSurvivesMove(c,u,plan.best))return nil;
     }
     const base=k==='charge'?v*(near?1:1.3):(k==='cold'&&s.rs.a_fog?Math.ceil(v/2):v)+packBonus(c,u);
-    return {possible:damage(base*(u.wind?2:1),k==='cold',true),certain:0};
+    return meleeForecast(damage(base*(u.wind?2:1),k==='cold',true),!near||!!ally);
   }
   if(FOE_SHOTS.includes(k)&&!c.smoke){
     const range=rg||1;
     const pos=rangedAt(c,u.x,u.y,range)?[u.x,u.y]:foeMovePlan(c,u,'ranged',range)?.best;
-    if(pos&&rangedAt(c,...pos,range)&&foeSurvivesMove(c,u,pos))return {possible:damage(v*oarWard(),k==='bolt',meleeAt(c,...pos)),certain:0};
+    if(pos&&rangedAt(c,...pos,range)&&foeSurvivesMove(c,u,pos)){
+      const moves=pos[0]!==u.x||pos[1]!==u.y;
+      return damageForecast(damage(v*oarWard(),k==='bolt',meleeAt(c,...pos)),fullFocus,moves,fullFocus);
+    }
   }
   return nil;
 }
@@ -113,8 +131,8 @@ function cbForecast(c){
   setGrid(c);
   return c.u.reduce((sum,u)=>{
     const f=foeForecast(c,u);
-    return {possible:sum.possible+f.possible,certain:sum.certain+f.certain};
-  },{possible:0,certain:0});
+    return {possible:sum.possible+f.possible,certain:sum.certain+f.certain,focusHits:sum.focusHits+f.focusHits};
+  },{possible:0,certain:0,focusHits:0});
 }
 function cbThreat(c){const {possible,certain}=cbForecast(c);return possible+certain}
 const FAM={leech:'eel',urchin:'crab',harpooner:'silent',medic:'silent',wolf:'fog',gullking:'gull',icedrowned:'fog',toad:'eel',crab:'crab',bigcrab:'crab',crabking:'crab',gull:'gull',eel:'eel',scout:'silent',brute:'silent',gnat:'silent',rat:'silent',hound:'silent',smuggler:'silent',wraith:'fog',drowned:'fog',witch:'fog',heart:'fog',shark:'shark',sentinel:'stone'};
@@ -386,7 +404,7 @@ function foeConcentrate(u,message){
   }
 }
 function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);if(u.t==='wolfpet'){wolfAct(c,u);return}if(T.ally){allyAct(c,u);return}
-  if(u.hid){if(dist(u.x,u.y,c.hx,c.hy)<=2||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
+  if(u.hid){if(ambushRevealsNearby(c,u)||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
   if(u.burn>0){u.burn--;u.hp-=3;cbLog(`${E(T.n)} горить: −3.`);fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.bleed>0){u.bleed--;const bd=u.bleedD||2;u.hp-=bd;cbLog(`${E(T.n)} стікає кров’ю: −${bd}.`);fxP({t:'txt',x:u.x,y:u.y,v:'−'+bd,k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.stun){u.stun=0;if(u.t===SHELL_WIN&&u.shellPhase==='open')u.shellPhase=u.hp<22?'guard':'';unitTurnDone(u);cbLog(`${E(T.n)} оговтується й пропускає дію.`);return}
@@ -405,11 +423,11 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
     const spend=enemyFocusSpend(u);
     if(!attackRoll(u,focusChance(ch,spend,95),spend)){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.wind=0;u.weak=0;
       if(s.eq.weapon&&Math.random()*100<3*s.h.k.melee+(s.h.ft.riposte?15:0)){cbLog('Контрудар!');dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m')}return false}
-    if(s.eq.weapon==='sabre'&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
+    if(heroCanParry()&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
     const x=hurtHero(dmg*(u.wind?2:1),ign);if(x>0&&(u.wind||k==='charge'))focusAdd(c,-30);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
   if(u.t===SHELL_WIN){shellEnemyAct(c,u,k,v,near,strike,hurtHero);return}
-  const al=c.u.find(v=>EN[v.t].ally&&v.hp>0&&dist(v.x,v.y,u.x,u.y)<=1);
-  if(al&&['hit','cold','wrap','charge'].includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
+  const al=adjacentAlly(c,u);
+  if(al&&FOE_MELEE.includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
   if(STANCE[k]){}
   else if(k==='charge'){const d0=dist(u.x,u.y,c.hx,c.hy);if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;if(near()){const far=d0>=2;if(far)cbLog(`${E(T.n)} кидається стрибком!`);strike(v*(far?1.3:1))}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
   else if(k==='hook'){if(!near()&&rangedAt(c,u.x,u.y,rg)){fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);

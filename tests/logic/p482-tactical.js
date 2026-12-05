@@ -132,5 +132,67 @@ u=mkUnit(SHELL_WIN,4,2,1);c.u=[u];u.shellPhase='sweep';u.shellTarget=[c.hx,c.hy]
 const expected=cbForecast(c);
 const before=s.h.hp;enemyAct(c,u);
 A(expected.certain>0&&before-s.h.hp===expected.certain&&c.focus===70&&u.shellPhase==='open','гарантована зона крізь дим і тінь');
+
+function enemyFixture(type,x=2){
+  s=fresh();s.f.crab1=1;
+  const [fight]=arena(),foe=mkUnit(type,x,1,1);
+  fight.u=[foe];
+  return [fight,foe];
+}
+for(const [type,x] of [['crab',2],['scout',4]]){
+  for(const focus of [75,100]){
+    [c,u]=enemyFixture(type,x);u.focus=focus;
+    const forecast=cbForecast(c),damage=forecast.possible+forecast.certain,before=s.h.hp;
+    A(damage>0&&(focus===100?forecast.certain===damage&&forecast.focusHits===1:
+      forecast.possible===damage&&forecast.focusHits===0),'класифікація '+type+' '+focus);
+    Math.random=()=>.999;enemyAct(c,u);
+    A(before-s.h.hp===(focus===100?damage:0)&&u.focus===(focus===100?0:15),'виконання '+type+' '+focus);
+  }
+}
+for(const focus of [75,100]){
+  [c,u]=enemyFixture('scout',4);u.focus=focus;c.smoke=1;
+  const before=s.h.hp;
+  A(cbThreat(c)===0&&cbForecast(c).focusHits===0,'дим прибирає прогноз пострілу '+focus);
+  enemyAct(c,u);
+  A(s.h.hp===before&&u.focus===focus,'у диму немає влучання чи списання '+focus);
+}
+[c,u]=enemyFixture('crab');u.focus=100;
+const scout=mkUnit('scout',4,1,1);scout.focus=100;
+c.u.unshift(scout);
+A(foeForecast(c,u).possible>0&&foeForecast(c,u).focusHits===1&&!foeForecast(c,u).certain,
+  'пізніша атака з 100 фокусу залежить від попередньої дії');
+c.u.shift();
+s.eq.weapon='sabre';
+A(cbForecast(c).possible>0&&!cbForecast(c).certain&&cbForecast(c).focusHits===1,'шабля може відбити точний удар');
+let beforeIntercept=s.h.hp;Math.random=()=>0;enemyAct(c,u);
+A(s.h.hp===beforeIntercept&&u.focus===0,'відбиття шаблею після списання 100 фокусу');
+
+[c,u]=enemyFixture('crab');u.focus=100;
+s.wolf={tr:{heel:1}};c.wcmd='heel';
+const interceptor=mkUnit('wolfpet',1,2,1);c.u.push(interceptor);
+A(cbForecast(c).possible>0&&!cbForecast(c).certain&&cbForecast(c).focusHits===1,'вовк може перехопити точний удар');
+let guardHP=interceptor.hp;beforeIntercept=s.h.hp;enemyAct(c,u);
+A(s.h.hp===beforeIntercept&&interceptor.hp<guardHP&&u.focus===100,'перехоплення вовком до списання фокусу');
+
+[c,u]=enemyFixture('crab');u.focus=100;
+const ally=mkUnit('militia',2,2,1);c.u.push(ally);
+A(cbForecast(c).possible>0&&!cbForecast(c).certain,'ворог може обрати союзника замість героя');
+guardHP=ally.hp;beforeIntercept=s.h.hp;enemyAct(c,u);
+A(s.h.hp===beforeIntercept&&ally.hp<guardHP&&u.focus===100,'атака союзника перед кидком по героєві');
+[c,u]=enemyFixture('crab',4);u.focus=100;c.u.push(mkUnit('militia',4,2,1));
+A(cbThreat(c)===0,'віддалений ворог обирає сусіднього союзника');
+
+for(const type of ['harpooner','heart']){
+  for(const [distance,roll] of [[2,.999],[3,.999],[3,.1]]){
+    [c,u]=enemyFixture(type,1+distance);u.hid=1;u.focus=100;
+    const forecast=cbForecast(c),before=s.h.hp,damage=forecast.certain+forecast.possible;
+    A(damage>0&&forecast.focusHits===0&&(distance===2?forecast.certain===damage:forecast.possible===damage),
+      'прогноз засідки '+type+' на відстані '+distance);
+    Math.random=()=>roll;enemyAct(c,u);
+    const revealed=distance===2||roll<.35;
+    A(!u.hid===revealed&&before-s.h.hp===(revealed?damage:0)&&u.focus===100,
+      'фактичне розкриття '+type+' на відстані '+distance+' кидок '+roll);
+  }
+}
 console.log('fails',fails);
 `);
