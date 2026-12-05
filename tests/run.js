@@ -35,6 +35,7 @@ for (const f of files) {
 if (only !== 'logic') {
   const browserRuns = require('./browser.js').map(suite => ['browser.js', suite]);
   browserRuns.push([path.join('browser', 'p4710.js')]);
+  browserRuns.push([path.join('browser', 'p482.js')]);
   for (const [f, ...args] of browserRuns) {
     const label = [f, ...args].join(' ');
     const started = Date.now();

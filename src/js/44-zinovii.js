@@ -43,7 +43,7 @@ function zinoviiFindButtons(){
 function zinoviiCardBody(){
   const {role}=MST.zinovii;
   const description=s.bdSeen?.smoke||s.b.smoke?MST.zinovii.d:'З «Мартина». Тепер живе біля маяка.';
-  const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+fishRecipeButtons()+quietLessonControls();
+  const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+brothLessonButton()+fishRecipeButtons()+quietLessonControls();
   const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons())+
     zinoviiTopicGroup('Знання',knowledge)+zinoviiTopicGroup('Знахідки',zinoviiFindButtons())+
     zinoviiTopicGroup('Допомога',holdOilHTML()+kitchenSetupControls()+

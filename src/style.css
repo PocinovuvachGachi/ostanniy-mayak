@@ -1407,3 +1407,15 @@ button.nw[data-q="opt"]::after{display:none}
 .med-known{display:flex;align-items:flex-start;gap:.65rem;margin:.65rem 0}
 .med-known img{flex:0 0 auto}
 .med-known p{margin:.2rem 0}
+
+/* Постійні бойові дії під полем, ситуативні дії в окремих групах. */
+.cb-controls{display:grid;gap:8px;margin:8px 0}
+.cb-primary{margin:0}
+.cb-resource{background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--rule);border-radius:6px;padding:6px 8px}
+.cb-resource p,.cb-forecast p{margin:4px 0}
+.cb-resource .bar{margin:3px 0 5px}
+.cb-options,.cb-menu{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}
+.cb-options button,.cb-menu button,.cb-resource>button{min-height:44px}
+.cb-options [data-a="c_spend"]{min-width:40px;padding-inline:6px}
+.tac button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.cb-context[hidden]{display:none}

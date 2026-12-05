@@ -327,6 +327,7 @@ async function settlement(page) {
     A(await p.locator('#nh-orders button[type="submit"]').count()===1,'після reload форма на місці · '+width);
     // Бій: кнопка простої сітки, статус, рух не відбувається.
     await p.evaluate(()=>{s.localZone='';startFight('rats','x');const c=s.cb;c.hx=1;c.hy=3;c.u=c.u.slice(0,1);c.u[0].x=4;c.u[0].y=3;c.sel=0;render()});
+    await p.getByRole('button',{name:'Пояс і ранець',exact:true}).click();
     const sn=p.locator('[data-a="c_snare"]');await sn.waitFor();await sn.click();
     A(await p.evaluate(()=>s.cb.u[0].snare===1&&s.inv.snare===1)&&(await p.locator('#main').innerText()).includes('заплутаний'),'проста сітка в бою · '+width);
     A(await noScroll(),'бій без горизонтальної прокрутки · '+width);
@@ -3050,6 +3051,7 @@ async function coast(page) {
     await p.evaluate(()=>{s.tabs.hero=1;s.h.bg='old';s.tab='hero';s.nv.bag=1;s.ht='bag';render()});
     A(await p.locator('#main [data-a="use"][data-i="mussel"]').isVisible(),'інгредієнт відображається у чинній торбі');
     await p.evaluate(()=>{s.h.hp=5;startFight('crab1','crab1');window.apBefore=s.cb.ap;render()});
+    await p.getByRole('button',{name:'Пояс і ранець',exact:true}).click();
     await p.locator('#main [data-a="c_item"][data-i="mussel"]').click();
     A(await p.evaluate(()=>s.h.hp===11&&s.cb.ap===apBefore-1&&s.inv.mussel===1),'у бою мідії відновлюють 6 HP за 1 ОД з пояса');
     await p.close();
