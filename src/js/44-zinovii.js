@@ -110,20 +110,77 @@ function rethinkPlan(){
   for(const f of FT)if(h.ft[f.id])fp+=featPrice(f.id);
   return {a,k,pts,sp,fp};
 }
+// Чернетка зберігає лише послідовність виборів. Бюджет і передумови
+// переобчислюються з чинного героя при кожній зміні й підтвердженні.
+function rethinkBuild(steps){
+  const plan=rethinkPlan(),h=s.h;
+  if(!plan||!Array.isArray(steps))return null;
+  plan.pts+=h.pts;plan.sp+=h.sp;plan.fp+=h.fp;plan.ft={};
+  for(const step of steps)if(!rethinkBuy(plan,step))return null;
+  return plan;
+}
+function rethinkBuy(plan,step){
+  if(typeof step!=='string')return false;
+  const [group,id]=step.split('/');
+  if(group==='attr'&&Object.hasOwn(plan.a,id)){
+    const cost=attrPrice(plan.a[id]+1);
+    if(plan.pts<cost)return false;
+    plan.pts-=cost;plan.a[id]++;return true;
+  }
+  if(group==='skill'&&Object.hasOwn(plan.k,id)&&plan.sp>0&&plan.k[id]<skillCap()){
+    plan.sp--;plan.k[id]++;return true;
+  }
+  if(group!=='feat'||!s.nv.tal)return false;
+  const f=FT.find(v=>v.id===id);
+  if(!f||plan.ft[id]||plan.fp<featPrice(id)||(f.pre||[]).some(k=>!plan.ft[k]))return false;
+  for(const [key,min] of Object.entries(f.req)){
+    const value=plan.a[key]??(plan.k[key]+(key==='stealth'?eqv('stealth')+(plan.ft.shadow?2:0):key==='speech'&&plan.ft.tongue?2:key==='mech'&&s.rs.mech?1:0));
+    if(value<min)return false;
+  }
+  if(f.tier>1&&!FT.some(v=>v.br===f.br&&v.tier===f.tier-1&&plan.ft[v.id]))return false;
+  plan.fp-=featPrice(id);plan.ft[id]=1;return true;
+}
+function rethinkDialog(steps,section){
+  const p=rethinkBuild(steps);
+  if(!p)return;
+  const buttons=[];
+  if(section==='attr'||section==='skill'){
+    for(const [k,v] of Object.entries(section==='attr'?p.a:p.k)){
+      const cost=section==='attr'?attrPrice(v+1):1;
+      if(section==='attr'?p.pts>=cost:p.sp&&v<skillCap())buttons.push([SN[k]+' '+v+' → '+(v+1)+' · '+cost,'rethink',section+'/'+k]);
+    }
+  }else if(section==='feat'){
+    for(const f of FT)if(rethinkBuy({...p,ft:{...p.ft}},'feat/'+f.id))buttons.push([U(f.n)+' · '+featPrice(f.id),'rethink','feat/'+f.id]);
+  }
+  for(const [key,name] of [['attr','Характеристики'],['skill','Уміння'],['feat','Таланти']])if(key!==section&&(key!=='feat'||s.nv.tal))buttons.push([name,'rethink',key]);
+  if(steps.length)buttons.push(['Скасувати останню зміну','rethink','undo']);
+  buttons.push(['Підтвердити за один знак','rethink','confirm'],['Скасувати','dlgok']);
+  const values=obj=>Object.entries(obj).map(([k,v])=>SN[k]+' '+v).join(', ');
+  return {k:'story',title:'Перерозподіл у Зиновія',rethink:true,steps,section,
+    body:`<p>${values(p.a)}</p><p>${values(p.k)}</p><p>Таланти: ${FT.filter(f=>p.ft[f.id]).map(f=>U(f.n)).join(', ')||'ще не вибрано'}.</p><p>Залишиться очок характеристик: ${p.pts}, умінь: ${p.sp}, талантів: ${p.fp}.</p>`,btns:buttons};
+}
 function rethink(mode){
   if(!zinoviiCardContext()||s.cb||s.raid||MG||!s.nv.grow||!(s.h.rethinkSigns>0))return;
-  const plan=rethinkPlan();
-  if(!plan||!(plan.pts+plan.sp+plan.fp))return;
-  if(mode==='preview'&&!s.dlg.length){
-    dlg({k:'story',rethink:true,title:'Перерозподіл у Зиновія',
-      body:`<p>За один Знак переосмислення ти повернеш очки характеристик (${plan.pts}), умінь (${plan.sp}) і талантів (${plan.fp}). Здібності походження залишаться з тобою.</p>`,
-      btns:[['Підтвердити','rethink','confirm'],['Скасувати','dlgok']]});
-  }else if(mode==='confirm'&&s.dlg[0]?.rethink){
-    const h=s.h;
-    h.retrainedCon=(h.retrainedCon||0)+h.a.con-plan.a.con;
-    h.a=plan.a;h.k=plan.k;h.ft={};
-    h.pts+=plan.pts;h.sp+=plan.sp;h.fp+=plan.fp;
-    h.hp=Math.min(h.hp,maxHP());h.rethinkSigns--;s.dlg.shift();
-    save();dirty=1;
+  const current=s.dlg[0];
+  if(mode==='preview'&&!current){
+    const refund=rethinkPlan();
+    if(refund&&refund.pts+refund.sp+refund.fp)dlg(rethinkDialog([],'attr'));
+    return;
   }
+  if(!current?.rethink||!current.btns.some(b=>b[1]==='rethink'&&b[2]===mode))return;
+  const steps=current.steps.slice();
+  if(mode==='confirm'){
+    const p=rethinkBuild(steps);if(!p)return;
+    const h=s.h;
+    h.retrainedCon=Math.max(0,(h.retrainedCon||0)+h.a.con-p.a.con);
+    Object.assign(h,p);h.hp=Math.min(h.hp,maxHP());h.rethinkSigns--;s.dlg.shift();
+  }else{
+    let section=current.section;
+    if(mode==='undo')steps.pop();
+    else if(mode.includes('/'))steps.push(mode);
+    else section=mode;
+    const next=rethinkDialog(steps,section);if(!next)return;
+    s.dlg[0]=next;
+  }
+  save();dirty=1;
 }

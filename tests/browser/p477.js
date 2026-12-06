@@ -75,11 +75,30 @@ module.exports=async function checkP477(page,A){
     await fits('верстак');await shot('08-патина');
     const screen=await p.context().newCDPSession(p);
     const stroke=async (from,to)=>{
-      const r=await surface.evaluate(el=>{el.scrollIntoView({block:'nearest'});return el.getBoundingClientRect().toJSON()});
-      const at=([x,y])=>({x:r.x+r.width*x,y:r.y+r.height*y});
-      const a=at(from),b=at(to);
+      await surface.scrollIntoViewIfNeeded();
+      const point=async ([x,y])=>surface.evaluate((el,{x,y})=>{
+        const r=el.getBoundingClientRect();
+        return {x:r.left+x*r.width,y:r.top+y*r.height};
+      },{x,y});
+      let a=await point(from),b=await point(to);
       if(touch){
-        await screen.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a]});
+        // Вкладена прокрутка може змістити аркуш між виміром і touchStart.
+        // Повторюємо лише дотик, який узагалі не дістався медальйона.
+        for(let attempt=0;attempt<3;attempt++){
+          await p.evaluate(()=>document.addEventListener('pointerdown',e=>{
+            window.medTouchSurface=!!e.target.closest('[data-med-side]');
+          },{once:true,capture:true}));
+          await screen.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a]});
+          const start=await p.evaluate(()=>({hit:window.medTouchSurface,
+            captured:!!medStroke?.el.hasPointerCapture(medStroke.pointer)}));
+          if(start.hit){
+            if(!start.captured)throw Error('Медальйон не захопив дотик '+width);
+            break;
+          }
+          await screen.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+          if(attempt===2)throw Error('Дотик не дістався медальйона '+width);
+          await surface.scrollIntoViewIfNeeded();a=await point(from);b=await point(to);
+        }
         for(let i=1;i<=7;i++)await screen.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
           x:a.x+(b.x-a.x)*i/7,y:a.y+(b.y-a.y)*i/7
         }]});

@@ -16,5 +16,14 @@ rethink('preview');rethink('confirm');rethink('confirm');
 check(s.h.rethinkSigns===0&&s.h.pts===1&&s.h.fp===2&&s.h.sp===1,'повернення очок один раз');
 check(s.h.a.con===3&&s.h.k.craft===1&&s.h.bg==='carpenter','походження');
 act('attr','con');check(s.h.hp===hp,'повторна купівля CON без лікування');
+s.h.rethinkSigns=3;
+rethink('preview');rethink('attr/str');
+check(s.h.a.str===3&&s.h.rethinkSigns===3,'чернетка не змінює героя');
+rethink('undo');rethink('attr/dex');rethink('confirm');
+check(s.h.a.dex===3&&s.h.hp===hp&&s.h.retrainedCon===1,'замість витривалості обрано спритність');
+rethink('preview');rethink('attr/con');rethink('confirm');
+check(s.h.a.con===4&&s.h.hp===hp&&!s.h.retrainedCon,'повторне вкладення в чернетці без лікування');
+rethink('preview');rethink('attr/con');rethink('confirm');
+check(s.h.hp===hp&&!s.h.retrainedCon,'повторний цикл не накопичує компенсацію');
 console.log('fails',fails)
 })()`);

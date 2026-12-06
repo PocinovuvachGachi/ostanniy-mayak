@@ -63,7 +63,8 @@ function progSnap(){const at=Object.values(s.h.a).reduce((a,b)=>a+b,0)-A0+(s.h.p
 function dialogs(){let g=0;while((s.dlg||[]).length&&g++<30){const d=s.dlg[0];if(d.title)mark('dlg:'+d.title,'діалог: '+d.title,0);wait(P.read);
   if(d.bgsel){act('bg',Object.keys(BGS)[0]);continue}
   const prep=d.crabw&&s.h.hp<maxHP()*.8&&d.btns?.find(b=>b[1]==='crabPrepare');
-  const b=prep||d.btns?.[0];if(b){acts++;act(b[1],b[2]);if(s.cb)fight();continue}act('dlgok')}}
+  const stayHere=localCurrent()&&d.btns?.some(b=>b[1]==='novgo')&&d.btns.find(b=>b[1]==='dlgok');
+  const b=prep||stayHere||d.btns?.[0];if(b){acts++;act(b[1],b[2]);if(s.cb)fight();continue}act('dlgok')}}
 let fightActs=0;const _act=act;act=(a,i)=>{
   if(s.cb)fightActs++;
   const tracked=MARTIN&&(a==='holdOil'||a==='buy'&&['glass','oil'].includes(i)||a==='craft'&&['winchRestore','lamp','storm'].includes(i));
@@ -79,9 +80,9 @@ function fight(){if(${!!process.env.SIMSNAP}&&s.cb)console.log('SNAP '+JSON.stri
   rec('fight:'+enc,{won:(s.c.wins||0)>w0,hp,max,end:s.h.hp,weapon,actions:fightActs});
   wait(fightActs*P.fightStep+10);mark('fight:'+(s.c.wins||0),'перемог у боях: '+(s.c.wins||0),0)}
 /* герой: очки характеристик, умінь, таланти; спорядження */
-function hero(){let g=0;while(s.h.pts>0&&g++<20){const k=Object.keys(s.h.a).sort((a,b)=>s.h.a[a]-s.h.a[b])[0];A('attr',k,1)}
-  g=0;while(s.h.sp>0&&g++<20){const k=Object.keys(s.h.k).filter(k=>s.h.k[k]<skillCap()).sort((a,b)=>s.h.k[a]-s.h.k[b])[0];if(!k)break;A('skill',k,1)}
-  g=0;while(s.h.fp>0&&g++<5){const f=FT.find(f=>tVis(f)&&featOk(f));if(!f)break;A('feat',f.id,2)}}
+function hero(){let g=0;while(s.nv.grow&&s.h.pts>0&&g++<20){const k=Object.keys(s.h.a).sort((a,b)=>s.h.a[a]-s.h.a[b])[0];if(s.h.pts<attrPrice(s.h.a[k]+1))break;A('attr',k,1)}
+  g=0;while(s.nv.grow&&s.h.sp>0&&g++<20){const k=Object.keys(s.h.k).filter(k=>s.h.k[k]<skillCap()).sort((a,b)=>s.h.k[a]-s.h.k[b])[0];if(!k)break;A('skill',k,1)}
+  g=0;while(s.nv.tal&&s.h.fp>0&&g++<5){const f=FT.find(f=>tVis(f)&&featOk(f)&&featPrice(f.id)<=s.h.fp);if(!f)break;A('feat',f.id,2)}}
 const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[fi];if(f&&(!f.req||f.req())&&(!f.it||afford({},f.it)))L.push(['floor',f.id,f.c]);
   for(const rc of RC)if(rcVisible(rc)&&!rc.multi&&(rc.craft||0)<=st('craft'))L.push(['craft',rc.id,rcCost(rc),rc.it]);
   if(s.tabs.study&&!s.rd)for(const r of RS)if(!s.rs[r.id]&&rsReady(r)&&rsNeedOk(r))L.push(['rs',r.id,(s.rdp||{})[r.id]!=null?{}:{lore:rsCost(r)}]);
