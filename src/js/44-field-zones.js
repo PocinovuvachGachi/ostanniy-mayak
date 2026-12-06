@@ -95,10 +95,10 @@ function cliffsLookoutArt(){
 function bowBg(){return localDeckBg()}
 function bowEntryArt(){return deckingArt(true)}
 function deckingArt(fixed){
-  const b=pbuf(44,22);
-  for(let i=0;i<5;i++){const y=3+i*4;pline(b,0,y,44,y-2,'c');pline(b,0,y+1,44,y-1,i===2&&!fixed?'0':'d')}
-  if(!fixed)ppoly(b,[[14,6],[28,5],[30,14],[16,15]],'0');
-  else for(const x of [12,24,34])prect(b,x,8,3,2,'e');
+  const b=pbuf(36,20);
+  for(let i=0;i<5;i++){const y=3+i*4;pline(b,0,y,36,y-2,'c');pline(b,0,y+1,36,y-1,i===2&&!fixed?'0':'d')}
+  if(!fixed)ppoly(b,[[11,6],[23,5],[25,13],[13,14]],'0');
+  else for(const x of [9,19,28])prect(b,x,8,3,2,'e');
   return b;
 }
 function bowFigureArt(seen){

@@ -41,7 +41,7 @@ LOCAL_ZONES.ledge={
 };
 LOCAL_ZONES.cliffs={
   tab:'shore',at:'',parent:'ledge',title:()=>'Верхні скелі',entry:'Видертися на верхні скелі',
-  ready:fwCliffsOpen,entryArt:()=>cliffsEntryArt(),entryX:210,entryY:8,backLabel:'На уступ',
+  ready:fwCliffsOpen,entryArt:()=>cliffsEntryArt(),entryX:206,entryY:30,backLabel:'На уступ',
   desc:'Звідси видно весь берег, пристань і нахилений корпус «Мартина». Вода сюди не дістає.',
   background:()=>cliffsBg(),exitY:104,
   objects:{
@@ -55,13 +55,13 @@ LOCAL_ZONES.cliffs={
 };
 LOCAL_ZONES.bow={
   tab:'shore',at:'',parent:'deck',title:()=>'Ніс «Мартина»',entry:'Перейти проломлений настил',
-  ready:()=>!!s.f.zinovii&&fwBowOpen(),entryArt:()=>bowEntryArt(),entryX:150,entryY:14,backLabel:'На палубу',
+  ready:()=>!!s.f.zinovii&&fwBowOpen(),entryArt:()=>bowEntryArt(),entryX:124,entryY:118,backLabel:'На палубу',
   desc:()=>'Настил під ногами прогинається. '+(fw().bridge?'Закріплені клинами дошки тримають надійно.':'Ступати доводиться по краях балок.'),
   background:()=>bowBg(),exitY:96,
   objects:{
     figure:{label:'Оглянути носову фігуру',x:240,y:30,art:seen=>bowFigureArt(seen),
       text:'Від носової фігури лишився тільки витертий тулуб. На брусі під нею — сліди свіжої смоли.'},
-    rigging:{label:'Видертися на рангоут',x:150,y:8,art:()=>bowRiggingArt(),
+    rigging:{label:'Видертися на рангоут',x:150,y:24,art:()=>bowRiggingArt(),
       ready:()=>trainedThreshold('dex',7)&&!fwOnce('rigging'),
       run(){fwOnceGive('rigging',FW_ONCE.rigging,'На реї вцілів ящик зі скобами й смолою. Звідси видно розмітку курсу на кришці люка.',
         ['Розмітка на люку','На кришці носового люка вирізано курс і дві зарубки. Хтось відмічав, скільки разів корабель заходив до бухти.'])}}
@@ -86,10 +86,10 @@ LOCAL_ZONES.cargo={
   }
 };
 // Пошкоджений настил на палубі: DEX+INT закріплює дошки клинами — прохід лишається для всіх.
-LOCAL_ZONES.deck.objects.decking={label:'Оглянути проломлений настил',x:150,y:14,art:seen=>deckingArt(seen),
+LOCAL_ZONES.deck.objects.decking={label:'Оглянути проломлений настил',x:124,y:118,art:seen=>deckingArt(seen),
   // Гаряча зона огляду поступається входу на ніс, коли перейти вже можна.
   ready:()=>!!s.f.zinovii&&!fwBowOpen(),obsReady:()=>!fw().bridge,
   text:()=>trainedFour('dex')?'Дошки проломлено, але по краях балок можна пройти до носа.':'Настил проломлено. Без вправності до носа не дістатися.'};
-LOCAL_ZONES.deck.objects.bridge={label:'Закріпити настил клинами',x:202,y:14,art:()=>deckingArt(true),
+LOCAL_ZONES.deck.objects.bridge={label:'Закріпити настил клинами',x:166,y:118,art:()=>deckingArt(true),
   ready:()=>!!s.f.zinovii&&trainedFour('dex')&&trainedFour('int')&&!fw().bridge,
   run(){fw().bridge=1;xp(3);say('Ти перебираєшся по балках і забиваєш клини під дошки. Тепер до носа пройде будь-хто.','world')}};
