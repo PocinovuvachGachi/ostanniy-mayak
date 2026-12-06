@@ -67,7 +67,12 @@ const wAP=()=>s.eq.weapon?(IT[s.eq.weapon].wap||2):2;
 const reach=()=>s.eq.weapon?(IT[s.eq.weapon].reach||1)+(s.eq.weapon==='harpoon'&&wF('harpoon')>=2?1:0):1;
 const heavyAP=()=>wAP()+2-(s.h.ft.heavy?1:0);
 const need=l=>40*l+20*(l-1)*(l-1);
-const ACAP=10;
+const attrPrice=target=>1+Math.max(0,Math.ceil((target-10)/5));
+const featPrice=id=>['shove','qshot','swift','last','leader'].includes(id)?2:1;
+const featStat=k=>Object.hasOwn(s.h.a,k)?s.h.a[k]:st(k);
+const meleeAccuracy=()=>85+3*(st('per')-1)+5*s.h.k.melee;
+const rangedAccuracy=()=>79+5*(st('per')-1);
+const naturalDodge=()=>2*Math.max(0,st('dex')-1);
 const wDmg=()=>s.eq.weapon?IT[s.eq.weapon].dmg+2*wF(s.eq.weapon)+((s.wfb||{})[s.eq.weapon]||0)+(fuL('work')>=2?1:0):1;
 const wmLv=id=>{const x=(s.wm||{})[id]||0;let l=0;for(let i=1;i<MXP.length;i++)if(x>=MXP[i])l=i;return l};
 const armor=()=>eqv('arm')+(s.h.ft.hide?1:0)+(s.eq.weapon==='oar'&&wmLv('oar')>=3?1:0);
@@ -85,8 +90,8 @@ function beltHas(id){return(s.belt||[]).includes(id)&&has(id)}
 const skillCap=()=>Math.min(10,s.h.lvl+2);
 const rsCost=r=>Math.ceil(r.c*(s.h.ft.pupil?0.8:1)*(fuL('study')>=2?0.85:1));
 const rsReady=r=>(r.r||[]).every(q=>s.rs[q])&&(!r.kill||s.kills[r.kill]>0);
-function featOk(f){if(s.h.ft[f.id])return false;for(const k in f.req)if(st(k)<f.req[k])return false;return(f.pre||[]).every(q=>s.h.ft[q])}
-const critCh=()=>5+3*st('per')+eqv('crit')+(s.h.ft.eye?15:0);
+function featOk(f){if(s.h.ft[f.id])return false;for(const k in f.req)if(featStat(k)<f.req[k])return false;return(f.pre||[]).every(q=>s.h.ft[q])}
+const critCh=()=>9+2*(st('per')-1)+eqv('crit')+(s.h.ft.eye?15:0);
 /* етап гри для прогресії: досвід за дії на пізніших етапах росте, щоб рівні йшли рівно (ціль I→4, II→9, III→14, IV→19, V→24) */
 const stageNo=()=>!s.f.fordDone?1:!(has('key')||s.floors.study)?2:!s.f.ostap?3:!s.f.schooner?4:5;
 const XPST=[1,1,3,7,10,11];

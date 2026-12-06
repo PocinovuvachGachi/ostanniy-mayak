@@ -44,7 +44,7 @@ function zinoviiCardBody(){
   const {role}=MST.zinovii;
   const description=s.bdSeen?.smoke||s.b.smoke?MST.zinovii.d:'З «Мартина». Тепер живе біля маяка.';
   const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+brothLessonButton()+fishRecipeButtons()+quietLessonControls();
-  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons())+
+  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons()+(s.h.rethinkSigns&&s.nv.grow?btn('Переглянути розвиток','rethink','preview'):''))+
     zinoviiTopicGroup('Знання',knowledge)+zinoviiTopicGroup('Знахідки',zinoviiFindButtons())+
     zinoviiTopicGroup('Допомога',holdOilHTML()+kitchenSetupControls()+
       (canUseKitchenOrders()?btn('Замовлення на кухні','kitchenOrderView'):''));
@@ -92,4 +92,38 @@ function zinoviiYardHS(buildings,W,H){
     x<bx+bw+2*OP&&x+ZIN_W+2*OP>bx&&y<by+bh+2*OP&&y+ZIN_H+2*OP>by));
   const [x,y]=workspot||[97,151];
   return zinoviiHS(pose,x,y,W,H);
+}
+
+function rethinkPlan(){
+  const h=s.h,bg=BGS[h.bg];
+  if(!bg)return null;
+  const a={},k={};
+  let pts=0,sp=0,fp=0;
+  for(const key of Object.keys(h.a)){
+    a[key]=2+(bg.a[key]||0);
+    for(let target=a[key]+1;target<=h.a[key];target++)pts+=attrPrice(target);
+  }
+  for(const key of Object.keys(h.k)){
+    k[key]=bg.k[key]||0;
+    sp+=h.k[key]-k[key];
+  }
+  for(const f of FT)if(h.ft[f.id])fp+=featPrice(f.id);
+  return {a,k,pts,sp,fp};
+}
+function rethink(mode){
+  if(!zinoviiCardContext()||s.cb||s.raid||MG||!s.nv.grow||!(s.h.rethinkSigns>0))return;
+  const plan=rethinkPlan();
+  if(!plan||!(plan.pts+plan.sp+plan.fp))return;
+  if(mode==='preview'&&!s.dlg.length){
+    dlg({k:'story',rethink:true,title:'Перерозподіл у Зиновія',
+      body:`<p>За один Знак переосмислення ти повернеш очки характеристик (${plan.pts}), умінь (${plan.sp}) і талантів (${plan.fp}). Здібності походження залишаться з тобою.</p>`,
+      btns:[['Підтвердити','rethink','confirm'],['Скасувати','dlgok']]});
+  }else if(mode==='confirm'&&s.dlg[0]?.rethink){
+    const h=s.h;
+    h.retrainedCon=(h.retrainedCon||0)+h.a.con-plan.a.con;
+    h.a=plan.a;h.k=plan.k;h.ft={};
+    h.pts+=plan.pts;h.sp+=plan.sp;h.fp+=plan.fp;
+    h.hp=Math.min(h.hp,maxHP());h.rethinkSigns--;s.dlg.shift();
+    save();dirty=1;
+  }
 }

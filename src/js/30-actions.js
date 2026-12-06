@@ -1,6 +1,7 @@
 /* ============ ACTIONS ============ */
 function act0(a,i){
   if(a.indexOf('c_')===0){const before=willNow();cAct(a,i);if(a==='c_will'&&before!==willNow())save();return}
+  if(a==='rethink'){rethink(i);return}
   if(a==='tclose'){const id=+i;const x=Number.isInteger(id)&&id>0?s.log.find(x=>x&&x.id===id):null;if(x){x.cl=1;for(const y of s.log)if(y&&y!==x&&!y.cl&&y.m===x.m&&y.t===x.t)y.cl=1}lastToast=null;dirty=1;return}
   if(a==='tutList'){tutLibrary();return}
   if(a==='tutRead'){tutRead(i);return}
@@ -164,6 +165,7 @@ function act0(a,i){
   case 'floor':{const ix=FL.findIndex(x=>x.id===i),f=FL[ix];if(!f||s.floors[i])break;if(ix>0&&!s.floors[FL[ix-1].id])break;
     if((f.req&&!f.req())||!afford(f.c,f.it))break;pay(f.c,f.use);s.floors[i]=1;
     if(i==='work'){unlock('work');say('Майстерня знову пахне смолою й залізом. На верстаку знову можна працювати.','story')}
+    if(i==='gallery'){s.h.rethinkSigns=(s.h.rethinkSigns||0)+1;say('Отримано Знак переосмислення. Зиновій допоможе переглянути твій розвиток.','lvl')}
     if(i==='gallery'&&!s.f.fordSeen){s.f.fordSeen=1;dlg({k:'story',title:'Вогні за протокою',img:{t:'scene',id:'shore'},body:'<p>З оглядової далеко видно. За протокою, на великому острові, ночами горять вогні — там живуть люди. А на відпливі з води виходить смуга каміння: брід. Позначити б його, щоб не збитися в тумані.</p>',gains:['Відкрилося: брід на відпливі']});tutOffer('ford')}
     if(i==='study'){unlock('study');say('Ключ Ганни підходить. Відкрито: Кабінет.','story')}
     if(i==='lantern')say('Ліхтарню відбудовано. Лінза стоїть у рамі, але дзеркала треба налаштувати, щоб світло пішло в море.','story');
@@ -182,9 +184,9 @@ function act0(a,i){
     if(rc.tool){if(rc.id==='rod'){F.rod=1;say('Вудка готова. Тепер на березі можна рибалити.','find');tutOffer('rod')}else{if(rc.id==='pack1')F.pack=1;if(rc.id==='pack2')F.pack=2;if(rc.id==='belt1')F.belt=1;dlg({k:'find',title:`Зроблено: ${rc.n}`,img:{t:'icon',id:rc.id==='belt1'?'belt':'pack'},body:`<p>${rc.d}</p>`,gains:[`Рюкзак: ${packSlots()} зброї, вантаж до ${loadCap()}`,`Пояс: ${beltSlots()} предмети`]})}}else{giveI(rc.out);let ex='';if(rc.multi&&Math.random()<0.05*st('craft')){giveI(rc.out);ex=' Вдалося зробити дві!'}say(`Зроблено: ${I(IT[rc.out].n)}.${ex}`,'find');if(i==='rake')tutOffer('rake')}break}
   case 'rs':rsStart(i);break;
   case 'repok':s.report=null;break;
-  case 'attr':if(s.h.pts>0&&s.h.a[i]!==undefined&&s.h.a[i]<ACAP){s.h.pts--;s.h.a[i]++;if(i==='con')s.h.hp+=5}break;
-  case 'skill':if(s.h.sp>0&&s.h.k[i]!==undefined&&s.h.k[i]<skillCap()){s.h.sp--;s.h.k[i]++}break;
-  case 'feat':if(s.h.fp>0&&tVis(FT.find(x=>x.id===i)||{tier:9,br:''})&&featOk(FT.find(x=>x.id===i)||{id:'',req:{}})){s.h.fp--;s.h.ft[i]=1;say(`Новий талант: ${FT.find(x=>x.id===i).n}.`,'lvl')}break;
+  case 'attr':if(s.nv.grow&&Object.hasOwn(s.h.a,i)&&s.h.pts>=attrPrice(s.h.a[i]+1)){s.h.pts-=attrPrice(s.h.a[i]+1);s.h.a[i]++;if(i==='con'){if(s.h.retrainedCon)s.h.retrainedCon--;else s.h.hp+=5}}break;
+  case 'skill':if(s.nv.grow&&s.h.sp>0&&Object.hasOwn(s.h.k,i)&&s.h.k[i]<skillCap()){s.h.sp--;s.h.k[i]++}break;
+  case 'feat':if(s.nv.tal&&s.h.fp>=featPrice(i)&&tVis(FT.find(x=>x.id===i)||{tier:9,br:''})&&featOk(FT.find(x=>x.id===i)||{id:'',req:{}})){s.h.fp-=featPrice(i);s.h.ft[i]=1;say(`Новий талант: ${FT.find(x=>x.id===i).n}.`,'lvl')}break;
   case 'equip':if(has(i)&&IT[i].slot){const sl=IT[i].slot;if(sl==='weapon'||sl==='ranged'){if(!packHas(i)){if(s.pack.length>=packSlots()){const old=s.eq[sl];if(!old||!packHas(old)){say('Рюкзак повний. Виклади щось із нього у вкладці «Спорядження».');break}s.pack[s.pack.indexOf(old)]=i;say(`${IT[old].n} лишається в маяку, а в рюкзак іде ${IT[i].n}.`)}else s.pack.push(i)}}s.eq[sl]=i;s.h.hp=Math.min(s.h.hp,maxHP())}break;
   case 'packAdd':if(has(i)&&IT[i].slot&&(IT[i].slot==='weapon'||IT[i].slot==='ranged')&&!packHas(i)&&s.pack.length<packSlots())s.pack.push(i);break;
   case 'packRem':s.pack=s.pack.filter(x=>x!==i);for(const sl of['weapon','ranged'])if(s.eq[sl]===i)s.eq[sl]='';break;

@@ -10,7 +10,7 @@ function reset(hp=1){s=fresh();s.h.hp=hp;s.lastAct=now}
 reset();s.b.hearth=6;s.on.hearth=false;produce(600);save();now+=600000;load();
 A(s.h.hp===1,'вогнище й відсутність не лікують');
 s.tabs.hero=1;xp(need(1));A(s.h.lvl===2&&s.h.hp===1&&maxHP()===28,'новий рівень збільшує максимум без відновлення');
-act('attr','con');A(s.h.hp===6&&maxHP()===33,'очко витривалості додає 5 до обох значень');
+s.nv.grow=1;act('attr','con');A(s.h.hp===6&&maxHP()===33,'очко витривалості додає 5 до обох значень');
 s.b.dummy=1;produce(1500);A(s.h.lvl>2&&s.h.hp===6,'фоновий досвід манекена не відновлює HP');
 
 reset();giveI('soup',3);giveI('soupherb');giveI('soup_t');giveI('musselsoup');giveI('pie',2);

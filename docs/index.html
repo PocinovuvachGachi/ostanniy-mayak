@@ -3131,7 +3131,7 @@ const RES=['ember','wood','scrap','iron','coal','steel','tar','oil','sand','gls'
 const RN={ember:'жар',wood:'плавник',scrap:'брухт',iron:'залізо',tar:'смола',oil:'олія',fish:'риба',prov:'провізія',herb:'трави',lore:'знання',coin:'монети',coal:'вугілля',steel:'сталь',sand:'пісок',gls:'скло',med:'ліки'};
 const R=(k,v)=>`<span class="rs rs-${k}">${v} ${RN[k]}</span>`;
 const SN={str:'Сила',dex:'Спритність',con:'Витривалість',per:'Пильність',int:'Розум',melee:'Бій',mech:'Механіка',stealth:'Скритність',speech:'Переконання',craft:'Ремесло'};
-const SD={str:'урон у ближньому бою, важка фізична робота',dex:'влучність і очки дії',con:'+5 здоров’я за очко',per:'постріли, критичні удари, схованки',int:'швидше дослідження; з 4 очок більше очок умінь',melee:'влучність у ближньому бою',mech:'замки, скрині й механізми',stealth:'прокрастися повз ворогів',speech:'умовити, збрехати, домовитися',craft:'складні рецепти в майстерні'};
+const SD={str:'урон у ближньому бою, важка фізична робота',dex:'природне ухилення й очки дії',con:'+5 здоров’я за очко',per:'точність ударів і пострілів, критичні удари, фокус',int:'швидше дослідження; з 4 очок більше очок умінь',melee:'влучність у ближньому бою',mech:'замки, скрині й механізми',stealth:'прокрастися повз ворогів',speech:'умовити, збрехати, домовитися',craft:'складні рецепти в майстерні'};
 const SLOT={weapon:'Зброя',ranged:'Дальня зброя',armor:'Обладунок',light:'Світло',charm:'Оберіг'};
 
 const IT={
@@ -3344,7 +3344,7 @@ const FLU={
 const FLN={hall:'Нижня зала',work:'Майстерня',study:'Кабінет',gallery:'Оглядова',lantern:'Ліхтарня'};
 const FLD={hall:'Тут горить твоє вогнище: воно дає жар, а жар відбудовує маяк і живить цехи.',work:'Верстак, лещата й інструменти Остапа. Тут роблять спорядження й перековують зброю.',study:'Книги й записи Остапа. Тут досліджують нове.',gallery:'Галерея з далекоглядом. Звідси видно шхери й кораблі в тумані.',lantern:'Вершина маяка, де горить великий вогонь.'};
 const SECT=['північ','північний схід','південний схід','південь','південний захід','північний захід'];
-const BR=[['melee','Ближній бій'],['ranged','Стрільба'],['agile','Спритність і тінь'],['tinker','Механіка й ремесло'],['endure','Витривалість'],['talk','Розмова й розум']];
+const BR=[['melee','Міць'],['ranged','Влучність'],['agile','Спритність'],['tinker','Винахідливість'],['endure','Стійкість'],['talk','Взаємодія']];
 const WT={
   oar:{tr:'Перевертає {crab:крабів|панцирних тварин}: панцир їх не рятує, а удар по сховку оглушує.',t:[[1,'Відмах','Вміння: відштовхнути ворога на клітинку.'],[3,'Широка лопать','+1 броні, поки весло в руках.'],[5,'Гребець','Відмах відкидає на 2 клітинки й завдає +3 урону об перешкоду.']]},
   knife:{tr:'Не зважає на ухилення: {gull:чайки|верткі птахи}{scout:, розвідники|}{wraith: й примари|} від ножа не вивернуться.',t:[[1,'Кровопускання','Кожне влучання спричиняє кровотечу.'],[3,'Швидка рука','Перший удар ножем за хід безкоштовний.'],[5,'Під ребро','+20% до критичного удару ножем.']]},
@@ -3429,7 +3429,7 @@ const FT=[
   {id:'eye',br:'ranged',tier:2,n:'Пильне око',d:'+15% до критичного удару й +10% до влучності пострілів.',req:{per:5},pre:['aimed']},
   {id:'pin',br:'ranged',tier:3,ab:1,n:'Притискаючий вогонь',d:'Вміння: постріл, після якого ціль не може рухатися наступного ходу. 3 ОД, перезарядка 3.',req:{per:6,dex:4},pre:['eye']},
   {id:'roll',br:'agile',tier:1,ab:1,n:'Перекат',d:'Вміння: переміститися до 2 клітинок за 1 ОД. Перезарядка 2.',req:{dex:4}},
-  {id:'shadow',br:'agile',tier:1,n:'Тінь',d:'+2 до Скритності. На початку кожного бою маєш +2 ОД.',req:{stealth:2}},
+  {id:'shadow',br:'agile',tier:1,n:'Тінь',d:'+2 до Скритності. Починаючи бій зі скритності, маєш +2 ОД.',req:{stealth:2}},
   {id:'swift',br:'agile',tier:2,n:'Легкі ноги',d:'+1 очко дії в бою.',req:{dex:5},pre:['roll']},
   {id:'ambush',br:'agile',tier:3,n:'Засідка',d:'Удари по ворогу, який у цьому бою ще не діяв, завжди критичні.',req:{stealth:5,dex:5},pre:['shadow','swift']},
   {id:'smith',br:'tinker',tier:1,n:'Майстер-самоук',d:'Рецепти потребують на 25% менше ресурсів.',req:{craft:3}},
@@ -4229,7 +4229,12 @@ const wAP=()=>s.eq.weapon?(IT[s.eq.weapon].wap||2):2;
 const reach=()=>s.eq.weapon?(IT[s.eq.weapon].reach||1)+(s.eq.weapon==='harpoon'&&wF('harpoon')>=2?1:0):1;
 const heavyAP=()=>wAP()+2-(s.h.ft.heavy?1:0);
 const need=l=>40*l+20*(l-1)*(l-1);
-const ACAP=10;
+const attrPrice=target=>1+Math.max(0,Math.ceil((target-10)/5));
+const featPrice=id=>['shove','qshot','swift','last','leader'].includes(id)?2:1;
+const featStat=k=>Object.hasOwn(s.h.a,k)?s.h.a[k]:st(k);
+const meleeAccuracy=()=>85+3*(st('per')-1)+5*s.h.k.melee;
+const rangedAccuracy=()=>79+5*(st('per')-1);
+const naturalDodge=()=>2*Math.max(0,st('dex')-1);
 const wDmg=()=>s.eq.weapon?IT[s.eq.weapon].dmg+2*wF(s.eq.weapon)+((s.wfb||{})[s.eq.weapon]||0)+(fuL('work')>=2?1:0):1;
 const wmLv=id=>{const x=(s.wm||{})[id]||0;let l=0;for(let i=1;i<MXP.length;i++)if(x>=MXP[i])l=i;return l};
 const armor=()=>eqv('arm')+(s.h.ft.hide?1:0)+(s.eq.weapon==='oar'&&wmLv('oar')>=3?1:0);
@@ -4247,8 +4252,8 @@ function beltHas(id){return(s.belt||[]).includes(id)&&has(id)}
 const skillCap=()=>Math.min(10,s.h.lvl+2);
 const rsCost=r=>Math.ceil(r.c*(s.h.ft.pupil?0.8:1)*(fuL('study')>=2?0.85:1));
 const rsReady=r=>(r.r||[]).every(q=>s.rs[q])&&(!r.kill||s.kills[r.kill]>0);
-function featOk(f){if(s.h.ft[f.id])return false;for(const k in f.req)if(st(k)<f.req[k])return false;return(f.pre||[]).every(q=>s.h.ft[q])}
-const critCh=()=>5+3*st('per')+eqv('crit')+(s.h.ft.eye?15:0);
+function featOk(f){if(s.h.ft[f.id])return false;for(const k in f.req)if(featStat(k)<f.req[k])return false;return(f.pre||[]).every(q=>s.h.ft[q])}
+const critCh=()=>9+2*(st('per')-1)+eqv('crit')+(s.h.ft.eye?15:0);
 /* етап гри для прогресії: досвід за дії на пізніших етапах росте, щоб рівні йшли рівно (ціль I→4, II→9, III→14, IV→19, V→24) */
 const stageNo=()=>!s.f.fordDone?1:!(has('key')||s.floors.study)?2:!s.f.ostap?3:!s.f.schooner?4:5;
 const XPST=[1,1,3,7,10,11];
@@ -4679,12 +4684,12 @@ function startFight(encId,win){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFig
   tacticalProgress();
   const mult=(E0.mult||1)*(E0.fixed?1:E0.boss?1+(FOEST[stageNo()]-1)*.4:FOEST[stageNo()]),sn=snap(),hpm=win==='raid'&&fuL('hall')>=3?0.85:1;const u=E0.e.map(([t,x,y,role,ex])=>{const T=EN[t];if(!T.obj&&!T.ally)s.seenE[t]=1;const v=mkUnit(t,x,y,mult*hpm,{elite:!E0.noElite&&Math.random()<eliteCh()});if(role)v.role=role;if(ex)Object.assign(v,ex);if(T.ally&&s.h.ft.leader){v.hp=v.max=Math.round(v.max*1.5)}return v});
   const foes=u.filter(x=>!EN[x.t].obj&&!EN[x.t].ally);
-  s.cb={focusV:FOCUS.saveVersion,enc:encId,a:E0.a,map:ARENA[E0.a].slice(),round:0,fire:[],fx:[],fxt:0,hx:E0.h[0],hy:E0.h[1],u,ap:maxAP()+(s.h.ft.shadow?2:0),guard:0,sand:0,wrap:0,breath:0,sel:u.indexOf(foes[0]),win,boss:!!E0.boss,cds:{},traps:[],mode:'',mult,sn,wmg:{},
+  s.cb={focusV:FOCUS.saveVersion,enc:encId,a:E0.a,map:ARENA[E0.a].slice(),round:0,fire:[],fx:[],fxt:0,hx:E0.h[0],hy:E0.h[1],u,ap:maxAP(),guard:0,sand:0,wrap:0,breath:0,sel:u.indexOf(foes[0]),win,boss:!!E0.boss,cds:{},traps:[],mode:'',mult,sn,wmg:{},
     title:win==='raid'?'Набіг Мли':win==='crab1'?'Перша сутичка':win===MARTIN_RATS_WIN?MARTIN_RATS_NAME:win&&win.indexOf('S:')===0?SHF[win.slice(2)].n:(win&&win.indexOf('L:')===0?(()=>{const id=win.slice(2);return`${LOC[id.split('.')[0]].n}`})():'Бій'),
     log:[`${foes.filter(x=>!x.hid).map(x=>E(EN[x.t].n)).join(', ')} — бій починається!${s.h.ft.shadow?' Ти діяв першим: +2 ОД.':''}${E0.waves?' Схоже, вони тут не самі.':''}${E0.tide?' Вода прибуває.':''}${foes.some(x=>x.el)?' Серед них є ветерани.':''}`]};setGrid(s.cb);wolfJoin(s.cb);for(const m of fxFightStart(s.cb))s.cb.log.push(m);
   if(E0.palis)s.cb.map=s.cb.map.map((r,y)=>r.split('').map((ch,x)=>E0.palis.some(q=>q[0]===x&&q[1]===y)&&ch==='.'?'+':ch).join(''));
   if(E0.traps)s.cb.traps=E0.traps.map(([x,y])=>({x,y}));if(E0.bell)s.cb.ap+=2;
-  if(st('stealth')>=2&&Math.random()<0.06*st('stealth')){s.cb.hidden=1;cbLog('Ти підкрався непомітно: вороги тебе ще не бачать, а перший удар буде критичним.')}
+  if(st('stealth')>=2&&Math.random()<0.06*st('stealth')){s.cb.hidden=1;if(s.h.ft.shadow)s.cb.ap+=2;cbLog('Ти підкрався непомітно: вороги тебе ще не бачать, а перший удар буде критичним.')}
   dirty=1}
 function fxP(e,adv){const c=s.cb;if(!c)return;c.fx=c.fx||[];c.fxt=c.fxt||0;e.at=c.fxt;c.fx.push(e);c.fxt+=adv||0}
 function addFire(c,x,y){c.fire=c.fire||[];const cand=[[x,y],...[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].sort(()=>Math.random()-.5).slice(0,2).map(([dx,dy])=>[x+dx,y+dy])];
@@ -4707,12 +4712,12 @@ function selU(){const c=s.cb;let u=c.u[c.sel];if(!validTarget(u)){c.sel=c.u.find
 const fadeEva=()=>s.rs.a_fog?0:(s.eq.light?20:40);
 function evaOf(u,rg){const T=EN[u.t],sv=uStance(u),w=rg?s.eq.ranged:s.eq.weapon;if(u.pin>0)return 0;if(!rg&&w==='knife')return 0;return(u.veil?30:0)+(u.el==='swift'?10:0)+(u.el==='mist'?20:0)-(T.mist&&s.cb&&s.cb.win==='raid'&&s.def&&s.def.brazier?20:0)+T.eva+(sv==='dive'&&!(!rg&&w==='harpoon')?60:0)+(sv==='fade'?fadeEva():0)}
 function meleeCh(u,pen=0,spend=focusMode(s.cb)){
-  const base=isObj(u)?97:80+4*s.h.a.dex+5*s.h.k.melee+(s.h.ft.grip?5:0)+(famRs(u)?10:0)-evaOf(u)-(s.cb.sand?30:0)-pen;
+  const base=isObj(u)?97:meleeAccuracy()+(s.h.ft.grip?5:0)+(famRs(u)?10:0)-evaOf(u)-(s.cb.sand?30:0)-pen;
   return focusChance(base,spend,97);
 }
 function shotCh(u,bonus=0,spend=focusMode(s.cb)){
   const c=s.cb,d=dist(c.hx,c.hy,u.x,u.y);
-  const base=isObj(u)?95:70+4*st('per')+3*s.h.a.dex+(s.h.ft.steady?5:0)+(s.h.ft.eye?10:0)+(famRs(u)?10:0)+(s.eq.ranged==='crossbow'&&wmLv('crossbow')>=3?10:0)+(s.eq.ranged==='pistol'&&wF('pistol')>=1?15:0)+(c.aim||0)+bonus-4*Math.max(0,d-3)-(s.eq.ranged==='pistol'?0:cover(c,u.x,u.y,c.hx,c.hy))-evaOf(u,1)-(c.sand?30:0);
+  const base=isObj(u)?95:rangedAccuracy()+(s.h.ft.steady?5:0)+(s.h.ft.eye?10:0)+(famRs(u)?10:0)+(s.eq.ranged==='crossbow'&&wmLv('crossbow')>=3?10:0)+(s.eq.ranged==='pistol'&&wF('pistol')>=1?15:0)+(c.aim||0)+bonus-4*Math.max(0,d-3)-(s.eq.ranged==='pistol'?0:cover(c,u.x,u.y,c.hx,c.hy))-evaOf(u,1)-(c.sand?30:0);
   return focusChance(base,spend,95);
 }
 function canShoot(u){const c=s.cb;if(!s.eq.ranged)return false;const d=dist(c.hx,c.hy,u.x,u.y);return d>1&&d<=rngOf()&&los(c,c.hx,c.hy,u.x,u.y)}
@@ -4953,7 +4958,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
     return x;
   };
   const pinc=c.u.filter(v=>v.hp>0&&!isObj(v)&&!EN[v.t].ally&&dist(v.x,v.y,c.hx,c.hy)<=1).length>=2;
-  const strike=(dmg,ign)=>{if(wolfBlock(c,u,dmg))return true;const ch=clamp(85+(pinc?10:0)-3*Math.max(0,s.h.a.dex-2)-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge'),5,95);fxP({t:'bump',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='cold'},110);
+  const strike=(dmg,ign)=>{if(wolfBlock(c,u,dmg))return true;const ch=clamp(85+(pinc?10:0)-naturalDodge()-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge'),5,95);fxP({t:'bump',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='cold'},110);
     const spend=enemyFocusSpend(u);
     if(!attackRoll(u,focusChance(ch,spend,95),spend)){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.wind=0;u.weak=0;
       if(s.eq.weapon&&Math.random()*100<3*s.h.k.melee+(s.h.ft.riposte?15:0)){cbLog('Контрудар!');dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m')}return false}
@@ -4985,7 +4990,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
     if(!ok())foeConcentrate(u,`${E(T.n)} не бачить тебе.`);
     else if(k==='aim'){u.aimed=1;cbLog(`${E(T.n)} цілиться в тебе. Сховайся за скелю!`)}
     else if(k==='sand'){c.sand=1;focusAdd(c,-FOCUS.sandLoss);cbLog(`${E(T.n)} кидає пісок в очі: наступного ходу влучати важче.`)}
-    else{fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='bolt'},170);const d=dist(u.x,u.y,c.hx,c.hy);const ch=clamp(70+(u.aimed?20:0)-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge')-(c.hidden?100:0)-cover(c,c.hx,c.hy,u.x,u.y)-3*Math.max(0,s.h.a.dex-2)-3*Math.max(0,d-3),5,95);u.aimed=0;
+    else{fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='bolt'},170);const d=dist(u.x,u.y,c.hx,c.hy);const ch=clamp(70+(u.aimed?20:0)-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge')-(c.hidden?100:0)-cover(c,c.hx,c.hy,u.x,u.y)-naturalDodge()-3*Math.max(0,d-3),5,95);u.aimed=0;
       const spend=enemyFocusSpend(u);
       if(c.smoke||!attackRoll(u,focusChance(ch,spend,95),spend)){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо${c.smoke?' крізь дим':''}.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.weak=0}
       else{const x=hurtHero(v*oarWard(),k==='bolt');cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${k==='bolt'?', крізь броню':''}${k==='spit'&&!s.h.ft.iron?'. Отрута!':''}.`);if(k==='spit'&&!s.h.ft.iron)c.poison=3}}}
@@ -5028,7 +5033,7 @@ function quickFight(encId,win){if(ENC[encId].noQuick||win===SHELL_WIN)return;if(
   const avg=T=>{const o=T.p.filter(p=>['hit','cold','wrap','shoot','bolt','wave','spit','charge'].includes(p[0]));return o.length?o.reduce((a,p)=>a+p[1],0)/T.p.length:0};
   let g=0;
   while(units.some(u=>u.hp>0)&&hp>0&&g++<200){
-    const u=units.find(x=>x.hp>0);const ch=clamp(70+4*s.h.a.dex+5*s.h.k.melee-u.T.eva,5,97)/100;
+    const u=units.find(x=>x.hp>0);const ch=clamp(meleeAccuracy()-u.T.eva,5,97)/100;
     u.hp-=Math.floor(maxAP()/wAP())*Math.max(1,wDmg()+s.h.a.str-0.5-Math.max(0,u.T.arm-((IT[s.eq.weapon]||{}).pierce||0)-pierceBonus()))*ch*(0.85+Math.random()*0.3);
     for(const v of units)if(v.hp>0)hp-=Math.max(0.5,avg(v.T)*0.8*DIFF_DMG*(E0.mult||1)-armor()*0.6)*(0.85+Math.random()*0.3)}
   if(hp<=0){s.cb={win,u:[]};lose();return}
@@ -10353,6 +10358,7 @@ for(const D of[{id:'zbyten',c:{herb:3,prov:1},who:'Левко',how:'Трави, 
 /* ============ ACTIONS ============ */
 function act0(a,i){
   if(a.indexOf('c_')===0){const before=willNow();cAct(a,i);if(a==='c_will'&&before!==willNow())save();return}
+  if(a==='rethink'){rethink(i);return}
   if(a==='tclose'){const id=+i;const x=Number.isInteger(id)&&id>0?s.log.find(x=>x&&x.id===id):null;if(x){x.cl=1;for(const y of s.log)if(y&&y!==x&&!y.cl&&y.m===x.m&&y.t===x.t)y.cl=1}lastToast=null;dirty=1;return}
   if(a==='tutList'){tutLibrary();return}
   if(a==='tutRead'){tutRead(i);return}
@@ -10516,6 +10522,7 @@ function act0(a,i){
   case 'floor':{const ix=FL.findIndex(x=>x.id===i),f=FL[ix];if(!f||s.floors[i])break;if(ix>0&&!s.floors[FL[ix-1].id])break;
     if((f.req&&!f.req())||!afford(f.c,f.it))break;pay(f.c,f.use);s.floors[i]=1;
     if(i==='work'){unlock('work');say('Майстерня знову пахне смолою й залізом. На верстаку знову можна працювати.','story')}
+    if(i==='gallery'){s.h.rethinkSigns=(s.h.rethinkSigns||0)+1;say('Отримано Знак переосмислення. Зиновій допоможе переглянути твій розвиток.','lvl')}
     if(i==='gallery'&&!s.f.fordSeen){s.f.fordSeen=1;dlg({k:'story',title:'Вогні за протокою',img:{t:'scene',id:'shore'},body:'<p>З оглядової далеко видно. За протокою, на великому острові, ночами горять вогні — там живуть люди. А на відпливі з води виходить смуга каміння: брід. Позначити б його, щоб не збитися в тумані.</p>',gains:['Відкрилося: брід на відпливі']});tutOffer('ford')}
     if(i==='study'){unlock('study');say('Ключ Ганни підходить. Відкрито: Кабінет.','story')}
     if(i==='lantern')say('Ліхтарню відбудовано. Лінза стоїть у рамі, але дзеркала треба налаштувати, щоб світло пішло в море.','story');
@@ -10534,9 +10541,9 @@ function act0(a,i){
     if(rc.tool){if(rc.id==='rod'){F.rod=1;say('Вудка готова. Тепер на березі можна рибалити.','find');tutOffer('rod')}else{if(rc.id==='pack1')F.pack=1;if(rc.id==='pack2')F.pack=2;if(rc.id==='belt1')F.belt=1;dlg({k:'find',title:`Зроблено: ${rc.n}`,img:{t:'icon',id:rc.id==='belt1'?'belt':'pack'},body:`<p>${rc.d}</p>`,gains:[`Рюкзак: ${packSlots()} зброї, вантаж до ${loadCap()}`,`Пояс: ${beltSlots()} предмети`]})}}else{giveI(rc.out);let ex='';if(rc.multi&&Math.random()<0.05*st('craft')){giveI(rc.out);ex=' Вдалося зробити дві!'}say(`Зроблено: ${I(IT[rc.out].n)}.${ex}`,'find');if(i==='rake')tutOffer('rake')}break}
   case 'rs':rsStart(i);break;
   case 'repok':s.report=null;break;
-  case 'attr':if(s.h.pts>0&&s.h.a[i]!==undefined&&s.h.a[i]<ACAP){s.h.pts--;s.h.a[i]++;if(i==='con')s.h.hp+=5}break;
-  case 'skill':if(s.h.sp>0&&s.h.k[i]!==undefined&&s.h.k[i]<skillCap()){s.h.sp--;s.h.k[i]++}break;
-  case 'feat':if(s.h.fp>0&&tVis(FT.find(x=>x.id===i)||{tier:9,br:''})&&featOk(FT.find(x=>x.id===i)||{id:'',req:{}})){s.h.fp--;s.h.ft[i]=1;say(`Новий талант: ${FT.find(x=>x.id===i).n}.`,'lvl')}break;
+  case 'attr':if(s.nv.grow&&Object.hasOwn(s.h.a,i)&&s.h.pts>=attrPrice(s.h.a[i]+1)){s.h.pts-=attrPrice(s.h.a[i]+1);s.h.a[i]++;if(i==='con'){if(s.h.retrainedCon)s.h.retrainedCon--;else s.h.hp+=5}}break;
+  case 'skill':if(s.nv.grow&&s.h.sp>0&&Object.hasOwn(s.h.k,i)&&s.h.k[i]<skillCap()){s.h.sp--;s.h.k[i]++}break;
+  case 'feat':if(s.nv.tal&&s.h.fp>=featPrice(i)&&tVis(FT.find(x=>x.id===i)||{tier:9,br:''})&&featOk(FT.find(x=>x.id===i)||{id:'',req:{}})){s.h.fp-=featPrice(i);s.h.ft[i]=1;say(`Новий талант: ${FT.find(x=>x.id===i).n}.`,'lvl')}break;
   case 'equip':if(has(i)&&IT[i].slot){const sl=IT[i].slot;if(sl==='weapon'||sl==='ranged'){if(!packHas(i)){if(s.pack.length>=packSlots()){const old=s.eq[sl];if(!old||!packHas(old)){say('Рюкзак повний. Виклади щось із нього у вкладці «Спорядження».');break}s.pack[s.pack.indexOf(old)]=i;say(`${IT[old].n} лишається в маяку, а в рюкзак іде ${IT[i].n}.`)}else s.pack.push(i)}}s.eq[sl]=i;s.h.hp=Math.min(s.h.hp,maxHP())}break;
   case 'packAdd':if(has(i)&&IT[i].slot&&(IT[i].slot==='weapon'||IT[i].slot==='ranged')&&!packHas(i)&&s.pack.length<packSlots())s.pack.push(i);break;
   case 'packRem':s.pack=s.pack.filter(x=>x!==i);for(const sl of['weapon','ranged'])if(s.eq[sl]===i)s.eq[sl]='';break;
@@ -10958,7 +10965,7 @@ function rHero(){const H=s.h;
   if(s.ht==='talents')h+=rTalents();
   if(s.ht==='grow'){
     h+=`<section><h2>Характеристики</h2>${H.pts?`<p>Вільних очок: <b>${H.pts}</b></p>`:'<p class="m">Нове очко характеристик дається з кожним рівнем.</p>'}<div class="agrid">`;
-    for(const k of['str','dex','con','per','int'])h+=`<div class="acard"><div class="top"><b>${SN[k]}</b><span class="big">${st(k)}</span></div><div class="pipbar" aria-hidden="true">${Array.from({length:ACAP},(_,i)=>`<i class="${i<H.a[k]?'on':''}"></i>`).join('')}</div><span class="m">${SD[k]}</span>${H.pts&&H.a[k]<ACAP?btn('+1','attr',k):''}</div>`;
+    for(const k of['str','dex','con','per','int'])h+=`<div class="acard"><div class="top"><b>${SN[k]}</b><span class="big">${st(k)}</span></div><span class="m">Базове значення: ${H.a[k]}</span><span class="m">${SD[k]}</span>${btn(`+1 · ${attrPrice(H.a[k]+1)} очк.`,'attr',k,{ok:H.pts>=attrPrice(H.a[k]+1)})}</div>`;
     h+=`</div></section><section><h2>Уміння</h2><p class="m">Стеля вмінь зараз ${skillCap()}: вона зростає з кожним рівнем.${H.sp?` Вільних очок умінь: <b>${H.sp}</b>.`:''}</p><div class="agrid">`;
     for(const k of['melee','mech','stealth','speech','craft']){const v=H.k[k];h+=`<div class="acard"><div class="top"><b>${SN[k]}</b><span class="big">${st(k)}</span></div><div class="pipbar" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i class="${i<v?'on':i>=skillCap()?'cap':''}"></i>`).join('')}</div><span class="m">${SD[k]}</span><ul class="skuse">${(SKU[k]||[]).map(x=>`<li>${x}</li>`).join('')}</ul>${H.sp?btn('+1','skill',k,{ok:v<skillCap()}):''}</div>`}
     h+=`</div>`;
@@ -10981,8 +10988,8 @@ function rTalents(){const H=s.h;
   const f=FT.find(x=>x.id===s.tsel)||FT.find(x=>tVis(x)&&featOk(x))||FT[0];
   if(f){const tk=!!H.ft[f.id],ok=featOk(f),vis=tVis(f);
     if(!vis)h+=`<div class="tdet"><b>???</b><p class="m">Цей талант ще прихований. Візьми талант нижчого рівня в цій гілці, і він проступить.</p></div>`;
-    else{const miss=[...Object.keys(f.req).filter(k=>st(k)<f.req[k]).map(k=>{const isA=H.a[k]!==undefined,d=f.req[k]-st(k);return `${SN[k]}: треба ${f.req[k]}, зараз ${st(k)}. ${isA?`Вклади ${d} ${d===1?'очко':'очки'} характеристик.`:`Вклади ${d} ${d===1?'очко':d<5?'очки':'очок'} умінь${f.req[k]>skillCap()?` (стеля вмінь зараз ${skillCap()}, вона росте з рівнем)`:''}.`}`}),...(f.pre||[]).filter(q=>!H.ft[q]).map(q=>`Спершу візьми талант «${U(FT.find(x=>x.id===q).n)}».`)];
-      h+=`<div class="tdet"><b>${U(f.n)}</b> <span class="m">${BR.find(b=>b[0]===f.br)[1]}, ${['основи','рівень I','рівень II','рівень III'][f.tier]}</span>${f.ab?' <span class="abtag">вміння в бою</span>':''}<p>${U(f.d)}</p>${tk?'<span class="done">взято</span>':miss.length?`<p class="m">Чого бракує:</p><ul class="need">${miss.map(x=>`<li>${x}</li>`).join('')}</ul>`:H.fp?btn('Взяти талант','feat',f.id,{cls:'main'}):'<p class="m">Вимоги виконано. Талант можна буде взяти з новим рівнем.</p>'}</div>`}}
+    else{const miss=[...Object.keys(f.req).filter(k=>featStat(k)<f.req[k]).map(k=>{const isA=H.a[k]!==undefined,d=f.req[k]-featStat(k);return `${SN[k]}: треба ${f.req[k]}, зараз ${featStat(k)}. ${isA?`Вклади ${d} ${d===1?'очко':'очки'} характеристик.`:`Вклади ${d} ${d===1?'очко':d<5?'очки':'очок'} умінь${f.req[k]>skillCap()?` (стеля вмінь зараз ${skillCap()}, вона росте з рівнем)`:''}.`}`}),...(f.pre||[]).filter(q=>!H.ft[q]).map(q=>`Спершу візьми талант «${U(FT.find(x=>x.id===q).n)}».`)];
+      h+=`<div class="tdet"><b>${U(f.n)}</b> <span class="m">${BR.find(b=>b[0]===f.br)[1]}, ${['основи','рівень I','рівень II','рівень III'][f.tier]}</span>${f.ab?' <span class="abtag">вміння в бою</span>':''}<p>${U(f.d)}</p>${tk?'<span class="done">взято</span>':miss.length?`<p class="m">Чого бракує:</p><ul class="need">${miss.map(x=>`<li>${x}</li>`).join('')}</ul>`:H.fp?btn(`Взяти талант · ${featPrice(f.id)} очк.`,'feat',f.id,{cls:'main',ok:H.fp>=featPrice(f.id)}):'<p class="m">Вимоги виконано. Талант можна буде взяти з новим рівнем.</p>'}</div>`}}
   return h+`</section>`}
 function mapSvg(){const T={x:176,y:232};let g=`<rect class="sea" x="0" y="0" width="400" height="270"/>`;
   g+=`<path class="land" d="M58,172 C70,132 130,96 200,98 C268,92 336,118 354,168 C366,214 316,250 236,248 C160,258 66,234 58,172Z"/>`;
@@ -15131,7 +15138,7 @@ function zinoviiCardBody(){
   const {role}=MST.zinovii;
   const description=s.bdSeen?.smoke||s.b.smoke?MST.zinovii.d:'З «Мартина». Тепер живе біля маяка.';
   const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+brothLessonButton()+fishRecipeButtons()+quietLessonControls();
-  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons())+
+  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons()+(s.h.rethinkSigns&&s.nv.grow?btn('Переглянути розвиток','rethink','preview'):''))+
     zinoviiTopicGroup('Знання',knowledge)+zinoviiTopicGroup('Знахідки',zinoviiFindButtons())+
     zinoviiTopicGroup('Допомога',holdOilHTML()+kitchenSetupControls()+
       (canUseKitchenOrders()?btn('Замовлення на кухні','kitchenOrderView'):''));
@@ -15179,6 +15186,40 @@ function zinoviiYardHS(buildings,W,H){
     x<bx+bw+2*OP&&x+ZIN_W+2*OP>bx&&y<by+bh+2*OP&&y+ZIN_H+2*OP>by));
   const [x,y]=workspot||[97,151];
   return zinoviiHS(pose,x,y,W,H);
+}
+
+function rethinkPlan(){
+  const h=s.h,bg=BGS[h.bg];
+  if(!bg)return null;
+  const a={},k={};
+  let pts=0,sp=0,fp=0;
+  for(const key of Object.keys(h.a)){
+    a[key]=2+(bg.a[key]||0);
+    for(let target=a[key]+1;target<=h.a[key];target++)pts+=attrPrice(target);
+  }
+  for(const key of Object.keys(h.k)){
+    k[key]=bg.k[key]||0;
+    sp+=h.k[key]-k[key];
+  }
+  for(const f of FT)if(h.ft[f.id])fp+=featPrice(f.id);
+  return {a,k,pts,sp,fp};
+}
+function rethink(mode){
+  if(!zinoviiCardContext()||s.cb||s.raid||MG||!s.nv.grow||!(s.h.rethinkSigns>0))return;
+  const plan=rethinkPlan();
+  if(!plan||!(plan.pts+plan.sp+plan.fp))return;
+  if(mode==='preview'&&!s.dlg.length){
+    dlg({k:'story',rethink:true,title:'Перерозподіл у Зиновія',
+      body:`<p>За один Знак переосмислення ти повернеш очки характеристик (${plan.pts}), умінь (${plan.sp}) і талантів (${plan.fp}). Здібності походження залишаться з тобою.</p>`,
+      btns:[['Підтвердити','rethink','confirm'],['Скасувати','dlgok']]});
+  }else if(mode==='confirm'&&s.dlg[0]?.rethink){
+    const h=s.h;
+    h.retrainedCon=(h.retrainedCon||0)+h.a.con-plan.a.con;
+    h.a=plan.a;h.k=plan.k;h.ft={};
+    h.pts+=plan.pts;h.sp+=plan.sp;h.fp+=plan.fp;
+    h.hp=Math.min(h.hp,maxHP());h.rethinkSigns--;s.dlg.shift();
+    save();dirty=1;
+  }
 }
 /* ============ v19: MINIGAMES ============ */
 let MG=null;
