@@ -25,3 +25,66 @@ module.exports=async function development(page,assert){
     await p.close();
   }
 };
+
+/* Реальні дії P4.8.3 (рев'ю #215): стійки в бою — точний перегляд, клавіатура й дотик;
+   вміння порога 4 у меню бою; природна вправа на березі; журнал «Особисті»; reload; console/overflow. */
+module.exports.actions=async function actions(page,assert){
+  for(const width of [360,390,1280]){
+    const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    // Перед натисканням чекаємо, поки цикл гри (250 мс) домалює чергу змін, щоб кнопку не замінили під пальцем.
+    const press=async loc=>{for(let n=0;;n++){try{await p.waitForFunction(()=>!dirty,null,{timeout:3000});await loc.waitFor({state:'visible',timeout:3000});
+      if(touch)await loc.tap({timeout:3000});else{await loc.focus({timeout:3000});await p.keyboard.press('Enter')}break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
+    const get=(a,i)=>p.locator(`[data-a="${a}"]${i===undefined?'':`[data-i="${i}"]`}`).first();
+    const fits=label=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth).then(ok=>assert(ok,label+' без горизонтальної прокрутки '+width));
+    // Бій із двома крабами впритул: захист і ухилення відкриті, ухилення ще не по кишені.
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.tabs.hero=1;s.tabs.journal=1;s.nv.grow=1;s.h.bg='cabin';s.f.crab1=1;s.f.drown1=1;s.h.a.dex=4;s.h.a.con=4;s.h.a.per=4;s.h.trials={per:2};
+      s.tutPending=[];startFight('rats','test');const c=s.cb;c.hx=2;c.hy=1;c.map=['.......','.......','.......'];c.hidden=0;
+      c.u=[mkUnit('crab',1,1,1),mkUnit('crab',3,1,1)];for(const u of c.u)u.focus=0;setGrid(c);c.sel=0;c.ap=3;s.dlg=[];fxBusy=0;render();
+    });
+    const guard=get('c_guard'),evade=get('c_evade');
+    assert(await guard.isEnabled()&&!await evade.isEnabled(),'захист доступний, ухилення за 3 ОД — ні '+width);
+    const tipG=await guard.getAttribute('data-tip')||'',tipE=await evade.getAttribute('data-tip')||'';
+    assert(/Запас щита: <b>6<\/b>/.test(tipG)&&/після стійки/.test(tipG),'точний перегляд щита й прогноз '+width);
+    assert(/Потрібно щонайменше 4 ОД/.test(tipE),'причина недоступності ухилення '+width);
+    // Аналіз цілі — вміння порога 4 через меню «Вміння».
+    const menu=get('c_menu','Вміння');
+    if(await menu.count())await press(menu);
+    await press(get('c_ab','analyze'));
+    assert(await p.evaluate(()=>s.cb.ap===2&&s.cb.u[0].markTurns===2),'аналіз видимої цілі за 1 ОД '+width);
+    await fits('бій з меню вмінь');
+    // Захист за залишок: хід завершено, щит поглинає, на новому ході запас очищено.
+    const hp0=await p.evaluate(()=>s.h.hp);
+    await press(guard);
+    await p.waitForFunction(()=>!s.cb||!s.cb.eAnim||Date.now()>fxBusy,null,{timeout:8000});
+    assert(await p.evaluate(()=>s.cb&&s.cb.guard===0&&s.cb.ap===maxAP()&&(s.h.practice?.guard||0)>0),'захист спрацював, запас очищено на новому ході '+width);
+    assert(await p.evaluate(hp0=>s.h.hp>=hp0-6,hp0),'щит зменшив шкоду '+width);
+    // Ухилення з повним ОД: точне число зарядів, хід завершено.
+    await p.evaluate(()=>{s.cb.ap=8;fxBusy=0;render()});
+    const tip2=await evade.getAttribute('data-tip')||'';
+    assert(/Гарантованих ухилень: <b>2<\/b>/.test(tip2),'ухилення: 2 заряди за 8 ОД '+width);
+    await press(evade);
+    await p.waitForFunction(()=>!s.cb||!s.cb.eAnim||Date.now()>fxBusy,null,{timeout:8000});
+    assert(await p.evaluate(()=>s.cb&&s.cb.dodges===0),'заряди ухилення очищено на новому ході '+width);
+    await p.reload();await p.waitForTimeout(300);
+    assert(await p.evaluate(()=>(s.h.practice?.guard||0)>0&&s.h.trials.per===2),'прогрес вправ після reload '+width);
+    // Природна вправа Сприйняття на березі та журнал.
+    await p.evaluate(()=>{s.cb=null;s.tab='shore';s.f.tideSeen=1;s.tabs.shore=1;s.h.trials={};s.dlg=[];popB='';render()});
+    const trial=get('trial','per');
+    await press(trial);
+    assert(await p.evaluate(()=>s.h.trials.per===1),'перший крок вправи '+width);
+    await press(get('trial','per'));
+    assert(await p.evaluate(()=>trainedFour('per')),'вправу порога 4 опановано на березі '+width);
+    assert(!await get('trial','per').count(),'кнопка вправи зникла після опанування '+width);
+    await fits('берег із вправами');
+    await p.evaluate(()=>{s.tab='journal';s.jt='goals';render()});
+    await press(get('qCat','personal'));
+    const jr=await p.locator('#main').innerText();
+    assert(/Особисті/.test(jr)&&/Захист|Ухилення/.test(jr),'журнал: особиста категорія зі стійками '+width);
+    await fits('журнал');
+    if(process.env.P483_ART){fs.mkdirSync(process.env.P483_ART,{recursive:true});await p.screenshot({path:path.join(process.env.P483_ART,'journal-'+width+'.png')})}
+    await p.close();
+  }
+};

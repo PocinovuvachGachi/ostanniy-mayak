@@ -11,27 +11,35 @@ function stanceYield(id,ap){
   const n=HERO_STANCES[id].rates[stanceRank(id)];
   return id==='guard'?ap*n:Math.floor(ap/n);
 }
+// Вправа стійки рахує лише події свого рівня. Лічильник фази (c.stancePhase) прив’язаний до стійки й рівня:
+// після покращення посеред фази наступна вправа починається з нуля, а на початку кожної фази ворогів лічильник скидається.
 function learnStance(c,id,amount,special){
   const rank=stanceRank(id),next=rank+1,def=HERO_STANCES[id];
   if(next>3||!def.open()||s.h.a[def.stat]<STANCE_STEPS[next])return;
   const counters=s.h.practice??={};
-  c.stanceHits=(c.stanceHits||0)+1;
+  const ph=c.stancePhase;
+  if(!ph||ph.id!==id||ph.rank!==rank)c.stancePhase={id,rank,n:0};
+  c.stancePhase.n++;
   if(rank===0)counters[id]=(counters[id]||0)+amount;
-  const ready=rank===0?counters[id]>=(id==='guard'?20:3):rank===1?c.stanceHits>=(id==='guard'?3:2):special;
+  const ready=rank===0?counters[id]>=(id==='guard'?20:3):rank===1?c.stancePhase.n>=(id==='guard'?3:2):!!special;
   if(ready){(s.h.stances??={})[id]=next;say('Опановано покращення стійки «'+def.name+'».','lvl')}
 }
+// Особливий прийом для вправ рівня 10: підготовлений (подвійний) удар, ривок або зона Панцирника.
+const stanceSpecial=(u,k)=>!!u?.wind||['charge','shellSweep','hook'].includes(k);
 function dodgeHit(c,special){
   if(!c.dodges)return false;
-  c.dodges--;if(stanceRank('evade')===3)c.dodgeAP=1;
+  // Майстерний бонус залежить від рівня на момент прийняття стійки, а не від покращення посеред фази.
+  c.dodges--;if(c.dodgeRank===3&&!c.dodgeAP)c.dodgeAP=1;
   learnStance(c,'evade',1,special);cbLog('Ти ухиляєшся від удару.');return true;
 }
 function stanceEnd(c,id){
   if(!HERO_STANCES[id].open()||c.ap<=0)return;
   const n=stanceYield(id,c.ap);
   if(!n)return;
-  if(id==='guard')c.guard=n;else c.dodges=n;
-  cbLog(HERO_STANCES[id].name+(id==='guard'?': запас щита ':': кількість ухилень ')+n+'.');
-  c.ap=0;c.stanceHits=0;endTurn();dirty=1;
+  if(id==='guard')c.guard=n;else{c.dodges=n;c.dodgeRank=stanceRank('evade')}
+  const left=id==='guard'?0:c.ap-n*HERO_STANCES[id].rates[stanceRank(id)];
+  cbLog(HERO_STANCES[id].name+(id==='guard'?': запас щита ':': кількість ухилень ')+n+(left?', невикористані ОД: '+left:'')+'.');
+  c.ap=0;c.stancePhase=null;endTurn();dirty=1;
 }
 
 const FOUR_TRIALS={
@@ -43,6 +51,8 @@ const FOUR_TRIALS={
 };
 const trainedThreshold=(stat,threshold)=>s.h.a[stat]>=threshold&&s.h.trials?.[threshold===4?stat:stat+threshold]===2;
 const trainedFour=k=>trainedThreshold(k,4);
+// Підперті балки на палубі лишаються на місці незалежно від поточної Сили.
+const strPassage=()=>s.h.trials?.str===2;
 function trialButtons(){
   if(!s.nv.grow||!localCanAct())return '';
   let html='';
@@ -51,8 +61,9 @@ function trialButtons(){
     html+=btn(s.h.trials?.[k]?t.finish:t.start,'trial',k);
   }
   if(s.h.a.str>=7&&localCurrent()==='deck'&&!trainedThreshold('str',7))html+=btn(s.h.trials?.str7?'Разом зрушити поперечини':'Оглянути важкі поперечини біля борту','trial','str7');
-  if(trainedFour('str')&&atShore()&&s.f.deckSeen&&martinHoldReady())html+=btn('Пройти розчищеним проходом до трюму','fieldTravel','hold');
-  if((fieldWork().ledge&&s.h.ft.climber||fieldWork().bypass&&trainedFour('dex')&&trainedFour('per'))&&atShore()&&localEntries().includes('shoreNiche'))html+=btn('Зійти бічною стежкою до ніші','zoneEnter','shoreNiche');
+  // Зміни у світі (підперті балки, позначена стежка) постійні й після перерозподілу; особисті навички — лише за чинного порога.
+  if(strPassage()&&atShore()&&s.f.deckSeen&&martinHoldReady())html+=btn('Пройти розчищеним проходом до трюму','fieldTravel','hold');
+  if((fieldWork().ledge&&s.h.ft.climber||fieldWork().bypass)&&atShore()&&localEntries().includes('shoreNiche'))html+=btn('Зійти бічною стежкою до ніші','zoneEnter','shoreNiche');
   if(fieldWork().errand&&!fieldWork().carry&&s.tab==='home'&&!trainedFour('con')&&s.r.wood>=1)html+=btn('Віднести одну оберемку плавника','fieldAction','bundle');
   if(trainedFour('dex')&&atShore()&&tideLow())html+=btn('Спуститися з уступу до калюж','pool');
   for(const [id,a] of Object.entries(FIELD_ACTIONS))if(a.ready())html+=btn(a.label,'fieldAction',id);
@@ -93,7 +104,7 @@ function practiceLesson(id){
   if(!Object.hasOwn(HERO_STANCES,id)||!zinoviiCardContext()||!localCanAct()||s.dlg.length||!HERO_STANCES[id].open())return;
   const ap=maxAP(),n=stanceYield(id,ap);
   if(!n)return;
-  const c={log:[],stanceHits:0,dodges:id==='evade'?n:0};
+  const c={log:[],stancePhase:null,dodges:id==='evade'?n:0,dodgeRank:stanceRank(id)};
   let absorbed=0,responses=0;
   // Три навчальні удари за одну фазу. Останній — сильний прийом.
   for(const damage of (stanceRank(id)===2?[4,2,2]:[2,2,4])){
@@ -144,8 +155,9 @@ const FIELD_ACTIONS={
     text:'Ти позначаєш сухий спуск. Стежкою можна користуватися й після припливу.'},
   errand:{label:'Запитати Горпину про роботу у дворі',ready:()=>s.tab==='home'&&!!s.f.horpyna&&s.h.ft.diplomat&&!fieldWork().errand,
     text:'Горпина просить віднести до хатини в’язку плавника. Можна принести її частинами.'},
-  carry:{label:'Перенести в’язку до хатини',ready:()=>s.tab==='home'&&s.f.horpyna&&!fieldWork().carry&&(trainedFour('con')||fieldWork().errand&&s.r.wood>=2),
-    run:()=>{if(!trainedFour('con'))pay({wood:2})},text:'Біля порога лежить сухе паливо. Горпина дякує за допомогу.'}
+  carry:{label:'Перенести в’язку до хатини',ready:()=>s.tab==='home'&&s.f.horpyna&&!fieldWork().carry&&(trainedFour('con')||fieldWork().errand&&s.r.wood>=2-(fieldWork().bundles||0)),
+    // Без опанованої витривалості — дві оберемки; уже віднесені частини зараховуються.
+    run:()=>{if(!trainedFour('con'))pay({wood:2-(s.h.fieldWork?.bundles||0)})},text:'Біля порога лежить сухе паливо. Горпина дякує за допомогу.'}
 };
 function fieldAction(id){
   if(id==='bundle'&&s.nv.grow&&localCanAct()&&s.tab==='home'&&fieldWork().errand&&!fieldWork().carry&&s.r.wood>=1){

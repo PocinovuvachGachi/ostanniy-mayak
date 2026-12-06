@@ -262,6 +262,16 @@ function rStudyList(){let h=`<section><p>Знання: ${V(()=>fmt(s.r.lore))}, 
     if(s.chestFail>=3)h+=`<p class="hint" style="margin-top:8px">Ти згадуєш, як Остап казав: «Уночі першим із туману виринає не вогонь, а чорна тінь берега».</p>`}
   return h+`</section>`}
 
+// Пороги можливостей на картці характеристики: стан опанування й найближчий поріг, лише якщо за ним є наповнення на цьому етапі.
+function thresholdLines(k){
+  const a=s.h.a[k],L=[];
+  if(a>=4)L.push(FOUR_TRIALS[k].name+': '+(trainedFour(k)?'опановано':'можна опанувати'));
+  if(k==='str'&&a>=7)L.push('Руйнівна сила: '+(trainedThreshold('str',7)?'опановано':'можна опанувати'));
+  else if(k==='str'&&s.h.trials?.str===2&&!s.h.trials?.str7)L.push('Наступний поріг можливостей: 7');
+  if(a<4)L.push('Наступний поріг можливостей: 4');
+  if(s.h.trials?.[k]===2&&a<4||k==='str'&&s.h.trials?.str7===2&&a<7)L.push('Опановане призупинено, доки базове значення нижче порога.');
+  return L.map(x=>`<span class="m">${x}</span>`).join('');
+}
 function rDoll(){return pimg(heroURL(s.eq),96,96,'herofig','Хранитель')}
 function rHero(){const H=s.h;
   const sub=[['gear','Спорядження','pack',0],['arms','Зброя','cleaver',0],['bag','Торба','crate',0],['grow','Характеристики','lore',H.pts+H.sp>0],['talents','Таланти','shard',H.fp>0&&FT.some(f=>tVis(f)&&featOk(f))]];
@@ -315,7 +325,7 @@ function rHero(){const H=s.h;
   if(s.ht==='talents')h+=rTalents();
   if(s.ht==='grow'){
     h+=`<section><h2>Характеристики</h2>${H.pts?`<p>Вільних очок: <b>${H.pts}</b></p>`:'<p class="m">Нове очко характеристик дається з кожним рівнем.</p>'}<div class="agrid">`;
-    for(const k of['str','dex','con','per','int'])h+=`<div class="acard"><div class="top"><b>${SN[k]}</b><span class="big">${st(k)}</span></div><span class="m">Базове значення: ${H.a[k]}</span>${H.a[k]>=4?`<span class="m">${FOUR_TRIALS[k].name}: ${trainedFour(k)?'опановано':'можна опанувати'}</span>`: ''}<span class="m">${SD[k]}</span>${btn(`+1 · ${attrPrice(H.a[k]+1)} очк.`,'attr',k,{ok:H.pts>=attrPrice(H.a[k]+1)})}</div>`;
+    for(const k of['str','dex','con','per','int'])h+=`<div class="acard"><div class="top"><b>${SN[k]}</b><span class="big">${st(k)}</span></div><span class="m">Базове значення: ${H.a[k]}</span>${thresholdLines(k)}<span class="m">${SD[k]}</span>${btn(`+1 · ${attrPrice(H.a[k]+1)} очк.`,'attr',k,{ok:H.pts>=attrPrice(H.a[k]+1)})}</div>`;
     h+=`</div></section>`}
   if(s.ht==='skills'){
     h+=`<section><h2>Уміння</h2><p class="m">Стеля вмінь зараз ${skillCap()}: вона зростає з кожним рівнем.${H.sp?` Вільних очок умінь: <b>${H.sp}</b>.`:''}</p><div class="agrid">`;
@@ -324,7 +334,7 @@ function rHero(){const H=s.h;
     h+=`</section><section><p class="m">Таланти — у сусідній підвкладці.${H.fp?` Вільних талантів: <b>${H.fp}</b>.`:''}</p>${btn('До дерева талантів','ht','talents')}</section>`}
   return h}
 const BRI={melee:'cleaver',ranged:'crossbow',agile:'cloak',tinker:'key',endure:'amulet',talk:'lore'};
-const tVis=f=>talentKnown(f)&&(f.tier<=1||!!s.h.ft[f.id]||FT.some(g=>g.br===f.br&&g.tier===f.tier-1&&s.h.ft[g.id]));
+const tVis=f=>talentVisibleIn(f,s.h.ft);
 function rTalents(){const H=s.h;
   let h=`<section class="thead"><div><h2>Дерево талантів${ih(`Кожен рівень дає один талант. Гілки ростуть зліва направо: від простих основ до майстерності. Сильніші таланти проступають, коли береш нижчі.`)}</h2>${H.pts+H.sp?btn(`Розподілити очки (${H.pts+H.sp})`,'gogrow'):''}</div><div class="tfp"><b>${H.fp}</b><span>${H.fp===1?'талант':'талантів'} до вибору</span></div></section>`;
   const VW=1000,HB=215,H0=34,VH=H0+BR.length*HB,pos={};
@@ -439,7 +449,7 @@ function cbForecastText(c){
   if(c.over)return '';
   const {possible,certain,focusHits}=cbForecast(c);
   const risk=possible+certain>=s.h.hp?' warn':'';
-  return `<div class="cb-forecast${risk}">${certain?`<p class="m">Гарантована атака за поточних умов: ${certain} шкоди до поглинання.</p>`:''}${possible?`<p class="m">Можливі атаки за поточної розстановки: до ${possible} шкоди.</p>`:''}${focusHits?`<p class="m">Витрата ${FOCUS.guaranteeCost} пунктів фокусу гарантує точність, якщо ворог виконає атаку по тобі.</p>`:''}</div>`;
+  return `<div class="cb-forecast${risk}">${certain?`<p class="m">Гарантована атака за поточних умов: ${certain} шкоди.</p>`:''}${possible?`<p class="m">Можливі атаки за поточної розстановки: до ${possible} шкоди.</p>`:''}${focusHits?`<p class="m">Витрата ${FOCUS.guaranteeCost} пунктів фокусу гарантує точність, якщо ворог виконає атаку по тобі.</p>`:''}</div>`;
 }
 function combatHelpButton(c,id){
   return tutReady(id)?btn(TUT[id].n,'c_help',id,{pressed:c.help===id,cls:'toggle'}):'';
@@ -562,8 +572,12 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   let gh='';
   for(const [id,stance] of Object.entries(HERO_STANCES)){
     if(!stance.open())continue;
-    const n=stanceYield(id,c.ap),effect=id==='guard'?'Запас щита: '+n:'Гарантованих ухилень: '+n;
-    gh+=ib('c_'+id,'',{ic:'a_guard',ok:n>0,ap:c.ap,lab:stance.name+' · '+n,tip:tip(stance.name,c.ap,[effect,'Використовує залишок ОД і завершує хід.'],n?'':noAP)});
+    const n=stanceYield(id,c.ap),rate=stance.rates[stanceRank(id)],left=id==='guard'?0:c.ap-n*rate;
+    const effect=id==='guard'?`Запас щита: <b>${n}</b> (${rate} за 1 ОД), після броні.`:`Гарантованих ухилень: <b>${n}</b> (${rate} ОД за кожне). Природний промах ухилення не витрачає.`;
+    const fc=n?cbForecast(c,id==='guard'?{guard:n}:{dodges:n}):null;
+    const after=fc?(fc.certain||fc.possible?`За поточною розстановкою після стійки: ${fc.certain?`гарантовано −${fc.certain}`:'гарантованої втрати немає'}${fc.possible?`, можливо ще до −${fc.possible}`:''} здоров’я.`:'За поточною розстановкою після стійки здоров’я не постраждає.'):'';
+    const why=n?'':id==='guard'?noAP:`Потрібно щонайменше ${rate} ОД.`;
+    gh+=ib('c_'+id,'',{ic:'a_guard',ok:n>0,ap:c.ap,lab:stance.name+' · '+n,tip:tip(stance.name,c.ap,[effect,left?`Невикористаний залишок: ${left} ОД.`:'',after,'Використовує залишок ОД і завершує хід. Невикористаний запас зникає на початку твого наступного ходу.'].filter(Boolean),why)});
   }
   const guardButton=gh;gh='';
   if(s.nv.grow||st('stealth')>0)gh+=ib('c_hide','',{ic:'a_hide',ok:!c.hidden&&c.ap>=2,ap:2,on:!!c.hidden,lab:'Сховатися',tip:tip('Сховатися',2,[`Шанс: <b>${hideCh()}%</b>. Що менше ворогів тебе бачить, то легше.`,'Вороги втрачають тебе з очей, а наступний удар буде критичним.'],c.hidden?'Ти вже в тіні.':c.ap<2?noAP:'')});

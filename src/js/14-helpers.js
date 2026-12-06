@@ -69,7 +69,24 @@ const heavyAP=()=>wAP()+2-(s.h.ft.heavy?1:0);
 const need=l=>40*l+20*(l-1)*(l-1);
 const attrPrice=target=>1+Math.max(0,Math.ceil((target-10)/5));
 const featPrice=id=>['shove','qshot','swift','last','leader'].includes(id)?2:1;
-const featStat=k=>Object.hasOwn(s.h.a,k)?s.h.a[k]:st(k);
+// Значення для вимог талантів: базові характеристики (без речей) і вміння з постійними бонусами.
+// Одна функція для героя й для чернетки перерозподілу (a, k, ft — набір, який перевіряємо).
+function reqValue(key,a,k,ft){
+  if(Object.hasOwn(a,key))return a[key];
+  let v=k[key]||0;
+  if(key==='stealth')v+=eqv('stealth')+(ft.shadow?2:0);
+  if(key==='speech'&&ft.tongue)v+=2;
+  if(key==='mech'&&s.rs.mech)v+=1;
+  return v;
+}
+const featStat=key=>reqValue(key,s.h.a,s.h.k,s.h.ft);
+// Видимість і доступність таланту для довільного набору (герой або чернетка).
+const talentVisibleIn=(f,ft)=>talentKnown(f)&&(f.tier<=1||!!ft[f.id]||FT.some(g=>g.br===f.br&&g.tier===f.tier-1&&ft[g.id]));
+function talentOkIn(f,a,k,ft){
+  if(ft[f.id])return false;
+  for(const key in f.req)if(reqValue(key,a,k,ft)<f.req[key])return false;
+  return (f.pre||[]).every(q=>ft[q]);
+}
 const meleeAccuracy=()=>85+3*(st('per')-1)+5*s.h.k.melee;
 const rangedAccuracy=()=>79+5*(st('per')-1);
 const naturalDodge=()=>2*Math.max(0,st('dex')-1);
@@ -90,7 +107,7 @@ function beltHas(id){return(s.belt||[]).includes(id)&&has(id)}
 const skillCap=()=>Math.min(10,s.h.lvl+2);
 const rsCost=r=>Math.ceil(r.c*(s.h.ft.pupil?0.8:1)*(fuL('study')>=2?0.85:1));
 const rsReady=r=>(r.r||[]).every(q=>s.rs[q])&&(!r.kill||s.kills[r.kill]>0);
-function featOk(f){if(s.h.ft[f.id])return false;for(const k in f.req)if(featStat(k)<f.req[k])return false;return(f.pre||[]).every(q=>s.h.ft[q])}
+function featOk(f){return talentOkIn(f,s.h.a,s.h.k,s.h.ft)}
 const critCh=()=>9+2*(st('per')-1)+eqv('crit');
 /* етап гри для прогресії: досвід за дії на пізніших етапах росте, щоб рівні йшли рівно (ціль I→4, II→9, III→14, IV→19, V→24) */
 const stageNo=()=>!s.f.fordDone?1:!(has('key')||s.floors.study)?2:!s.f.ostap?3:!s.f.schooner?4:5;

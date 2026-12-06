@@ -45,7 +45,7 @@ function zinoviiCardBody(){
   const description=s.bdSeen?.smoke||s.b.smoke?MST.zinovii.d:'З «Мартина». Тепер живе біля маяка.';
   const lessons=Object.entries(HERO_STANCES).filter(([,v])=>v.open()).map(([id,v])=>btn('Потренувати стійку «'+v.name+'»','stanceLesson',id)).join('');
   const knowledge=lessons+(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+brothLessonButton()+fishRecipeButtons()+quietLessonControls();
-  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons()+(s.h.rethinkSigns&&s.nv.grow?btn('Переглянути розвиток','rethink','preview'):''))+
+  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons()+(rethinkReady()?btn('Переглянути розвиток','rethink','preview'):''))+
     zinoviiTopicGroup('Знання',knowledge)+zinoviiTopicGroup('Знахідки',zinoviiFindButtons())+
     zinoviiTopicGroup('Допомога',holdOilHTML()+kitchenSetupControls()+
       (canUseKitchenOrders()?btn('Замовлення на кухні','kitchenOrderView'):''));
@@ -95,6 +95,8 @@ function zinoviiYardHS(buildings,W,H){
   return zinoviiHS(pose,x,y,W,H);
 }
 
+// Кнопка лише тоді, коли знак є і є що перерозподіляти (походження відоме, очки вкладено).
+function rethinkReady(){if(!(s.h.rethinkSigns>0)||!s.nv.grow)return false;const p=rethinkPlan();return !!p&&p.pts+p.sp+p.fp>0}
 function rethinkPlan(){
   const h=s.h,bg=BGS[h.bg];
   if(!bg)return null;
@@ -133,12 +135,8 @@ function rethinkBuy(plan,step){
   }
   if(group!=='feat'||!s.nv.tal)return false;
   const f=FT.find(v=>v.id===id);
-  if(!f||!talentKnown(f)||plan.ft[id]||plan.fp<featPrice(id)||(f.pre||[]).some(k=>!plan.ft[k]))return false;
-  for(const [key,min] of Object.entries(f.req)){
-    const value=plan.a[key]??(plan.k[key]+(key==='stealth'?eqv('stealth')+(plan.ft.shadow?2:0):key==='speech'&&plan.ft.tongue?2:key==='mech'&&s.rs.mech?1:0));
-    if(value<min)return false;
-  }
-  if(f.tier>1&&!FT.some(v=>v.br===f.br&&v.tier===f.tier-1&&plan.ft[v.id]))return false;
+  // Ті самі правила, що й у звичайному дереві: видимість ярусу, вимоги, попередники, ціна.
+  if(!f||plan.fp<featPrice(id)||!talentVisibleIn(f,plan.ft)||!talentOkIn(f,plan.a,plan.k,plan.ft))return false;
   plan.fp-=featPrice(id);plan.ft[id]=1;return true;
 }
 function rethinkDialog(steps,section){

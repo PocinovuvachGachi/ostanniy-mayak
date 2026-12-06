@@ -309,6 +309,27 @@ function homeCheck(){if(!CHECK||T-ckT<60)return;ckT=T;
 }
 ${secretRoute}
 let tacticalKeeperDone=false;
+/* SIMTRIALS=1 (P4.8.3): гравець, якому відкрилася особиста вправа, іде на її місце і виконує її звичайними діями;
+   стійки тренує у Зиновія. Без debug і без видачі ресурсів: лише вкладки, сцени й кнопки, доступні гравцеві. */
+const TRIALS=${!!process.env.SIMTRIALS},TRIAL_LOG={trials:{},lessons:{},blocked:{}};
+function trialRoute(){
+  if(!TRIALS||s.at||s.cb||s.dlg.length||!s.nv.grow||localCurrent())return false;
+  const go={str:()=>{act('tab','shore');if(localEntries().includes('deck'))act('zoneEnter','deck')},dex:()=>act('tab','shore'),per:()=>act('tab','shore'),con:()=>act('tab','home'),int:()=>{act('tab','tower');act('tt','work')}};
+  for(const k of Object.keys(FOUR_TRIALS)){
+    if(s.h.a[k]<4||trainedFour(k))continue;
+    go[k]();
+    if(!FOUR_TRIALS[k].site()||!trialButtons().includes('data-i="'+k+'"')){TRIAL_LOG.blocked[k]=mins();if(localCurrent())act('zoneBack',localCurrent());continue}
+    A('trial',k);A('trial',k);if(localCurrent())act('zoneBack',localCurrent());
+    if(trainedFour(k)){TRIAL_LOG.trials[k]=+mins();return 'trial'}
+  }
+  for(const [id,v] of Object.entries(HERO_STANCES)){
+    const r=stanceRank(id);if(!v.open()||r>=3||s.h.a[v.stat]<STANCE_STEPS[r+1]||(TRIAL_LOG.lessons[id+r]||0)>=8||!zinoviiPresent())continue;
+    const tab=s.tab;act('tab','home');
+    if(!zinoviiCardContext()){act('tab',tab);continue}
+    TRIAL_LOG.lessons[id+r]=(TRIAL_LOG.lessons[id+r]||0)+1;A('stanceLesson',id);dialogs();return 'lesson'
+  }
+  return false;
+}
 function tacticalRoute(){
   if(!TACTICAL||s.at||s.cb||s.dlg.length)return false;
   if(willOpen()&&!s.f.willBrothCooked&&s.r.fish>=2&&s.r.wood>=1){
@@ -332,7 +353,7 @@ function looks(){s.nvU=s.nvU||{};for(const t in s.tabs)s.nvU[t]=1;if(s.tabs.hero
 while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();buy();convs();
   if(s.h.hp<maxHP()*.8)heal();
   if(!s.f.looked&&s.tot.ember>=10)A('look');
-  const _hr=tacticalRoute()||(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
+  const _hr=tacticalRoute()||trialRoute()||(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
   if(!did)did=gatherFor();
   if(!did){if(s.h.hp<maxHP()*.8)heal();wait(P.idle)}
   if(${!!process.env.SIMLOG}&&Math.floor(T/600)!==Math.floor((T-P.idle)/600)){const L=want().map(([a,i,c,it])=>a+':'+i+'['+Object.keys(c).filter(k=>s.r[k]<c[k]).map(k=>k+' '+Math.floor(s.r[k])+'/'+c[k]).join(',')+']').filter(x=>!x.endsWith('[]'));const fl=flow(1,1);
@@ -358,6 +379,7 @@ console.log('Ресурси:',RES.filter(k=>s.seen[k]).map(k=>k+' '+Math.floor(s
 if(TACTICAL)console.log('TACTICAL '+JSON.stringify({ford:!!s.f.fordDone,siege:!!s.f.siege1,
   rats:!!s.f.rats,broth:!!s.f.willBrothCooked,focus:focusOpen(),will:willNow(),max:willMax(),keeper:keeperWillReady(),
   failures:TACTICAL==='keeper'?secretFailures:[]}));
+if(TRIALS)console.log('TRIALS '+JSON.stringify({attrs:s.h.a,level:s.h.lvl,trained:Object.keys(FOUR_TRIALS).filter(trainedFour),stances:{guard:stanceRank('guard'),evade:stanceRank('evade')},practice:s.h.practice||{},log:TRIAL_LOG}));
 if(MARTIN)console.log('MARTIN '+JSON.stringify({route:MARTIN,audit,mat:mat(),foods:meals,buildings:s.b,shore:s.shf,light:s.eq.light,hp:s.h.hp,provisions:s.r.prov,counts:s.c,visits:s.visited,level:s.h.lvl}));
 if(SAVES)console.log('SAVE late '+JSON.stringify(s));
 if(HOME)console.log('HOME '+JSON.stringify(HM));if(HOME)console.log('HOMEROUTE '+JSON.stringify(HR));

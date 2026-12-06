@@ -2,7 +2,7 @@
 function act0(a,i){
   if(a.indexOf('c_')===0){const before=willNow();cAct(a,i);if(a==='c_will'&&before!==willNow())save();return}
   if(a==='fieldTravel'){
-    if(i==='hold'&&trainedFour('str')&&atShore()&&martinHoldReady()&&localCanAct()&&localEnter('deck'))localEnter('hold');
+    if(i==='hold'&&strPassage()&&atShore()&&martinHoldReady()&&localCanAct()&&localEnter('deck'))localEnter('hold');
     return;
   }
   if(a==='fieldAction'){fieldAction(i);return}
