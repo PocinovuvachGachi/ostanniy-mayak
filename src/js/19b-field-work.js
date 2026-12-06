@@ -32,10 +32,18 @@ const fwRange=([lo,hi],top)=>top?hi:lo+rnd(hi-lo+1);
 // і яку герой реально встигне зробити до кінця цього ж циклу. Сліди читають на відпливі: уступ доступний зараз,
 // завал і верхні скелі — за будь-якої води; прибій відкривається лише після відпливу, а до нового циклу лишається
 // тільки коротке прибування (менше хвилини), тому його не пропонуємо.
+// Ділянка відкрита разом із батьківськими (той самий гейт, що й вхід у LOCAL_ZONES), без прив’язки до поточної вкладки.
+function fwZoneOpen(id){const z=localDef(id);return !!z&&!!z.ready()&&(!z.parent||fwZoneOpen(z.parent))}
+// Найкоротше вікно, щоб устигнути дійти й попрацювати на уступі до кінця відпливу.
+const FW_SPOT_MIN=30;
 function fwSpotUsable(id){
   if(!fwSlotFree(id))return false;
-  if(id==='debris')return fwCanHaul()||fwCanDismantle();
-  if(id==='rock')return fwCanRock('ledge')&&fwLedgeOpen()||fwCliffsOpen();
+  if(id==='debris')return fwZoneOpen('debris')&&(fwCanHaul()||fwCanDismantle());
+  if(id==='rock'){
+    const ledge=fwZoneOpen('ledge')&&fwCanRock('ledge')&&(!!fw().path||tideLeft()>=FW_SPOT_MIN);
+    const cliffs=fwZoneOpen('cliffs')&&fwCanRock('cliffs');
+    return ledge||cliffs;
+  }
   if(id==='surf')return trainedThreshold('con',7)&&TIDE-TIDE_WORK_END>=60;
   return false;
 }
@@ -148,7 +156,7 @@ function fwReadTracks(){
   fw().spot={cyc:tideCyc(),id};
   const first=!fwOnce('tracksSeen');fw().once.tracksSeen=1;
   say((first?'Серед відбитків лапок вирізняються чужі — людські, з важким носком. Вони ведуть від калюж до плаского каменя. ':'Вода змила старі сліди й лишила нові. ')+
-    (id?'Свіжа смуга викидів веде '+(id==='rock'&&!(fwCanRock('ledge')&&fwLedgeOpen())?'на верхні скелі':FW_SPOT_NAME[id])+': там цього припливу є що взяти.':'Сьогодні вода нічого цікавого не принесла.'),'world');
+    (id?'Свіжа смуга викидів веде '+(id==='rock'&&!(fwZoneOpen('ledge')&&fwCanRock('ledge')&&(!!fw().path||tideLeft()>=FW_SPOT_MIN))?'на верхні скелі':FW_SPOT_NAME[id])+': там цього припливу є що взяти.':'Сьогодні вода нічого цікавого не принесла.'),'world');
   xp(1);dirty=1;save();
 }
 // Значуще доручення Горпини: одноразова довіра. CON4 — одним заходом; Дипломат — домовитися про допомогу Петрика.

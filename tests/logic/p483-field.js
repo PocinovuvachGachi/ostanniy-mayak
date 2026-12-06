@@ -107,6 +107,18 @@ for(const way of ['str7','block','lever']){
  check(fwSpot()==='rock'&&fwSpotOptions().every(fwSpotUsable),'уступ на відпливі — пропонується');}
 {world();train('per');s.h.ft.climber=1;goShore();s.dbgTide='low';cyc(41);act('fieldAction','tracks');
  check(fwSpot()==='rock'&&s.log.some(l=>/верхні скелі/.test(l.m)),'Скельнику — верхні скелі, а не уступ');}
+// --- Перспективне місце: батьківські ділянки й кінець відпливу (рев'ю 6212797995) ---
+{world();train('per');s.h.ft.lever=1;s.h.ft.climber=1;s.f.deckSeen=0;goShore();s.dbgTide='low';cyc(50);
+ check(!fwSpotUsable('debris')&&!fwSpotUsable('rock'),'Важіль і Скельник без відкритих ділянок (палубу не бачили) — підказки немає');
+ act('fieldAction','tracks');check(fwSpot()===''&&s.log.some(l=>/нічого цікавого/.test(l.m)),'сліди не ведуть на закриту ділянку');}
+{world();train('per');s.h.ft.lever=1;goShore();s.dbgTide='low';cyc(51);
+ check(fwZoneOpen('debris')&&fwSpotUsable('debris'),'відкритий завал із Важелем — пропонується');
+ s.fw.cyc.debris=tideCyc();check(!fwSpotUsable('debris'),'вичерпаний слот — ні');}
+{world();train('per');train('dex');goShore();delete s.dbgTide;
+ s.tideEpoch=Date.now()-(52*TIDE+TIDE_WORK_END-10)*1000;check(tideLow()&&tideLeft()<FW_SPOT_MIN,'кінець відпливу');
+ check(!fwSpotUsable('rock'),'уступ наприкінці відпливу не пропонується');
+ s.fw.path=1;check(fwSpotUsable('rock'),'за позначеною стежкою уступ доступний і після відпливу');
+ s.fw.path=0;s.h.ft.climber=1;check(fwSpotUsable('rock'),'Скельнику — верхні скелі за будь-якої води');}
 // --- PER7: зіставлення — нова інформація один раз ---
 {world();train('per',7);s.f.crab1=1;s.kills.crab=3;s.f.siege1=1;
  for(let i=0;i<5;i++)act('fieldAction','evidence');

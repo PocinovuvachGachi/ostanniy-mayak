@@ -61,5 +61,17 @@ const alt=(id,kind)=>rcAltCosts(rc(id)).find(v=>v.kind===kind)?.c;
 // 8. Інтерфейс: обидва склади видно, кнопка з фактичною оплатою.
 {bench();s.h.ft.improvise=1;const h=rcAltButtons(rc('lamp'));
  check(h.includes('craftAlt')&&h.includes('lamp:improvise')&&h.includes('Чаша для олії'),'кнопка й пояснення в картці');}
+// 9. Усі списки верстака показують альтернативи: картка рецепта, перелік вкладки та запасний перелік (понад 15 креслень).
+{bench();s.h.ft.improvise=1;s.h.a.int=7;s.h.trials={int:2,int7:2};s.portableWinch.discussed=1;s.localProgress.deck={winchTaken:1};
+ const vis=RC.filter(rcVisible);const html=roomPopHTML('wk:bench')+roomPopHTML('wk:r:rake')+TR.tower();
+ const withAlt=vis.filter(r=>rcAltCosts(r).length);
+ check(withAlt.length>=2,'є рецепти з альтернативами: '+withAlt.map(r=>r.id).join(','));
+ for(const r of withAlt)for(const v of rcAltCosts(r))check(html.includes('data-i="'+r.id+':'+v.kind+'"'),r.id+':'+v.kind+' видно у верстаку (vis '+vis.length+')');
+ // Запасний перелік: рецепти після 15-го. Додаємо 15 простих креслень попереду, щоб рецепти з альтернативами опинилися в ньому.
+ const extra=Array.from({length:15},(_,i)=>({id:'test'+i,out:'oar',c:{wood:1},multi:1}));RC.unshift(...extra);for(const r of extra)s.rcSeen[r.id]=1;
+ try{const all=RC.filter(rcVisible),tail=all.slice(15).filter(r=>rcAltCosts(r).length),benchHTML=roomPopHTML('wk:bench');
+   check(all.length>15&&tail.length>=2,'запасний перелік містить рецепти з альтернативами: '+tail.map(r=>r.id).join(','));
+   for(const r of tail)for(const v of rcAltCosts(r))check(benchHTML.includes('data-i="'+r.id+':'+v.kind+'"'),r.id+':'+v.kind+' у запасному переліку');}
+ finally{RC.splice(0,15)}}
 console.log('fails',fails)
 })()`);
