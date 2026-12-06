@@ -66,6 +66,7 @@ function dishCat(id){
   if(D?.prov)return 'stock';
   const it=IT[id],fx=itemFx(id);
   if(it.use==='heal'||it.use==='regen')return 'heal';
+  if(it.use==='will')return 'fight';
   return FOOD_FX[fx?.id]?.on==='fight'?'fight':'explore';
 }
 const DISH_CATS=[['heal','Лікування'],['fight','Бій'],['explore','Дослідження'],['stock','Запаси']];
@@ -73,8 +74,8 @@ const DISH_CATS=[['heal','Лікування'],['fight','Бій'],['explore','Д
 function dishMethods(D){
   const m=[];
   if(s.tabs.kitchen)m.push('звично');
-  else if(['ash','soup'].includes(D.id))m.push('звично, біля вогнища');
-  if(s.tabs.kitchen&&!D.ingredient)m.push('біля казана');
+  else if(['ash','soup','willbroth'].includes(D.id))m.push('звично, біля вогнища');
+  if(s.tabs.kitchen&&!D.ingredient&&!D.plain)m.push('біля казана');
   if(QUIET_DISHES.includes(D.id)&&quietKnown(D.id))m.push('тихий жар');
   if(KITCHEN_ORDER_RECIPES.includes(D.id)&&s.f.kitchenEquipped)m.push('замовлення Зиновію');
   return m;

@@ -12,6 +12,9 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   grotSanitize();
   medSanitize();
   shellCombatSanitize();
+  if(!s.will||typeof s.will!=='object'||Array.isArray(s.will))s.will=null;
+  tacticalProgress();
+  if(s.cb)loadCombatFocus(s.cb);
   smallSecretsSanitize();
   atmosphereSanitize();
   toolsSanitize();
@@ -80,6 +83,14 @@ function showTip(el,x,y){const t=el.getAttribute('data-tip'),d=$('tip');if(!t||!
 function hideTip(){const d=$('tip');if(d&&d.style)d.style.display='none';tipEl=null}
 document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)showTip(el,e.clientX,e.clientY);else if(tipEl)hideTip()});
 document.addEventListener('mousemove',e=>{if(tipEl)showTip(tipEl,e.clientX,e.clientY)});
+document.addEventListener('focusin',e=>{
+  const el=e.target;
+  if(el.matches?.('.tac button[data-tip]:focus-visible')){
+    const box=el.getBoundingClientRect();
+    showTip(el,box.left,box.bottom);
+  }
+});
+document.addEventListener('focusout',e=>{if(e.target===tipEl)hideTip()});
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const el=e.target.closest&&e.target.closest('[data-tip]');if(!el)return;
   if(!el.closest('button')){showTip(el,e.clientX,e.clientY);setTimeout(hideTip,4000);return}
   clearTimeout(lpT);lpF=0;const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{lpF=1;showTip(el,x,y)},450)});
@@ -130,6 +141,11 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.matches&&e.target.matches('input[data-rid]')){act('riddle',e.target.dataset.rid);render();save();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.dataset.a){e.preventDefault();act(e.target.dataset.a,e.target.dataset.i);render();save();return}
   if(s.cb&&!(e.target.matches&&e.target.matches('input'))){const K={ArrowUp:'0,-1',ArrowDown:'0,1',ArrowLeft:'-1,0',ArrowRight:'1,0',Home:'-1,-1',PageUp:'1,-1',End:'-1,1',PageDown:'1,1'};
+    if(K[e.key]&&e.key.startsWith('Arrow')&&e.target.dataset?.a==='c_cell'&&!e.shiftKey){
+      const [x,y]=e.target.dataset.i.split(',').map(Number),[dx,dy]=K[e.key].split(',').map(Number);
+      const next=document.querySelector(`.grid [data-i="${x+dx},${y+dy}"]`);
+      e.preventDefault();next?.focus();return;
+    }
     if(K[e.key]){e.preventDefault();act('c_mv',K[e.key]);render();save()}}});
 document.addEventListener('pointerdown',()=>{ptr=1;s.lastAct=Date.now()});
 document.addEventListener('keydown',()=>{s.lastAct=Date.now()},true);

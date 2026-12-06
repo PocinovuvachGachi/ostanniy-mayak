@@ -45,7 +45,7 @@ module.exports=async function checkP478(page,A){
       const sc=p.locator('#stage .scn');
       // Після прокрутки прив'язка сторінки може ще посунути сцену. Вимірюємо
       // обидві точки в одному кадрі й перевіряємо, куди справді потрапить ввід.
-      const points=requireHandle=>sc.evaluate(async (sc,{x,y,requireHandle})=>{
+      const points=()=>sc.evaluate(async (sc,{x,y})=>{
         sc.scrollIntoView({block:'center',behavior:'instant'});
         let hit='';
         const measure=()=>{
@@ -56,9 +56,8 @@ module.exports=async function checkP478(page,A){
           const to={x:r.x+sc.clientLeft+sc.clientWidth*x/320,y:r.y+sc.clientTop+sc.clientHeight*y/150};
           const origin=document.elementFromPoint(from.x,from.y),target=document.elementFromPoint(to.x,to.y);
           hit=`(${innerWidth}px, ${sc.dataset.xlin||'початковий ввід'}, ${getComputedStyle(h).pointerEvents}, ${origin?.className} → ${target?.className})`;
-          const canGrab=h.contains(origin);
-          if(!sc.contains(origin)||!sc.contains(target)||requireHandle&&!canGrab)return null;
-          return {from,to,canGrab};
+          if(!sc.contains(origin)||!sc.contains(target))return null;
+          return {from,to};
         };
         const deadline=performance.now()+5000;
         let previous=null;
@@ -69,26 +68,51 @@ module.exports=async function checkP478(page,A){
           previous=current;
         }
         throw Error('Не вдалося навести ввід у видиму сцену '+sc.dataset.scn+' '+hit);
-      },{x,y,requireHandle});
-      if(kind==='mouse'){const {to}=await points(false);await p.mouse.move(to.x,to.y,{steps:8});return}
+      },{x,y});
+      if(kind==='mouse'){const {to}=await points();await p.mouse.move(to.x,to.y,{steps:8});return}
       const screen=await p.context().newCDPSession(p);
+      // elementFromPoint описує кадр вимірювання. Поки команда доходить до
+      // Chromium, прокрутка або touch hit-testing можуть дати іншу ціль.
+      await p.evaluate(()=>{
+        window.lightPointerDown=e=>{
+          if(e.pointerType==='touch')window.lightTouchTarget={
+            handle:!!e.target.closest('.xl-h'),target:e.target.className,x:e.clientX,y:e.clientY
+          };
+        };
+        document.addEventListener('pointerdown',window.lightPointerDown,true);
+      });
+      const dispatch=(type,point)=>screen.send('Input.dispatchTouchEvent',{
+        type,touchPoints:point?[{x:Math.round(point.x),y:Math.round(point.y),id:1}]:[]
+      });
+      let touching=false;
       try{
-        let {from,to,canGrab}=await points(false);
-        // У змішаному режимі перший дотик до сцени перемикає її з миші на сенсор.
-        if(!canGrab){
-          await p.touchscreen.tap(from.x,from.y);
-          ({from,to}=await points(true));
+        let gesture,lastMiss;
+        for(let attempt=0;attempt<3;attempt++){
+          const geometry=await points();
+          await p.evaluate(()=>{window.lightTouchTarget=null});
+          await dispatch('touchStart',geometry.from);touching=true;
+          const start=await p.evaluate(()=>({
+            target:window.lightTouchTarget,captured:!!XLP.drag?.el?.hasPointerCapture(XLP.drag.id)
+          }));
+          if(start.target?.handle){
+            if(!start.captured)throw Error(`Пляма світла не захопила дотик: ${JSON.stringify(start)}`);
+            gesture=geometry;break;
+          }
+          lastMiss={expected:geometry.from,actual:start.target};
+          // Скасувати промах вводу до touchEnd, щоб випадково не активувати точку під плямою.
+          await dispatch('touchCancel');touching=false;
         }
-        const dispatch=(type,point)=>screen.send('Input.dispatchTouchEvent',{
-          type,touchPoints:point?[{...point,radiusX:4,radiusY:4,force:1,id:1}]:[]
-        });
-        await dispatch('touchStart',from);
-        await p.waitForFunction(()=>!!XLP.drag?.el,null,{timeout:5000});
+        if(!gesture)throw Error(`Дотик не дістався плями світла (${width}px): ${JSON.stringify(lastMiss)}`);
+        const {from,to}=gesture;
         for(let i=1;i<=6;i++)await dispatch('touchMove',{
           x:from.x+(to.x-from.x)*i/6,y:from.y+(to.y-from.y)*i/6
         });
-        await dispatch('touchEnd');
-      }finally{await screen.detach()}
+        await dispatch('touchEnd');touching=false;
+      }finally{
+        if(touching)await dispatch('touchCancel').catch(()=>{});
+        await p.evaluate(()=>{document.removeEventListener('pointerdown',window.lightPointerDown,true)});
+        await screen.detach();
+      }
     };
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.b.hearth=1;s.tab='tower';s.tt='cut';

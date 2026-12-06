@@ -10,10 +10,12 @@
    SIMHOME=1 — гравець ще й проходить «Новий дім» (P4.6.6f): хатина, ремесло Горпини, ятері, пляшка, загадка, Бурштин.
    SIMCHECK=1 — інваріанти цих історій на кожному кроці (друкує «FAIL …» і «fails N»). */
 const SECRETS = process.env.SIMSECRETS || '';
-const secretRoute = SECRETS ? require('fs').readFileSync(require('path').join(__dirname,'secrets.js'),'utf8') : '';
+const TACTICAL = process.env.SIMTACTICAL || '';
+const secretRoute = SECRETS || TACTICAL === 'keeper' ? require('fs').readFileSync(require('path').join(__dirname,'secrets.js'),'utf8') : '';
 const prof = process.argv[2] || 'active', LIMIT = +(process.argv[3] || 600);
 require('../harness.js')(`(()=>{NOGAP=0;
 const PROF=${JSON.stringify(prof)},LIMIT=${LIMIT},SECRETS=${JSON.stringify(SECRETS)};
+const TACTICAL=${JSON.stringify(TACTICAL)};
 const MARTIN=${JSON.stringify(process.env.SIMMARTIN||'')},STORM=${!!process.env.SIMSTORM},ZERO=${!!process.env.SIMZERO},HOME=${!!process.env.SIMHOME},CHECK=${!!process.env.SIMCHECK};
 const P=PROF==='casual'?{click:2.5,act:5,read:12,fightStep:4,travel:25,think:180,idle:20}:{click:1.1,act:3,read:7,fightStep:3,travel:15,think:120,idle:10};
 let T=0,acts=0;const meals={fish:0,prov:0},tried={};const ev=[],seen=new Set();
@@ -304,6 +306,23 @@ function homeCheck(){if(!CHECK||T-ckT<60)return;ckT=T;
   CK(!(amberHere()&&shfVisible()==='sealgift'),'Бурштин-картка не замінює подарунок');
 }
 ${secretRoute}
+let tacticalKeeperDone=false;
+function tacticalRoute(){
+  if(!TACTICAL||s.at||s.cb||s.dlg.length)return false;
+  if(willOpen()&&!s.f.willBrothCooked&&s.r.fish>=2&&s.r.wood>=1){
+    if(s.tabs.kitchen){act('tab','tower');act('tt','kitchen')}
+    else act('tab','home');
+    if(brothCanLearn()){A('brothLearn');dialogs()}
+    if(rcpKnown('willbroth')&&(earlyCookHere()||atFishKitchen())){
+      A('cookp','willbroth');dialogs();return !!s.f.willBrothCooked;
+    }
+  }
+  if(TACTICAL==='keeper'&&!tacticalKeeperDone&&s.f.hook&&s.f.horpyna&&holdOwnedLight()){
+    SA('tab','shore');stide(true);for(const id of Object.keys(RUNE))SA('rune',id);
+    locks();tacticalKeeperDone=keeperWillReady();return true;
+  }
+  return false;
+}
 /* головний цикл гравця */
 act('look');
 /* гравець заглядає в нові вкладки й підвкладки — це знімає позначки новизни */
@@ -311,13 +330,13 @@ function looks(){s.nvU=s.nvU||{};for(const t in s.tabs)s.nvU[t]=1;if(s.tabs.hero
 while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();buy();convs();
   if(s.h.hp<maxHP()*.8)heal();
   if(!s.f.looked&&s.tot.ember>=10)A('look');
-  const _hr=(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
+  const _hr=tacticalRoute()||(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
   if(!did)did=gatherFor();
   if(!did){if(s.h.hp<maxHP()*.8)heal();wait(P.idle)}
   if(${!!process.env.SIMLOG}&&Math.floor(T/600)!==Math.floor((T-P.idle)/600)){const L=want().map(([a,i,c,it])=>a+':'+i+'['+Object.keys(c).filter(k=>s.r[k]<c[k]).map(k=>k+' '+Math.floor(s.r[k])+'/'+c[k]).join(',')+']').filter(x=>!x.endsWith('[]'));const fl=flow(1,1);
     console.log('LOG',mins(),'хв | rates',Object.keys(fl).filter(k=>Math.abs(fl[k])>.01).map(k=>k+' '+fl[k].toFixed(2)).join(' '),'| b',JSON.stringify(s.b),'| on',JSON.stringify(s.on),'| ціль',JSON.stringify(target()),'| хоче',L.slice(0,4).join(' '),'| lens',has('lens'),'wick',has('wick'),'beacon',!!s.rs.beacon,'craft',st('craft'),'skills',JSON.stringify(s.h.k),'sp',s.h.sp,'lvl',s.h.lvl)}
   if(SECRETS&&secretRouteFinished())break;
-  if(!SECRETS&&MARTIN&&s.f.fordDone&&(!STORM||has('storm'))){if(STORM)navigatorRoute();break}
+  if(!SECRETS&&MARTIN&&s.f.fordDone&&(TACTICAL!=='keeper'||tacticalKeeperDone)&&(!STORM||has('storm'))){if(STORM)navigatorRoute();break}
   if(s.f.heartDone||s.chs.length>=10&&s.f.won&&!LOC.heart.spots.some(S=>locTodo('heart').length))if(s.chs.length>=10)break}
 scan();
 /* звіт */
@@ -334,6 +353,9 @@ console.log('\\nРивки (6+ відкриттів за 2 хв):');for(const[t,
 if(${!!process.env.QDUMP})console.log('QUESTS '+JSON.stringify(QUESTS.filter(qLineVis).map(q=>[q.id,qState(q),qCurrent(q).map(qText)])),JSON.stringify(qjs().pin));
 console.log('\\nДе застряг: розділів',s.chs.length,'вкладки',Object.keys(s.tabs).join(','),'поверхи',Object.keys(s.floors).filter(f=>s.floors[f]).join(','),'місця',Object.keys(s.disc).join(','));
 console.log('Ресурси:',RES.filter(k=>s.seen[k]).map(k=>k+' '+Math.floor(s.r[k])).join(', '));
+if(TACTICAL)console.log('TACTICAL '+JSON.stringify({ford:!!s.f.fordDone,siege:!!s.f.siege1,
+  rats:!!s.f.rats,broth:!!s.f.willBrothCooked,focus:focusOpen(),will:willNow(),max:willMax(),keeper:keeperWillReady(),
+  failures:TACTICAL==='keeper'?secretFailures:[]}));
 if(MARTIN)console.log('MARTIN '+JSON.stringify({route:MARTIN,audit,mat:mat(),foods:meals,buildings:s.b,shore:s.shf,light:s.eq.light,hp:s.h.hp,provisions:s.r.prov,counts:s.c,visits:s.visited,level:s.h.lvl}));
 if(SAVES)console.log('SAVE late '+JSON.stringify(s));
 if(HOME)console.log('HOME '+JSON.stringify(HM));if(HOME)console.log('HOMEROUTE '+JSON.stringify(HR));

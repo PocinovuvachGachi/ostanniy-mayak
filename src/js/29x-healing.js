@@ -72,6 +72,7 @@ function useConfirm(id){
   s.dlg.shift();useHealingItem(id,true);
 }
 function foodEffectsText(it,id){
+  if(it.use==='will')return '+1 воля';
   const out=[];
   if(it.v)out.push(`${it.v} HP одразу`);
   if(it.regen)out.push(`До ${it.regen[0]} HP за ${it.regen[1]} с поза боєм`);
