@@ -139,7 +139,9 @@ module.exports.field=async function field(page,assert){
       for(const k of RES)s.r[k]=0;const rc=RC.find(r=>r.id==='rake'),a=rcAltCosts(rc)[0].c;Object.assign(s.r,a);popB='';render()});
     const altBtn=p.locator('#main [data-a="craftAlt"][data-i="rake:improvise"]');
     assert(await altBtn.count()>0&&await p.locator('#main [data-a="craft"][data-i="rake"]').count()>0,'обидва склади в майстерні '+width);
-    await press(altBtn);
+    // Натискання може загубитися, якщо гра саме перемальовує перелік (на повільному CI). Повторюємо лише доти,
+    // доки граблі не зроблено: друга оплата неможлива, бо ресурсів рівно на один альтернативний склад.
+    for(let n=0;n<3&&!await p.evaluate(()=>has('rake'));n++)await press(altBtn);
     assert(await p.evaluate(()=>has('rake')&&!s.r.wood&&!s.r.scrap),'граблі з підручного: сплачено альтернативний склад '+width);
     await fits('майстерня');
     await p.close();
