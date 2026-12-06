@@ -41,7 +41,8 @@ const FOUR_TRIALS={
   per:{name:'Спостережливість',site:()=>atShore()&&s.f.tideSeen,start:'Придивитися до слідів біля калюж',finish:'Зіставити сліди на мокрих каменях',result:'Тепер ти відрізняєш свіжі сліди від тих, що лишилися з минулою водою.'},
   int:{name:'Винахідливість',site:()=>atWorkshop()&&s.floors.work,start:'Розібрати затискач на верстаку',finish:'Підігнати клин і перевірити затискач',result:'Клин утримує пружину. Тепер ти можеш звільняти заклинені деталі.'}
 };
-const trainedFour=k=>s.h.a[k]>=4&&s.h.trials?.[k]===2;
+const trainedThreshold=(stat,threshold)=>s.h.a[stat]>=threshold&&s.h.trials?.[threshold===4?stat:stat+threshold]===2;
+const trainedFour=k=>trainedThreshold(k,4);
 function trialButtons(){
   if(!s.nv.grow||!localCanAct())return '';
   let html='';
@@ -49,6 +50,7 @@ function trialButtons(){
     if(s.h.a[k]<4||!t.site()||trainedFour(k))continue;
     html+=btn(s.h.trials?.[k]?t.finish:t.start,'trial',k);
   }
+  if(s.h.a.str>=7&&localCurrent()==='deck'&&!trainedThreshold('str',7))html+=btn(s.h.trials?.str7?'Разом зрушити поперечини':'Оглянути важкі поперечини біля борту','trial','str7');
   if(trainedFour('str')&&atShore()&&s.f.deckSeen&&martinHoldReady())html+=btn('Пройти розчищеним проходом до трюму','fieldTravel','hold');
   if((fieldWork().ledge&&s.h.ft.climber||fieldWork().bypass&&trainedFour('dex')&&trainedFour('per'))&&atShore()&&localEntries().includes('shoreNiche'))html+=btn('Зійти бічною стежкою до ніші','zoneEnter','shoreNiche');
   if(fieldWork().errand&&!fieldWork().carry&&s.tab==='home'&&!trainedFour('con')&&s.r.wood>=1)html+=btn('Віднести одну оберемку плавника','fieldAction','bundle');
@@ -57,6 +59,12 @@ function trialButtons(){
   return html?'<section class="act">'+html+'</section>':'';
 }
 function doTrial(k){
+  if(k==='str7'){
+    if(!localCanAct()||!s.nv.grow||s.h.a.str<7||localCurrent()!=='deck'||trainedThreshold('str',7))return;
+    const t=s.h.trials??={};t.str7=(t.str7||0)+1;
+    say(t.str7===2?'Поперечини вкладені поруч: важка конструкція більше не затуляє бічну нішу.':'З верхньої балки можна зняти навантаження, підперши нижню.','world');
+    dirty=1;save();return;
+  }
   if(!Object.hasOwn(FOUR_TRIALS,k)||!s.nv.grow||!localCanAct()||s.h.a[k]<4||!FOUR_TRIALS[k].site()||trainedFour(k))return;
   const trials=s.h.trials??={};trials[k]=(trials[k]||0)+1;
   say(trials[k]===2?FOUR_TRIALS[k].result:FOUR_TRIALS[k].start+'.','world');
@@ -126,7 +134,7 @@ const FIELD_ACTIONS={
     text:'Затискач утримує пружину. Ти вивільняєш допоміжний шків.'},
   repair:{label:'Зібрати допоміжний блок',ready:()=>fieldBench()&&s.h.ft.mechanic&&s.portableWinch?.discussed&&!fieldWork().repair&&(fieldWork().pin||fieldWork().release||fieldWork().wedge||fieldWork().lid),
     text:'Блок знову вільно обертається. Тепер ним можна пересувати важкі дошки.'},
-  beam:{label:'Підважити важкі дошки',ready:()=>localCurrent()==='deck'&&(trainedFour('str')&&trainedFour('int')||s.h.ft.mechanic&&fieldWork().repair)&&!fieldWork().beam,
+  beam:{label:'Підважити важкі дошки',ready:()=>localCurrent()==='deck'&&(trainedThreshold('str',7)||trainedFour('str')&&trainedFour('int')||s.h.ft.mechanic&&fieldWork().repair)&&!fieldWork().beam,
     text:'Під дошками відкрилася бічна ніша. Підняті балки стали опорою для проходу.'},
   ledge:{label:'Піднятися до кам’яного карниза',ready:()=>atShore()&&s.h.ft.climber&&s.f.tideSeen&&!fieldWork().ledge,
     text:'За карнизом є суха площадка. Звідси видно, як вода обтікає камені.'},
@@ -157,4 +165,17 @@ function talentKnown(f){
     case 'diplomat':return !!s.f.horpyna;
     default:return true;
   }
+}
+
+function movableCover(c){
+  return c.u.filter(u=>u.hp>0&&!u.hid&&u.t==='barrel'&&dist(c.hx,c.hy,u.x,u.y)===1);
+}
+function coverDestination(c,u,x,y){
+  if(!u||!canStand(c,x,y,'walk')||dist(x,y,u.x,u.y)!==1||unitAt(c,x,y)||c.hx===x&&c.hy===y)return false;
+  // Кожна ділянка, до якої можна було дістатись до перенесення,
+  // має лишитися досяжною. Саму нову клітинку бочки не порівнюємо.
+  const before=costMap(c,c.hx,c.hy,'walk'),ox=u.x,oy=u.y;
+  let after;
+  try{u.x=x;u.y=y;after=costMap(c,c.hx,c.hy,'walk')}finally{u.x=ox;u.y=oy}
+  return before.every((row,yy)=>row.every((d,xx)=>!Number.isFinite(d)||xx===x&&yy===y||Number.isFinite(after[yy][xx])));
 }

@@ -4587,7 +4587,8 @@ const FOUR_TRIALS={
   per:{name:'Спостережливість',site:()=>atShore()&&s.f.tideSeen,start:'Придивитися до слідів біля калюж',finish:'Зіставити сліди на мокрих каменях',result:'Тепер ти відрізняєш свіжі сліди від тих, що лишилися з минулою водою.'},
   int:{name:'Винахідливість',site:()=>atWorkshop()&&s.floors.work,start:'Розібрати затискач на верстаку',finish:'Підігнати клин і перевірити затискач',result:'Клин утримує пружину. Тепер ти можеш звільняти заклинені деталі.'}
 };
-const trainedFour=k=>s.h.a[k]>=4&&s.h.trials?.[k]===2;
+const trainedThreshold=(stat,threshold)=>s.h.a[stat]>=threshold&&s.h.trials?.[threshold===4?stat:stat+threshold]===2;
+const trainedFour=k=>trainedThreshold(k,4);
 function trialButtons(){
   if(!s.nv.grow||!localCanAct())return '';
   let html='';
@@ -4595,6 +4596,7 @@ function trialButtons(){
     if(s.h.a[k]<4||!t.site()||trainedFour(k))continue;
     html+=btn(s.h.trials?.[k]?t.finish:t.start,'trial',k);
   }
+  if(s.h.a.str>=7&&localCurrent()==='deck'&&!trainedThreshold('str',7))html+=btn(s.h.trials?.str7?'Разом зрушити поперечини':'Оглянути важкі поперечини біля борту','trial','str7');
   if(trainedFour('str')&&atShore()&&s.f.deckSeen&&martinHoldReady())html+=btn('Пройти розчищеним проходом до трюму','fieldTravel','hold');
   if((fieldWork().ledge&&s.h.ft.climber||fieldWork().bypass&&trainedFour('dex')&&trainedFour('per'))&&atShore()&&localEntries().includes('shoreNiche'))html+=btn('Зійти бічною стежкою до ніші','zoneEnter','shoreNiche');
   if(fieldWork().errand&&!fieldWork().carry&&s.tab==='home'&&!trainedFour('con')&&s.r.wood>=1)html+=btn('Віднести одну оберемку плавника','fieldAction','bundle');
@@ -4603,6 +4605,12 @@ function trialButtons(){
   return html?'<section class="act">'+html+'</section>':'';
 }
 function doTrial(k){
+  if(k==='str7'){
+    if(!localCanAct()||!s.nv.grow||s.h.a.str<7||localCurrent()!=='deck'||trainedThreshold('str',7))return;
+    const t=s.h.trials??={};t.str7=(t.str7||0)+1;
+    say(t.str7===2?'Поперечини вкладені поруч: важка конструкція більше не затуляє бічну нішу.':'З верхньої балки можна зняти навантаження, підперши нижню.','world');
+    dirty=1;save();return;
+  }
   if(!Object.hasOwn(FOUR_TRIALS,k)||!s.nv.grow||!localCanAct()||s.h.a[k]<4||!FOUR_TRIALS[k].site()||trainedFour(k))return;
   const trials=s.h.trials??={};trials[k]=(trials[k]||0)+1;
   say(trials[k]===2?FOUR_TRIALS[k].result:FOUR_TRIALS[k].start+'.','world');
@@ -4672,7 +4680,7 @@ const FIELD_ACTIONS={
     text:'Затискач утримує пружину. Ти вивільняєш допоміжний шків.'},
   repair:{label:'Зібрати допоміжний блок',ready:()=>fieldBench()&&s.h.ft.mechanic&&s.portableWinch?.discussed&&!fieldWork().repair&&(fieldWork().pin||fieldWork().release||fieldWork().wedge||fieldWork().lid),
     text:'Блок знову вільно обертається. Тепер ним можна пересувати важкі дошки.'},
-  beam:{label:'Підважити важкі дошки',ready:()=>localCurrent()==='deck'&&(trainedFour('str')&&trainedFour('int')||s.h.ft.mechanic&&fieldWork().repair)&&!fieldWork().beam,
+  beam:{label:'Підважити важкі дошки',ready:()=>localCurrent()==='deck'&&(trainedThreshold('str',7)||trainedFour('str')&&trainedFour('int')||s.h.ft.mechanic&&fieldWork().repair)&&!fieldWork().beam,
     text:'Під дошками відкрилася бічна ніша. Підняті балки стали опорою для проходу.'},
   ledge:{label:'Піднятися до кам’яного карниза',ready:()=>atShore()&&s.h.ft.climber&&s.f.tideSeen&&!fieldWork().ledge,
     text:'За карнизом є суха площадка. Звідси видно, як вода обтікає камені.'},
@@ -4703,6 +4711,19 @@ function talentKnown(f){
     case 'diplomat':return !!s.f.horpyna;
     default:return true;
   }
+}
+
+function movableCover(c){
+  return c.u.filter(u=>u.hp>0&&!u.hid&&u.t==='barrel'&&dist(c.hx,c.hy,u.x,u.y)===1);
+}
+function coverDestination(c,u,x,y){
+  if(!u||!canStand(c,x,y,'walk')||dist(x,y,u.x,u.y)!==1||unitAt(c,x,y)||c.hx===x&&c.hy===y)return false;
+  // Кожна ділянка, до якої можна було дістатись до перенесення,
+  // має лишитися досяжною. Саму нову клітинку бочки не порівнюємо.
+  const before=costMap(c,c.hx,c.hy,'walk'),ox=u.x,oy=u.y;
+  let after;
+  try{u.x=x;u.y=y;after=costMap(c,c.hx,c.hy,'walk')}finally{u.x=ox;u.y=oy}
+  return before.every((row,yy)=>row.every((d,xx)=>!Number.isFinite(d)||xx===x&&yy===y||Number.isFinite(after[yy][xx])));
 }
 /* ============ TACTICAL COMBAT ============ */
 let GW=11,GH=7;
@@ -4973,6 +4994,8 @@ const ABL={
   riposte:{n:'Пролом',ap:3,cd:3,tgt:'adj',d:'Звичайний удар, що ігнорує ще 2 броні.'},
   lightPush:{n:'Поштовх',ap:2,cd:0,tgt:'adj',d:'Посунути легку ціль на вільну клітинку.'},
   vault:{n:'Переступити перешкоду',ap:2,cd:0,tgt:'cell',d:'Перетнути низьке укриття й стати на вільну клітинку.'},
+  shiftCover:{n:'Переставити бочку',ap:2,cd:0,tgt:'cell',d:'Перемістити сусідню бочку на вільну клітинку, зберігши прохід.'},
+  breakCover:{n:'Зламати низьке укриття',ap:2,cd:0,tgt:'cell',d:'Розібрати сусідню низьку конструкцію й відкрити прохід.'},
   brace:{n:'Зміцнити укриття',ap:2,cd:0,tgt:'object',d:'Закріпити сусідній предмет як низьке укриття.'},
   analyze:{n:'Визначити вразливість',ap:1,cd:0,tgt:'los',d:'Наступна атака по видимій цілі отримує +10 пунктів точності.'},
   trip:{n:'Підсічка',ap:2,cd:3,tgt:'adj',d:'Ворог поруч пропускає наступну дію.'},
@@ -4988,7 +5011,8 @@ const ABL={
   shout:{n:'Голос маяка',ap:2,cd:4,tgt:'none',d:'Наступна атака кожного ворога вдвічі слабша.'},
 };
 function abList(){if(s.cb?.win==='crab1'&&!focusOpen())return [];const L=[],w=s.eq.weapon,m1=wmLv(w)>=1;if(m1&&w==='oar')L.push('push');if(m1&&w==='harpoon')L.push('pull');if(m1&&w==='cleaver')L.push('sweep');if(m1&&w==='sabre')L.push('lunge');
-  for(const [k,id] of [['str','lightPush'],['dex','vault'],['per','analyze'],['int','brace']])if(trainedFour(k))L.push(id);
+  if(trainedThreshold('str',7))L.push('breakCover');
+  for(const [k,id] of [['str','lightPush'],['dex','vault'],['per','analyze'],['int','brace'],['int','shiftCover']])if(trainedFour(k))L.push(id);
   for(const id of['trip','shove','aimed','pin','roll','trap','shout','riposte'])if(s.h.ft[id])L.push(id);if(s.h.ft.cleave||s.h.ft.whirl)L.push('whirl');if(s.h.ft.qshot&&s.eq.ranged)L.push('qshot');if(s.h.ft.vanish)L.push('vanish');if(fuL('lantern')>=1&&s.cb&&(s.cb.win==='raid'||s.cb.win==='crab1'))L.push('beam');return L}
 function trapCheck(u){const c=s.cb;const i=trapAt(c,u.x,u.y);if(i<0||isObj(u))return;c.traps.splice(i,1);const T=EN[u.t];const x=trapDamage(u);u.hp-=x;stunUnit(u);fxP({t:'txt',x:u.x,y:u.y,v:'−'+x,k:'hit'},80);cbLog(`${E(T.n)} потрапляє в капкан: −${x}, оглушений.`);if(u.hp<=0)kill(u)}
 function pushUnit(u,n,hurt){const x0=u.x,y0=u.y;pushUnit0(u,n,hurt);if(u.x!==x0||u.y!==y0)fxP({t:'mv',x0,y0,x1:u.x,y1:u.y,d:180},120)}
@@ -5000,6 +5024,7 @@ function pushUnit0(u,n,hurt){const c=s.cb,dx=sgn(u.x-c.hx),dy=sgn(u.y-c.hy),T=EN
   cbLog(`${E(T.n)} відлітає назад.`)}
 const focusedAb=id=>['riposte','push','shove','trip','pull','lunge','aimed','pin','qshot','sweep','whirl'].includes(id);
 function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||!abList().includes(id)||c.ap<A.ap||(c.cds[id]||0)>0||focusedAb(id)&&!focusEnough(c))return false;
+  if(id==='shiftCover')return movableCover(c).length>0;
   if(A.tgt==='cell')return true;if(A.tgt==='none')return id==='vanish'?!c.hidden:!['sweep','whirl'].includes(id)||alive(c).some(v=>!v.hid&&dist(v.x,v.y,c.hx,c.hy)<=1);
   if(A.tgt==='object')return !!u&&isObj(u)&&!u.hid&&u.hp>0&&!u.reinforced&&dist(c.hx,c.hy,u.x,u.y)===1;
   if(!validTarget(u)||isObj(u))return false;const d=dist(c.hx,c.hy,u.x,u.y);
@@ -5007,7 +5032,8 @@ function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||!abList().includes(id)||c.ap<A
   if(A.tgt==='adj')return d<=1;if(A.tgt==='ray4')return d>1&&d<=4&&los(c,c.hx,c.hy,u.x,u.y);
   if(A.tgt==='d2'){if(d!==2)return false;const mx=c.hx+sgn(u.x-c.hx),my=c.hy+sgn(u.y-c.hy);return canStand(c,mx,my,'walk')&&!unitAt(c,mx,my)}
   if(A.tgt==='shot')return canShoot(u);if(A.tgt==='los')return los(c,c.hx,c.hy,u.x,u.y);return false}
-function cellOk(id,x,y){const c=s.cb;if(!canStand(c,x,y,'walk')||unitAt(c,x,y)||(x===c.hx&&y===c.hy))return false;
+function cellOk(id,x,y){const c=s.cb;if(id==='breakCover')return dist(c.hx,c.hy,x,y)===1&&tileAt(c.a,x,y)==='+';if(!canStand(c,x,y,'walk')||unitAt(c,x,y)||(x===c.hx&&y===c.hy))return false;
+  if(id==='shiftCover')return movableCover(c).some(u=>coverDestination(c,u,x,y));
   if(id==='vault')return canVault(c,x,y);
   if(id==='roll'){const D=costMap(c,c.hx,c.hy,'walk');return D[y][x]<=2}
   if(id==='trap')return dist(x,y,c.hx,c.hy)===1&&!c.traps.some(t=>t.x===x&&t.y===y);return false}
@@ -5033,6 +5059,8 @@ function useAb(id){const c=s.cb,A=ABL[id],u=c.u[c.sel];if(!abOk(id,u))return;
   else if(id==='beam'){fxP({t:'shot',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y,d:120},110);fxP({t:'boom',x:u.x,y:u.y},120);cbLog('Промінь маяка падає з вершини башти!');dmgTo(u,25*(T.mist?2:1),1,99,'')}
   else if(id==='shout'){for(const v of c.u)if(v.hp>0&&!isObj(v))v.weak=1;cbLog('Твій голос гримить над шхерами. Наступні удари ворогів удвічі слабші.')}}
 function useCellAb(id,x,y){const c=s.cb,A=ABL[id];if(!abOk(id,null)||!cellOk(id,x,y))return;c.ap-=A.ap;c.cds[id]=A.cd;c.mode='';
+  if(id==='breakCover'){c.map[y]=c.map[y].slice(0,x)+'.'+c.map[y].slice(x+1);cbLog('Низьке укриття розібрано, прохід вільний.');return}
+  if(id==='shiftCover'){const u=movableCover(c).find(o=>coverDestination(c,o,x,y));fxP({t:'mv',x0:u.x,y0:u.y,x1:x,y1:y,d:180},120);u.x=x;u.y=y;u.reinforced=1;cbLog('Бочку переставлено й закріплено.');return}
   if(id==='roll'||id==='vault'){fxP({t:'mv',x0:c.hx,y0:c.hy,x1:x,y1:y,d:200},180);c.hx=x;c.hy=y;cbLog(ABL[id].n+'!')}else{c.traps.push({x,y});cbLog('Капкан поставлено.')}}
 
 const hideCh=()=>{const c=s.cb;const seen=alive(c).filter(u=>!u.hid&&dist(u.x,u.y,c.hx,c.hy)<=5&&los(c,u.x,u.y,c.hx,c.hy)).length;return clamp(35+10*st('stealth')-15*seen,5,95)};
@@ -11550,7 +11578,7 @@ function render(){
   paintingTide=!!tide&&!!paintedTide&&tide!==paintedTide&&lastView===view;
   const focused=document.activeElement;
   const action=focused?.dataset?.a;
-  const keepFocus=!!focused?.closest?.('.tac')||paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action==='atmosObserve'||action?.startsWith('small')||action?.startsWith('manual')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-alist > summary,.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
+  const keepFocus=!!focused?.closest?.('.tac')||paintingTide||['mussels','hookWater','rakeSand','navLog','cookp','cookPick','earlySoupLearn','nhLook','grotLook'].includes(action)||['ht','attr','feat','skill','tsel','trial','fieldAction'].includes(action)||action?.startsWith('zone')||action?.startsWith('xl')||action==='equip'&&!!XL_ZONES[localCurrent()]||action==='equip'&&localCurrent()==='deck'||action?.startsWith('med')||action==='atmosObserve'||action?.startsWith('small')||action?.startsWith('manual')||action==='shellInspect'||action==='shellPassLook'||action==='medGlintLook'||focused?.closest?.('.shore-alist > summary,.shore-recovery,.zinovii-card,.zinovii-pop,.nh-card,.nh-pop,#kitchen-orders,[data-a^="kitchenOrder"]');
   // Журнал, літопис і вікно полиці: фокус переживає фонові перемальовування (та сама кнопка чи заголовок за id).
   const keepJr=!!focused?.closest?.('#main section.jr,#main section.chr,#popl .shelf-pop');
   const el=keepFocus||keepJr?focused:null,root=el?.closest('#stage,#main,#popl,#tabs');
@@ -16260,6 +16288,9 @@ const TUT={
   tide:{n:'Приплив і відплив',ready:()=>s.f.tideSeen,body:'<p>Приблизно кожні 15 хвилин море відступає; відплив триває близько 5 хвилин. На березі з’являються калюжі, де можна збирати рибу та знахідки.</p><p>Час до зміни води показано у вкладці «Берег». Не потрібно чекати біля калюжі: займись іншими справами.</p>'},
   mussels:{n:'Мідії на камені',ready:()=>!!s.f.musselGathered,body:'<p>Коли вода спадає, з каменя можна зняти одну порцію мідій. Зібране залишається в торбі. На березі мідії також можна з’їсти через список дій.</p><p>Мідії відновлюють 6 здоров’я. У бою їх можна з’їсти з пояса за одне очко дії.</p>'},
   combat:{n:'Перший бій',ready:()=>s.f.crabWarn||s.f.crab1||s.cb,body:'<div class="tut-diagram" aria-hidden="true"><span class="tut-cell player">Ти<i></i></span><span class="tut-cell step">→</span><span class="tut-cell enemy">Ворог<i></i></span></div><p>Натискай на клітинку, щоб пересуватися, або обирай ворога для удару. Рух і атаки витрачають очки дії.</p><p>Зелені та червоні смужки під постатями показують здоров’я. Позначка над ворогом — його намір. Враховуй напрямок удару й відстань.</p><p>Коли завершиш дії, натисни «Кінець ходу»: вороги виконають свої дії, а твої очки відновляться.</p>'},
+  tacGuard:{n:'Захисна стійка',ready:()=>HERO_STANCES.guard.open(),body:'<p>Усі залишені ОД стають щитом до наступного ходу. До підтвердження кнопка показує його запас. Щит приймає пряму шкоду після броні, зокрема від удару по зоні. Вогонь під ногами й отрута діють окремо.</p>'},
+  tacDodge:{n:'Стійка ухилення',ready:()=>HERO_STANCES.evade.open(),body:'<p>Кількість реакцій залежить від залишку ОД. Заряд витрачається лише на атаку, яка інакше влучила б. Від неминучої зони треба відійти. Потренуватися можна із Зиновієм.</p>'},
+  tacGrowth:{n:'Випробування характеристик',ready:()=>!!s.nv.grow,body:'<p>З порога 4 шукай вправи у відкритих місцях. Їхній прогрес зберігається в особистих завданнях. Талант і покращення стійки опановуються окремо. Після 10 кожні п’ять значень коштують на очко більше за крок.</p>'},
   tacFocus:{n:'Фокус у бою',ready:focusOpen,body:`<p>Промах дає ${FOCUS.miss} пункти фокусу, а зосередження за 1 ОД — ${FOCUS.concentrate}. Твій базовий запас — ${FOCUS.baseMax}, ще по пункту за кожну одиницю Сприйняття понад ${FOCUS.freePer}. Перед атакою обери витрату: ${FOCUS_COSTS.slice(0,-1).map(n=>n+' за +'+focusBonus(n)+' в. п.').join(', ')} до звичайної межі точності. Витрата ${FOCUS.guaranteeCost} дає певне влучання по доступній цілі.</p><p>Невитрачені пункти лишаються до кінця бою. Вороги теж накопичують і витрачають фокус. Потужний удар збиває ${FOCUS.heavyLoss}, пісок — ${FOCUS.sandLoss}, оглушення — ${FOCUS.stunLoss}.</p>`},
   tacWork:{n:'Прийоми зброї',ready:()=>focusOpen()&&s.floors.work,body:'<p>Вправляйся зі зброєю, щоб відкрити її прийоми. Відмах веслом відштовхує ворога. Якщо той вріжеться в перешкоду, він пропустить дію. Доступні прийоми знайдеш під кнопкою «Вміння» в бою.</p>'},
   tacSling:{n:'Бій із пращею',ready:()=>focusOpen()&&s.f.dryRack&&!!s.floors.work&&has('sling'),body:'<p>Споряди пращу у вкладці «Герой». Для пострілу відійди від цілі щонайменше на клітинку. Скеля й туман перекривають огляд, ящики дають часткове укриття.</p>'},
