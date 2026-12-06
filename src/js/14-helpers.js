@@ -123,7 +123,7 @@ function xp(n){if(!n)return;n=xpGain(n);if(!s.tabs.hero){s.h.xpb=(s.h.xpb||0)+n;
 /* economy */
 function repairCost(b,level){const n=Math.max(0,level-1),c={},m=0.5*Math.max(0.5,1-0.05*st('craft'));for(const k in b.base)c[k]=Math.max(1,Math.ceil(b.base[k]*Math.pow(b.mult,n)*m));return c}
 const repCost=b=>b.id==='pot'?potRepairCost(b):repairCost(b,s.b[b.id]||0);
-function bCost(b){const n=b.id==='pot'?potPaidLevel():s.b[b.id]||0,c={};for(const k in b.base)c[k]=Math.ceil(b.base[k]*Math.pow(b.mult,n));if(b.id==='hearth'&&n>=3)c.scrap=Math.ceil(4*Math.pow(1.6,n-3));return c}
+function bCost(b){const n=b.id==='pot'?potPaidLevel():s.b[b.id]||0,c={};for(const k in b.base)c[k]=Math.ceil(b.base[k]*Math.pow(b.mult,n));if(b.id==='hearth'&&n>=3)c.scrap=Math.ceil(4*Math.pow(1.6,n-3));return fwBuildAdjust(b,c)}
 function rcCost(rc){const m=(s.h.ft.smith?0.75:1)*(fuL('work')>=1?0.85:1);let c=rc.c;if(m!==1){c={};for(const k in rc.c)c[k]=Math.ceil(rc.c[k]*m)}return craftAltNow?rcAltCost(rc,c):c}
 const scanCost=()=>28*Math.pow(2,s.scans);
 // Причал — перша мета; далі корчмар підказує, де шукати уламки. Скелі відкривають люди.

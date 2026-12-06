@@ -14,25 +14,32 @@ const FW_YIELD={
 };
 const FW_ONCE={fishCache:{prov:3,oil:2},tracksCache:{scrap:5,coin:2},cargo:{scrap:12,iron:4},rigging:{scrap:3,tar:2}};
 const FW_BLOCK_COST={wood:4,scrap:3};
+// INT7: вісь і щоки блока кують із заліза, 3 брухту : 1 залізо.
+const FW_BLOCK_IRON={wood:4,iron:1};
 const fw=()=>{if(!s.fw||typeof s.fw!=='object'||Array.isArray(s.fw))s.fw={};return s.fw};
 function fieldSanitize(){
   const f=fw();
   for(const k of ['cyc','once'])if(!f[k]||typeof f[k]!=='object'||Array.isArray(f[k]))f[k]={};
   for(const k of Object.keys(f.cyc))if(!Number.isInteger(f.cyc[k]))delete f.cyc[k];
   for(const k of ['path','bridge','block','trust','helper'])f[k]=f[k]?1:0;
+  if(f.prep&&(typeof f.prep!=='object'||Array.isArray(f.prep)))f.prep={};
 }
 const fwOnce=id=>!!fw().once?.[id];
 const fwSlotFree=slot=>tideKnown()&&fw().cyc?.[slot]!==tideCyc();
 function fwUseSlot(slot){fw().cyc[slot]=tideCyc()}
 const fwRange=([lo,hi],top)=>top?hi:lo+rnd(hi-lo+1);
-// Перспективне місце циклу: свіжі сліди (PER4) вказують одну з доступних героєві робіт.
-function fwSpotOptions(){
-  const L=[];
-  if(fwCanHaul()||fwCanDismantle())L.push('debris');
-  if(fwCanRock('ledge')||fwCanRock('cliffs'))L.push('rock');
-  if(trainedThreshold('con',7))L.push('surf');
-  return L;
+// Перспективне місце циклу: свіжі сліди (PER4) вказують лише ту роботу, слот якої в цьому циклі ще вільний
+// і яку герой реально встигне зробити до кінця цього ж циклу. Сліди читають на відпливі: уступ доступний зараз,
+// завал і верхні скелі — за будь-якої води; прибій відкривається лише після відпливу, а до нового циклу лишається
+// тільки коротке прибування (менше хвилини), тому його не пропонуємо.
+function fwSpotUsable(id){
+  if(!fwSlotFree(id))return false;
+  if(id==='debris')return fwCanHaul()||fwCanDismantle();
+  if(id==='rock')return fwCanRock('ledge')&&fwLedgeOpen()||fwCliffsOpen();
+  if(id==='surf')return trainedThreshold('con',7)&&TIDE-TIDE_WORK_END>=60;
+  return false;
 }
+function fwSpotOptions(){return ['debris','rock','surf'].filter(fwSpotUsable)}
 const fwSpot=()=>{const p=fw().spot;return p&&p.cyc===tideCyc()?p.id:''};
 const FW_SPOT_NAME={debris:'до завалу біля уламка',rock:'на кам’яний уступ',surf:'до прибою'};
 // Вихід роботи: діапазон, верхня межа за контекстними комбінаціями.
@@ -106,12 +113,17 @@ const FW_ACTIONS={
     run:fwReadTracks,why:()=>fwWaitText('tracks')},
   tracksCache:{label:'Перевірити місце, куди ведуть сліди',ready:()=>atShore()&&trainedFour('per')&&fwOnce('tracksSeen')&&!fwOnce('tracksCache'),
     run:()=>fwOnceGive('tracksCache',FW_ONCE.tracksCache,'Сліди обриваються біля плаского каменя. Під ним — загорнутий у ганчір’я пакунок.',
-      ['Схованка під каменем','Хтось ховав тут дрібниці на чорний день і не повернувся. На клаптику вугіллям: «Не для митника».'])},
+      ['Схованка під каменем','Хтось ховав тут дрібниці на чорний день і не повернувся. Ганчір’я давно просолене: схованку поклали задовго до тебе.'])},
   errand:{label:()=>trainedFour('con')?'Перенести вантаж Горпини':'Домовитися з Горпиною про допомогу',ready:fwErrandReady,run:fwErrand},
   errandFinish:{label:'Перенести вантаж разом із Петриком',ready:()=>s.tab==='home'&&!s.at&&fw().helper&&!fw().trust&&horpynaPresent(),run:fwErrand},
   fuel:{label:'Підготувати паливо',ready:()=>s.tab==='home'&&!s.at&&trainedFour('con')&&!!fw().trust&&horpynaPresent(),ok:()=>fwSlotFree('fuel'),
     run:()=>fwWork('fuel'),why:()=>fwWaitText('fuel')},
   block:{label:'Відновити допоміжний блок лебідки',ready:fwBlockReady,ok:()=>afford(FW_BLOCK_COST),cost:FW_BLOCK_COST,run:fwRestoreBlock},
+  blockIron:{label:'Відновити блок залізними деталями',ready:()=>fwBlockReady()&&trainedThreshold('int',7),ok:()=>afford(FW_BLOCK_IRON),cost:FW_BLOCK_IRON,run:()=>fwRestoreBlock(FW_BLOCK_IRON)},
+  houseFrame:{label:'Укласти важкі вінці для хати',ready:()=>fwHouseReady(),run:()=>fwHouseFrame()},
+  cellar:{label:()=>fwCellarState()?'Обкласти льох каменем':'Почати копати льох під комору',ready:()=>fwCellarReady(),
+    ok:()=>!fwCellarState()||fwCellarState().cyc!==tideCyc(),run:()=>fwCellar(),
+    why:()=>'Земля ще не осіла. Продовжити можна після зміни води.'},
   evidence:{label:'Зіставити записи й спостереження',ready:()=>s.tab==='home'&&!s.at&&trainedThreshold('per',7)&&fwEvidenceNext()!=null,run:fwEvidence}
 };
 const fwLabel=a=>typeof a.label==='function'?a.label():a.label;
@@ -136,7 +148,7 @@ function fwReadTracks(){
   fw().spot={cyc:tideCyc(),id};
   const first=!fwOnce('tracksSeen');fw().once.tracksSeen=1;
   say((first?'Серед відбитків лапок вирізняються чужі — людські, з важким носком. Вони ведуть від калюж до плаского каменя. ':'Вода змила старі сліди й лишила нові. ')+
-    (id?'Свіжа смуга викидів веде '+FW_SPOT_NAME[id]+': там цього припливу є що взяти.':'Сьогодні вода нічого цікавого не принесла.'),'world');
+    (id?'Свіжа смуга викидів веде '+(id==='rock'&&!(fwCanRock('ledge')&&fwLedgeOpen())?'на верхні скелі':FW_SPOT_NAME[id])+': там цього припливу є що взяти.':'Сьогодні вода нічого цікавого не принесла.'),'world');
   xp(1);dirty=1;save();
 }
 // Значуще доручення Горпини: одноразова довіра. CON4 — одним заходом; Дипломат — домовитися про допомогу Петрика.
@@ -152,20 +164,20 @@ function fwErrand(){
   say(trainedFour('con')?'Ти переносиш жердини й сіті за один захід. Горпина киває: «Дровітня відтепер і твоя».':'Удвох із Петриком ви переносите жердини й сіті. Горпина киває: «Дровітня відтепер і твоя».','find');
   dirty=1;save();
 }
-function fwRestoreBlock(){
-  if(!fwBlockReady()||!afford(FW_BLOCK_COST))return;
-  pay(FW_BLOCK_COST);fw().block=1;xp(4);
+function fwRestoreBlock(cost=FW_BLOCK_COST){
+  if(!fwBlockReady()||!afford(cost))return;
+  pay(cost);fw().block=1;xp(4);
   say('Ти міняєш вісь і випрямляєш щоки блока. Шків крутиться рівно — блоком можна тягти й переставляти важкі конструкції.','find');
   dirty=1;save();
 }
 // PER7: зіставлення доказів. Нова інформація й зачіпки, не готові розв'язки. Кожне — один раз.
 const FW_EVIDENCE=[
-  {id:'route',ready:()=>!!s.localProgress.cargo?.crate&&!!s.localProgress.hold?.xlTally,
-    n:'Останній вантаж «Мартина»',d:'Риски на стійці трюму й записка з вантажної ніші сходяться: бочок вивантажили менше, ніж записали. Частину вантажу зняли ще до аварії.'},
+  {id:'route',ready:()=>!!s.localProgress.cargo?.crate&&(fwOnce('lookout')||!!s.localProgress.hold?.xlTally),
+    n:'Як сів «Мартин»',d:'Уламки лягли смугою від каміння до бухти, а ящик у ніші так і лишився закріпленим. Корабель сів на камінь раптово: вантаж ніхто не встиг ні скинути, ні врятувати.'},
   {id:'crabs',ready:()=>!!s.f.crab1&&(s.kills?.crab||0)>=3,
-    n:'Звички крабів',d:'Краби тримаються мокрого каміння й ідуть на тих, хто стоїть між ними й водою. Хто відходить убік, того вони рідше переслідують.'},
+    n:'Звички крабів',d:'Краби тримаються мокрого каміння біля калюж. Поранений краб не тікає, а ховається в панцир і чекає.'},
   {id:'mist',ready:()=>!!s.f.siege1&&!!s.f.tideSeen,
-    n:'Мла і вода',d:'Мла найгустіша над відкритою водою. Біля світла й на сухому камінні вона рідшає. Що її приводить — поки незрозуміло.'}
+    n:'Мла і вода',d:'Мла приходить з боку води й найгустіша над нею. Біля світла вона рідшає. Що її приводить — поки незрозуміло.'},
 ];
 const fwEvidenceNext=()=>FW_EVIDENCE.find(e=>!fwOnce('ev:'+e.id)&&e.ready())?.id??null;
 function fwEvidence(){
@@ -173,6 +185,36 @@ function fwEvidence(){
   fw().once['ev:'+e.id]=1;
   chronRec({k:'note',n:e.n,d:e.d,img:null,mj:1,ref:'fw:ev:'+e.id});
   say('Ти зіставляєш записи й спостереження: «'+e.n+'».','find');xp(4);dirty=1;save();
+}
+
+/* ---- Будівельні роботи порога 7 (коментар 7462295807; числа — пропозиція до фіксації) ----
+   STR7 — окрема важка монтажна робота: укласти вінці хати поселенців самотужки, вагою, без частини скоб.
+   Наступний рівень хати потребує на половину менше брухту (округлення на користь витрати).
+   CON7 — окрема тривала підготовча робота: викопати й обкласти каменем льох для комори за два різні цикли припливу.
+   Наступний рівень комори потребує на чверть менше плавника. Кожна робота діє лише на один наступний рівень
+   своєї будівлі й повторюється для кожного рівня; глобальних знижок і змін основного маршруту немає. */
+const fwPrep=()=>{const f=fw();if(!f.prep||typeof f.prep!=='object'||Array.isArray(f.prep))f.prep={};return f.prep};
+const fwNextLvl=id=>(s.b[id]||0)+1;
+function fwBuildAdjust(b,c){
+  const p=fw().prep;if(!p)return c;
+  if(b.id==='house'&&p.house?.lvl===fwNextLvl('house')&&c.scrap){const out={...c};out.scrap=c.scrap-Math.floor(c.scrap/2);return out}
+  if(b.id==='cellar'&&p.cellar?.done&&p.cellar.lvl===fwNextLvl('cellar')&&c.wood){const out={...c};out.wood=c.wood-Math.floor(c.wood/4);return out}
+  return c;
+}
+const fwHouseReady=()=>s.tab==='home'&&!s.at&&trainedThreshold('str',7)&&!!s.f.people&&fwPrep().house?.lvl!==fwNextLvl('house');
+const fwCellarState=()=>{const c=fwPrep().cellar;return c&&c.lvl===fwNextLvl('cellar')?c:null};
+const fwCellarReady=()=>s.tab==='home'&&!s.at&&trainedThreshold('con',7)&&(!!s.f.capHit||!!s.b.cellar)&&!fwCellarState()?.done;
+function fwHouseFrame(){
+  if(!fwHouseReady())return;
+  fwPrep().house={lvl:fwNextLvl('house')};xp(3);
+  say('Ти перекочуєш і вкладаєш важкі вінці для хати. Вони тримаються вагою — на наступний зруб піде вдвічі менше скоб.','find');dirty=1;save();
+}
+function fwCellar(){
+  if(!fwCellarReady())return;
+  const st=fwCellarState();
+  if(!st){fwPrep().cellar={lvl:fwNextLvl('cellar'),cyc:tideCyc()};say('Ти починаєш копати льох під комору. Земля важка й мокра — доведеться повернутися після зміни води.','world');dirty=1;save();return}
+  if(st.cyc===tideCyc())return;
+  st.done=1;xp(3);say('Льох викопано й обкладено каменем. На наступне розширення комори піде на чверть менше плавника.','find');dirty=1;save();
 }
 
 /* ---- вантажна ніша «Мартина»: три способи доступу, одна нагорода ---- */
@@ -193,30 +235,50 @@ function cargoTake(){
   const p=localState('cargo');
   if(!p.open||p.crate)return;
   p.crate=1;
-  fwOnceGive('cargo',FW_ONCE.cargo,'У ніші стоїть окутий ящик. Усередині — бруски заліза й корабельні скоби.',
-    ['Записка з вантажної ніші','«Залізо й скоби — до Гнилої затоки. Решту бочок зняти раніше, ніж побачать».']);
+  fwOnceGive('cargo',FW_ONCE.cargo,'У ніші стоїть окутий ящик із корабельним запасом: бруски заліза й скоби.',
+    ['Аркуш із вантажної ніші','Аркуш, прибитий до кришки: «Скоби — два ящики, залізо в брусках — один. Запас на ремонт у дорозі».']);
 }
 
-/* ---- Імпровізатор та INT7: альтернативні матеріали рецептів ---- */
-let craftAltNow=false;
-// Імпровізатор: у рецептах речей брухт замінюється плавником (2 за 1). INT7: у рецептах ремонту — залізом (1 за 3 брухту).
-function rcAltKind(rc){
-  if(!rc?.c?.scrap)return '';
-  if(rc.tool&&trainedThreshold('int',7))return 'int7';
-  if(!rc.tool&&s.h.ft.improvise)return 'improvise';
-  return '';
+/* ---- Імпровізатор та INT7: альтернативні склади конкретних рецептів (коментар 7462295807) ----
+   Імпровізатор замінює ЧАСТИНУ брухту плавником 1:2 лише там, де деталь фізично може бути дерев’яною.
+   Частка рахується від брухту ПІСЛЯ чинних знижок, округлення вниз; брухт ніколи не зникає повністю,
+   а для потреби 1 брухт заміни немає. Металеві вузли (скоби, кільця, вісь, кольчужні кільця) не замінюються.
+   INT7 — лише логічні альтернативи ремонту: зламані металеві деталі кують із заліза, 3 брухту : 1 залізо. */
+const RC_ALT={
+  rake:{improvise:{share:.5,why:'Половину зубців можна вистругати з дерева. Скоба й кріплення лишаються металевими.'}},
+  lamp:{improvise:{share:.25,why:'Оправу й держак можна зробити з дерева. Чаша для олії й тримач ґнота лишаються металевими.'}},
+  bracers:{improvise:{share:.5,why:'Частину заклепок заміняють дерев’яні кілочки. Пряжки й обідки лишаються металевими.'}},
+  rodUp:{improvise:{share:.5,why:'Щічки котушки можна вирізати з дерева. Вісь, гальмо й кільця лишаються металевими.'}},
+  winchRestore:{improvise:{share:.25,why:'Руків’я можна вистругати з дерева. Зубці й вісь лишаються металевими.'},
+    int7:{why:'Зламані зубці можна викувати з заліза замість підбирати з брухту.'}}
+};
+let craftAltNow='';
+const RC_ALT_LABEL={improvise:'Зробити з підручного',int7:'Полагодити залізними деталями'};
+function rcAltKinds(rc){
+  const A=RC_ALT[rc?.id];if(!A)return [];
+  return Object.keys(A).filter(k=>k==='improvise'?!!s.h.ft.improvise:trainedThreshold('int',7));
 }
-function rcAltCost(rc,c){
-  const kind=rcAltKind(rc);if(!kind)return c;
-  const out={...c},scrap=out.scrap||0;delete out.scrap;
-  if(kind==='improvise')out.wood=(out.wood||0)+scrap*2;else out.iron=(out.iron||0)+Math.ceil(scrap/3);
+// c — склад після чинних знижок. Повертає фактичну оплату або null, якщо заміни немає.
+function rcAltApply(rc,c,kind){
+  const A=RC_ALT[rc?.id]?.[kind],scrap=c.scrap||0;if(!A||!scrap)return null;
+  const out={...c};
+  if(kind==='improvise'){const n=Math.floor(scrap*A.share);if(n<1)return null;out.scrap=scrap-n;out.wood=(out.wood||0)+2*n}
+  else{delete out.scrap;out.iron=(out.iron||0)+Math.ceil(scrap/3)}
   return out;
 }
-function rcAltButton(rc){
-  const kind=rcAltKind(rc);if(!kind)return '';
-  craftAltNow=true;let c;try{c=rcCost(rc)}finally{craftAltNow=false}
-  const label=kind==='improvise'?'Зробити з підручного':'Полагодити іншими матеріалами';
-  return btn(label,'craftAlt',rc.id,{ok:()=>st('craft')>=(rc.craft||0)&&afford(c,rc.it)})+'<span class="ccs">'+costChips(c,rc.it)+'</span>';
+function rcAltCost(rc,c){return craftAltNow&&rcAltKinds(rc).includes(craftAltNow)?rcAltApply(rc,c,craftAltNow)||c:c}
+function rcAltCosts(rc){
+  return rcAltKinds(rc).map(kind=>{let c;craftAltNow=kind;try{c=rcCost(rc)}finally{craftAltNow=''}
+    return c&&JSON.stringify(c)!==JSON.stringify(rcCost(rc))?{kind,c}:null}).filter(Boolean);
+}
+function rcAltButtons(rc){
+  return rcAltCosts(rc).map(({kind,c})=>'<span class="m">'+RC_ALT[rc.id][kind].why+'</span>'+
+    btn(RC_ALT_LABEL[kind],'craftAlt',rc.id+':'+kind,{ok:()=>st('craft')>=(rc.craft||0)&&afford(c,rc.it)})+'<span class="ccs">'+costChips(c,rc.it)+'</span>').join('');
+}
+function craftAlt(arg){
+  const [id,kind]=String(arg).split(':'),rc=RC.find(x=>x.id===id);
+  if(!rc||!rcAltCosts(rc).some(v=>v.kind===kind))return;
+  craftAltNow=kind;try{act0('craft',id)}finally{craftAltNow=''}
 }
 
 /* Значки порогових прийомів у бойовому меню (раніше падали на запасний «ящик»). */

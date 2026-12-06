@@ -40,6 +40,22 @@ for(const k of ['str','dex','con','per','int']){
 // Небойові застосування 7 відкриваються лише після опанування.
 {hero();s.h.a.dex=7;s.h.trials={dex:2};check(!fwCliffsOpen(),'DEX7 без вправи — без верхніх скель');s.h.trials.dex7=2;check(fwCliffsOpen(),'після вправи — верхні скелі');}
 {hero();s.h.a.con=7;s.h.trials={con:2};s.tab='shore';s.dbgTide='high';check(!FW_ACTIONS.surf.ready(),'CON7 без вправи — без прибою');s.h.trials.con7=2;check(FW_ACTIONS.surf.ready(),'після вправи — прибій');}
-{hero();s.h.a.int=7;s.h.trials={int:2};check(!rcAltKind(RC.find(r=>r.id==='hookUp')),'INT7 без вправи — без альтернатив');s.h.trials.int7=2;check(rcAltKind(RC.find(r=>r.id==='hookUp'))==='int7','після вправи — інші матеріали ремонту');}
+{hero();s.h.a.int=7;s.h.trials={int:2};check(!rcAltKinds(RC.find(r=>r.id==='winchRestore')).length,'INT7 без вправи — без альтернатив');s.h.trials.int7=2;check(rcAltKinds(RC.find(r=>r.id==='winchRestore')).includes('int7'),'після вправи — інші матеріали ремонту');}
+// Будівельні роботи 7 (коментар 7462295807): STR7 — вінці хати (брухт наступного рівня ×½), CON7 — льох комори за два цикли (плавник ×¾).
+{hero();s.tab='home';s.f.people=1;s.h.a.str=7;s.h.trials={str:2,str7:2};const H=BD.find(b=>b.id==='house');
+ const c0=bCost(H);act('fieldAction','houseFrame');const c1=bCost(H);
+ check(c1.scrap===c0.scrap-Math.floor(c0.scrap/2)&&c1.wood===c0.wood,'STR7: вінці зменшують лише брухт наступного рівня');
+ act('fieldAction','houseFrame');check(JSON.stringify(bCost(H))===JSON.stringify(c1),'одна підготовка на рівень');
+ Object.assign(s.r,c1);act('bld','house');check(s.b.house===1&&!s.r.scrap&&!s.r.wood,'побудовано за зменшеною ціною');
+ check(bCost(H).scrap===Math.ceil(H.base.scrap*H.mult),'наступний рівень — знову повна ціна');
+ check(FW_ACTIONS.houseFrame.ready(),'для нового рівня — нова робота');
+ s.h.a.str=6;check(!FW_ACTIONS.houseFrame.ready(),'нижче 7 — недоступно');}
+{hero();s.tab='home';s.f.capHit=1;s.h.a.con=7;s.h.trials={con:2,con7:2};const C=BD.find(b=>b.id==='cellar');const c0=bCost(C);
+ act('fieldAction','cellar');check(JSON.stringify(bCost(C))===JSON.stringify(c0),'перший етап ще не зменшує ціну');
+ act('fieldAction','cellar');check(!s.fw.prep.cellar.done,'у тому самому циклі продовжити не можна');
+ s.tideEpoch-=TIDE*1000;act('fieldAction','cellar');const c1=bCost(C);
+ check(s.fw.prep.cellar.done&&c1.wood===c0.wood-Math.floor(c0.wood/4)&&c1.scrap===c0.scrap,'CON7: льох за два цикли — плавник ×¾');
+ const raw=JSON.stringify(s);s=JSON.parse(raw);fieldSanitize();check(JSON.stringify(bCost(C))===JSON.stringify(c1),'reload зберігає підготовку');
+ Object.assign(s.r,c1);act('bld','cellar');check(s.b.cellar===1&&bCost(C).wood===Math.ceil(C.base.wood*C.mult),'використано на один рівень');}
 console.log('fails',fails)
 })()`);

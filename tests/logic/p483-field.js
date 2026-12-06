@@ -99,17 +99,19 @@ for(const way of ['str7','block','lever']){
  check(d.scrap===5&&d.coin===2,'схованка 5 брухту + 2 монети один раз');
  s.dbgTide='high';enter('debris');const r1=snap();act('zoneAct','debris:haul');const e=delta(r1,snap());
  check(e.wood===6&&e.scrap===2,'перспективне місце: верхня межа (PER+INT — і брухт)');}
+// --- Перспективне місце: лише невикористаний слот і реальна доступність до кінця циклу (рев'ю 6212296570) ---
+{world();train('per');train('str');train('con',7);goShore();s.dbgTide='high';enter('debris');act('zoneAct','debris:haul');goShore();
+ s.dbgTide='low';act('fieldAction','tracks');
+ check(fwSpot()==='','використаний завал і прибій після відпливу не пропонуються');}
+{world();train('per');train('dex');goShore();s.dbgTide='low';cyc(40);act('fieldAction','tracks');
+ check(fwSpot()==='rock'&&fwSpotOptions().every(fwSpotUsable),'уступ на відпливі — пропонується');}
+{world();train('per');s.h.ft.climber=1;goShore();s.dbgTide='low';cyc(41);act('fieldAction','tracks');
+ check(fwSpot()==='rock'&&s.log.some(l=>/верхні скелі/.test(l.m)),'Скельнику — верхні скелі, а не уступ');}
 // --- PER7: зіставлення — нова інформація один раз ---
 {world();train('per',7);s.f.crab1=1;s.kills.crab=3;s.f.siege1=1;
  for(let i=0;i<5;i++)act('fieldAction','evidence');
  check(['crabs','mist'].every(id=>s.mom.filter(m=>m.ref==='fw:ev:'+id).length===1)&&!fwOnce('ev:route'),'PER7: доступні зіставлення по одному разу');}
-// --- Імпровізатор і INT7: альтернативні склади рецептів ---
-{world();s.floors.work=1;s.tab='tower';s.tt='work';s.tabs.work=1;s.h.ft.improvise=1;s.f.wreck=1;s.r.scrap=0;s.r.oil=6;s.r.wood=99;s.rcSeen={...s.rcSeen,lamp:1};
- const lamp=RC.find(r=>r.id==='lamp');const base=rcCost(lamp);craftAltNow=true;const alt=rcCost(lamp);craftAltNow=false;
- check(!alt.scrap&&alt.wood===(base.wood||0)+2*base.scrap,'Імпровізатор: брухт → плавник 2:1');
- check(!rcAltKind(RC.find(r=>r.id==='winchRestore')),'ремонт без INT7 — без альтернативи');
- train('int',7);const w=RC.find(r=>r.id==='winchRestore');craftAltNow=true;const wa=rcCost(w);craftAltNow=false;
- check(!wa.scrap&&wa.iron===Math.ceil(rcCost(w).scrap/3),'INT7: ремонт — залізом 1 за 3 брухту');}
+// Імпровізатор і INT7 — окремо й докладніше в p483-recipes.js (склади за рецептами, handler, знижки, нестача, reload, перерозподіл).
 // --- Перерозподіл: фізичні зміни лишаються, слоти не обнуляються ---
 {world();train('str');enter('debris');act('zoneAct','debris:haul');const used=s.fw.cyc.debris;s.fw.bridge=1;s.fw.path=1;
  s.tab='home';s.localZone='';s.h.rethinkSigns=1;rethink('preview');rethink('confirm');

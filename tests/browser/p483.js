@@ -134,6 +134,14 @@ module.exports.field=async function field(page,assert){
     assert(await p.evaluate(r=>s.r.iron===r.iron&&s.r.scrap===r.scrap,r),'ящик не дає повторно '+width);
     await fits('вантажна ніша');
     if(process.env.P483_ART){fs.mkdirSync(process.env.P483_ART,{recursive:true});await p.screenshot({path:path.join(process.env.P483_ART,'cargo-'+width+'.png')})}
+    // Імпровізатор у майстерні: видно обидва склади, оплата — альтернативна (коментар 7462295807).
+    await p.evaluate(()=>{s.localZone='';s.h.ft.improvise=1;s.floors.work=1;s.tabs.tower=1;s.tabs.work=1;s.tab='tower';s.tt='work';s.f.wreck=1;s.c.scrap=99;
+      for(const k of RES)s.r[k]=0;const rc=RC.find(r=>r.id==='rake'),a=rcAltCosts(rc)[0].c;Object.assign(s.r,a);popB='';render()});
+    const altBtn=p.locator('#main [data-a="craftAlt"][data-i="rake:improvise"]');
+    assert(await altBtn.count()>0&&await p.locator('#main [data-a="craft"][data-i="rake"]').count()>0,'обидва склади в майстерні '+width);
+    await press(altBtn);
+    assert(await p.evaluate(()=>has('rake')&&!s.r.wood&&!s.r.scrap),'граблі з підручного: сплачено альтернативний склад '+width);
+    await fits('майстерня');
     await p.close();
   }
 };

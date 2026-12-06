@@ -342,9 +342,13 @@ function fieldTry(){
 let fieldNext=0;
 // Повний дохід за ресурсами (усі джерела) — база для частки небойових робіт.
 TRIAL_LOG.income={};{const _add=add;add=function(k,v){if(TRIALS&&v>0)TRIAL_LOG.income[k]=(TRIAL_LOG.income[k]||0)+v;return _add(k,v)}}
+// Досвід: увесь і з небойових робіт; перша поява рідкісних матеріалів із небойових робіт (хвилина).
+let inField=false;TRIAL_LOG.xp={all:0,field:0};TRIAL_LOG.firstRare={};
+{const _xp=xp;xp=function(n,...r){if(TRIALS){TRIAL_LOG.xp.all+=n;if(inField)TRIAL_LOG.xp.field+=n}return _xp(n,...r)}}
 function fieldRoute(){
   if(!FIELD||s.at||s.cb||s.dlg.length||!s.nv.grow||localCurrent()||+mins()<fieldNext)return false;
-  const r0={...s.r},tab=s.tab,did=fieldTry();
+  const r0={...s.r},tab=s.tab;inField=true;let did;try{did=fieldTry()}finally{inField=false}
+  for(const k of ['iron','tar','herb','coin','oil'])if(s.r[k]>r0[k]&&TRIAL_LOG.firstRare[k]==null)TRIAL_LOG.firstRare[k]=+mins();
   for(const k of RES){const d=s.r[k]-r0[k];if(d)TRIAL_LOG.field[k]=(TRIAL_LOG.field[k]||0)+d}
   if(!did){fieldNext=+mins()+1;act('tab',tab);return false}
   TRIAL_LOG.fieldN.total=(TRIAL_LOG.fieldN.total||0)+1;return 'field';

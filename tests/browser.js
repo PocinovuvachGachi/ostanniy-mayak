@@ -1859,6 +1859,9 @@ async function coast(page) {
     await p.evaluate(() => {
       s.tabs.shore=1;s.tab='shore';s.b.hearth=1;s.f.looked=1;s.f.wreck=1;s.f.rod=1;
       s.f.crab1=1;s.f.tideSeen=1;s.tideEpoch=Date.now();s.f.fishBiteSeen=1;s.c.scrap=11;s.f.hookPlan=1;s.f.rodPlan=1;
+      // День фіксуємо: уночі берег законно показує вхід у затінок між камінням (shoreNiche), і перевірка
+      // «палуба ще прихована» падала залежно від годинника машини CI, а не від гри.
+      s.dbgPh='y';
       s.dlg=[];s.tutPending=[];s.lastNov=-100;
       s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(rc=>[rc.id,1]));
       render();

@@ -4291,7 +4291,7 @@ function xp(n){if(!n)return;n=xpGain(n);if(!s.tabs.hero){s.h.xpb=(s.h.xpb||0)+n;
 /* economy */
 function repairCost(b,level){const n=Math.max(0,level-1),c={},m=0.5*Math.max(0.5,1-0.05*st('craft'));for(const k in b.base)c[k]=Math.max(1,Math.ceil(b.base[k]*Math.pow(b.mult,n)*m));return c}
 const repCost=b=>b.id==='pot'?potRepairCost(b):repairCost(b,s.b[b.id]||0);
-function bCost(b){const n=b.id==='pot'?potPaidLevel():s.b[b.id]||0,c={};for(const k in b.base)c[k]=Math.ceil(b.base[k]*Math.pow(b.mult,n));if(b.id==='hearth'&&n>=3)c.scrap=Math.ceil(4*Math.pow(1.6,n-3));return c}
+function bCost(b){const n=b.id==='pot'?potPaidLevel():s.b[b.id]||0,c={};for(const k in b.base)c[k]=Math.ceil(b.base[k]*Math.pow(b.mult,n));if(b.id==='hearth'&&n>=3)c.scrap=Math.ceil(4*Math.pow(1.6,n-3));return fwBuildAdjust(b,c)}
 function rcCost(rc){const m=(s.h.ft.smith?0.75:1)*(fuL('work')>=1?0.85:1);let c=rc.c;if(m!==1){c={};for(const k in rc.c)c[k]=Math.ceil(rc.c[k]*m)}return craftAltNow?rcAltCost(rc,c):c}
 const scanCost=()=>28*Math.pow(2,s.scans);
 // Причал — перша мета; далі корчмар підказує, де шукати уламки. Скелі відкривають люди.
@@ -4622,7 +4622,7 @@ const SEVEN_TRIALS={
   con:{name:'Фізична стійкість',site:()=>atShore()&&tideKnown()&&!tideLow(),start:'Встояти в прибої біля каміння',finish:'Витягти колоду з прибою',
     result:'Хвиля б’є в груди, а ти стоїш. Тепер прибій тобі не страшний.',step:'Перша хвиля збиває з ніг, друга вже ні.'},
   per:{name:'Передбачення',site:()=>atShore()&&tideLow(),start:'Простежити, звідки приходять сліди',finish:'Відновити, хто й коли тут проходив',
-    result:'Сліди складаються в послідовність. Ти бачиш, звідки чекати несподіванки.',step:'Сліди перетинаються, і ти розбираєш, які з них новіші.'},
+    result:'Сліди складаються в послідовність. Ти помічаєш, де хтось причаївся, ще до того, як він рушить.',step:'Сліди перетинаються, і ти розбираєш, які з них новіші.'},
   int:{name:'Імпровізація',site:()=>atWorkshop()&&!!s.floors.work,start:'Знайти несправність у старому механізмі',finish:'Полагодити механізм тим, що є під рукою',
     result:'Механізм знову працює, хоч деталі й чужі. Тепер ти бачиш, чим можна замінити бракуюче.',step:'Ти простукуєш вузли й знаходиш, де заїдає.'}
 };
@@ -4767,25 +4767,32 @@ const FW_YIELD={
 };
 const FW_ONCE={fishCache:{prov:3,oil:2},tracksCache:{scrap:5,coin:2},cargo:{scrap:12,iron:4},rigging:{scrap:3,tar:2}};
 const FW_BLOCK_COST={wood:4,scrap:3};
+// INT7: вісь і щоки блока кують із заліза, 3 брухту : 1 залізо.
+const FW_BLOCK_IRON={wood:4,iron:1};
 const fw=()=>{if(!s.fw||typeof s.fw!=='object'||Array.isArray(s.fw))s.fw={};return s.fw};
 function fieldSanitize(){
   const f=fw();
   for(const k of ['cyc','once'])if(!f[k]||typeof f[k]!=='object'||Array.isArray(f[k]))f[k]={};
   for(const k of Object.keys(f.cyc))if(!Number.isInteger(f.cyc[k]))delete f.cyc[k];
   for(const k of ['path','bridge','block','trust','helper'])f[k]=f[k]?1:0;
+  if(f.prep&&(typeof f.prep!=='object'||Array.isArray(f.prep)))f.prep={};
 }
 const fwOnce=id=>!!fw().once?.[id];
 const fwSlotFree=slot=>tideKnown()&&fw().cyc?.[slot]!==tideCyc();
 function fwUseSlot(slot){fw().cyc[slot]=tideCyc()}
 const fwRange=([lo,hi],top)=>top?hi:lo+rnd(hi-lo+1);
-// Перспективне місце циклу: свіжі сліди (PER4) вказують одну з доступних героєві робіт.
-function fwSpotOptions(){
-  const L=[];
-  if(fwCanHaul()||fwCanDismantle())L.push('debris');
-  if(fwCanRock('ledge')||fwCanRock('cliffs'))L.push('rock');
-  if(trainedThreshold('con',7))L.push('surf');
-  return L;
+// Перспективне місце циклу: свіжі сліди (PER4) вказують лише ту роботу, слот якої в цьому циклі ще вільний
+// і яку герой реально встигне зробити до кінця цього ж циклу. Сліди читають на відпливі: уступ доступний зараз,
+// завал і верхні скелі — за будь-якої води; прибій відкривається лише після відпливу, а до нового циклу лишається
+// тільки коротке прибування (менше хвилини), тому його не пропонуємо.
+function fwSpotUsable(id){
+  if(!fwSlotFree(id))return false;
+  if(id==='debris')return fwCanHaul()||fwCanDismantle();
+  if(id==='rock')return fwCanRock('ledge')&&fwLedgeOpen()||fwCliffsOpen();
+  if(id==='surf')return trainedThreshold('con',7)&&TIDE-TIDE_WORK_END>=60;
+  return false;
 }
+function fwSpotOptions(){return ['debris','rock','surf'].filter(fwSpotUsable)}
 const fwSpot=()=>{const p=fw().spot;return p&&p.cyc===tideCyc()?p.id:''};
 const FW_SPOT_NAME={debris:'до завалу біля уламка',rock:'на кам’яний уступ',surf:'до прибою'};
 // Вихід роботи: діапазон, верхня межа за контекстними комбінаціями.
@@ -4859,12 +4866,17 @@ const FW_ACTIONS={
     run:fwReadTracks,why:()=>fwWaitText('tracks')},
   tracksCache:{label:'Перевірити місце, куди ведуть сліди',ready:()=>atShore()&&trainedFour('per')&&fwOnce('tracksSeen')&&!fwOnce('tracksCache'),
     run:()=>fwOnceGive('tracksCache',FW_ONCE.tracksCache,'Сліди обриваються біля плаского каменя. Під ним — загорнутий у ганчір’я пакунок.',
-      ['Схованка під каменем','Хтось ховав тут дрібниці на чорний день і не повернувся. На клаптику вугіллям: «Не для митника».'])},
+      ['Схованка під каменем','Хтось ховав тут дрібниці на чорний день і не повернувся. Ганчір’я давно просолене: схованку поклали задовго до тебе.'])},
   errand:{label:()=>trainedFour('con')?'Перенести вантаж Горпини':'Домовитися з Горпиною про допомогу',ready:fwErrandReady,run:fwErrand},
   errandFinish:{label:'Перенести вантаж разом із Петриком',ready:()=>s.tab==='home'&&!s.at&&fw().helper&&!fw().trust&&horpynaPresent(),run:fwErrand},
   fuel:{label:'Підготувати паливо',ready:()=>s.tab==='home'&&!s.at&&trainedFour('con')&&!!fw().trust&&horpynaPresent(),ok:()=>fwSlotFree('fuel'),
     run:()=>fwWork('fuel'),why:()=>fwWaitText('fuel')},
   block:{label:'Відновити допоміжний блок лебідки',ready:fwBlockReady,ok:()=>afford(FW_BLOCK_COST),cost:FW_BLOCK_COST,run:fwRestoreBlock},
+  blockIron:{label:'Відновити блок залізними деталями',ready:()=>fwBlockReady()&&trainedThreshold('int',7),ok:()=>afford(FW_BLOCK_IRON),cost:FW_BLOCK_IRON,run:()=>fwRestoreBlock(FW_BLOCK_IRON)},
+  houseFrame:{label:'Укласти важкі вінці для хати',ready:()=>fwHouseReady(),run:()=>fwHouseFrame()},
+  cellar:{label:()=>fwCellarState()?'Обкласти льох каменем':'Почати копати льох під комору',ready:()=>fwCellarReady(),
+    ok:()=>!fwCellarState()||fwCellarState().cyc!==tideCyc(),run:()=>fwCellar(),
+    why:()=>'Земля ще не осіла. Продовжити можна після зміни води.'},
   evidence:{label:'Зіставити записи й спостереження',ready:()=>s.tab==='home'&&!s.at&&trainedThreshold('per',7)&&fwEvidenceNext()!=null,run:fwEvidence}
 };
 const fwLabel=a=>typeof a.label==='function'?a.label():a.label;
@@ -4889,7 +4901,7 @@ function fwReadTracks(){
   fw().spot={cyc:tideCyc(),id};
   const first=!fwOnce('tracksSeen');fw().once.tracksSeen=1;
   say((first?'Серед відбитків лапок вирізняються чужі — людські, з важким носком. Вони ведуть від калюж до плаского каменя. ':'Вода змила старі сліди й лишила нові. ')+
-    (id?'Свіжа смуга викидів веде '+FW_SPOT_NAME[id]+': там цього припливу є що взяти.':'Сьогодні вода нічого цікавого не принесла.'),'world');
+    (id?'Свіжа смуга викидів веде '+(id==='rock'&&!(fwCanRock('ledge')&&fwLedgeOpen())?'на верхні скелі':FW_SPOT_NAME[id])+': там цього припливу є що взяти.':'Сьогодні вода нічого цікавого не принесла.'),'world');
   xp(1);dirty=1;save();
 }
 // Значуще доручення Горпини: одноразова довіра. CON4 — одним заходом; Дипломат — домовитися про допомогу Петрика.
@@ -4905,20 +4917,20 @@ function fwErrand(){
   say(trainedFour('con')?'Ти переносиш жердини й сіті за один захід. Горпина киває: «Дровітня відтепер і твоя».':'Удвох із Петриком ви переносите жердини й сіті. Горпина киває: «Дровітня відтепер і твоя».','find');
   dirty=1;save();
 }
-function fwRestoreBlock(){
-  if(!fwBlockReady()||!afford(FW_BLOCK_COST))return;
-  pay(FW_BLOCK_COST);fw().block=1;xp(4);
+function fwRestoreBlock(cost=FW_BLOCK_COST){
+  if(!fwBlockReady()||!afford(cost))return;
+  pay(cost);fw().block=1;xp(4);
   say('Ти міняєш вісь і випрямляєш щоки блока. Шків крутиться рівно — блоком можна тягти й переставляти важкі конструкції.','find');
   dirty=1;save();
 }
 // PER7: зіставлення доказів. Нова інформація й зачіпки, не готові розв'язки. Кожне — один раз.
 const FW_EVIDENCE=[
-  {id:'route',ready:()=>!!s.localProgress.cargo?.crate&&!!s.localProgress.hold?.xlTally,
-    n:'Останній вантаж «Мартина»',d:'Риски на стійці трюму й записка з вантажної ніші сходяться: бочок вивантажили менше, ніж записали. Частину вантажу зняли ще до аварії.'},
+  {id:'route',ready:()=>!!s.localProgress.cargo?.crate&&(fwOnce('lookout')||!!s.localProgress.hold?.xlTally),
+    n:'Як сів «Мартин»',d:'Уламки лягли смугою від каміння до бухти, а ящик у ніші так і лишився закріпленим. Корабель сів на камінь раптово: вантаж ніхто не встиг ні скинути, ні врятувати.'},
   {id:'crabs',ready:()=>!!s.f.crab1&&(s.kills?.crab||0)>=3,
-    n:'Звички крабів',d:'Краби тримаються мокрого каміння й ідуть на тих, хто стоїть між ними й водою. Хто відходить убік, того вони рідше переслідують.'},
+    n:'Звички крабів',d:'Краби тримаються мокрого каміння біля калюж. Поранений краб не тікає, а ховається в панцир і чекає.'},
   {id:'mist',ready:()=>!!s.f.siege1&&!!s.f.tideSeen,
-    n:'Мла і вода',d:'Мла найгустіша над відкритою водою. Біля світла й на сухому камінні вона рідшає. Що її приводить — поки незрозуміло.'}
+    n:'Мла і вода',d:'Мла приходить з боку води й найгустіша над нею. Біля світла вона рідшає. Що її приводить — поки незрозуміло.'},
 ];
 const fwEvidenceNext=()=>FW_EVIDENCE.find(e=>!fwOnce('ev:'+e.id)&&e.ready())?.id??null;
 function fwEvidence(){
@@ -4926,6 +4938,36 @@ function fwEvidence(){
   fw().once['ev:'+e.id]=1;
   chronRec({k:'note',n:e.n,d:e.d,img:null,mj:1,ref:'fw:ev:'+e.id});
   say('Ти зіставляєш записи й спостереження: «'+e.n+'».','find');xp(4);dirty=1;save();
+}
+
+/* ---- Будівельні роботи порога 7 (коментар 7462295807; числа — пропозиція до фіксації) ----
+   STR7 — окрема важка монтажна робота: укласти вінці хати поселенців самотужки, вагою, без частини скоб.
+   Наступний рівень хати потребує на половину менше брухту (округлення на користь витрати).
+   CON7 — окрема тривала підготовча робота: викопати й обкласти каменем льох для комори за два різні цикли припливу.
+   Наступний рівень комори потребує на чверть менше плавника. Кожна робота діє лише на один наступний рівень
+   своєї будівлі й повторюється для кожного рівня; глобальних знижок і змін основного маршруту немає. */
+const fwPrep=()=>{const f=fw();if(!f.prep||typeof f.prep!=='object'||Array.isArray(f.prep))f.prep={};return f.prep};
+const fwNextLvl=id=>(s.b[id]||0)+1;
+function fwBuildAdjust(b,c){
+  const p=fw().prep;if(!p)return c;
+  if(b.id==='house'&&p.house?.lvl===fwNextLvl('house')&&c.scrap){const out={...c};out.scrap=c.scrap-Math.floor(c.scrap/2);return out}
+  if(b.id==='cellar'&&p.cellar?.done&&p.cellar.lvl===fwNextLvl('cellar')&&c.wood){const out={...c};out.wood=c.wood-Math.floor(c.wood/4);return out}
+  return c;
+}
+const fwHouseReady=()=>s.tab==='home'&&!s.at&&trainedThreshold('str',7)&&!!s.f.people&&fwPrep().house?.lvl!==fwNextLvl('house');
+const fwCellarState=()=>{const c=fwPrep().cellar;return c&&c.lvl===fwNextLvl('cellar')?c:null};
+const fwCellarReady=()=>s.tab==='home'&&!s.at&&trainedThreshold('con',7)&&(!!s.f.capHit||!!s.b.cellar)&&!fwCellarState()?.done;
+function fwHouseFrame(){
+  if(!fwHouseReady())return;
+  fwPrep().house={lvl:fwNextLvl('house')};xp(3);
+  say('Ти перекочуєш і вкладаєш важкі вінці для хати. Вони тримаються вагою — на наступний зруб піде вдвічі менше скоб.','find');dirty=1;save();
+}
+function fwCellar(){
+  if(!fwCellarReady())return;
+  const st=fwCellarState();
+  if(!st){fwPrep().cellar={lvl:fwNextLvl('cellar'),cyc:tideCyc()};say('Ти починаєш копати льох під комору. Земля важка й мокра — доведеться повернутися після зміни води.','world');dirty=1;save();return}
+  if(st.cyc===tideCyc())return;
+  st.done=1;xp(3);say('Льох викопано й обкладено каменем. На наступне розширення комори піде на чверть менше плавника.','find');dirty=1;save();
 }
 
 /* ---- вантажна ніша «Мартина»: три способи доступу, одна нагорода ---- */
@@ -4946,30 +4988,50 @@ function cargoTake(){
   const p=localState('cargo');
   if(!p.open||p.crate)return;
   p.crate=1;
-  fwOnceGive('cargo',FW_ONCE.cargo,'У ніші стоїть окутий ящик. Усередині — бруски заліза й корабельні скоби.',
-    ['Записка з вантажної ніші','«Залізо й скоби — до Гнилої затоки. Решту бочок зняти раніше, ніж побачать».']);
+  fwOnceGive('cargo',FW_ONCE.cargo,'У ніші стоїть окутий ящик із корабельним запасом: бруски заліза й скоби.',
+    ['Аркуш із вантажної ніші','Аркуш, прибитий до кришки: «Скоби — два ящики, залізо в брусках — один. Запас на ремонт у дорозі».']);
 }
 
-/* ---- Імпровізатор та INT7: альтернативні матеріали рецептів ---- */
-let craftAltNow=false;
-// Імпровізатор: у рецептах речей брухт замінюється плавником (2 за 1). INT7: у рецептах ремонту — залізом (1 за 3 брухту).
-function rcAltKind(rc){
-  if(!rc?.c?.scrap)return '';
-  if(rc.tool&&trainedThreshold('int',7))return 'int7';
-  if(!rc.tool&&s.h.ft.improvise)return 'improvise';
-  return '';
+/* ---- Імпровізатор та INT7: альтернативні склади конкретних рецептів (коментар 7462295807) ----
+   Імпровізатор замінює ЧАСТИНУ брухту плавником 1:2 лише там, де деталь фізично може бути дерев’яною.
+   Частка рахується від брухту ПІСЛЯ чинних знижок, округлення вниз; брухт ніколи не зникає повністю,
+   а для потреби 1 брухт заміни немає. Металеві вузли (скоби, кільця, вісь, кольчужні кільця) не замінюються.
+   INT7 — лише логічні альтернативи ремонту: зламані металеві деталі кують із заліза, 3 брухту : 1 залізо. */
+const RC_ALT={
+  rake:{improvise:{share:.5,why:'Половину зубців можна вистругати з дерева. Скоба й кріплення лишаються металевими.'}},
+  lamp:{improvise:{share:.25,why:'Оправу й держак можна зробити з дерева. Чаша для олії й тримач ґнота лишаються металевими.'}},
+  bracers:{improvise:{share:.5,why:'Частину заклепок заміняють дерев’яні кілочки. Пряжки й обідки лишаються металевими.'}},
+  rodUp:{improvise:{share:.5,why:'Щічки котушки можна вирізати з дерева. Вісь, гальмо й кільця лишаються металевими.'}},
+  winchRestore:{improvise:{share:.25,why:'Руків’я можна вистругати з дерева. Зубці й вісь лишаються металевими.'},
+    int7:{why:'Зламані зубці можна викувати з заліза замість підбирати з брухту.'}}
+};
+let craftAltNow='';
+const RC_ALT_LABEL={improvise:'Зробити з підручного',int7:'Полагодити залізними деталями'};
+function rcAltKinds(rc){
+  const A=RC_ALT[rc?.id];if(!A)return [];
+  return Object.keys(A).filter(k=>k==='improvise'?!!s.h.ft.improvise:trainedThreshold('int',7));
 }
-function rcAltCost(rc,c){
-  const kind=rcAltKind(rc);if(!kind)return c;
-  const out={...c},scrap=out.scrap||0;delete out.scrap;
-  if(kind==='improvise')out.wood=(out.wood||0)+scrap*2;else out.iron=(out.iron||0)+Math.ceil(scrap/3);
+// c — склад після чинних знижок. Повертає фактичну оплату або null, якщо заміни немає.
+function rcAltApply(rc,c,kind){
+  const A=RC_ALT[rc?.id]?.[kind],scrap=c.scrap||0;if(!A||!scrap)return null;
+  const out={...c};
+  if(kind==='improvise'){const n=Math.floor(scrap*A.share);if(n<1)return null;out.scrap=scrap-n;out.wood=(out.wood||0)+2*n}
+  else{delete out.scrap;out.iron=(out.iron||0)+Math.ceil(scrap/3)}
   return out;
 }
-function rcAltButton(rc){
-  const kind=rcAltKind(rc);if(!kind)return '';
-  craftAltNow=true;let c;try{c=rcCost(rc)}finally{craftAltNow=false}
-  const label=kind==='improvise'?'Зробити з підручного':'Полагодити іншими матеріалами';
-  return btn(label,'craftAlt',rc.id,{ok:()=>st('craft')>=(rc.craft||0)&&afford(c,rc.it)})+'<span class="ccs">'+costChips(c,rc.it)+'</span>';
+function rcAltCost(rc,c){return craftAltNow&&rcAltKinds(rc).includes(craftAltNow)?rcAltApply(rc,c,craftAltNow)||c:c}
+function rcAltCosts(rc){
+  return rcAltKinds(rc).map(kind=>{let c;craftAltNow=kind;try{c=rcCost(rc)}finally{craftAltNow=''}
+    return c&&JSON.stringify(c)!==JSON.stringify(rcCost(rc))?{kind,c}:null}).filter(Boolean);
+}
+function rcAltButtons(rc){
+  return rcAltCosts(rc).map(({kind,c})=>'<span class="m">'+RC_ALT[rc.id][kind].why+'</span>'+
+    btn(RC_ALT_LABEL[kind],'craftAlt',rc.id+':'+kind,{ok:()=>st('craft')>=(rc.craft||0)&&afford(c,rc.it)})+'<span class="ccs">'+costChips(c,rc.it)+'</span>').join('');
+}
+function craftAlt(arg){
+  const [id,kind]=String(arg).split(':'),rc=RC.find(x=>x.id===id);
+  if(!rc||!rcAltCosts(rc).some(v=>v.kind===kind))return;
+  craftAltNow=kind;try{act0('craft',id)}finally{craftAltNow=''}
 }
 
 /* Значки порогових прийомів у бойовому меню (раніше падали на запасний «ящик»). */
@@ -8482,7 +8544,7 @@ LOCAL_ZONES.ledge={
     fishCache:{label:'Оглянути щілину під навісом',x:250,y:44,art:()=>smallShoreProp('smallChest',fwOnce('fishCache')),
       ready:()=>(trainedFour('dex')||!!fw().path)&&!fwOnce('fishCache'),
       run(){fwOnceGive('fishCache',FW_ONCE.fishCache,'Під навісом хтось залишив рибальський сховок: сухарі, олію й записку.',
-        ['Рибальський сховок','Записка в сховку: «Як прийде Мла, сюди не лізь. Дочекайся води, тоді вертай через уступ».'])}},
+        ['Рибальський сховок','Записка в сховку: «Хто знайде — бери. Тільки вертай через уступ, поки вода не піднялася».'])}},
     markPath:{label:'Позначити безпечну стежку',x:100,y:96,art:()=>ledgePathArt(),
       ready:()=>trainedFour('dex')&&trainedFour('per')&&!fw().path,
       run(){fw().path=1;xp(3);say('Ти прокладаєш стежку там, де камінь не заливає. Тепер на уступ можна ходити за будь-якої води.','world')}}
@@ -8491,15 +8553,16 @@ LOCAL_ZONES.ledge={
 LOCAL_ZONES.cliffs={
   tab:'shore',at:'',parent:'ledge',title:()=>'Верхні скелі',entry:'Видертися на верхні скелі',
   ready:fwCliffsOpen,entryArt:()=>cliffsEntryArt(),entryX:206,entryY:30,backLabel:'На уступ',
-  desc:'Звідси видно весь берег, пристань і нахилений корпус «Мартина». Вода сюди не дістає.',
+  desc:()=>'Звідси видно весь берег і '+(s.f.zinovii?'нахилений корпус «Мартина»':'нахилений корпус великого корабля')+'. Вода сюди не дістає.',
   background:()=>cliffsBg(),exitY:104,
   objects:{
     gather:fwWorkObj('rock','Зібрати плавник і трави між скелями',110,80,()=>ledgeTwigArt(),
       {ready:()=>fwCanRock('cliffs')}),
-    lookout:{label:'Роздивитися «Мартин» згори',x:230,y:40,art:()=>cliffsLookoutArt(),
+    lookout:{label:()=>s.f.zinovii?'Роздивитися «Мартин» згори':'Роздивитися уламок корабля згори',x:230,y:40,art:()=>cliffsLookoutArt(),
       ready:()=>!fwOnce('lookout'),
-      run(){fwOnceGive('lookout',null,'Згори видно, що «Мартин» сів на камінь кормою, а носом розвернувся до берега. Його не викинуло: корабель вели сюди.',
-        ['«Мартин» згори','Корабель сів на камінь кормою і розвернувся носом до берега. Схоже, його вели до цієї бухти навмисно.'])}}
+      // Назву корабля гравець дізнається від Зиновія; до того — без імені.
+      run(){const n=s.f.zinovii?'«Мартин»':'корабель';fwOnceGive('lookout',null,'Згори видно, як '+n+' сів на каміння: корма застрягла між валунами, а ніс розвернуло хвилею до берега.',
+        [s.f.zinovii?'«Мартин» згори':'Корабель згори','Корма застрягла між валунами, ніс розвернуло хвилею до берега. Від каміння до бухти тягнеться смуга уламків.'])}}
   }
 };
 LOCAL_ZONES.bow={
@@ -8509,11 +8572,11 @@ LOCAL_ZONES.bow={
   background:()=>bowBg(),exitY:96,
   objects:{
     figure:{label:'Оглянути носову фігуру',x:240,y:30,art:seen=>bowFigureArt(seen),
-      text:'Від носової фігури лишився тільки витертий тулуб. На брусі під нею — сліди свіжої смоли.'},
+      text:'Від носової фігури лишився тільки витертий тулуб. На брусі під нею — потемнілі патьоки старої смоли.'},
     rigging:{label:'Видертися на рангоут',x:150,y:24,art:()=>bowRiggingArt(),
       ready:()=>trainedThreshold('dex',7)&&!fwOnce('rigging'),
-      run(){fwOnceGive('rigging',FW_ONCE.rigging,'На реї вцілів ящик зі скобами й смолою. Звідси видно розмітку курсу на кришці люка.',
-        ['Розмітка на люку','На кришці носового люка вирізано курс і дві зарубки. Хтось відмічав, скільки разів корабель заходив до бухти.'])}}
+      run(){fwOnceGive('rigging',FW_ONCE.rigging,'На реї вцілів ящик зі скобами й смолою — корабельний запас на ремонт снастей.',
+        ['Ящик на реї','На реї «Мартина» вцілів ящик зі скобами й смолою. Хтось тримав запас для ремонту снастей просто під рукою.'])}}
   }
 };
 LOCAL_ZONES.cargo={
@@ -10954,7 +11017,7 @@ function act0(a,i){
   }
   if(a==='fieldAction'){fieldAction(i);return}
   // Альтернативний склад рецепта (Імпровізатор / INT7): та сама гілка craft з іншою ціною.
-  if(a==='craftAlt'){const rc=RC.find(x=>x.id===i);if(!rc||i==='rod'||!rcAltKind(rc))return;craftAltNow=true;try{act0('craft',i)}finally{craftAltNow=false}return}
+  if(a==='craftAlt'){craftAlt(i);return}
   if(a==='zoneWork'){fwWork(i);return}
   if(a==='cargoOpen'){cargoOpen(i);dirty=1;save();return}
   if(a==='stanceLesson'){practiceLesson(i);return}
@@ -11495,7 +11558,7 @@ function rWorkList(){let h=`<section class="wkb"><h2>Креслення на в�
   if(!vis.length)h+=`<p class="m">Поки що нічого нового. Шукай креслення й вивчай записи.</p>`;
   h+=`<div class="bag">`;
   for(const rc of vis){const c=rcCost(rc),nm=rc.tool?rc.n:IT[rc.out].n,d=rc.tool?rc.d:itemShort(rc.out),cr=rc.craft||0,ik=rcImg(rc).id;
-    h+=`<div class="cell" ${rc.out?itemTip(rc.out):TA(`<b>${nm}</b><br>${d}`)}><div class="ic" aria-hidden="true">${pimg(icoURL(ik),36,36)}</div><b>${nm}</b>${fresh9('r:'+rc.id)}${rc.multi&&has(rc.out)?`<span class="m">є ${s.inv[rc.out]}</span>`:''}<span class="m">${d}</span>${rc.src?`<span class="m src">${rc.src}</span>`:''}<span class="ccs">${costChips(c,rc.it)}</span>${cr?`<span>${chk('craft',cr)}</span>`:''}${btn(rc.action||'Зробити','craft',rc.id,{ok:()=>st('craft')>=cr&&afford(rcCost(rc),rc.it)})}</div>`}
+    h+=`<div class="cell" ${rc.out?itemTip(rc.out):TA(`<b>${nm}</b><br>${d}`)}><div class="ic" aria-hidden="true">${pimg(icoURL(ik),36,36)}</div><b>${nm}</b>${fresh9('r:'+rc.id)}${rc.multi&&has(rc.out)?`<span class="m">є ${s.inv[rc.out]}</span>`:''}<span class="m">${d}</span>${rc.src?`<span class="m src">${rc.src}</span>`:''}<span class="ccs">${costChips(c,rc.it)}</span>${cr?`<span>${chk('craft',cr)}</span>`:''}${btn(rc.action||'Зробити','craft',rc.id,{ok:()=>st('craft')>=cr&&afford(rcCost(rc),rc.it)})}${rcAltButtons(rc)}</div>`}
   h+=`</div></section>`;
   if(s.b.forge){const own=WEAP.filter(has);if(own.length){h+=`<section><h2>Кузня: удосконалення зброї${ih('Зброю можна зробити кращою: вона битиме сильніше й отримає нову особливість, а старі особливості й прийоми лишаться. Для цього потрібні майстерність, трохи металу й особлива знахідка, яка пасує саме до цієї зброї. Такі речі трапляються в шхерах: у сутичках, на уламках, у чужих сховках.')}</h2><p class="hand">Горн теплий. Була б тільки добра річ, щоб прикласти її до клинка.</p><div class="bag">`;
     for(const id of own){const tier=wF(id),nx=WF[id][tier],rel=nx?REL[id][tier]:'',cst=nx?wfCost(tier):null,hr=rel&&has(rel),ml=nx&&wmLv(id)<WFM[tier];
@@ -14765,7 +14828,7 @@ function studyScene(){const tr=floorBuilt('study')?fuL('study'):0,st={tr,ph:GR},
 /* --- картки --- */
 function roomPopHTML(id){const card=(nm,lv,body,act)=>`<div class="bpop" role="dialog" aria-label="${nm}"><div class="bph"><b>${nm}</b>${lv?`<span class="bplv">${lv}</span>`:''}<button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>${body}${act?`<div class="act">${act}</div>`:''}</div>`;
   if(id.startsWith('wk:r:')){const rc=RC.find(r=>r.id===id.slice(5));if(!rc||!rcVisible(rc))return'';const c=rcCost(rc),nm=rc.tool?rc.n:IT[rc.out].n,d=rc.tool?rc.d:itemShort(rc.out),cr=rc.craft||0;
-    return card(nm,rc.multi&&has(rc.out)?'є '+s.inv[rc.out]:'',`<p class="m">${d}</p>${rc.src?`<p class="m src">${rc.src}</p>`:''}${cr?`<p class="m">${chk('craft',cr)}</p>`:''}`,`${btn(rc.action||'Зробити','craft',rc.id,{ok:()=>st('craft')>=cr&&afford(rcCost(rc),rc.it),cls:'main'})}<span class="ccs">${costChips(c,rc.it)}</span>`)}
+    return card(nm,rc.multi&&has(rc.out)?'є '+s.inv[rc.out]:'',`<p class="m">${d}</p>${rc.src?`<p class="m src">${rc.src}</p>`:''}${cr?`<p class="m">${chk('craft',cr)}</p>`:''}`,`${btn(rc.action||'Зробити','craft',rc.id,{ok:()=>st('craft')>=cr&&afford(rcCost(rc),rc.it),cls:'main'})}<span class="ccs">${costChips(c,rc.it)}</span>${rcAltButtons(rc)}`)}
   if(id==='wk:medallion')return medBenchReady()?medBenchHTML():'';
   if(id==='wk:bench'){const vis=RC.filter(rcVisible);return card('Верстак',fuL('work')?'облаштовано: '+fuL('work'):'',`<p class="m">${vis.length?`Креслень на дошці: ${vis.length}. Натискай на них, щоб зробити річ.`:'Поки що нічого нового. Шукай креслення й вивчай записи.'}</p>${vis.length>15?`<div class="rlist">${vis.slice(15).map(rc=>`<div class="row"><span>${rc.tool?rc.n:IT[rc.out].n}</span>${btn(rc.action||'Зробити','craft',rc.id,{ok:()=>st('craft')>=(rc.craft||0)&&afford(rcCost(rc),rc.it)})}</div>`).join('')}</div>`:''}`,(rodHookReady()?btn('Оглянути старий гачок','rodReach','hook'):'')+medBenchButton())}
   if(id==='wk:forge'){const own=WEAP.filter(has);return card('Горн і ковадло','',`<p class="hand">Горн теплий. Була б тільки добра річ, щоб прикласти її до клинка.</p><div class="rlist">${own.map(w=>{const tier=wF(w),nx=WF[w][tier],rel=nx?REL[w][tier]:'',cst=nx?wfCost(tier):null,hr=rel&&has(rel),ml=nx&&wmLv(w)<WFM[tier],why=!nx?'':!hr?'бракує особливої знахідки':ml?`спершу майстерність ${WFM[tier]}`:'';
