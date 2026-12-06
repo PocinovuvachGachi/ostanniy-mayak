@@ -87,5 +87,22 @@ const hit=c=>foeDamage(c,c.u[0],uIntent(c.u[0])[1],false,true);
 {let c=fight(1);s.h.a.con=4;s.h.practice={guard:12};c.ap=4;s.h.hp=999;act('c_guard');
  const p=s.h.practice.guard;const raw=JSON.stringify(s);s=JSON.parse(raw);
  check(s.h.practice.guard===p&&p>12,'прогрес вправи зберігається');}
+// 11. Різнорідні атаки (рев'ю 6211048472): краб, чайка, пацюк, утопленик упритул, випадкові фокус, щит, ухилення,
+// Больовий поріг. Прогноз — оцінка в межах моделі: позиції й наміри фіксуємо, кожен ворог діє з місця.
+{let bad=0,checked=0;
+ for(let n=0;n<60;n++){
+   s=fresh();s.f.crab1=1;s.f.drown1=1;startFight('rats','test');const c=s.cb;c.hidden=0;
+   c.hx=2;c.hy=1;c.map=['.......','.......','.......'];
+   const kinds=['crab','gull','rat','drowned'];
+   c.u=[[1,1],[3,1],[2,0],[2,2]].slice(0,1+n%4).map(([x,y],i)=>{const u=mkUnit(kinds[(n+i)%4],x,y,1);u.focus=[0,5,20][(n+i)%3];u.step=0;return u});
+   setGrid(c);s.h.hp=s.h.max=999;s.h.ft.breath=n%2;c.guard=n%5;c.dodges=n%3;c.dodgeRank=0;s.h.a.dex=4;
+   const f=cbForecast(c),hp0=s.h.hp;
+   // Лише ті, хто атакує з місця: рух змінив би модель.
+   if(c.u.some(u=>uIntent(u)[0]!=='hit'))continue;
+   for(const u of c.u.slice())enemyAct(c,u);
+   const lost=hp0-s.h.hp;checked++;
+   if(lost<f.certain||lost>f.certain+f.possible){bad++;console.log('  межі',n,JSON.stringify(f),lost)}
+ }
+ check(checked>=20&&!bad,'різнорідні атаки в межах прогнозу: '+checked+' випадків');}
 console.log('fails',fails)
 })()`);

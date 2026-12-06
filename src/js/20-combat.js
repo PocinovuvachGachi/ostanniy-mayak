@@ -170,7 +170,7 @@ function startFight(encId,win){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFig
   if(E0.palis)s.cb.map=s.cb.map.map((r,y)=>r.split('').map((ch,x)=>E0.palis.some(q=>q[0]===x&&q[1]===y)&&ch==='.'?'+':ch).join(''));
   if(E0.traps)s.cb.traps=E0.traps.map(([x,y])=>({x,y}));if(E0.bell)s.cb.ap+=2;
   if(st('stealth')>=2&&Math.random()<0.06*st('stealth')){s.cb.hidden=1;if(s.h.ft.shadow){s.cb.ap+=2;cbLog('Тінь: +2 ОД за непомітний початок бою.')}cbLog('Ти підкрався непомітно: вороги тебе ще не бачать, а перший удар буде критичним.')}
-  dirty=1}
+  foresight(s.cb);dirty=1}
 function fxP(e,adv){const c=s.cb;if(!c)return;c.fx=c.fx||[];c.fxt=c.fxt||0;e.at=c.fxt;c.fx.push(e);c.fxt+=adv||0}
 function addFire(c,x,y){c.fire=c.fire||[];const cand=[[x,y],...[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].sort(()=>Math.random()-.5).slice(0,2).map(([dx,dy])=>[x+dx,y+dy])];
   for(const[fx,fy]of cand){const tt=tileAt(c.a,fx,fy);if(solid(tt)||tt==='~'||tt==='#')continue;const f=c.fire.find(q=>q.x===fx&&q.y===fy);if(f)f.t=3;else c.fire.push({x:fx,y:fy,t:3})}}
@@ -272,6 +272,8 @@ const ABL={
   sweep:{n:'Удар навідліг',ap:4,cd:2,tgt:'none',d:'Тесаком по всіх, хто стоїть поруч.'},
   lunge:{n:'Випад',ap:3,cd:2,tgt:'d2',d:'Крок до ворога за дві клітинки й удар.'},
   riposte:{n:'Пролом',ap:3,cd:3,tgt:'adj',d:'Звичайний удар, що ігнорує ще 2 броні.'},
+  leap:{n:'Стрибок',ap:2,cd:0,tgt:'cell',d:'Перестрибнути сусіднє низьке укриття або ворога й стати на вільну клітинку за ним.'},
+  rigTrap:{n:'Підручна пастка',ap:2,cd:99,tgt:'cell',d:'Розібрати сусіднє низьке укриття на пастку: ворог, що ступить туди, отримає шкоду й оглушення. Раз за бій.'},
   lightPush:{n:'Поштовх',ap:2,cd:0,tgt:'adj',d:'Посунути легку ціль на вільну клітинку.'},
   vault:{n:'Переступити перешкоду',ap:2,cd:0,tgt:'cell',d:'Перетнути низьке укриття й стати на вільну клітинку.'},
   shiftCover:{n:'Переставити бочку',ap:2,cd:0,tgt:'cell',d:'Перемістити сусідню бочку на вільну клітинку, зберігши прохід.'},
@@ -291,7 +293,7 @@ const ABL={
   shout:{n:'Голос маяка',ap:2,cd:4,tgt:'none',d:'Наступна атака кожного ворога вдвічі слабша.'},
 };
 function abList(){if(s.cb?.win==='crab1'&&!focusOpen())return [];const L=[],w=s.eq.weapon,m1=wmLv(w)>=1;if(m1&&w==='oar')L.push('push');if(m1&&w==='harpoon')L.push('pull');if(m1&&w==='cleaver')L.push('sweep');if(m1&&w==='sabre')L.push('lunge');
-  if(trainedThreshold('str',7))L.push('breakCover');
+  if(trainedThreshold('str',7))L.push('breakCover');if(trainedThreshold('dex',7))L.push('leap');if(trainedThreshold('int',7))L.push('rigTrap');
   for(const [k,id] of [['str','lightPush'],['dex','vault'],['per','analyze'],['int','brace'],['int','shiftCover']])if(trainedFour(k))L.push(id);
   for(const id of['trip','shove','aimed','pin','roll','trap','shout','riposte'])if(s.h.ft[id])L.push(id);if(s.h.ft.cleave||s.h.ft.whirl)L.push('whirl');if(s.h.ft.qshot&&s.eq.ranged)L.push('qshot');if(s.h.ft.vanish)L.push('vanish');if(fuL('lantern')>=1&&s.cb&&(s.cb.win==='raid'||s.cb.win==='crab1'))L.push('beam');return L}
 function trapCheck(u){const c=s.cb;const i=trapAt(c,u.x,u.y);if(i<0||isObj(u))return;c.traps.splice(i,1);const T=EN[u.t];const x=trapDamage(u);u.hp-=x;stunUnit(u);fxP({t:'txt',x:u.x,y:u.y,v:'−'+x,k:'hit'},80);cbLog(`${E(T.n)} потрапляє в капкан: −${x}, оглушений.`);if(u.hp<=0)kill(u)}
@@ -312,9 +314,10 @@ function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||!abList().includes(id)||c.ap<A
   if(A.tgt==='adj')return d<=1;if(A.tgt==='ray4')return d>1&&d<=4&&los(c,c.hx,c.hy,u.x,u.y);
   if(A.tgt==='d2'){if(d!==2)return false;const mx=c.hx+sgn(u.x-c.hx),my=c.hy+sgn(u.y-c.hy);return canStand(c,mx,my,'walk')&&!unitAt(c,mx,my)}
   if(A.tgt==='shot')return canShoot(u);if(A.tgt==='los')return los(c,c.hx,c.hy,u.x,u.y);return false}
-function cellOk(id,x,y){const c=s.cb;if(id==='breakCover')return dist(c.hx,c.hy,x,y)===1&&tileAt(c.a,x,y)==='+';if(!canStand(c,x,y,'walk')||unitAt(c,x,y)||(x===c.hx&&y===c.hy))return false;
+function cellOk(id,x,y){const c=s.cb;if(id==='breakCover')return dist(c.hx,c.hy,x,y)===1&&tileAt(c.a,x,y)==='+';if(id==='rigTrap')return dist(c.hx,c.hy,x,y)===1&&tileAt(c.a,x,y)==='+'&&!unitAt(c,x,y)&&!c.traps.some(t=>t.x===x&&t.y===y);if(!canStand(c,x,y,'walk')||unitAt(c,x,y)||(x===c.hx&&y===c.hy))return false;
   if(id==='shiftCover')return movableCover(c).some(u=>coverDestination(c,u,x,y));
   if(id==='vault')return canVault(c,x,y);
+  if(id==='leap')return canLeap(c,x,y);
   if(id==='roll'){const D=costMap(c,c.hx,c.hy,'walk');return D[y][x]<=2}
   if(id==='trap')return dist(x,y,c.hx,c.hy)===1&&!c.traps.some(t=>t.x===x&&t.y===y);return false}
 function useAb(id){const c=s.cb,A=ABL[id],u=c.u[c.sel];if(!abOk(id,u))return;
@@ -341,7 +344,8 @@ function useAb(id){const c=s.cb,A=ABL[id],u=c.u[c.sel];if(!abOk(id,u))return;
 function useCellAb(id,x,y){const c=s.cb,A=ABL[id];if(!abOk(id,null)||!cellOk(id,x,y))return;c.ap-=A.ap;c.cds[id]=A.cd;c.mode='';
   if(id==='breakCover'){c.map[y]=c.map[y].slice(0,x)+'.'+c.map[y].slice(x+1);cbLog('Низьке укриття розібрано, прохід вільний.');return}
   if(id==='shiftCover'){const u=movableCover(c).find(o=>coverDestination(c,o,x,y));fxP({t:'mv',x0:u.x,y0:u.y,x1:x,y1:y,d:180},120);u.x=x;u.y=y;u.reinforced=1;cbLog('Бочку переставлено й закріплено.');return}
-  if(id==='roll'||id==='vault'){fxP({t:'mv',x0:c.hx,y0:c.hy,x1:x,y1:y,d:200},180);c.hx=x;c.hy=y;cbLog(ABL[id].n+'!')}else{c.traps.push({x,y});cbLog('Капкан поставлено.')}}
+  if(id==='rigTrap'){c.map[y]=c.map[y].slice(0,x)+'.'+c.map[y].slice(x+1);c.traps.push({x,y});cbLog('Укриття розібрано на підручну пастку.');return}
+  if(id==='roll'||id==='vault'||id==='leap'){fxP({t:'mv',x0:c.hx,y0:c.hy,x1:x,y1:y,d:200},180);c.hx=x;c.hy=y;cbLog(ABL[id].n+'!')}else{c.traps.push({x,y});cbLog('Капкан поставлено.')}}
 
 const hideCh=()=>{const c=s.cb;const seen=alive(c).filter(u=>!u.hid&&dist(u.x,u.y,c.hx,c.hy)<=5&&los(c,u.x,u.y,c.hx,c.hy)).length;return clamp(35+10*st('stealth')-15*seen,5,95)};
 const scareOk=u=>{const c=s.cb;return!!u&&HUMAN[u.t]&&!EN[u.t].boss&&!u.scared&&u.hp>0&&u.hp<u.max*(s.h.ft.dread?0.6:0.4)&&dist(c.hx,c.hy,u.x,u.y)<=3};
@@ -507,10 +511,10 @@ function unitTurnDone(u){u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.s
 function surv(){const c=s.cb;if(s.h.hp>0)return true;if(c&&s.h.ft.unbreak&&!c.unb){c.unb=1;s.h.hp=1;cbLog('Незламний: смертельний удар лишає тебе на ногах з 1 здоров’ям!');return true}return false}
 function endTurn(){const c=s.cb;c.eAnim=1;c.stancePhase=null;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;for(const u of c.u){u.veil=0;u.ward=0;if(u.markTurns)u.markTurns--}
   for(const u of c.u.slice()){if(u.hp<=0)continue;fxP({t:'turn',x:u.x,y:u.y},0);enemyAct(c,u);if(!surv()){cbEnd('lose');return}if(c.fxt)c.fxt+=90}
-  envTurn(c);if(c.poison>0){c.poison--;s.h.hp-=2;fxP({t:'txt',x:c.hx,y:c.hy,v:'−2',k:'hurt'},80);cbLog('Отрута пече: −2 здоров’я.')}if(!surv()){cbEnd('lose');return}
+  envTurn(c);if(c.poison>0){const pz=poisonTick();c.poison--;s.h.hp-=pz;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+pz,k:'hurt'},80);cbLog('Отрута пече: −'+pz+' здоров’я.')}if(!surv()){cbEnd('lose');return}
   if(!alive(c).length){cbEnd('win');return}
   for(const k in c.cds)if(c.cds[k]>0&&c.cds[k]<99)c.cds[k]--;
-  c.guard=0;c.dodges=0;c.dodgeRank=0;c.stancePhase=null;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?(trainedFour('con')?1:2):0))+(c.dodgeAP||0);c.dodgeAP=0;selU();fxTurnStart(c)}
+  c.guard=0;c.dodges=0;c.dodgeRank=0;c.stancePhase=null;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?(trainedFour('con')?1:2):0))+(c.dodgeAP||0);c.dodgeAP=0;foresight(c);selU();fxTurnStart(c)}
 let lastCb=null;
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];for(const w in c.wmg||{})g.push(`Майстерність «${IT[w].n}»: +${c.wmg[w]} (рівень ${wmLv(w)})`);

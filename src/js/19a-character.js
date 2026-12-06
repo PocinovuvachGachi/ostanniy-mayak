@@ -24,7 +24,8 @@ function learnStance(c,id,amount,special){
   const ready=rank===0?counters[id]>=(id==='guard'?20:3):rank===1?c.stancePhase.n>=(id==='guard'?3:2):!!special;
   if(ready){(s.h.stances??={})[id]=next;say('Опановано покращення стійки «'+def.name+'».','lvl')}
 }
-// Особливий прийом для вправ рівня 10: підготовлений (подвійний) удар, ривок або зона Панцирника.
+// Особливий прийом для вправ рівня 10 (погоджено, коментар 7459602843): підготовлений сильний удар, ривок, гарпун.
+// Зона Панцирника зараховується лише захисту: від неї не ухиляються.
 const stanceSpecial=(u,k)=>!!u?.wind||['charge','shellSweep','hook'].includes(k);
 function dodgeHit(c,special){
   if(!c.dodges)return false;
@@ -44,11 +45,25 @@ function stanceEnd(c,id){
 
 const FOUR_TRIALS={
   str:{name:'Фізичний вплив',site:()=>localCurrent()==='deck',start:'Оглянути завал із дощок',finish:'Підперти балки й розчистити прохід',result:'Балки тримаються. Тепер можна пройти навпростець до відкритого люка.'},
-  dex:{name:'Координація',site:()=>atShore()&&s.f.tideSeen,start:'Знайти опору на уступі',finish:'Пройти вузьким уступом і повернутися',result:'Ти запам’ятав зачепи. До припливних калюж можна спуститися з уступу.'},
+  dex:{name:'Координація',site:()=>atShore()&&s.f.tideSeen,start:'Знайти опору на уступі',finish:'Пройти вузьким уступом і повернутися',result:'Ти запам’ятав зачепи. Тепер кам’яний уступ над калюжами тобі під силу.'},
   con:{name:'Загартованість',site:()=>s.tab==='home'&&s.f.horpyna,start:'Допомогти Горпині скласти вантаж',finish:'Перенести зв’язку до хатини',result:'Ти знайшов, як зручно перехоплювати важку зв’язку.'},
   per:{name:'Спостережливість',site:()=>atShore()&&s.f.tideSeen,start:'Придивитися до слідів біля калюж',finish:'Зіставити сліди на мокрих каменях',result:'Тепер ти відрізняєш свіжі сліди від тих, що лишилися з минулою водою.'},
   int:{name:'Винахідливість',site:()=>atWorkshop()&&s.floors.work,start:'Розібрати затискач на верстаку',finish:'Підігнати клин і перевірити затискач',result:'Клин утримує пружину. Тепер ти можеш звільняти заклинені деталі.'}
 };
+// Поріг 7: друга вправа на тій самій або суміжній ділянці; починається після опанування порога 4.
+const SEVEN_TRIALS={
+  str:{name:'Руйнівна сила',site:()=>localCurrent()==='deck',start:'Оглянути важкі поперечини біля борту',finish:'Разом зрушити поперечини',
+    result:'Поперечини вкладені поруч. Тепер ти знаєш, як розбирати важкі завали руками.',step:'З верхньої балки можна зняти навантаження, підперши нижню.'},
+  dex:{name:'Акробатика',site:()=>localCurrent()==='ledge',start:'Перестрибнути розколину на уступі',finish:'Пройти уступом до верхніх скель і назад',
+    result:'Ти перелітаєш розколини, не дивлячись під ноги. Верхні скелі тепер тобі під силу.',step:'Ти знаходиш місце для розбігу над розколиною.'},
+  con:{name:'Фізична стійкість',site:()=>atShore()&&tideKnown()&&!tideLow(),start:'Встояти в прибої біля каміння',finish:'Витягти колоду з прибою',
+    result:'Хвиля б’є в груди, а ти стоїш. Тепер прибій тобі не страшний.',step:'Перша хвиля збиває з ніг, друга вже ні.'},
+  per:{name:'Передбачення',site:()=>atShore()&&tideLow(),start:'Простежити, звідки приходять сліди',finish:'Відновити, хто й коли тут проходив',
+    result:'Сліди складаються в послідовність. Ти бачиш, звідки чекати несподіванки.',step:'Сліди перетинаються, і ти розбираєш, які з них новіші.'},
+  int:{name:'Імпровізація',site:()=>atWorkshop()&&!!s.floors.work,start:'Знайти несправність у старому механізмі',finish:'Полагодити механізм тим, що є під рукою',
+    result:'Механізм знову працює, хоч деталі й чужі. Тепер ти бачиш, чим можна замінити бракуюче.',step:'Ти простукуєш вузли й знаходиш, де заїдає.'}
+};
+const sevenReady=k=>s.h.a[k]>=7&&s.h.trials?.[k]===2&&!trainedThreshold(k,7)&&SEVEN_TRIALS[k].site();
 const trainedThreshold=(stat,threshold)=>s.h.a[stat]>=threshold&&s.h.trials?.[threshold===4?stat:stat+threshold]===2;
 const trainedFour=k=>trainedThreshold(k,4);
 // Підперті балки на палубі лишаються на місці незалежно від поточної Сили.
@@ -60,20 +75,18 @@ function trialButtons(){
     if(s.h.a[k]<4||!t.site()||trainedFour(k))continue;
     html+=btn(s.h.trials?.[k]?t.finish:t.start,'trial',k);
   }
-  if(s.h.a.str>=7&&localCurrent()==='deck'&&!trainedThreshold('str',7))html+=btn(s.h.trials?.str7?'Разом зрушити поперечини':'Оглянути важкі поперечини біля борту','trial','str7');
+  for(const [k,t] of Object.entries(SEVEN_TRIALS))if(sevenReady(k))html+=btn(s.h.trials?.[k+'7']?t.finish:t.start,'trial',k+'7');
   // Зміни у світі (підперті балки, позначена стежка) постійні й після перерозподілу; особисті навички — лише за чинного порога.
   if(strPassage()&&atShore()&&s.f.deckSeen&&martinHoldReady())html+=btn('Пройти розчищеним проходом до трюму','fieldTravel','hold');
-  if((fieldWork().ledge&&s.h.ft.climber||fieldWork().bypass)&&atShore()&&localEntries().includes('shoreNiche'))html+=btn('Зійти бічною стежкою до ніші','zoneEnter','shoreNiche');
-  if(fieldWork().errand&&!fieldWork().carry&&s.tab==='home'&&!trainedFour('con')&&s.r.wood>=1)html+=btn('Віднести одну оберемку плавника','fieldAction','bundle');
-  if(trainedFour('dex')&&atShore()&&tideLow())html+=btn('Спуститися з уступу до калюж','pool');
-  for(const [id,a] of Object.entries(FIELD_ACTIONS))if(a.ready())html+=btn(a.label,'fieldAction',id);
+  html+=fwButtons();
   return html?'<section class="act">'+html+'</section>':'';
 }
 function doTrial(k){
-  if(k==='str7'){
-    if(!localCanAct()||!s.nv.grow||s.h.a.str<7||localCurrent()!=='deck'||trainedThreshold('str',7))return;
-    const t=s.h.trials??={};t.str7=(t.str7||0)+1;
-    say(t.str7===2?'Поперечини вкладені поруч: важка конструкція більше не затуляє бічну нішу.':'З верхньої балки можна зняти навантаження, підперши нижню.','world');
+  if(/^[a-z]+7$/.test(k)){
+    const st=k.slice(0,-1),t=SEVEN_TRIALS[st];
+    if(!t||!localCanAct()||!s.nv.grow||!sevenReady(st))return;
+    const trials=s.h.trials??={};trials[k]=(trials[k]||0)+1;
+    say(trials[k]===2?t.result:t.step,'world');
     dirty=1;save();return;
   }
   if(!Object.hasOwn(FOUR_TRIALS,k)||!s.nv.grow||!localCanAct()||s.h.a[k]<4||!FOUR_TRIALS[k].site()||trainedFour(k))return;
@@ -82,12 +95,17 @@ function doTrial(k){
   dirty=1;save();
 }
 function trialQuests(){
-  return Object.entries(FOUR_TRIALS).map(([key,t])=>({
+  return [...Object.entries(FOUR_TRIALS).map(([key,t])=>({
     id:'personal.threshold.'+key,cat:'personal',t:()=>t.name,d:()=>t.start+'.',
     final:()=>s.h.trials?.[key]===2,parts:[{id:'practice',t:()=>t.name,
       obj:[{id:'q.threshold.'+key,t:()=>s.h.trials?.[key]?t.finish:t.start,
         vis:()=>s.nv.grow&&s.h.a[key]>=4&&t.site(),done:()=>s.h.trials?.[key]===2,need:'opt'}]}]
-  }));
+  })),...Object.entries(SEVEN_TRIALS).map(([key,t])=>({
+    id:'personal.threshold.'+key+'7',cat:'personal',t:()=>t.name,d:()=>t.start+'.',
+    final:()=>s.h.trials?.[key+'7']===2,parts:[{id:'practice',t:()=>t.name,
+      obj:[{id:'q.threshold.'+key+'7',t:()=>s.h.trials?.[key+'7']?t.finish:t.start,
+        vis:()=>s.nv.grow&&s.h.a[key]>=7&&s.h.trials?.[key]===2&&(t.site()||!!s.h.trials?.[key+'7']),done:()=>s.h.trials?.[key+'7']===2,need:'opt'}]}]
+  }))];
 }
 function shoveSquare(c,u){
   if(!validTarget(u)||isObj(u)||EN[u.t].boss||EN[u.t].exact||EN[u.t].hp>20||dist(c.hx,c.hy,u.x,u.y)!==1)return null;
@@ -100,6 +118,21 @@ function canVault(c,x,y){
   return Number.isInteger(mx)&&Number.isInteger(my)&&tileAt(c.a,mx,my)==='+'&&!unitAt(c,mx,my);
 }
 
+// DEX7 акробатика: стрибок через сусіднє низьке укриття або видимого ворога на вільну клітинку за ним.
+function canLeap(c,x,y){
+  if(gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
+  const mx=(x+c.hx)/2,my=(y+c.hy)/2;
+  if(!Number.isInteger(mx)||!Number.isInteger(my))return false;
+  const mid=unitAt(c,mx,my);
+  return tileAt(c.a,mx,my)==='+'||!!mid&&mid.hp>0&&!mid.hid&&!EN[mid.t].ally&&!EN[mid.t].struct;
+}
+// CON7 фізична стійкість: отрута пече на 1 замість 2.
+const poisonTick=()=>trainedThreshold('con',7)?1:2;
+// PER7 передбачення: на початку ходу героя засідки в межах 3 клітинок помічено заздалегідь.
+function foresight(c){
+  if(!trainedThreshold('per',7))return;
+  for(const u of c.u)if(u.hp>0&&u.hid&&dist(u.x,u.y,c.hx,c.hy)<=3){u.hid=0;cbLog(`Ти помічаєш засідку: ${E(EN[u.t].n)}.`);fxP({t:'appear',x:u.x,y:u.y},140)}
+}
 function practiceLesson(id){
   if(!Object.hasOwn(HERO_STANCES,id)||!zinoviiCardContext()||!localCanAct()||s.dlg.length||!HERO_STANCES[id].open())return;
   const ap=maxAP(),n=stanceYield(id,ap);
@@ -132,46 +165,10 @@ function stanceQuests(){
   }));
 }
 
-const fieldWork=()=>s.h.fieldWork||{};
-const fieldBench=()=>atWorkshop()&&!!s.floors.work;
-const FIELD_ACTIONS={
-  lid:{label:'Підважити кришку ящика',ready:()=>fieldBench()&&s.h.ft.lever&&!fieldWork().lid,
-    text:'Під кришкою лежить затиснута пружина з латунним штифтом.'},
-  pin:{label:'Вийняти крихкий штифт',ready:()=>fieldBench()&&s.h.ft.precise&&!fieldWork().pin,
-    text:'Штифт цілий. Ним можна закріпити допоміжний блок.'},
-  wedge:{label:'Витесати клин із плавника',ready:()=>fieldBench()&&s.h.ft.improvise&&!fieldWork().wedge&&s.r.wood>=1,
-    run:()=>pay({wood:1}),text:'Клин підігнано до паза. Він утримає блок під час ремонту.'},
-  release:{label:'Звільнити деталь затискачем',ready:()=>fieldBench()&&trainedFour('int')&&!fieldWork().release,
-    text:'Затискач утримує пружину. Ти вивільняєш допоміжний шків.'},
-  repair:{label:'Зібрати допоміжний блок',ready:()=>fieldBench()&&s.h.ft.mechanic&&s.portableWinch?.discussed&&!fieldWork().repair&&(fieldWork().pin||fieldWork().release||fieldWork().wedge||fieldWork().lid),
-    text:'Блок знову вільно обертається. Тепер ним можна пересувати важкі дошки.'},
-  beam:{label:'Підважити важкі дошки',ready:()=>localCurrent()==='deck'&&(trainedThreshold('str',7)||trainedFour('str')&&trainedFour('int')||s.h.ft.mechanic&&fieldWork().repair)&&!fieldWork().beam,
-    text:'Під дошками відкрилася бічна ніша. Підняті балки стали опорою для проходу.'},
-  ledge:{label:'Піднятися до кам’яного карниза',ready:()=>atShore()&&s.h.ft.climber&&s.f.tideSeen&&!fieldWork().ledge,
-    text:'За карнизом є суха площадка. Звідси видно, як вода обтікає камені.'},
-  tracks:{label:'Простежити, де закінчуються свіжі сліди',ready:()=>atShore()&&tideLow()&&trainedFour('per')&&!fieldWork().tracks,
-    text:'За грядою каменів лишилися відбитки лапок. Від краю калюжі вони ведуть на сухий пісок.'},
-  bypass:{label:'Обійти слизьку ділянку за слідами',ready:()=>atShore()&&trainedFour('dex')&&trainedFour('per')&&fieldWork().tracks&&!fieldWork().bypass,
-    text:'Ти позначаєш сухий спуск. Стежкою можна користуватися й після припливу.'},
-  errand:{label:'Запитати Горпину про роботу у дворі',ready:()=>s.tab==='home'&&!!s.f.horpyna&&s.h.ft.diplomat&&!fieldWork().errand,
-    text:'Горпина просить віднести до хатини в’язку плавника. Можна принести її частинами.'},
-  carry:{label:'Перенести в’язку до хатини',ready:()=>s.tab==='home'&&s.f.horpyna&&!fieldWork().carry&&(trainedFour('con')||fieldWork().errand&&s.r.wood>=2-(fieldWork().bundles||0)),
-    // Без опанованої витривалості — дві оберемки; уже віднесені частини зараховуються.
-    run:()=>{if(!trainedFour('con'))pay({wood:2-(s.h.fieldWork?.bundles||0)})},text:'Біля порога лежить сухе паливо. Горпина дякує за допомогу.'}
-};
-function fieldAction(id){
-  if(id==='bundle'&&s.nv.grow&&localCanAct()&&s.tab==='home'&&fieldWork().errand&&!fieldWork().carry&&s.r.wood>=1){
-    pay({wood:1});const f=s.h.fieldWork;f.bundles=(f.bundles||0)+1;if(f.bundles>=2)f.carry=1;
-    say(f.carry?'Паливо перенесено. Горпина дякує за допомогу.':'Першу оберемку складено біля порога.','world');dirty=1;save();return;
-  }
-  if(!Object.hasOwn(FIELD_ACTIONS,id)||!s.nv.grow||!localCanAct())return;
-  const a=FIELD_ACTIONS[id];if(!a.ready())return;
-  a.run?.();(s.h.fieldWork??={})[id]=1;say(a.text,'world');dirty=1;save();
-}
-
 function talentKnown(f){
   switch(f.id){
-    case 'lever':case 'precise':case 'improvise':return !!s.floors.work;
+    case 'lever':case 'precise':return !!s.f.deckSeen;
+    case 'improvise':return !!s.floors.work;
     case 'mechanic':return !!s.portableWinch?.discussed;
     case 'climber':return !!s.f.tideSeen;
     case 'diplomat':return !!s.f.horpyna;

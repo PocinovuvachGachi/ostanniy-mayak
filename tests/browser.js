@@ -3312,7 +3312,7 @@ async function secrets(page) {
 
 }
 
-const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A)}};
+const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

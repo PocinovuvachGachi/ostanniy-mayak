@@ -266,10 +266,10 @@ function rStudyList(){let h=`<section><p>Знання: ${V(()=>fmt(s.r.lore))}, 
 function thresholdLines(k){
   const a=s.h.a[k],L=[];
   if(a>=4)L.push(FOUR_TRIALS[k].name+': '+(trainedFour(k)?'опановано':'можна опанувати'));
-  if(k==='str'&&a>=7)L.push('Руйнівна сила: '+(trainedThreshold('str',7)?'опановано':'можна опанувати'));
-  else if(k==='str'&&s.h.trials?.str===2&&!s.h.trials?.str7)L.push('Наступний поріг можливостей: 7');
+  if(a>=7&&s.h.trials?.[k]===2)L.push(SEVEN_TRIALS[k].name+': '+(trainedThreshold(k,7)?'опановано':'можна опанувати'));
+  else if(s.h.trials?.[k]===2&&a<7&&!s.h.trials?.[k+'7'])L.push('Наступний поріг можливостей: 7');
   if(a<4)L.push('Наступний поріг можливостей: 4');
-  if(s.h.trials?.[k]===2&&a<4||k==='str'&&s.h.trials?.str7===2&&a<7)L.push('Опановане призупинено, доки базове значення нижче порога.');
+  if(s.h.trials?.[k]===2&&a<4||s.h.trials?.[k+'7']===2&&a<7)L.push('Опановане призупинено, доки базове значення нижче порога.');
   return L.map(x=>`<span class="m">${x}</span>`).join('');
 }
 function rDoll(){return pimg(heroURL(s.eq),96,96,'herofig','Хранитель')}

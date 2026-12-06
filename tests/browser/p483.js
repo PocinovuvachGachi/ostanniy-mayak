@@ -88,3 +88,52 @@ module.exports.actions=async function actions(page,assert){
     await p.close();
   }
 };
+
+/* Небойові можливості (коментар 7459602843): нові ділянки, роботи раз за цикл, вантажна ніша,
+   reload без повторної нагороди, дотик/клавіатура, console/overflow. */
+module.exports.field=async function field(page,assert){
+  for(const width of [360,390,1280]){
+    const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const press=async loc=>{for(let n=0;;n++){try{await p.evaluate(()=>{while(s.dlg.length)act('dlgok');s.tutPending=[]});await p.waitForFunction(()=>!dirty,null,{timeout:3000});
+      await loc.first().waitFor({state:'visible',timeout:3000});if(touch)await loc.first().tap({timeout:3000});else{await loc.first().focus({timeout:3000});await p.keyboard.press('Enter')}break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
+    const list=(a,i)=>p.locator(`.tdet [data-a="${a}"][data-i="${i}"]`);
+    const fits=label=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth).then(ok=>assert(ok,label+' без горизонтальної прокрутки '+width));
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.zinovii=1;s.f.looked=1;s.nv.grow=1;s.h.bg='carpenter';s.tabs.shore=1;s.tabs.home=1;s.tabs.hero=1;s.tabs.journal=1;
+      s.f.deckSeen=1;s.f.tideSeen=1;s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));s.tideEpoch=Date.now()-3*TIDE*1000;s.dbgTide='high';s.localProgress.deck={planks:1,hatch:1};
+      s.h.a.str=7;s.h.trials={str:2,str7:2};s.tab='shore';s.dlg=[];s.tutPending=[];s.tutSeen=new Proxy({},{get:()=>1});popB='';render();
+    });
+    // Кожен новий спрайт малюється палітрою без порожніх пікселів (порожній малюнок прибирає гарячу зону зі сцени).
+    if(width===1280)assert((await p.evaluate(()=>{const bad=[];
+      for(const f of [debrisBg,debrisEntryArt,debrisHeapArt,debrisWreckArt,ledgeBg,ledgeEntryArt,ledgeTwigArt,ledgePathArt,cliffsBg,cliffsEntryArt,cliffsLookoutArt,bowEntryArt,deckingArt,bowFigureArt,bowRiggingArt,cargoBg,cargoEntryArt,cargoBeamsArt,cargoCrateArt])
+        for(const arg of [false,true]){const b=HI(f)(arg);if(b.p.some(c=>c===undefined||!(c==='.'||c in PAL)))bad.push(f.name)}
+      for(const k of ['a_lightPush','a_vault','a_leap','a_analyze','a_brace','a_shiftCover','a_breakCover','a_rigTrap'])if(!ICO[k]||ICO[k].length!==12)bad.push(k);
+      return bad})).length===0,'нові спрайти й значки без порожніх пікселів');
+    await press(p.locator('.scn [data-a="zoneEnter"][data-i="debris"]'));
+    assert(await p.evaluate(()=>localCurrent()==='debris'),'завал: вхід '+width);
+    const w0=await p.evaluate(()=>s.r.wood);
+    await press(list('zoneAct','debris:dismantle'));
+    const w1=await p.evaluate(()=>s.r.wood);
+    assert(w1-w0>=8&&w1-w0<=12,'демонтаж дав плавник '+(w1-w0)+' '+width);
+    assert(await list('zoneAct','debris:dismantle').first().isDisabled(),'повтор у тому самому циклі недоступний '+width);
+    await fits('завал');
+    await p.reload();await p.waitForTimeout(300);
+    // Після перезавантаження стиль сторінки скидається — знову ховаємо сповіщення, як і на початку.
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    assert(await p.evaluate(w1=>s.r.wood===w1&&!fwSlotFree('debris'),w1),'reload не повертає слот '+width);
+    // Вантажна ніша: STR7, одна нагорода, запис у хроніці.
+    await p.evaluate(()=>{s.dlg=[];s.localZone='';localEnter('deck');popB='';render()});
+    await press(p.locator('.scn [data-a="zoneEnter"][data-i="cargo"]'));
+    await press(list('zoneAct','cargo:str7'));
+    await press(list('zoneAct','cargo:crate'));
+    const r=await p.evaluate(()=>({iron:s.r.iron,scrap:s.r.scrap,notes:s.mom.filter(m=>m.ref==='fw:cargo').length}));
+    assert(r.iron===4&&r.notes===1,'ніша відкрита, ящик: залізо й записка '+width);
+    await press(list('zoneAct','cargo:crate'));
+    assert(await p.evaluate(r=>s.r.iron===r.iron&&s.r.scrap===r.scrap,r),'ящик не дає повторно '+width);
+    await fits('вантажна ніша');
+    if(process.env.P483_ART){fs.mkdirSync(process.env.P483_ART,{recursive:true});await p.screenshot({path:path.join(process.env.P483_ART,'cargo-'+width+'.png')})}
+    await p.close();
+  }
+};

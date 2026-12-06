@@ -49,23 +49,24 @@ function hero(bg){s=fresh();s.f.zinovii=1;s.f.looked=1;s.tab='home';s.nv.grow=1;
  const log=s.log.length;s.h.pts=5;act('attr','str');act('attr','str');
  check(trainedFour('str')&&s.log.length===log,'поновлено без нових повідомлень і нагород');
  check(strPassage(),'підперті балки лишаються у світі');}
-// 7. Позначена стежка до ніші лишається після перерозподілу Спритності/Сприйняття.
-{const h=hero('cabin');h.a.dex=4;h.a.per=4;h.trials={dex:2,per:2};h.fieldWork={tracks:1,bypass:1};
+// 7. Позначена стежка на уступ (DEX+PER) лишається після перерозподілу; особисті роботи — лише за порога.
+{const h=hero('cabin');h.a.dex=4;h.a.per=4;h.trials={dex:2,per:2};s.f.deckSeen=1;s.f.tideSeen=1;s.tideEpoch=0;s.fw.path=1;
  rethink('preview');rethink('confirm');
- check(!trainedFour('dex')&&!trainedFour('per')&&s.h.fieldWork.bypass===1,'стежка збережена, навички призупинені');
- check(!FIELD_ACTIONS.tracks.ready()&&!FIELD_ACTIONS.bypass.ready(),'нові дії нижче порога недоступні');}
-// 8. Доручення Горпини: часткова оплата оберемками зараховується в перенесення.
+ check(!trainedFour('dex')&&!trainedFour('per')&&s.fw.path===1,'стежка збережена, навички призупинені');
+ check(fwLedgeOpen()&&fwCanRock('ledge'),'уступ за позначеною стежкою доступний і після перерозподілу');
+ check(!FW_ACTIONS.tracks.ready(),'читання слідів нижче порога недоступне');}
+// 8. Доручення Горпини не списує власний плавник; довіра одноразова; Дипломат — у два кроки.
 {const h=hero('carpenter');s.f.horpyna=1;h.ft.diplomat=1;s.r.wood=5;
- act('fieldAction','errand');act('fieldAction','bundle');check(s.r.wood===4&&h.fieldWork.bundles===1,'одна оберемка');
- act('fieldAction','carry');check(s.r.wood===3&&h.fieldWork.carry===1,'решта доплачена: разом 2 плавника');
- act('fieldAction','bundle');act('fieldAction','carry');check(s.r.wood===3,'повтор не списує ще раз');}
+ act('fieldAction','errand');check(s.fw.helper===1&&!s.fw.trust&&s.r.wood===5,'Дипломат: домовленість без витрат');
+ act('fieldAction','errandFinish');check(s.fw.trust===1&&s.r.wood===5,'вантаж перенесено разом із Петриком');
+ act('fieldAction','errand');act('fieldAction','errandFinish');check(s.fw.trust===1&&s.r.wood===5,'довіра одноразова');}
 {const h=hero('carpenter');s.f.horpyna=1;h.a.con=4;h.trials={con:2};s.r.wood=0;
- act('fieldAction','carry');check(h.fieldWork?.carry===1&&s.r.wood===0,'опанована витривалість: одним підходом без витрат');}
-// 9. Одноразовість небойових дій і поза зоною дії — без ефекту.
-{const h=hero('carpenter');h.a.per=4;h.trials={per:2};s.tab='shore';s.f.tideSeen=1;s.dbgTide='low';
- const ready=FIELD_ACTIONS.tracks.ready();act('fieldAction','tracks');act('fieldAction','tracks');
- check(!ready||h.fieldWork.tracks===1&&!FIELD_ACTIONS.tracks.ready(),'сліди — одноразово');
- s.tab='home';const before=JSON.stringify(h.fieldWork||{});act('fieldAction','bypass');check(JSON.stringify(h.fieldWork||{})===before,'обхід поза берегом не діє');}
+ act('fieldAction','errand');check(s.fw.trust===1&&s.r.wood===0,'опанована витривалість: одним заходом');}
+// 9. Читання слідів — один раз за цикл припливу; поза берегом без ефекту.
+{const h=hero('carpenter');h.a.per=4;h.trials={per:2};s.tab='shore';s.f.tideSeen=1;s.dbgTide='low';s.tideEpoch=0;
+ act('fieldAction','tracks');const spot=JSON.stringify(s.fw.spot);act('fieldAction','tracks');
+ check(s.fw.cyc.tracks===tideCyc()&&JSON.stringify(s.fw.spot)===spot,'сліди — раз за цикл');
+ s.tab='home';const before=JSON.stringify(s.fw);act('fieldAction','tracksCache');check(JSON.stringify(s.fw)===before,'схованка поза берегом не діє');}
 // 10. Ухилення стійки та завдання: досяжність порога 4 у переліку журналу, без порожніх обіцянок нижче порога.
 {const h=hero('cabin');s.f.drown1=1;h.a.dex=3;
  const q=stanceQuests().find(q=>q.id==='personal.stance.evade');

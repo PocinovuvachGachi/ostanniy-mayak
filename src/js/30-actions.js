@@ -6,6 +6,10 @@ function act0(a,i){
     return;
   }
   if(a==='fieldAction'){fieldAction(i);return}
+  // Альтернативний склад рецепта (Імпровізатор / INT7): та сама гілка craft з іншою ціною.
+  if(a==='craftAlt'){const rc=RC.find(x=>x.id===i);if(!rc||i==='rod'||!rcAltKind(rc))return;craftAltNow=true;try{act0('craft',i)}finally{craftAltNow=false}return}
+  if(a==='zoneWork'){fwWork(i);return}
+  if(a==='cargoOpen'){cargoOpen(i);dirty=1;save();return}
   if(a==='stanceLesson'){practiceLesson(i);return}
   if(a==='trial'){doTrial(i);return}
   if(a==='rethink'){rethink(i);return}
