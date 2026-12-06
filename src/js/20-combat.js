@@ -20,7 +20,7 @@ function los(c,x0,y0,x1,y1){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*4;
   for(let i=1;i<n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);
     if((x===x0&&y===y0)||(x===x1&&y===y1))continue;{const tt=tileAt(c.a,x,y);if(tt==='#'||tt==='f')return false}}return true}
 function cover(c,dx,dy,ax,ay){if(dist(dx,dy,ax,ay)<=1)return 0;const sx=Math.sign(ax-dx),sy=Math.sign(ay-dy);let v=0;
-  const k=(x,y)=>{const t=tileAt(c.a,x,y);if(t==='+')v=Math.max(v,25);if(t==='#')v=Math.max(v,40)};
+  const k=(x,y)=>{const t=tileAt(c.a,x,y);if(t==='+'||unitAt(c,x,y)?.reinforced)v=Math.max(v,25);if(t==='#')v=Math.max(v,40)};
   if(sx)k(dx+sx,dy);if(sy)k(dx,dy+sy);if(sx&&sy)k(dx+sx,dy+sy);return v}
 function costMap(c,sx,sy,mode,self){const D=[];for(let y=0;y<GH;y++)D.push(Array(GW).fill(Infinity));D[sy][sx]=0;
   const q=[[sx,sy]];
@@ -60,9 +60,9 @@ const FOE_SHOTS=['shoot','bolt','spit'];
 const FOE_MELEE=['hit','cold','wrap','charge'];
 function foeDamage(c,u,base,ign,near){
   const T=EN[u.t];
-  const guard=Math.min(60,15*(c.guard||0));
+
   const mult=(c.mult||1)*(T.exact?1:DIFF_DMG)*(u.el==='fury'?1.3:1)*(T.enr&&u.hp<u.max/2?1.3:1)*(u.weak?.5:1);
-  return Math.max(1,Math.round(base*mult*(1-(near?guard:Math.round(guard/2))/100))-(ign?0:armor()));
+  return Math.max(1,Math.round(base*mult)-(ign?0:armor()));
 }
 const oarWard=()=>s.eq.weapon==='oar'&&wF('oar')>=1?.75:1;
 const packBonus=(c,u)=>EN[u.t].pack?c.u.filter(o=>o!==u&&o.hp>0&&EN[o.t].pack&&meleeAt(c,o.x,o.y)).length:0;
@@ -129,10 +129,23 @@ function foeForecast(c,u){
 }
 function cbForecast(c){
   setGrid(c);
-  return c.u.reduce((sum,u)=>{
+  let certain=0,possible=0,focusHits=0,avoidable=0,dodgeableCertain=0,dodgeablePossible=0;
+  for(const u of c.u){
     const f=foeForecast(c,u);
-    return {possible:sum.possible+f.possible,certain:sum.certain+f.certain,focusHits:sum.focusHits+f.focusHits};
-  },{possible:0,certain:0,focusHits:0});
+    certain+=f.certain;possible+=f.possible;focusHits+=f.focusHits;
+    if((f.certain||f.possible)&&!['wave','shellSweep'].includes(uIntent(u)[0])){
+      avoidable++;dodgeableCertain+=f.certain;dodgeablePossible+=f.possible;
+    }
+  }
+  if(c.dodges>=avoidable){
+    certain-=dodgeableCertain;possible-=dodgeablePossible;
+  }else if(c.dodges){
+    certain-=dodgeableCertain;possible+=dodgeableCertain;
+  }
+  const absorption=(c.guard||0)+(s.h.ft.breath&&!c.breath?2:0);
+  const total=Math.max(0,certain+possible-absorption);
+  certain=Math.max(0,certain-absorption);
+  return {certain,possible:total-certain,focusHits};
 }
 function cbThreat(c){const {possible,certain}=cbForecast(c);return possible+certain}
 const FAM={leech:'eel',urchin:'crab',harpooner:'silent',medic:'silent',wolf:'fog',gullking:'gull',icedrowned:'fog',toad:'eel',crab:'crab',bigcrab:'crab',crabking:'crab',gull:'gull',eel:'eel',scout:'silent',brute:'silent',gnat:'silent',rat:'silent',hound:'silent',smuggler:'silent',wraith:'fog',drowned:'fog',witch:'fog',heart:'fog',shark:'shark',sentinel:'stone'};
@@ -172,18 +185,18 @@ function selU(){const c=s.cb;let u=c.u[c.sel];if(!validTarget(u)){c.sel=c.u.find
 const fadeEva=()=>s.rs.a_fog?0:(s.eq.light?20:40);
 function evaOf(u,rg){const T=EN[u.t],sv=uStance(u),w=rg?s.eq.ranged:s.eq.weapon;if(u.pin>0)return 0;if(!rg&&w==='knife')return 0;return(u.veil?30:0)+(u.el==='swift'?10:0)+(u.el==='mist'?20:0)-(T.mist&&s.cb&&s.cb.win==='raid'&&s.def&&s.def.brazier?20:0)+T.eva+(sv==='dive'&&!(!rg&&w==='harpoon')?60:0)+(sv==='fade'?fadeEva():0)}
 function meleeCh(u,pen=0,spend=focusMode(s.cb)){
-  const base=isObj(u)?97:meleeAccuracy()+(s.h.ft.grip?5:0)+(famRs(u)?10:0)-evaOf(u)-(s.cb.sand?30:0)-pen;
+  const base=isObj(u)?97:meleeAccuracy()+(u.markTurns?10:0)+(s.h.ft.grip?5:0)+(famRs(u)?10:0)-evaOf(u)-(s.cb.sand?30:0)-pen;
   return focusChance(base,spend,97);
 }
 function shotCh(u,bonus=0,spend=focusMode(s.cb)){
   const c=s.cb,d=dist(c.hx,c.hy,u.x,u.y);
-  const base=isObj(u)?95:rangedAccuracy()+(s.h.ft.steady?5:0)+(s.h.ft.eye?10:0)+(famRs(u)?10:0)+(s.eq.ranged==='crossbow'&&wmLv('crossbow')>=3?10:0)+(s.eq.ranged==='pistol'&&wF('pistol')>=1?15:0)+(c.aim||0)+bonus-4*Math.max(0,d-3)-(s.eq.ranged==='pistol'?0:cover(c,u.x,u.y,c.hx,c.hy))-evaOf(u,1)-(c.sand?30:0);
+  const base=isObj(u)?95:rangedAccuracy()+(s.h.ft.steady?5:0)+(u.markTurns?10:0)+(famRs(u)?10:0)+(s.eq.ranged==='crossbow'&&wmLv('crossbow')>=3?10:0)+(s.eq.ranged==='pistol'&&wF('pistol')>=1?15:0)+(c.aim||0)+bonus-4*Math.max(0,d-3)-(s.eq.ranged==='pistol'?0:cover(c,u.x,u.y,c.hx,c.hy))-evaOf(u,1)-(c.sand?30:0);
   return focusChance(base,spend,95);
 }
 function canShoot(u){const c=s.cb;if(!s.eq.ranged)return false;const d=dist(c.hx,c.hy,u.x,u.y);return d>1&&d<=rngOf()&&los(c,c.hx,c.hy,u.x,u.y)}
 function canBomb(u){const c=s.cb;const d=dist(c.hx,c.hy,u.x,u.y);return has('bomb')&&d<=4&&(d<=1||los(c,c.hx,c.hy,u.x,u.y))}
 function dmgTo(u,base,mult,pierce,src){const T=EN[u.t],c=s.cb;gripFree(c,u);let d=base+(famRs(u)?1:0);const w=src==='r'?s.eq.ranged:src==='m'?s.eq.weapon:'';
-  let crit=Math.random()*100<critCh()+(w==='knife'&&wmLv('knife')>=5?20:0);if(s.h.ft.ambush&&!u.acted&&!T.obj)crit=true;if(c&&c.hidden&&(src==='m'||src==='r')){crit=true;c.hidden=0;cbLog('Удар з тіні!')}
+  let crit=Math.random()*100<critCh()+(u.markTurns&&s.h.ft.eye?10:0)+(w==='knife'&&wmLv('knife')>=5?20:0);if(s.h.ft.ambush&&!u.acted&&!T.obj)crit=true;if(c&&c.hidden&&(src==='m'||src==='r')){crit=true;c.hidden=0;cbLog('Удар з тіні!')}
   if(w==='harpoon'&&wmLv('harpoon')>=3&&(T.fly||T.swim))d+=2;
   if(w==='sling'&&T.fly)d*=2;
   if(w==='sabre'&&wF('sabre')>=2&&T.mist)d*=2;
@@ -215,8 +228,8 @@ function heroMelee(u,heavy,free,mult=heavy?1.8:1,spend=focusMode(s.cb),pierce=0)
   if(!validTarget(u)||c.ap<cost||!inReach(u)||spend>focusValue(c))return false;
   c.ap-=cost;if(!free&&!heavy&&cost===0)c.kfree=1;
   fxP({t:'bump',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},110);
-  if(!attackRoll(c,meleeCh(u,heavy?10:0,spend),spend)){cbLog('Промах.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}
-  const W=s.eq.weapon?IT[s.eq.weapon]:{},w=s.eq.weapon,base=wDmg()+s.h.a.str-1+(Math.random()<.5?1:0);dmgTo(u,base,mult,(W.pierce||0)+pierce,'m');if(mult>1)focusAdd(u,-FOCUS.heavyLoss);bleedOn(u);
+  if(!attackRoll(c,meleeCh(u,heavy?10:0,spend),spend)){delete u.markTurns;cbLog('Промах.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}
+  const W=s.eq.weapon?IT[s.eq.weapon]:{},w=s.eq.weapon,base=wDmg()+s.h.a.str-1+(Math.random()<.5?1:0);dmgTo(u,base,mult,(W.pierce||0)+pierce,'m');delete u.markTurns;if(mult>1)focusAdd(u,-FOCUS.heavyLoss);bleedOn(u);
   if(EN[u.t].thorns){const x=EN[u.t].thorns;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},60);cbLog(`Голки впиваються в руку: −${x} здоров’я.`)}
   if(w==='oar'&&wF('oar')>=2){c.oarN=(c.oarN||0)+1;if(c.oarN%3===0&&u.hp>0&&!isObj(u)){stunUnit(u);cbLog(`Підсік: ${E(EN[u.t].n)} оглушений.`)}}
   if(w==='harpoon'&&wF('harpoon')>=1&&u.hp>0&&!isObj(u)){u.pin=Math.max(u.pin,1);cbLog(`Зазубрини тримають ворога «${EN[u.t].n}» на місці.`)}
@@ -226,8 +239,8 @@ function heroMelee(u,heavy,free,mult=heavy?1.8:1,spend=focusMode(s.cb),pierce=0)
 const rangedDmg=()=>IT[s.eq.ranged].dmg+2*wF(s.eq.ranged)+Math.floor(st('per')/2)+(s.rs.a_gull?1:0)+(s.eq.ranged==='sling'&&wmLv('sling')>=5?2:0);
 function heroShoot(u,o={}){const c=s.cb,cost=o.cost||shotAP();if(!validTarget(u)||c.ap<cost||!canShoot(u)||!focusEnough(c))return false;c.ap-=cost;const w=s.eq.ranged;
   fxP({t:'shot',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},170);
-  if(!attackRoll(c,shotCh(u,o.bonus||0),focusMode(c))){cbLog('Постріл мимо.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}
-  const pr=(IT[w].pierce||0)+(w==='crossbow'&&wmLv('crossbow')>=5?2:0)+(w==='crossbow'&&wF('crossbow')>=1?1:0);dmgTo(u,rangedDmg()+(s.h.ft.sniper&&dist(c.hx,c.hy,u.x,u.y)>=5?5:0),o.mult||1,pr,'r');
+  if(!attackRoll(c,shotCh(u,o.bonus||0),focusMode(c))){delete u.markTurns;cbLog('Постріл мимо.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}
+  const pr=(IT[w].pierce||0)+(w==='crossbow'&&wmLv('crossbow')>=5?2:0)+(w==='crossbow'&&wF('crossbow')>=1?1:0);dmgTo(u,rangedDmg()+(s.h.ft.sniper&&dist(c.hx,c.hy,u.x,u.y)>=5?5:0),o.mult||1,pr,'r');delete u.markTurns;
   if(w==='sling'&&wF('sling')>=1){const v=c.u.find(x=>x!==u&&x.hp>0&&!isObj(x)&&dist(x.x,x.y,u.x,u.y)<=1);if(v){cbLog('Рикошет!');dmgTo(v,Math.ceil(rangedDmg()/2),1,0,'r')}}
   if(w==='pistol'&&wF('pistol')>=2&&u.hp>0){cbLog('Другий пістоль!');dmgTo(u,Math.ceil(rangedDmg()/2),1,pr,'r')}
   if(u.hp>0&&!isObj(u)){if(w==='sling'&&wmLv('sling')>=1&&Math.random()<0.25){stunUnit(u);cbLog(`Камінь у скроню: ${E(EN[u.t].n)} оглушений.`)}
@@ -252,6 +265,10 @@ const ABL={
   sweep:{n:'Удар навідліг',ap:4,cd:2,tgt:'none',d:'Тесаком по всіх, хто стоїть поруч.'},
   lunge:{n:'Випад',ap:3,cd:2,tgt:'d2',d:'Крок до ворога за дві клітинки й удар.'},
   riposte:{n:'Пролом',ap:3,cd:3,tgt:'adj',d:'Звичайний удар, що ігнорує ще 2 броні.'},
+  lightPush:{n:'Поштовх',ap:2,cd:0,tgt:'adj',d:'Посунути легку ціль на вільну клітинку.'},
+  vault:{n:'Переступити перешкоду',ap:2,cd:0,tgt:'cell',d:'Перетнути низьке укриття й стати на вільну клітинку.'},
+  brace:{n:'Зміцнити укриття',ap:2,cd:0,tgt:'object',d:'Закріпити сусідній предмет як низьке укриття.'},
+  analyze:{n:'Визначити вразливість',ap:1,cd:0,tgt:'los',d:'Наступна атака по видимій цілі отримує +10 пунктів точності.'},
   trip:{n:'Підсічка',ap:2,cd:3,tgt:'adj',d:'Ворог поруч пропускає наступну дію.'},
   shove:{n:'Таран',ap:2,cd:3,tgt:'adj',d:'Відштовхнути на 2 клітинки. Об перешкоду — 6 урону й оглушення.'},
   aimed:{n:'Прицільний постріл',ap:4,cd:2,tgt:'shot',d:'+25% влучності, урон ×1,5.'},
@@ -265,6 +282,7 @@ const ABL={
   shout:{n:'Голос маяка',ap:2,cd:4,tgt:'none',d:'Наступна атака кожного ворога вдвічі слабша.'},
 };
 function abList(){if(s.cb?.win==='crab1'&&!focusOpen())return [];const L=[],w=s.eq.weapon,m1=wmLv(w)>=1;if(m1&&w==='oar')L.push('push');if(m1&&w==='harpoon')L.push('pull');if(m1&&w==='cleaver')L.push('sweep');if(m1&&w==='sabre')L.push('lunge');
+  for(const [k,id] of [['str','lightPush'],['dex','vault'],['per','analyze'],['int','brace']])if(trainedFour(k))L.push(id);
   for(const id of['trip','shove','aimed','pin','roll','trap','shout','riposte'])if(s.h.ft[id])L.push(id);if(s.h.ft.cleave||s.h.ft.whirl)L.push('whirl');if(s.h.ft.qshot&&s.eq.ranged)L.push('qshot');if(s.h.ft.vanish)L.push('vanish');if(fuL('lantern')>=1&&s.cb&&(s.cb.win==='raid'||s.cb.win==='crab1'))L.push('beam');return L}
 function trapCheck(u){const c=s.cb;const i=trapAt(c,u.x,u.y);if(i<0||isObj(u))return;c.traps.splice(i,1);const T=EN[u.t];const x=trapDamage(u);u.hp-=x;stunUnit(u);fxP({t:'txt',x:u.x,y:u.y,v:'−'+x,k:'hit'},80);cbLog(`${E(T.n)} потрапляє в капкан: −${x}, оглушений.`);if(u.hp<=0)kill(u)}
 function pushUnit(u,n,hurt){const x0=u.x,y0=u.y;pushUnit0(u,n,hurt);if(u.x!==x0||u.y!==y0)fxP({t:'mv',x0,y0,x1:u.x,y1:u.y,d:180},120)}
@@ -277,11 +295,14 @@ function pushUnit0(u,n,hurt){const c=s.cb,dx=sgn(u.x-c.hx),dy=sgn(u.y-c.hy),T=EN
 const focusedAb=id=>['riposte','push','shove','trip','pull','lunge','aimed','pin','qshot','sweep','whirl'].includes(id);
 function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||!abList().includes(id)||c.ap<A.ap||(c.cds[id]||0)>0||focusedAb(id)&&!focusEnough(c))return false;
   if(A.tgt==='cell')return true;if(A.tgt==='none')return id==='vanish'?!c.hidden:!['sweep','whirl'].includes(id)||alive(c).some(v=>!v.hid&&dist(v.x,v.y,c.hx,c.hy)<=1);
+  if(A.tgt==='object')return !!u&&isObj(u)&&!u.hid&&u.hp>0&&!u.reinforced&&dist(c.hx,c.hy,u.x,u.y)===1;
   if(!validTarget(u)||isObj(u))return false;const d=dist(c.hx,c.hy,u.x,u.y);
+  if(id==='lightPush')return !!shoveSquare(c,u);
   if(A.tgt==='adj')return d<=1;if(A.tgt==='ray4')return d>1&&d<=4&&los(c,c.hx,c.hy,u.x,u.y);
   if(A.tgt==='d2'){if(d!==2)return false;const mx=c.hx+sgn(u.x-c.hx),my=c.hy+sgn(u.y-c.hy);return canStand(c,mx,my,'walk')&&!unitAt(c,mx,my)}
   if(A.tgt==='shot')return canShoot(u);if(A.tgt==='los')return los(c,c.hx,c.hy,u.x,u.y);return false}
 function cellOk(id,x,y){const c=s.cb;if(!canStand(c,x,y,'walk')||unitAt(c,x,y)||(x===c.hx&&y===c.hy))return false;
+  if(id==='vault')return canVault(c,x,y);
   if(id==='roll'){const D=costMap(c,c.hx,c.hy,'walk');return D[y][x]<=2}
   if(id==='trap')return dist(x,y,c.hx,c.hy)===1&&!c.traps.some(t=>t.x===x&&t.y===y);return false}
 function useAb(id){const c=s.cb,A=ABL[id],u=c.u[c.sel];if(!abOk(id,u))return;
@@ -291,6 +312,9 @@ function useAb(id){const c=s.cb,A=ABL[id],u=c.u[c.sel];if(!abOk(id,u))return;
   if(id==='qshot'){heroShoot(u,{cost:2,bonus:-15});return}
   if(id==='pin'){if(heroShoot(u,{cost:A.ap})&&u.hp>0){u.pin=1;cbLog(`${E(T.n)} притиснутий і не зможе рухатися.`)}return}
   c.ap-=A.ap;
+  if(id==='brace'){u.reinforced=1;cbLog('Предмет закріплено як укриття.');return}
+  if(id==='analyze'){for(const v of c.u)delete v.markTurns;u.markTurns=2;cbLog('Ти визначив вразливість цілі.');return}
+  if(id==='lightPush'){const [x,y]=shoveSquare(c,u);fxP({t:'mv',x0:u.x,y0:u.y,x1:x,y1:y,d:180},120);u.x=x;u.y=y;trapCheck(u);return}
   if(id==='riposte'){heroMelee(u,false,true,1,focusMode(c),2);return}
   if(id==='push'||id==='shove'||id==='trip'){if(!attackRoll(c,meleeCh(u),focusMode(c))){cbLog('Промах.');return}
     if(id==='trip'){stunUnit(u);cbLog(`${E(T.n)} падає й пропустить наступну дію.`)}else{cbLog(id==='push'?'Відмах веслом!':'Таран!');pushUnit(u,id==='push'?(wmLv('oar')>=5?2:1):2,id==='push'?(wmLv('oar')>=5?7:4):6)}}
@@ -303,7 +327,7 @@ function useAb(id){const c=s.cb,A=ABL[id],u=c.u[c.sel];if(!abOk(id,u))return;
   else if(id==='beam'){fxP({t:'shot',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y,d:120},110);fxP({t:'boom',x:u.x,y:u.y},120);cbLog('Промінь маяка падає з вершини башти!');dmgTo(u,25*(T.mist?2:1),1,99,'')}
   else if(id==='shout'){for(const v of c.u)if(v.hp>0&&!isObj(v))v.weak=1;cbLog('Твій голос гримить над шхерами. Наступні удари ворогів удвічі слабші.')}}
 function useCellAb(id,x,y){const c=s.cb,A=ABL[id];if(!abOk(id,null)||!cellOk(id,x,y))return;c.ap-=A.ap;c.cds[id]=A.cd;c.mode='';
-  if(id==='roll'){fxP({t:'mv',x0:c.hx,y0:c.hy,x1:x,y1:y,d:200},180);c.hx=x;c.hy=y;cbLog('Перекат!')}else{c.traps.push({x,y});cbLog('Капкан поставлено.')}}
+  if(id==='roll'||id==='vault'){fxP({t:'mv',x0:c.hx,y0:c.hy,x1:x,y1:y,d:200},180);c.hx=x;c.hy=y;cbLog(ABL[id].n+'!')}else{c.traps.push({x,y});cbLog('Капкан поставлено.')}}
 
 const hideCh=()=>{const c=s.cb;const seen=alive(c).filter(u=>!u.hid&&dist(u.x,u.y,c.hx,c.hy)<=5&&los(c,u.x,u.y,c.hx,c.hy)).length;return clamp(35+10*st('stealth')-15*seen,5,95)};
 const scareOk=u=>{const c=s.cb;return!!u&&HUMAN[u.t]&&!EN[u.t].boss&&!u.scared&&u.hp>0&&u.hp<u.max*(s.h.ft.dread?0.6:0.4)&&dist(c.hx,c.hy,u.x,u.y)<=3};
@@ -334,7 +358,7 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   else if(a==='c_shoot'){const u=c.u[c.sel];if(u)heroShoot(u)}
   else if(a==='c_bomb'){const u=selU();if(u)heroBomb(u)}
   else if(a==='c_wcmd'){c.wcmd=i||'';cbLog(i==='grab'?'Ти показуєш вовкові на ціль: «Хапай!»':i==='heel'?'«До ноги!» — вовк стає поруч.':'Вовк знову діє сам.')}
-  else if(a==='c_guard'&&c.ap>=1&&!c.guard){c.guard=c.ap;c.ap=0;cbLog(`Ти стаєш у захисну стійку: удари зблизька −${guardPct(1)}%, постріли й чари −${guardPct(0)}%.`);endTurn();dirty=1;return}
+  else if(a==='c_guard'||a==='c_evade'){stanceEnd(c,a==='c_guard'?'guard':'evade');return}
   else if(a==='c_sw'){const it=IT[i];if(it&&packHas(i)&&has(i)&&c.ap>=1&&s.eq[it.slot]!==i){c.ap-=1;s.eq[it.slot]=i;if(focusOpen())c.focus=focusValue(c);c.mode='';cbLog(`Ти береш у руки: ${I(wN(i))}.`)}}
   else if(a==='c_item'&&c.ap>=1&&beltHas(i)&&IT[i]?.use==='heal'){
     const use=useHealingItem(i);
@@ -415,6 +439,8 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
   const hurtHero=(base,ign)=>{
     let damage=foeDamage(c,u,base,ign,near());
     if(s.h.ft.breath&&!c.breath){damage=Math.max(0,damage-2);c.breath=1;cbLog('Больовий поріг пом’якшує перший удар.')}
+    const absorbed=Math.min(c.guard||0,damage);
+    if(absorbed){c.guard-=absorbed;damage-=absorbed;learnStance(c,'guard',absorbed,!damage&&(u.wind||k==='charge'||k==='shellSweep'))}
     const x=fxShield(c,damage);
     if(k==='shellSweep'&&x>0)focusAdd(c,-FOCUS.heavyLoss);
     u.weak=0;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);
@@ -425,14 +451,16 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
     const spend=enemyFocusSpend(u);
     if(!attackRoll(u,focusChance(ch,spend,95),spend)){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.wind=0;u.weak=0;
       return false}
+    if(dodgeHit(c,k!=='hit')){u.wind=0;u.weak=0;return false}
     if(heroCanParry()&&Math.random()*100<(wmLv('sabre')>=3?40:25)){u.wind=0;u.weak=0;fxP({t:'txt',x:c.hx,y:c.hy,v:'відбито',k:'heal'},120);cbLog(`Шабля відбиває удар! Відповідь:`);dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');if(wF('sabre')>=1&&u.hp>0)dmgTo(u,wDmg()+s.h.a.str-1,1,0,'m');return false}
-    const x=hurtHero(dmg*(u.wind?2:1),ign);if(x>0&&(u.wind||k==='charge'))focusAdd(c,-FOCUS.heavyLoss);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(T.poison&&!s.h.ft.iron){c.poison=3}return true};
+    const x=hurtHero(dmg*(u.wind?2:1),ign);if(x>0&&(u.wind||k==='charge'))focusAdd(c,-FOCUS.heavyLoss);u.wind=0;cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${pinc?' (кліщі)':''}.`);if(T.grip&&x>0&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(T.n)} вчепився в ногу! Не відійдеш, доки не вдариш його.`)}if(T.drain){u.hp=Math.min(u.max,u.hp+x);cbLog(`${E(T.n)} п’є кров: +${x}.`)}if(x>0&&T.poison&&!s.h.ft.iron){c.poison=3}return true};
   if(u.t===SHELL_WIN){shellEnemyAct(c,u,k,v,near,strike,hurtHero);return}
   const al=adjacentAlly(c,u);
   if(al&&FOE_MELEE.includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
   if(STANCE[k]){}
   else if(k==='charge'){const d0=dist(u.x,u.y,c.hx,c.hy);if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;if(near()){const far=d0>=2;if(far)cbLog(`${E(T.n)} кидається стрибком!`);strike(v*(far?1.3:1))}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
   else if(k==='hook'){if(!near()&&rangedAt(c,u.x,u.y,rg)){fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);
+      if(dodgeHit(c,true)){unitTurnDone(u);return}
       const landing=hookLanding(c,u);
       if(landing){const [nx,ny]=landing;fxP({t:'mv',x0:c.hx,y0:c.hy,x1:nx,y1:ny,d:200},180);c.hx=nx;c.hy=ny;const x=hurtHero(4);cbLog(`${E(T.n)}: гарпун чіпляє тебе й підтягує впритул, −${x}.`)}else{const x=hurtHero(6);cbLog(`${E(T.n)}: гарпун, −${x}.`)}}
     else if(near()){strike(7)}else{moveUnit(c,u,'ranged',rg);cbLog(`${E(T.n)} заходить збоку.`)}}
@@ -441,7 +469,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
   else if(k==='call2'){const n=c.u.filter(v=>v.hp>0&&v.t==='gull').length;if(n<3){const q=freeNear(c,u.x,u.y);if(q){const nu=mkUnit('gull',q[0],q[1],c.mult||1);c.u.push(nu);s.seenE.gull=1;fxP({t:'appear',x:q[0],y:q[1]},160);cbLog(`${E(T.n)} скликає зграю: прилітає ${E('чайка')}.`)}}else cbLog(`${E(T.n)} кружляє над зграєю.`)}
   else if(k==='hit'||k==='cold'||k==='wrap'){if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;
     const pk=packBonus(c,u);if(pk&&near())cbLog(`${E(T.n)} сміливішає поруч зі своїми: +${pk}.`);
-    if(near()){const ok=strike((k==='cold'&&s.rs.a_fog?Math.ceil(v/2):v)+pk,k==='cold');if(ok&&k==='wrap'){c.wrap=1;cbLog(`${E(T.n)} обвиває тебе: наступного ходу −2 очки дії.`)}}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
+    if(near()){const ok=strike((k==='cold'&&s.rs.a_fog?Math.ceil(v/2):v)+pk,k==='cold');if(ok&&k==='wrap'){c.wrap=1;cbLog(`${E(T.n)} обвиває тебе: наступного ходу −${trainedFour('con')?1:2} ОД.`)}}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
   else if(k==='wind'){if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;u.wind=1;cbLog(`${E(T.n)} замахується. Наступний його удар подвійний.`)}
   else if(k==='veil'){for(const v of c.u)if(v.hp>0&&!isObj(v))v.veil=1;cbLog(`${E(T.n)}: ${nm.toLowerCase()}. Влучити в них важче.`)}
   else if(k==='mend'){const tg=c.u.filter(v=>v.hp>0&&!isObj(v)&&v.hp<v.max).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(tg){const h=Math.round(v*(c.mult||1));tg.hp=Math.min(tg.max,tg.hp+h);fxP({t:'txt',x:tg.x,y:tg.y,v:'+'+h,k:'heal'},150);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, ${E(EN[tg.t].n)} +${h}.`)}else cbLog(`${E(T.n)} чекає.`)}
@@ -456,18 +484,19 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;if(T.boss)gnatPhase(c,u);
     else{fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:k==='bolt'},170);const d=dist(u.x,u.y,c.hx,c.hy);const ch=clamp(70+(u.aimed?20:0)-(s.h.ft.nimble?5:0)-(s.h.ft.evade?15:0)-eqv('dodge')-(c.hidden?100:0)-cover(c,c.hx,c.hy,u.x,u.y)-naturalDodge()-3*Math.max(0,d-3),5,95);u.aimed=0;
       const spend=enemyFocusSpend(u);
       if(c.smoke||!attackRoll(u,focusChance(ch,spend,95),spend)){cbLog(`${E(T.n)}: ${nm.toLowerCase()} — мимо${c.smoke?' крізь дим':''}.`);fxP({t:'txt',x:c.hx,y:c.hy,v:'мимо',k:'miss'},140);u.weak=0}
-      else{const x=hurtHero(v*oarWard(),k==='bolt');cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${k==='bolt'?', крізь броню':''}${k==='spit'&&!s.h.ft.iron?'. Отрута!':''}.`);if(k==='spit'&&!s.h.ft.iron)c.poison=3}}}
+      else if(dodgeHit(c,k!=='shoot')){u.weak=0}
+      else{const x=hurtHero(v*oarWard(),k==='bolt');cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${k==='bolt'?', крізь броню':''}${k==='spit'&&!s.h.ft.iron?'. Отрута!':''}.`);if(x>0&&k==='spit'&&!s.h.ft.iron)c.poison=3}}}
   else if(k==='heal'){u.hp=Math.min(u.max,u.hp+v);fxP({t:'txt',x:u.x,y:u.y,v:'+'+v,k:'heal'},150);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, +${v} здоров’я.`)}
   unitTurnDone(u)}
 // Кінець дії ворога: усі гілки зменшують знерухомлення однаково — pin (рух і ухилення) і snare (лише рух).
 function unitTurnDone(u){u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;u.step++}
 function surv(){const c=s.cb;if(s.h.hp>0)return true;if(c&&s.h.ft.unbreak&&!c.unb){c.unb=1;s.h.hp=1;cbLog('Незламний: смертельний удар лишає тебе на ногах з 1 здоров’ям!');return true}return false}
-function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;for(const u of c.u){u.veil=0;u.ward=0}
+function endTurn(){const c=s.cb;c.eAnim=1;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;for(const u of c.u){u.veil=0;u.ward=0;if(u.markTurns)u.markTurns--}
   for(const u of c.u.slice()){if(u.hp<=0)continue;fxP({t:'turn',x:u.x,y:u.y},0);enemyAct(c,u);if(!surv()){cbEnd('lose');return}if(c.fxt)c.fxt+=90}
   envTurn(c);if(c.poison>0){c.poison--;s.h.hp-=2;fxP({t:'txt',x:c.hx,y:c.hy,v:'−2',k:'hurt'},80);cbLog('Отрута пече: −2 здоров’я.')}if(!surv()){cbEnd('lose');return}
   if(!alive(c).length){cbEnd('win');return}
   for(const k in c.cds)if(c.cds[k]>0&&c.cds[k]<99)c.cds[k]--;
-  c.guard=0;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?2:0));selU();fxTurnStart(c)}
+  c.guard=0;c.dodges=0;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?(trainedFour('con')?1:2):0))+(c.dodgeAP||0);c.dodgeAP=0;selU();fxTurnStart(c)}
 let lastCb=null;
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];for(const w in c.wmg||{})g.push(`Майстерність «${IT[w].n}»: +${c.wmg[w]} (рівень ${wmLv(w)})`);

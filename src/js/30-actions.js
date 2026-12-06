@@ -1,6 +1,13 @@
 /* ============ ACTIONS ============ */
 function act0(a,i){
   if(a.indexOf('c_')===0){const before=willNow();cAct(a,i);if(a==='c_will'&&before!==willNow())save();return}
+  if(a==='fieldTravel'){
+    if(i==='hold'&&trainedFour('str')&&atShore()&&martinHoldReady()&&localCanAct()&&localEnter('deck'))localEnter('hold');
+    return;
+  }
+  if(a==='fieldAction'){fieldAction(i);return}
+  if(a==='stanceLesson'){practiceLesson(i);return}
+  if(a==='trial'){doTrial(i);return}
   if(a==='rethink'){rethink(i);return}
   if(a==='tclose'){const id=+i;const x=Number.isInteger(id)&&id>0?s.log.find(x=>x&&x.id===id):null;if(x){x.cl=1;for(const y of s.log)if(y&&y!==x&&!y.cl&&y.m===x.m&&y.t===x.t)y.cl=1}lastToast=null;dirty=1;return}
   if(a==='tutList'){tutLibrary();return}
@@ -186,7 +193,13 @@ function act0(a,i){
   case 'repok':s.report=null;break;
   case 'attr':if(s.nv.grow&&Object.hasOwn(s.h.a,i)&&s.h.pts>=attrPrice(s.h.a[i]+1)){s.h.pts-=attrPrice(s.h.a[i]+1);s.h.a[i]++;if(i==='con'){if(s.h.retrainedCon)s.h.retrainedCon--;else s.h.hp+=5}}break;
   case 'skill':if(s.nv.grow&&s.h.sp>0&&Object.hasOwn(s.h.k,i)&&s.h.k[i]<skillCap()){s.h.sp--;s.h.k[i]++}break;
-  case 'feat':if(s.nv.tal&&s.h.fp>=featPrice(i)&&tVis(FT.find(x=>x.id===i)||{tier:9,br:''})&&featOk(FT.find(x=>x.id===i)||{id:'',req:{}})){s.h.fp-=featPrice(i);s.h.ft[i]=1;say(`Новий талант: ${FT.find(x=>x.id===i).n}.`,'lvl')}break;
+  case 'feat':{
+    const f=FT.find(x=>x.id===i);
+    if(f&&s.nv.tal&&tVis(f)&&featOk(f)&&s.h.fp>=featPrice(i)){
+      s.h.fp-=featPrice(i);s.h.ft[i]=1;say('Новий талант: '+U(f.n)+'.','lvl');
+    }
+    break;
+  }
   case 'equip':if(has(i)&&IT[i].slot){const sl=IT[i].slot;if(sl==='weapon'||sl==='ranged'){if(!packHas(i)){if(s.pack.length>=packSlots()){const old=s.eq[sl];if(!old||!packHas(old)){say('Рюкзак повний. Виклади щось із нього у вкладці «Спорядження».');break}s.pack[s.pack.indexOf(old)]=i;say(`${IT[old].n} лишається в маяку, а в рюкзак іде ${IT[i].n}.`)}else s.pack.push(i)}}s.eq[sl]=i;s.h.hp=Math.min(s.h.hp,maxHP())}break;
   case 'packAdd':if(has(i)&&IT[i].slot&&(IT[i].slot==='weapon'||IT[i].slot==='ranged')&&!packHas(i)&&s.pack.length<packSlots())s.pack.push(i);break;
   case 'packRem':s.pack=s.pack.filter(x=>x!==i);for(const sl of['weapon','ranged'])if(s.eq[sl]===i)s.eq[sl]='';break;

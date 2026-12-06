@@ -80,7 +80,8 @@ function fight(){if(${!!process.env.SIMSNAP}&&s.cb)console.log('SNAP '+JSON.stri
   rec('fight:'+enc,{won:(s.c.wins||0)>w0,hp,max,end:s.h.hp,weapon,actions:fightActs});
   wait(fightActs*P.fightStep+10);mark('fight:'+(s.c.wins||0),'перемог у боях: '+(s.c.wins||0),0)}
 /* герой: очки характеристик, умінь, таланти; спорядження */
-function hero(){let g=0;while(s.nv.grow&&s.h.pts>0&&g++<20){const k=Object.keys(s.h.a).sort((a,b)=>s.h.a[a]-s.h.a[b])[0];if(s.h.pts<attrPrice(s.h.a[k]+1))break;A('attr',k,1)}
+const buildStat=${JSON.stringify(process.env.SIMBUILD||'')};
+function hero(){let g=0;while(s.nv.grow&&s.h.pts>0&&g++<20){const k=(Object.hasOwn(s.h.a,buildStat)?[buildStat]:Object.keys(s.h.a)).sort((a,b)=>s.h.a[a]-s.h.a[b])[0];if(s.h.pts<attrPrice(s.h.a[k]+1))break;A('attr',k,1)}
   g=0;while(s.nv.grow&&s.h.sp>0&&g++<20){const k=Object.keys(s.h.k).filter(k=>s.h.k[k]<skillCap()).sort((a,b)=>s.h.k[a]-s.h.k[b])[0];if(!k)break;A('skill',k,1)}
   g=0;while(s.nv.tal&&s.h.fp>0&&g++<5){const f=FT.find(f=>tVis(f)&&featOk(f)&&featPrice(f.id)<=s.h.fp);if(!f)break;A('feat',f.id,2)}}
 const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[fi];if(f&&(!f.req||f.req())&&(!f.it||afford({},f.it)))L.push(['floor',f.id,f.c]);
@@ -107,7 +108,7 @@ function buy(){let did=0;const tg=target();for(const[a,i,c,it]of want()){if(a===
       A(a,i);did=1;if(a==='craft'){const rc=RC.find(x=>x.id===i);if(rc&&rc.out&&IT[rc.out]&&IT[rc.out].slot)A('equip',rc.out,1)}}}return did}
 /* чим зайнятися руками: збирати те, чого бракує на найближчу ціль */
 function gatherFor(){if(s.tabs.shore&&!s.at&&!atShore())act('tab','shore');
-  if(MARTIN&&s.h.hp<maxHP()*.8&&s.r.fish<1&&s.r.prov<1&&s.f.rod&&!onCd('fishing')){A('fishing','',P.click);return 1}
+  if(s.h.hp<maxHP()*.8&&s.r.fish<1&&s.r.prov<1&&s.f.rod&&!onCd('fishing')){A('fishing','',P.click);return 1}
   const L=want();let best=null,bv=1e9;for(const[a,i,c]of L){let need=0;for(const k in c)need+=Math.max(0,c[k]-s.r[k])/(k==='ember'?3:1);if(need>0&&need<bv){bv=need;best=c}}
   /* цікавість: нову дію гравець пробує кілька разів, навіть якщо вона ще не потрібна */
   if(tideLow()&&!onCd('pool')&&(tried.pool||0)<30){tried.pool=(tried.pool||0)+1;A('pool','',P.click);return 1}

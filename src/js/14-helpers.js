@@ -91,7 +91,7 @@ const skillCap=()=>Math.min(10,s.h.lvl+2);
 const rsCost=r=>Math.ceil(r.c*(s.h.ft.pupil?0.8:1)*(fuL('study')>=2?0.85:1));
 const rsReady=r=>(r.r||[]).every(q=>s.rs[q])&&(!r.kill||s.kills[r.kill]>0);
 function featOk(f){if(s.h.ft[f.id])return false;for(const k in f.req)if(featStat(k)<f.req[k])return false;return(f.pre||[]).every(q=>s.h.ft[q])}
-const critCh=()=>9+2*(st('per')-1)+eqv('crit')+(s.h.ft.eye?15:0);
+const critCh=()=>9+2*(st('per')-1)+eqv('crit');
 /* етап гри для прогресії: досвід за дії на пізніших етапах росте, щоб рівні йшли рівно (ціль I→4, II→9, III→14, IV→19, V→24) */
 const stageNo=()=>!s.f.fordDone?1:!(has('key')||s.floors.study)?2:!s.f.ostap?3:!s.f.schooner?4:5;
 const XPST=[1,1,3,7,10,11];

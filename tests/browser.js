@@ -3308,7 +3308,7 @@ async function secrets(page) {
 
 }
 
-const suites = {settlement, exploration, coast, secrets};
+const suites = {settlement, exploration, coast, secrets, development:page=>require('./browser/p483.js')(page,A)};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

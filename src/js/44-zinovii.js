@@ -43,7 +43,8 @@ function zinoviiFindButtons(){
 function zinoviiCardBody(){
   const {role}=MST.zinovii;
   const description=s.bdSeen?.smoke||s.b.smoke?MST.zinovii.d:'З «Мартина». Тепер живе біля маяка.';
-  const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+brothLessonButton()+fishRecipeButtons()+quietLessonControls();
+  const lessons=Object.entries(HERO_STANCES).filter(([,v])=>v.open()).map(([id,v])=>btn('Потренувати стійку «'+v.name+'»','stanceLesson',id)).join('');
+  const knowledge=lessons+(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+brothLessonButton()+fishRecipeButtons()+quietLessonControls();
   const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons()+(s.h.rethinkSigns&&s.nv.grow?btn('Переглянути розвиток','rethink','preview'):''))+
     zinoviiTopicGroup('Знання',knowledge)+zinoviiTopicGroup('Знахідки',zinoviiFindButtons())+
     zinoviiTopicGroup('Допомога',holdOilHTML()+kitchenSetupControls()+
@@ -132,7 +133,7 @@ function rethinkBuy(plan,step){
   }
   if(group!=='feat'||!s.nv.tal)return false;
   const f=FT.find(v=>v.id===id);
-  if(!f||plan.ft[id]||plan.fp<featPrice(id)||(f.pre||[]).some(k=>!plan.ft[k]))return false;
+  if(!f||!talentKnown(f)||plan.ft[id]||plan.fp<featPrice(id)||(f.pre||[]).some(k=>!plan.ft[k]))return false;
   for(const [key,min] of Object.entries(f.req)){
     const value=plan.a[key]??(plan.k[key]+(key==='stealth'?eqv('stealth')+(plan.ft.shadow?2:0):key==='speech'&&plan.ft.tongue?2:key==='mech'&&s.rs.mech?1:0));
     if(value<min)return false;
