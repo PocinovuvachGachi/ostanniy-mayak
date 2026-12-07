@@ -154,7 +154,7 @@ const QUESTS=[
       {id:'q.nh.party',t:()=>'Прийти на новосілля.',vis:nhSettled,done:()=>!!nh().party,need:'opt',
         to:[{a:'zoneEnter',i:'hut'},{a:'zoneAct',i:'hut:party'},{a:'bpop',i:'cl:horpyna'},{a:'nhParty'}]}]}]}
 ];
-QUESTS.push(...trialQuests(),...stanceQuests());
+QUESTS.push(...trialQuests(),...stanceQuests(),...drillQuests());
 const QBY=Object.fromEntries(QUESTS.map(q=>[q.id,q]));
 const qObjs=q=>q.parts.flatMap(p=>p.obj);
 const qTry=(f,d=false)=>{try{return f?!!f():d}catch(e){return d}};

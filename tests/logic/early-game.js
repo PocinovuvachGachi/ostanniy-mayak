@@ -11,7 +11,7 @@ A(s.dlg.some(d=>d.bgsel),'bg dialog');const fp0=s.h.fp;act('bg','carpenter');A(s
 A(!s.dlg.some(d=>d.bgsel),'bg dlg removed');A(featOk(FT.find(f=>f.id==='trip')),'trip ok');s.nvU.grow=1;s.dlg=[];s.h.lvl=Math.max(4,s.h.lvl);for(let q=0;q<6&&!s.nv.tal;q++){s.dlg=[];for(const k in s.nv)s.nvU[k==='tal'?'talents':k]=1;novTick()}A(s.nv.tal&&s.dlg.some(d=>d.title==='Таланти'),'talents released');
 act('tab','talents');render();act('tsel','heavy');render();act('feat','trip');A(s.h.ft.trip,'trip taken');act('feat','grip');
 console.log('dialog titles:',s.dlg.map(d=>d.title).join(' | '));
-console.log('U test:',U(WT.knife.tr),'|',U(FT.find(f=>f.id==='trader').d));
+console.log('U test:',U(WT.pole.tr),'|',U(FT.find(f=>f.id==='trader').d));
 console.log('chs',s.chs,'bts',Object.keys(s.bts).join(','));
 s.tab='map';render();act('tab','work');render();A(!isNew('work'),'work seen');
 console.log('fails',fails);

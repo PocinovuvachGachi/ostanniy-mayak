@@ -57,14 +57,15 @@ function logOf(x){return typeof x==='string'?{m:x,t:'info'}:x}
 const TAGN={plan:'креслення',find:'знахідка',fight:'бій',story:'сюжет',lvl:'зростання',world:'світ',info:'подія',quest:'квест'};
 
 /* hero */
-function eqv(p){let v=0;for(const sl in s.eq){const id=s.eq[sl];if(id&&IT[id]&&IT[id][p])v+=IT[id][p]}return v}
+// Зброя дає свої властивості (крит) лише тоді, коли вона в руках; щит рахується окремо (shieldOn).
+function eqv(p){let v=0;const hand=handW();for(const sl in s.eq){if((sl==='weapon'||sl==='ranged')&&sl!==hand)continue;const id=s.eq[sl];if(id&&IT[id]&&IT[id][p])v+=IT[id][p]}return v}
 function st(k){let v=s.h.a[k]!==undefined?s.h.a[k]:(s.h.k[k]||0);
   if(k==='per')v+=eqv('per');if(k==='stealth')v+=eqv('stealth');if(k==='mech'&&s.rs.mech)v+=1;
   if(k==='stealth'&&s.h.ft.shadow)v+=2;if(k==='speech'&&s.h.ft.tongue)v+=2;return v}
 const maxHP=()=>15+5*s.h.a.con+3*(s.h.lvl-1)+eqv('hp')+(s.h.ft.tough?5:0)+(s.h.ft.iron?15:0);
 const maxAP=()=>Math.max(2,5+Math.floor((s.h.a.dex-1)/3)+(s.rs.tactics?1:0)+(s.h.ft.swift?1:0)+eqv('ap')-overPen());
-const wAP=()=>s.eq.weapon?(IT[s.eq.weapon].wap||2):2;
-const reach=()=>s.eq.weapon?(IT[s.eq.weapon].reach||1)+(s.eq.weapon==='harpoon'&&wF('harpoon')>=2?1:0):1;
+const wAP=()=>{const w=meleeW();return w?(IT[w].wap||2):2};
+const reach=()=>{const w=meleeW();return w?(IT[w].reach||1)+(IT[w].fam==='pole'&&wF(w)>=2?1:0):1};
 const heavyAP=()=>wAP()+2-(s.h.ft.heavy?1:0);
 const need=l=>40*l+20*(l-1)*(l-1);
 const attrPrice=target=>1+Math.max(0,Math.ceil((target-10)/5));
@@ -90,20 +91,22 @@ function talentOkIn(f,a,k,ft){
 const meleeAccuracy=()=>85+3*(st('per')-1)+5*s.h.k.melee;
 const rangedAccuracy=()=>79+5*(st('per')-1);
 const naturalDodge=()=>2*Math.max(0,st('dex')-1);
-const wDmg=()=>s.eq.weapon?IT[s.eq.weapon].dmg+2*wF(s.eq.weapon)+((s.wfb||{})[s.eq.weapon]||0)+(fuL('work')>=2?1:0):1;
-const wmLv=id=>{const x=(s.wm||{})[id]||0;let l=0;for(let i=1;i<MXP.length;i++)if(x>=MXP[i])l=i;return l};
-const armor=()=>eqv('arm')+(s.h.ft.hide?1:0)+(s.eq.weapon==='oar'&&wmLv('oar')>=3?1:0);
+// Шкода звичайної ближньої атаки активною зброєю (без криту й броні). Формула — weapDmg у 19c-equipment.js.
+const wDmg=()=>weapDmg(meleeW());
+const wmLv=id=>{const x=(s.wm||{})[famOf(id)]||0;let l=0;for(let i=1;i<MXP.length;i++)if(x>=MXP[i])l=i;return l};
+const armor=()=>eqv('arm')+(s.h.ft.hide?1:0);
 const packSlots=()=>3+(s.f.pack||0);
 const beltSlots=()=>2+(s.f.belt?2:0);
 const loadCap=()=>8+2*s.h.a.str+3*(s.f.pack||0);
-function carried(){let w=0;for(const id of s.pack||[])w+=IT[id]&&IT[id].wt||0;for(const sl of['armor','light'])if(s.eq[sl])w+=IT[s.eq[sl]].wt||0;return w}
+// Вага всього бойового комплекту: зброя з рюкзака (кожна раз, з модифікаціями), обладунок, додатковий захист, щит (навіть неактивний),
+// світло, сам ранець і пояс та по 1 за кожен вид речей на поясі. Будівельні ресурси й склад не рахуються.
+function carried(){let w=0;for(const id of s.pack||[])w+=weapWt(id);for(const sl of['armor','extra','shield','light'])if(s.eq[sl])w+=IT[s.eq[sl]]?.wt||0;return w+packWt()+beltWt()}
 const overPen=()=>{const o=carried()-loadCap();return o>0?Math.ceil(o/4):0};
-const shotAP=()=>{const w=s.eq.ranged;return w==='pistol'?(wmLv('pistol')>=1?3:4):(w==='sling'&&wmLv('sling')>=3)||(w==='crossbow'&&wF('crossbow')>=2)?2:3};
-const rngOf=()=>s.eq.ranged?IT[s.eq.ranged].rng+(s.h.ft.sniper?2:0)+(s.eq.ranged==='crossbow'&&wmLv('crossbow')>=3?1:0)+(s.eq.ranged==='sling'&&wF('sling')>=2?2:0):0;
-function wmGain(id,n){if(!id||!WT[id])return;s.wm=s.wm||{};const l0=wmLv(id);s.wm[id]=(s.wm[id]||0)+n;if(s.cb){s.cb.wmg=s.cb.wmg||{};s.cb.wmg[id]=(s.cb.wmg[id]||0)+n}
-  const l1=wmLv(id);if(l1>l0){const tq=WT[id].t.find(x=>x[0]===l1);dlg({k:'lvl',title:`Майстерність: ${wN(id)}, рівень ${l1}`,img:{t:'icon',id},body:`<p>Рука звикає до зброї.${tq?` Відкрито прийом «${tq[1]}».`:''}</p>`,gains:tq?[tq[2]]:['Наступний прийом — на вищому рівні майстерності.']})}}
+const shotAP=()=>{const w=s.eq.ranged;if(!w)return 3;const F=IT[w].fam;return F==='fire'?(wmLv(w)>=1?3:4):F==='mech'&&wF(w)>=2?2:(IT[w].sap||3)};
+const rngOf=()=>{const w=s.eq.ranged;if(!w)return 0;const F=IT[w].fam;return IT[w].rng+(s.h.ft.sniper?2:0)+(F==='mech'&&wmLv(w)>=3?1:0)+(F==='throw'&&wF(w)>=2?2:0)};
 function packHas(id){return(s.pack||[]).includes(id)}
-function beltHas(id){return(s.belt||[]).includes(id)&&has(id)}
+// У бою з поясу доступна лише відокремлена кількість (beltCap), узята на початку бою; поза боєм — весь запас.
+function beltHas(id){if(!(s.belt||[]).includes(id)||!has(id))return false;const n=s.cb&&s.cb.beltN;if(!n)return true;if(!(id in n))n[id]=Math.min(s.inv[id]||0,beltCap(id));return n[id]>0}
 const skillCap=()=>Math.min(10,s.h.lvl+2);
 const rsCost=r=>Math.ceil(r.c*(s.h.ft.pupil?0.8:1)*(fuL('study')>=2?0.85:1));
 const rsReady=r=>(r.r||[]).every(q=>s.rs[q])&&(!r.kill||s.kills[r.kill]>0);

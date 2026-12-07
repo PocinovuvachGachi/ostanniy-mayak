@@ -26,8 +26,12 @@ function botFight(maxT=400){let g=0;while(s.cb&&g++<maxT){if(g===maxT)console.lo
   let u=al.reduce((a,b)=>dist(c.hx,c.hy,a.x,a.y)<=dist(c.hx,c.hy,b.x,b.y)?a:b);c.sel=c.u.indexOf(u);
   const d=dist(c.hx,c.hy,u.x,u.y);
   if(s.h.hp<maxHP()*0.35&&c.ap>=1&&(beltHas('potion')||beltHas('bandage'))){act('c_item',beltHas('potion')?'potion':'bandage');continue}
-  if(inReach(u)&&c.ap>=wAP()){act('c_atk');continue}
+  if(meleeActive()&&inReach(u)&&c.ap>=wAP()){act('c_atk');continue}
   if(d>1&&c.ap>=shotAP()&&canShoot(u)){act('c_shoot');continue}
+  // P4.8.4: одна активна зброя — бот міняє її, як живий гравець (2 ОД або 1 з талантом).
+  if(!meleeActive()&&d<=1&&c.ap>=swAP()){act('c_hand');continue}
+  // до дальньої — лише проти птахів і тих, хто у воді, і поки вони далеко: піхоту краще зустріти веслом, ніж двічі платити за зміну
+  if(meleeActive()&&d>=3&&(EN[u.t].fly||EN[u.t].swim)&&!inReach(u)&&c.ap>=swAP()+shotAP()&&canShootAny(u)){act('c_hand');continue}
   // move toward along a path
   if(c.ap>=1&&d>1){const D=costMap(c,c.hx,c.hy,'walk'),TD=costMap(c,u.x,u.y,'walk',u);let best=null,bv=TD[c.hy][c.hx]===Infinity?99:TD[c.hy][c.hx]*10+0;
     const cur=(()=>{let m=Infinity;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const y=c.hy+dy,x=c.hx+dx;if(y>=0&&y<GH&&x>=0&&x<GW)m=Math.min(m,TD[y][x])}return m})();

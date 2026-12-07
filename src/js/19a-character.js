@@ -9,7 +9,8 @@ function stanceRank(id){
 }
 function stanceYield(id,ap){
   const n=HERO_STANCES[id].rates[stanceRank(id)];
-  return id==='guard'?ap*n:Math.floor(ap/n);
+  // Щит з одноручною зброєю додає своє поглинання за кожне ОД; без щита формула P4.8.3 незмінна.
+  return id==='guard'?ap*(n+shieldGuard()):Math.floor(ap/n);
 }
 // Вправа стійки рахує лише події свого рівня. Лічильник фази (c.stancePhase) прив’язаний до стійки й рівня:
 // після покращення посеред фази наступна вправа починається з нуля, а на початку кожної фази ворогів лічильник скидається.
@@ -37,7 +38,7 @@ function stanceEnd(c,id){
   if(!HERO_STANCES[id].open()||c.ap<=0)return;
   const n=stanceYield(id,c.ap);
   if(!n)return;
-  if(id==='guard')c.guard=n;else{c.dodges=n;c.dodgeRank=stanceRank('evade')}
+  if(id==='guard'){c.guard=n;c.guardShield=shieldGuard()>0?1:0}else{c.dodges=n;c.dodgeRank=stanceRank('evade')}
   const left=id==='guard'?0:c.ap-n*HERO_STANCES[id].rates[stanceRank(id)];
   cbLog(HERO_STANCES[id].name+(id==='guard'?': запас щита ':': кількість ухилень ')+n+(left?', невикористані ОД: '+left:'')+'.');
   c.ap=0;c.stancePhase=null;endTurn();dirty=1;

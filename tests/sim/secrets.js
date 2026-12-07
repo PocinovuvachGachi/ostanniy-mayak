@@ -8,7 +8,8 @@ const sm=k=>{if(!(k in secretMarks))secretMarks[k]=+mins()};
 const ss=k=>{sm(k);save();secretFiles[k]=secretRaw};
 const SA=(a,i)=>{A(a,i,1);dialogs()};
 const Z=(z,k)=>SA('zoneAct',z+':'+k);
-const VT=t=>{if(s.at)SA('leave');SA('tab',t);if(t==='tower')SA('tt','cut')};
+// Діалог новизни (наприклад, новий рецепт) може перекинути до майстерні — тоді вкладку обираємо ще раз.
+const VT=t=>{if(s.at)SA('leave');for(let k=0;k<4;k++){SA('tab',t);if(t==='tower')SA('tt','cut');if(s.tab===t||SUBT[t]&&s.tab==='tower')break}};
 const VE=z=>SA('zoneEnter',z);
 const VR=id=>{VT('journal');SA('artOpen',id);SA('artRead',id)};
 const SL=(x,y)=>{if(!xlActive())SA('xlTool','light');xlMove(x,y)};

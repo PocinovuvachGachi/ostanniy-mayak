@@ -79,7 +79,7 @@ function attempt(id, strategy, seed, food=false, sling=false){
     if(action==='c_guard'||action==='c_end'){
       ++turns;
       if(action==='c_guard')ap.guard+=old;else idle+=old;
-    }else ap[key]+=Math.max(0,old-c.ap);
+    }else ap[key]=(ap[key]||0)+Math.max(0,old-c.ap);
     const lost=hp-(s.cb||s.c.wins>wins?s.h.hp:0);
     damage+=Math.max(0,lost);heal+=Math.max(0,-lost);
   }
@@ -97,11 +97,14 @@ function attempt(id, strategy, seed, food=false, sling=false){
     }
     const range=strategy==='ranged'&&s.eq.ranged;
     const holdShell=tactical&&target.t===SHELL_WIN&&target.shellPhase==='guard';
-    const useHeavy=strategy==='heavy'&&inReach(target)&&c.ap>=heavyAP()&&target.hp>wDmg()+s.h.a.str-1&&uStance(target)!=='shell';
+    const useHeavy=strategy==='heavy'&&meleeActive()&&inReach(target)&&c.ap>=heavyAP()&&target.hp>wDmg()&&uStance(target)!=='shell';
     if(!holdShell&&(!danger||!flexible)){
       if((range||tactical)&&canShoot(target)&&c.ap>=shotAP()){doAct('c_shoot','','attack');continue}
+      // P4.8.4: одна активна зброя в руках; зміна коштує swAP() ОД.
+      if((range||tactical)&&meleeActive()&&s.eq.ranged&&!inReach(target)&&canShootAny(target)&&c.ap>=swAP()+shotAP()){doAct('c_hand','','switch');continue}
+      if(!range&&!meleeActive()&&inReach(target)&&c.ap>=swAP()+wAP()){doAct('c_hand','','switch');continue}
       if(useHeavy){doAct('c_heavy','','attack');continue}
-      if(!range&&inReach(target)&&c.ap>=wAP()){doAct('c_atk','','attack');continue}
+      if(!range&&meleeActive()&&inReach(target)&&c.ap>=wAP()){doAct('c_atk','','attack');continue}
     }
     let best, score=0;
     const D=heroMoveMap(c);
@@ -110,8 +113,8 @@ function attempt(id, strategy, seed, food=false, sling=false){
       const cost=D[y][x];
       if(cost<=0||cost>c.ap||unitAt(c,x,y))continue;
       const dist=distTo(target,x,y);
-      const hits=dist<=reach()&&(dist<=1||los(c,x,y,target.x,target.y))&&c.ap-cost>=wAP();
-      const shoots=range&&dist>1&&dist<=rngOf()&&los(c,x,y,target.x,target.y)&&c.ap-cost>=shotAP();
+      const hits=meleeActive()&&dist<=reach()&&(dist<=1||los(c,x,y,target.x,target.y))&&c.ap-cost>=wAP();
+      const shoots=range&&dist>1&&dist<=rngOf()&&los(c,x,y,target.x,target.y)&&c.ap-cost>=shotAP()+(rangedW()?0:swAP());
       const crowded=foes.filter(u=>distTo(u,x,y)<=1).length;
       const wasCrowded=foes.filter(u=>distTo(u,c.hx,c.hy)<=1).length;
       let v=(range?(Math.abs(here-4)-Math.abs(dist-4))*3:(here-dist)*3)+(hits&&!range?9:0)+(shoots?12:0)-cost*.6;
@@ -120,7 +123,8 @@ function attempt(id, strategy, seed, food=false, sling=false){
       if(v>score){score=v;best=x+','+y}
     }
     if(best){doAct('c_cell',best,'move');continue}
-    if(range&&!holdShell&&inReach(target)&&c.ap>=wAP()&&(!danger||!flexible)){doAct('c_atk','','attack');continue}
+    if(range&&!holdShell&&inReach(target)&&!meleeActive()&&c.ap>=swAP()&&(!danger||!flexible)){doAct('c_hand','','switch');continue}
+    if(range&&!holdShell&&meleeActive()&&inReach(target)&&c.ap>=wAP()&&(!danger||!flexible)){doAct('c_atk','','attack');continue}
     if(HERO_STANCES.guard.open()&&c.ap>=1){doAct('c_guard');continue}
     doAct('c_end');
   }

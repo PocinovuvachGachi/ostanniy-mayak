@@ -66,7 +66,7 @@ function loadCombatFocus(c){
   c.focusV=FOCUS.saveVersion;
 }
 const validTarget=u=>!!u&&u.hp>0&&!u.hid&&!EN[u.t].ally&&!EN[u.t].struct;
-const meleeCost=(heavy,free)=>free?0:heavy?heavyAP():s.eq.weapon==='knife'&&wmLv('knife')>=3&&!s.cb.kfree?0:wAP();
+const meleeCost=(heavy,free)=>free?0:heavy?heavyAP():wAP();
 const WILL_ACTIONS={
   strike:{name:'Вольовий удар',desc:'Ближній удар зі зброєю · урон ×1,8.',ready:willOpen},
   breath:{name:'Другий подих',desc:'Відновлює 25% максимального здоров’я.',ready:()=>willOpen()&&s.f.willBrothCooked},
@@ -79,7 +79,7 @@ function willWhy(id,u){
   if(id==='breath'&&s.h.hp>=maxHP())return 'Здоров’я повне.';
   if(id==='absolute'&&focusValue(c)===focusMax(c))return 'Фокус повний.';
   if(id==='strike'){
-    if(!s.eq.weapon)return 'Спершу візьми зброю ближнього бою.';
+    if(!meleeW())return 'Спершу візьми в руки зброю ближнього бою.';
     if(!validTarget(u)||isObj(u))return 'Обери живого ворога.';
     if(!inReach(u))return 'Ціль задалеко або за перешкодою.';
     if(!focusEnough(c))return 'Обери доступну витрату фокусу.';
@@ -90,7 +90,7 @@ function useWill(id){
   const c=s.cb,u=c.u[c.sel];
   if(willWhy(id,u))return;
   s.will.value--;
-  if(id==='strike')heroMelee(u,false,true,1.8);
+  if(id==='strike')heroMelee(u,false,true,1.8,focusMode(c),0,{brk:1});
   if(id==='breath'){
     const hp=Math.min(maxHP()-s.h.hp,Math.round(maxHP()*.25));
     s.h.hp+=hp;

@@ -42,6 +42,8 @@ const noise = /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|fonts\
         if (out && width === 390) await p.screenshot({path:path.join(out,name + '.png'),fullPage:true,style:'#toast { visibility:hidden }'});
       };
       const open = async () => {
+        // Після відновлення цикл гри ще домальовує чергу змін (тости журналу) — чекаємо спокою, щоб кнопку не замінили.
+        await p.waitForFunction(() => !dirty);await p.waitForTimeout(300);await p.waitForFunction(() => !dirty);
         const button = p.locator('.shelf-slot[data-i="medallion"]');
         await button.scrollIntoViewIfNeeded();
         if (width === 360) await button.tap();

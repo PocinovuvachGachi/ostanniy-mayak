@@ -77,7 +77,7 @@ s.h.hp=maxHP();act('la','bog.hut.fight');botFight();A(s.f.bogClear,'bogClear');a
 act('leave');act('go','village');act('la','village.pier.shoal');act('la','village.shop.spit');A(s.disc.shoal&&s.disc.spit,'shoal spit disc');
 act('leave');
 // weapon forms
-s.r.iron+=50;s.r.ember+=1000;s.wm.oar=140;s.wm.cleaver=140;act('wup','oar');A(wF('oar')===1,'oar form1');act('wup','oar');A(wF('oar')===1,'oar form2 needs smith');s.r.steel+=6;s.r.coal+=6;act('wup','oar');A(wF('oar')===1,'still needs smith');
+s.r.iron+=50;s.r.ember+=1000;giveI('club');s.wm.blunt=140;s.wm.chop=140;act('wup','club');A(wF('club')===1,'club form1');act('wup','club');A(wF('club')===1,'club form2 needs smith');s.r.steel+=6;s.r.coal+=6;act('wup','club');A(wF('club')===1,'still needs smith');
 act('tab','work');render();act('tab','hero');act('ht','arms');render();act('ht','gear');render();
 // shoal: force low tide by trying both
 act('go','shoal');render();s.h.hp=maxHP();act('equip','oar');
@@ -87,7 +87,7 @@ act('leave');act('go','fort');act('la','fort.tower.notes');A(s.disc.mine,'mine d
 act('la','mine.forge.free');A(s.mst.kindrat,'kindrat');act('leave');
 s.r.iron+=100;s.r.scrap+=100;s.r.coal+=100;s.r.wood+=200;s.r.sand+=50;act('bld','coalpit');act('bld','steel');act('bld','sandpit');act('bld','glass');A(s.b.coalpit&&s.b.steel&&s.b.sandpit&&s.b.glass,'new blds');
 const st0=s.r.steel,g0=s.r.gls;T(30);A(s.r.steel>st0&&s.r.gls>g0,'steel+glass made '+fr(s.r.steel)+' '+fr(s.r.gls));
-giveI('r_oar2');if(!has('r_cleaver1')&&!wF('cleaver'))giveI('r_cleaver1');giveI('r_cleaver2');s.r.steel+=20;s.r.coal+=20;act('wup','oar');A(wF('oar')===2&&wN('oar')==='Лопата хранителя','oar form2');act('wup','cleaver');act('wup','cleaver');A(wF('cleaver')===2,'cleaver2');
+giveI('r_oar2');if(!has('r_cleaver1')&&!wF('cleaver'))giveI('r_cleaver1');giveI('r_cleaver2');s.r.steel+=20;s.r.coal+=20;act('wup','club');A(wF('club')===2&&wN('club')==='Палиця хранителя','club form2');act('wup','cleaver');act('wup','cleaver');A(wF('cleaver')===2,'cleaver2');
 s.r.gls+=10;s.h.k.craft=3;act('craft','spyglass');act('craft','steelmail');act('craft','elixir');A(has('spyglass')&&has('steelmail')&&has('elixir'),'new recipes');
 s.r.med+=10;act('go','village');act('la','village.hut.meds');A(s.f.medDone,'meds');act('leave');
 s.r.lore+=500;['a_crab','a_silent','a_fog','a_shark','weak'].forEach(rsNow);
@@ -102,6 +102,9 @@ els['rd-monastery-gate-riddle']={value:'Вітер'};act('riddle','monastery.gat
 s.h.hp=maxHP();act('la','monastery.nave.fight');botFight(800);A(has('mlens'),'mlens');act('leave');
 act('go','guardians');s.h.hp=maxHP();act('equip','cleaver');for(let k=0;k<3&&!s.f.gIn;k++){s.h.hp=maxHP();act('la','guardians.steps.fight');botFight(800)}A(s.f.gIn,'gIn');act('la','guardians.altar.take');A(has('gkey'),'gkey');act('leave');
 checks();A(s.disc.heart,'heart disc');
+// P4.8.4: поклики Серця більше не годують майстерність (анти-фарм), тож фінал перевіряємо героєм із опанованою шаблею,
+// як у звичайній грі після боїв II–III етапів, а не з досвідом, набитим на викликаних утоплениках посеред бою.
+s.wm.long=Math.max(s.wm.long||0,MXP[3]);
 act('go','heart');s.h.hp=maxHP();act('equip','sabre');s.belt=['potion','elixir'];giveI('potion',6);act('la','heart.core.fight');A(s.cb&&s.cb.boss,'heart boss');botFight(1500);for(let k=0;k<3&&!s.f.won2;k++){s.dlg=[];s.h.hp=maxHP();giveI('potion',6);act('la','heart.core.fight');botFight(1500)}A(s.f.won2,'WON2');
 act('leave');act('go','village');act('la','village.harbor.bye');act('leave');
 T(5);allTabs();act('tab','journal');for(const j of ['goals','story','pages','chars','foes','odd','log']){act('jt',j);render()}

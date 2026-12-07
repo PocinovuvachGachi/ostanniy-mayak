@@ -9,5 +9,5 @@ s.lastAct=Date.now();s.hot.until=Date.now()-1;checks();A(!s.hot,'hot blank cools
 s.hot={until:Date.now()+30000};const ih0=s.r.iron;act('smithhot');A(!s.hot,'hot blank used');A(s.r.iron>=ih0,'hot blank resolved without page');
 s.hot={until:Date.now()+30000};s.lastAct=0;const uu=s.hot.until;checks();A(s.hot&&s.hot.until>=uu,'hot blank waits while player away');s.hot=null;
 /* Удосконалення зброї без міні-гри */
-s.r.steel=50;s.r.coal=50;s.r.iron=50;s.floors.work=1;giveI('oar');s.wm={oar:200};relicFor('hold');s.dlg=[];act('wup','oar');A(wF('oar')===1,'weapon upgraded');A(!MG,'no minigame on upgrade');
+s.r.steel=50;s.r.coal=50;s.r.iron=50;s.floors.work=1;giveI('club');s.wm={blunt:200};relicFor('hold');s.dlg=[];act('wup','club');A(wF('club')===1,'weapon upgraded');A(!MG,'no minigame on upgrade');
 console.log('fails',fails)`);

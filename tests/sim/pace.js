@@ -63,7 +63,8 @@ function progSnap(){const at=Object.values(s.h.a).reduce((a,b)=>a+b,0)-A0+(s.h.p
 function dialogs(){let g=0;while((s.dlg||[]).length&&g++<30){const d=s.dlg[0];if(d.title)mark('dlg:'+d.title,'діалог: '+d.title,0);wait(P.read);
   if(d.bgsel){act('bg',Object.keys(BGS)[0]);continue}
   const prep=d.crabw&&s.h.hp<maxHP()*.8&&d.btns?.find(b=>b[1]==='crabPrepare');
-  const stayHere=localCurrent()&&d.btns?.some(b=>b[1]==='novgo')&&d.btns.find(b=>b[1]==='dlgok');
+  // У локальній зоні гравець не кидає справу заради переходу з вікна новизни, креслення чи рецепта.
+  const stayHere=localCurrent()&&d.btns?.some(b=>b[1]==='novgo'||b[1]==='dlggo')&&d.btns.find(b=>b[1]==='dlgok');
   const b=prep||stayHere||d.btns?.[0];if(b){acts++;act(b[1],b[2]);if(s.cb)fight();continue}act('dlgok')}}
 let fightActs=0;const _act=act;const TRACE=${!!process.env.SIMTRACE}?[]:null;let traceN=0;act=(a,i)=>{if(TRACE){TRACE.push(mins()+' '+a+' '+i+' '+s.tab+' '+localCurrent());if(TRACE.length>40)TRACE.shift();if(++traceN%300000===0)console.error('TRACE '+TRACE.join(' | '))}
   if(s.cb)fightActs++;
@@ -85,7 +86,7 @@ function hero(){let g=0;while(s.nv.grow&&s.h.pts>0&&g++<20){const k=(Object.hasO
   g=0;while(s.nv.grow&&s.h.sp>0&&g++<20){const k=Object.keys(s.h.k).filter(k=>s.h.k[k]<skillCap()).sort((a,b)=>s.h.k[a]-s.h.k[b])[0];if(!k)break;A('skill',k,1)}
   g=0;while(s.nv.tal&&s.h.fp>0&&g++<5){const f=FT.find(f=>tVis(f)&&featOk(f)&&featPrice(f.id)<=s.h.fp);if(!f)break;A('feat',f.id,2)}}
 const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[fi];if(f&&(!f.req||f.req())&&(!f.it||afford({},f.it)))L.push(['floor',f.id,f.c]);
-  for(const rc of RC)if(rcVisible(rc)&&!rc.multi&&(rc.craft||0)<=st('craft'))L.push(['craft',rc.id,rcCost(rc),rc.it]);
+  for(const rc of RC)if(rcVisible(rc)&&!rc.multi&&(rc.craft||0)<=st('craft')&&gearWanted(rc.out))L.push(['craft',rc.id,rcCost(rc),rc.it]);
   if(s.tabs.study&&!s.rd)for(const r of RS)if(!s.rs[r.id]&&rsReady(r)&&rsNeedOk(r))L.push(['rs',r.id,(s.rdp||{})[r.id]!=null?{}:{lore:rsCost(r)}]);
   if(shoreHookReady())L.push(['hook','',HOOKC]);
   if(shoreRodReady())L.unshift(['craft','rod',RC.find(r=>r.id==='rod').c]);
@@ -103,9 +104,24 @@ const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[
 function buy(){let did=0;const tg=target();for(const[a,i,c,it]of want()){if(a==='trip'||a==='home'||a==='ford'&&!tideLow())continue;
     /* покращення не з'їдають запас на головну ціль */
     if(a==='bld'&&((s.b[i]||0)>=1||tg&&(tg[0]==='ford'||tg[0]==='schooner'))&&tg&&tg[1]!==i&&Object.keys(c).some(k=>tg[2][k]&&s.r[k]-c[k]<tg[2][k]))continue;
+    /* P4.8.4: необов'язкове спорядження бот купує лише із запасу (лишається ще стільки ж) і не з'їдає запас на головну ціль */
+    // олія в етапі I дефіцитна (ліхтар броду): необов'язкове спорядження з олією — лише після броду
+    if(a==='craft'&&optGear(i)&&(c.oil&&!s.f.fordDone||Object.keys(c).some(k=>s.r[k]<2*c[k])||tg&&tg[1]!==i&&Object.keys(c).some(k=>tg[2][k]&&s.r[k]-c[k]<tg[2][k])))continue;
     if(afford(c,it||{})){
       if(a==='craft'&&(i==='winchRestore'||i==='lamp'&&holdDarkSeen()&&!legacyLampPlan())&&!atWorkshop())act('tab','work');
-      A(a,i);did=1;if(a==='craft'){const rc=RC.find(x=>x.id===i);if(rc&&rc.out&&IT[rc.out]&&IT[rc.out].slot)A('equip',rc.out,1)}}}return did}
+      A(a,i);did=1;if(a==='craft'){const rc=RC.find(x=>x.id===i);if(rc&&rc.out&&IT[rc.out]&&IT[rc.out].slot&&gearBetter(rc.out))A('equip',rc.out,1);if(rc&&IT[rc.out]?.mod&&meleeW())A('modIn',meleeW()+':'+rc.out,1)}}}return did}
+/* P4.8.4: необов'язкове спорядження бот купує між справами, але не збирає на нього ресурси як на ціль. */
+function optGear(id){const o=RC.find(r=>r.id===id)?.out;return !!o&&!!IT[o]&&(!!IT[o].slot||!!IT[o].mod)&&!['oar','sling','lamp','storm'].includes(id)}
+/* Бот, як розважливий гравець, не робить спорядження, яке не візьме: гірша зброя чи захист і модифікації не до своєї зброї. */
+function gearWanted(id){const it=IT[id];if(!it)return true;if(it.mod)return it.mod.for.includes(meleeW())&&!modOf(meleeW());if(['weapon','ranged','armor','extra','shield'].includes(it.slot))return gearBetter(id);return true}
+/* P4.8.4: бот бере нову річ, лише якщо вона краща за вдягнену (зброя — урон за ОД проти броні 2, захист — броня); щит — якщо кращий. */
+function gearBetter(id){const it=IT[id],sl=it.slot,cur=s.eq[sl];
+  // не перевантажуватися: штраф ОД з'їдає будь-яку перевагу
+  const dw=(sl==='weapon'||sl==='ranged'?weapWt(id):it.wt||0)-(cur?(sl==='weapon'||sl==='ranged'?(packHas(cur)&&s.pack.length>=packSlots()?weapWt(cur):0):IT[cur].wt||0):0);if(carried()+dw>loadCap())return false;
+  if(!cur)return true;
+  if(sl==='weapon'||sl==='ranged'){const v=w=>Math.max(1,weapDmg(w)-Math.max(0,2-weapPierce(w)))/(IT[w].wap||IT[w].sap||2)+(IT[w].hands===1&&s.eq.shield?0.3:0);return v(id)>v(cur)}
+  if(sl==='armor'||sl==='extra')return (it.arm||0)-(it.ap?1:0)>(IT[cur].arm||0)-(IT[cur].ap?1:0);
+  if(sl==='shield')return (it.guard||0)>(IT[cur].guard||0);return true}
 /* чим зайнятися руками: збирати те, чого бракує на найближчу ціль */
 function gatherFor(){if(s.tabs.shore&&!s.at&&!atShore())act('tab','shore');
   if(s.h.hp<maxHP()*.8&&s.r.fish<1&&s.r.prov<1&&s.f.rod&&!onCd('fishing')){A('fishing','',P.click);return 1}
@@ -239,7 +255,7 @@ function misc(){let d=0;
   return d}
 /* перетворювачі (кузня, коптильня…) з'їдають ресурси: гравець вимикає їх, коли копить на ціль */
 /* ціль — найближча за нестачею (походи — у пріоритеті), сировина — лише під неї */
-function target(){const L=want();const tr=L.find(x=>x[0]==='trip'||x[0]==='ford'||x[0]==='schooner');if(tr)return tr;let best=null,bv=1e9;for(const w of L){let need=0;for(const k in w[2])need+=Math.max(0,w[2][k]-s.r[k])/Math.max(1,w[2][k]);if(need>0&&need<bv){bv=need;best=w}}return best}
+function target(){const L=want();const tr=L.find(x=>x[0]==='trip'||x[0]==='ford'||x[0]==='schooner');if(tr)return tr;let best=null,bv=1e9;for(const w of L){if(w[0]==='craft'&&optGear(w[1]))continue;let need=0;for(const k in w[2])need+=Math.max(0,w[2][k]-s.r[k])/Math.max(1,w[2][k]);if(need>0&&need<bv){bv=need;best=w}}return best}
 function lackSet(){const lack=new Set(),tg=target();if(tg)for(const k in tg[2])if(s.r[k]<tg[2][k])lack.add(k);
   /* ланцюжки: якщо бракує того, що робить перетворювач, бракує і його сировини */
   for(let g=0;g<3;g++){if(lack.has('ember')&&s.b.hearth)lack.add('wood');for(const id in CONV){if(!s.b[id])continue;const C=CONV[id];if(Object.keys(C.out).some(k=>lack.has(k)))for(const k in C.in)if(reserveAvailable(id,k,s.r[k])<50)lack.add(k)}}return lack}
@@ -389,7 +405,7 @@ function tacticalRoute(){
       A('cookp','willbroth');dialogs();return !!s.f.willBrothCooked;
     }
   }
-  if(TACTICAL==='keeper'&&!tacticalKeeperDone&&s.f.hook&&s.f.horpyna&&holdOwnedLight()){
+  if(TACTICAL==='keeper'&&!tacticalKeeperDone&&s.f.hook&&s.f.horpyna&&holdOwnedLight()&&s.tabs.tower){
     SA('tab','shore');stide(true);for(const id of Object.keys(RUNE))SA('rune',id);
     locks();tacticalKeeperDone=keeperWillReady();return true;
   }
