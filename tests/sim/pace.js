@@ -63,8 +63,9 @@ function progSnap(){const at=Object.values(s.h.a).reduce((a,b)=>a+b,0)-A0+(s.h.p
 function dialogs(){let g=0;while((s.dlg||[]).length&&g++<30){const d=s.dlg[0];if(d.title)mark('dlg:'+d.title,'діалог: '+d.title,0);wait(P.read);
   if(d.bgsel){act('bg',Object.keys(BGS)[0]);continue}
   const prep=d.crabw&&s.h.hp<maxHP()*.8&&d.btns?.find(b=>b[1]==='crabPrepare');
-  const b=prep||d.btns?.[0];if(b){acts++;act(b[1],b[2]);if(s.cb)fight();continue}act('dlgok')}}
-let fightActs=0;const _act=act;act=(a,i)=>{
+  const stayHere=localCurrent()&&d.btns?.some(b=>b[1]==='novgo')&&d.btns.find(b=>b[1]==='dlgok');
+  const b=prep||stayHere||d.btns?.[0];if(b){acts++;act(b[1],b[2]);if(s.cb)fight();continue}act('dlgok')}}
+let fightActs=0;const _act=act;const TRACE=${!!process.env.SIMTRACE}?[]:null;let traceN=0;act=(a,i)=>{if(TRACE){TRACE.push(mins()+' '+a+' '+i+' '+s.tab+' '+localCurrent());if(TRACE.length>40)TRACE.shift();if(++traceN%300000===0)console.error('TRACE '+TRACE.join(' | '))}
   if(s.cb)fightActs++;
   const tracked=MARTIN&&(a==='holdOil'||a==='buy'&&['glass','oil'].includes(i)||a==='craft'&&['winchRestore','lamp','storm'].includes(i));
   const before=tracked&&mat();
@@ -79,9 +80,10 @@ function fight(){if(${!!process.env.SIMSNAP}&&s.cb)console.log('SNAP '+JSON.stri
   rec('fight:'+enc,{won:(s.c.wins||0)>w0,hp,max,end:s.h.hp,weapon,actions:fightActs});
   wait(fightActs*P.fightStep+10);mark('fight:'+(s.c.wins||0),'перемог у боях: '+(s.c.wins||0),0)}
 /* герой: очки характеристик, умінь, таланти; спорядження */
-function hero(){let g=0;while(s.h.pts>0&&g++<20){const k=Object.keys(s.h.a).sort((a,b)=>s.h.a[a]-s.h.a[b])[0];A('attr',k,1)}
-  g=0;while(s.h.sp>0&&g++<20){const k=Object.keys(s.h.k).filter(k=>s.h.k[k]<skillCap()).sort((a,b)=>s.h.k[a]-s.h.k[b])[0];if(!k)break;A('skill',k,1)}
-  g=0;while(s.h.fp>0&&g++<5){const f=FT.find(f=>tVis(f)&&featOk(f));if(!f)break;A('feat',f.id,2)}}
+const buildStat=${JSON.stringify(process.env.SIMBUILD||'')};
+function hero(){let g=0;while(s.nv.grow&&s.h.pts>0&&g++<20){const k=(Object.hasOwn(s.h.a,buildStat)?[buildStat]:Object.keys(s.h.a)).sort((a,b)=>s.h.a[a]-s.h.a[b])[0];if(s.h.pts<attrPrice(s.h.a[k]+1))break;A('attr',k,1)}
+  g=0;while(s.nv.grow&&s.h.sp>0&&g++<20){const k=Object.keys(s.h.k).filter(k=>s.h.k[k]<skillCap()).sort((a,b)=>s.h.k[a]-s.h.k[b])[0];if(!k)break;A('skill',k,1)}
+  g=0;while(s.nv.tal&&s.h.fp>0&&g++<5){const f=FT.find(f=>tVis(f)&&featOk(f)&&featPrice(f.id)<=s.h.fp);if(!f)break;A('feat',f.id,2)}}
 const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[fi];if(f&&(!f.req||f.req())&&(!f.it||afford({},f.it)))L.push(['floor',f.id,f.c]);
   for(const rc of RC)if(rcVisible(rc)&&!rc.multi&&(rc.craft||0)<=st('craft'))L.push(['craft',rc.id,rcCost(rc),rc.it]);
   if(s.tabs.study&&!s.rd)for(const r of RS)if(!s.rs[r.id]&&rsReady(r)&&rsNeedOk(r))L.push(['rs',r.id,(s.rdp||{})[r.id]!=null?{}:{lore:rsCost(r)}]);
@@ -106,7 +108,7 @@ function buy(){let did=0;const tg=target();for(const[a,i,c,it]of want()){if(a===
       A(a,i);did=1;if(a==='craft'){const rc=RC.find(x=>x.id===i);if(rc&&rc.out&&IT[rc.out]&&IT[rc.out].slot)A('equip',rc.out,1)}}}return did}
 /* чим зайнятися руками: збирати те, чого бракує на найближчу ціль */
 function gatherFor(){if(s.tabs.shore&&!s.at&&!atShore())act('tab','shore');
-  if(MARTIN&&s.h.hp<maxHP()*.8&&s.r.fish<1&&s.r.prov<1&&s.f.rod&&!onCd('fishing')){A('fishing','',P.click);return 1}
+  if(s.h.hp<maxHP()*.8&&s.r.fish<1&&s.r.prov<1&&s.f.rod&&!onCd('fishing')){A('fishing','',P.click);return 1}
   const L=want();let best=null,bv=1e9;for(const[a,i,c]of L){let need=0;for(const k in c)need+=Math.max(0,c[k]-s.r[k])/(k==='ember'?3:1);if(need>0&&need<bv){bv=need;best=c}}
   /* цікавість: нову дію гравець пробує кілька разів, навіть якщо вона ще не потрібна */
   if(tideLow()&&!onCd('pool')&&(tried.pool||0)<30){tried.pool=(tried.pool||0)+1;A('pool','',P.click);return 1}
@@ -307,6 +309,76 @@ function homeCheck(){if(!CHECK||T-ckT<60)return;ckT=T;
 }
 ${secretRoute}
 let tacticalKeeperDone=false;
+/* SIMTRIALS=1 (P4.8.3): гравець, якому відкрилася особиста вправа, іде на її місце і виконує її звичайними діями;
+   стійки тренує у Зиновія. Без debug і без видачі ресурсів: лише вкладки, сцени й кнопки, доступні гравцеві. */
+const TRIALS=${!!process.env.SIMTRIALS},TRIAL_LOG={trials:{},lessons:{},blocked:{}};
+/* SIMFIELD=1: гравець користується небойовими можливостями, щойно вони доступні (раз за цикл припливу),
+   і відкриває одноразові місця. Приріст ресурсів рахуємо окремо — для порівняння економіки до/після. */
+const FIELD=${!!process.env.SIMFIELD};TRIAL_LOG.field={};TRIAL_LOG.fieldN={};
+function fieldTry(){
+  const fwKey=()=>JSON.stringify(s.fw)+JSON.stringify(s.localProgress.cargo||{});
+  // Вийти з зони, як гравець: діалог спершу закрити (поки він відкритий, гра справедливо не випускає з зони).
+  const k0=fwKey(),back=()=>{for(let n=0;n<6&&localCurrent();n++){if(s.dlg.length)dialogs();act('zoneBack',localCurrent())}};
+  const fa=id=>{const a=FW_ACTIONS[id];if(a.ready()&&(!a.ok||a.ok()))A('fieldAction',id)};
+  act('tab','shore');
+  for(const id of ['tracks','tracksCache','surf'])fa(id);
+  if(localEntries().includes('debris')&&fwSlotFree('debris')&&(fwCanHaul()||fwCanDismantle())){act('zoneEnter','debris');act('zoneAct','debris:'+(fwCanDismantle()?'dismantle':'haul'));back()}
+  if(localEntries().includes('ledge')){act('zoneEnter','ledge');
+    for(const o of ['fishCache','markPath'])if(LOCAL_ZONES.ledge.objects[o].ready(localState('ledge')))act('zoneAct','ledge:'+o);
+    if(fwSlotFree('rock')&&fwCanRock('ledge'))act('zoneAct','ledge:gather');
+    if(localEntries().includes('cliffs')){act('zoneEnter','cliffs');if(!fwOnce('lookout'))act('zoneAct','cliffs:lookout');if(fwSlotFree('rock'))act('zoneAct','cliffs:gather')}
+    back()}
+  if(localEntries().includes('deck')){act('zoneEnter','deck');
+    if(LOCAL_ZONES.deck.objects.bridge.ready())act('zoneAct','deck:bridge');
+    if(localEntries().includes('bow')){act('zoneEnter','bow');if(LOCAL_ZONES.bow.objects.rigging.ready())act('zoneAct','bow:rigging');act('zoneBack','bow')}
+    if(localEntries().includes('cargo')){act('zoneEnter','cargo');const p=localState('cargo');
+      if(!p.open)for(const w of Object.keys(CARGO_WAYS))if(CARGO_WAYS[w].ready()){act('zoneAct','cargo:'+w);break}
+      if(p.open&&!p.crate)act('zoneAct','cargo:crate')}
+    back()}
+  act('tab','home');for(const id of ['errand','errandFinish','fuel','evidence'])fa(id);
+  if((trainedFour('int')||s.h.ft.mechanic)&&s.portableWinch?.discussed&&!s.fw.block&&s.floors.work&&afford(FW_BLOCK_COST)){act('tab','tower');act('tt','work');if(FW_ACTIONS.block.ready()&&afford(FW_BLOCK_COST))A('fieldAction','block')}
+  return fwKey()!==k0;
+}
+let fieldNext=0;
+// Повний дохід за ресурсами (усі джерела) — база для частки небойових робіт.
+TRIAL_LOG.income={};{const _add=add;add=function(k,v){if(TRIALS&&v>0)TRIAL_LOG.income[k]=(TRIAL_LOG.income[k]||0)+v;return _add(k,v)}}
+// Досвід: увесь і з небойових робіт; перша поява рідкісних матеріалів із небойових робіт (хвилина).
+let inField=false;TRIAL_LOG.xp={all:0,field:0};TRIAL_LOG.firstRare={};
+{const _xp=xp;xp=function(n,...r){if(TRIALS){TRIAL_LOG.xp.all+=n;if(inField)TRIAL_LOG.xp.field+=n}return _xp(n,...r)}}
+function fieldRoute(){
+  if(!FIELD||s.at||s.cb||s.dlg.length||!s.nv.grow||localCurrent()||+mins()<fieldNext)return false;
+  const r0={...s.r},tab=s.tab;inField=true;let did;try{did=fieldTry()}finally{inField=false}
+  for(const k of ['iron','tar','herb','coin','oil'])if(s.r[k]>r0[k]&&TRIAL_LOG.firstRare[k]==null)TRIAL_LOG.firstRare[k]=+mins();
+  for(const k of RES){const d=s.r[k]-r0[k];if(d)TRIAL_LOG.field[k]=(TRIAL_LOG.field[k]||0)+d}
+  if(!did){fieldNext=+mins()+1;act('tab',tab);return false}
+  TRIAL_LOG.fieldN.total=(TRIAL_LOG.fieldN.total||0)+1;return 'field';
+}
+function trialRoute(){
+  if(!TRIALS||s.at||s.cb||s.dlg.length||!s.nv.grow||localCurrent())return false;
+  const go={str:()=>{act('tab','shore');if(localEntries().includes('deck'))act('zoneEnter','deck')},dex:()=>act('tab','shore'),per:()=>act('tab','shore'),con:()=>act('tab','home'),int:()=>{act('tab','tower');act('tt','work')}};
+  for(const k of Object.keys(FOUR_TRIALS)){
+    if(s.h.a[k]<4||trainedFour(k))continue;
+    go[k]();
+    if(!FOUR_TRIALS[k].site()||!trialButtons().includes('data-i="'+k+'"')){TRIAL_LOG.blocked[k]=mins();if(localCurrent())act('zoneBack',localCurrent());continue}
+    A('trial',k);A('trial',k);if(localCurrent())act('zoneBack',localCurrent());
+    if(trainedFour(k)){TRIAL_LOG.trials[k]=+mins();return 'trial'}
+  }
+  const go7={str:go.str,dex:()=>{act('tab','shore');if(localEntries().includes('ledge'))act('zoneEnter','ledge')},con:go.dex,per:go.per,int:go.int};
+  for(const k of Object.keys(SEVEN_TRIALS)){
+    if(s.h.a[k]<7||s.h.trials?.[k]!==2||trainedThreshold(k,7))continue;
+    go7[k]();
+    if(!sevenReady(k)){if(localCurrent())act('zoneBack',localCurrent());continue}
+    A('trial',k+'7');A('trial',k+'7');if(localCurrent())act('zoneBack',localCurrent());
+    if(trainedThreshold(k,7)){TRIAL_LOG.trials[k+'7']=+mins();return 'trial'}
+  }
+  for(const [id,v] of Object.entries(HERO_STANCES)){
+    const r=stanceRank(id);if(!v.open()||r>=3||s.h.a[v.stat]<STANCE_STEPS[r+1]||(TRIAL_LOG.lessons[id+r]||0)>=8||!zinoviiPresent())continue;
+    const tab=s.tab;act('tab','home');
+    if(!zinoviiCardContext()){act('tab',tab);continue}
+    TRIAL_LOG.lessons[id+r]=(TRIAL_LOG.lessons[id+r]||0)+1;A('stanceLesson',id);dialogs();return 'lesson'
+  }
+  return false;
+}
 function tacticalRoute(){
   if(!TACTICAL||s.at||s.cb||s.dlg.length)return false;
   if(willOpen()&&!s.f.willBrothCooked&&s.r.fish>=2&&s.r.wood>=1){
@@ -330,7 +402,7 @@ function looks(){s.nvU=s.nvU||{};for(const t in s.tabs)s.nvU[t]=1;if(s.tabs.hero
 while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();buy();convs();
   if(s.h.hp<maxHP()*.8)heal();
   if(!s.f.looked&&s.tot.ember>=10)A('look');
-  const _hr=tacticalRoute()||(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
+  const _hr=tacticalRoute()||trialRoute()||fieldRoute()||(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
   if(!did)did=gatherFor();
   if(!did){if(s.h.hp<maxHP()*.8)heal();wait(P.idle)}
   if(${!!process.env.SIMLOG}&&Math.floor(T/600)!==Math.floor((T-P.idle)/600)){const L=want().map(([a,i,c,it])=>a+':'+i+'['+Object.keys(c).filter(k=>s.r[k]<c[k]).map(k=>k+' '+Math.floor(s.r[k])+'/'+c[k]).join(',')+']').filter(x=>!x.endsWith('[]'));const fl=flow(1,1);
@@ -356,6 +428,7 @@ console.log('Ресурси:',RES.filter(k=>s.seen[k]).map(k=>k+' '+Math.floor(s
 if(TACTICAL)console.log('TACTICAL '+JSON.stringify({ford:!!s.f.fordDone,siege:!!s.f.siege1,
   rats:!!s.f.rats,broth:!!s.f.willBrothCooked,focus:focusOpen(),will:willNow(),max:willMax(),keeper:keeperWillReady(),
   failures:TACTICAL==='keeper'?secretFailures:[]}));
+if(TRIALS)console.log('TRIALS '+JSON.stringify({attrs:s.h.a,level:s.h.lvl,trained:Object.keys(FOUR_TRIALS).filter(trainedFour),trained7:Object.keys(SEVEN_TRIALS).filter(k=>trainedThreshold(k,7)),stances:{guard:stanceRank('guard'),evade:stanceRank('evade')},practice:s.h.practice||{},log:TRIAL_LOG}));
 if(MARTIN)console.log('MARTIN '+JSON.stringify({route:MARTIN,audit,mat:mat(),foods:meals,buildings:s.b,shore:s.shf,light:s.eq.light,hp:s.h.hp,provisions:s.r.prov,counts:s.c,visits:s.visited,level:s.h.lvl}));
 if(SAVES)console.log('SAVE late '+JSON.stringify(s));
 if(HOME)console.log('HOME '+JSON.stringify(HM));if(HOME)console.log('HOMEROUTE '+JSON.stringify(HR));

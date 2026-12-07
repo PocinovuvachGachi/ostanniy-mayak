@@ -10,7 +10,7 @@ function reset(hp=1){s=fresh();s.h.hp=hp;s.lastAct=now}
 reset();s.b.hearth=6;s.on.hearth=false;produce(600);save();now+=600000;load();
 A(s.h.hp===1,'вогнище й відсутність не лікують');
 s.tabs.hero=1;xp(need(1));A(s.h.lvl===2&&s.h.hp===1&&maxHP()===28,'новий рівень збільшує максимум без відновлення');
-act('attr','con');A(s.h.hp===6&&maxHP()===33,'очко витривалості додає 5 до обох значень');
+s.nv.grow=1;act('attr','con');A(s.h.hp===6&&maxHP()===33,'очко витривалості додає 5 до обох значень');
 s.b.dummy=1;produce(1500);A(s.h.lvl>2&&s.h.hp===6,'фоновий досвід манекена не відновлює HP');
 
 reset();giveI('soup',3);giveI('soupherb');giveI('soup_t');giveI('musselsoup');giveI('pie',2);
@@ -57,9 +57,9 @@ drain();s.h.hp=4;s.fac.rot=50;act('la','village.hut.healf');A(s.h.hp===maxHP(),'
 reset(4);s.r.fish=4;s.r.prov=4;s.h.ft.breath=1;startFight('rats','test');
 const ap0=s.cb.ap;act('eat');act('eatp');act('eatfull');
 A(s.h.hp===4&&s.r.fish===4&&s.r.prov===4&&s.cb.ap===ap0,'сирі запаси наявні, але в бою недоступні');
-act('c_breath');act('c_breath');A(s.h.hp===12&&s.cb.ap===ap0,'Друге дихання раз за бій і без ОД');
+act('c_breath');act('c_breath');A(s.h.hp===4&&s.cb.ap===ap0,'старий талант лікування недоступний');
 s.h.buf={warm:now+50000};save();now+=20000;load();
-A(s.cb&&s.h.hp===12&&activeRegen().left===30,'старе тепло в бою мігрує без ретроактивного лікування');
+A(s.cb&&s.h.hp===4&&activeRegen().left===30,'старе тепло в бою мігрує без ретроактивного лікування');
 
 // Перший краб: звичайний вхід, поразка від бойового ходу, відновлення і втеча.
 reset();s.tabs.shore=1;s.tab='shore';s.f.rod=1;s.f.looked=1;s.dbgTide='high';s.c.fish=4;

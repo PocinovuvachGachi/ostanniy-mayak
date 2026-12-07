@@ -221,7 +221,7 @@ if(PART.includes('I')){
       if(sh.length){const u=sh.reduce((a,b)=>a.hp<=b.hp?a:b);c.sel=c.u.indexOf(u);const hp=u.hp;shots++;act('c_shoot');if(u.hp<hp)hits++;continue}
       let u=al.reduce((a,b)=>dist(c.hx,c.hy,a.x,a.y)<=dist(c.hx,c.hy,b.x,b.y)?a:b);c.sel=c.u.indexOf(u);
       if(inReach(u)&&c.ap>=wAP()){act('c_atk');continue}
-      if(c.ap>=1&&!c.guard){act('c_guard');continue}
+      if(HERO_STANCES.guard.open()&&c.ap>=1&&!c.guard){act('c_guard');continue}
       act('c_end')}
     Math.random=realRandom;return {won:(s.c.wins||0)>w0,endHP:round(s.h.hp),shots,hits}};
   const KITS={'—':[],'пряна камбала (+10)':['spicedflounder'],'смачна пряна камбала (+10, 2 бої)':['spicedflounder_t'],

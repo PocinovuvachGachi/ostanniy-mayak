@@ -1351,6 +1351,10 @@ async function exploration(page) {
       else{
         // Програмний xlMove не повертає курсор, який після ввімкнення лишився поза сценою.
         await p.mouse.move(1,1);
+        // Повторний вхід у кімнату й увімкнення світла запускають анімацію появи #stage (.tin, translateY)
+        // і чергове перемальовування. На повільному CI вимір під час анімації давав зсунуту точку, і світло
+        // проходило повз табличку. Чекаємо, поки сцена стане нерухомою, а черга перемальовування — порожньою.
+        await p.waitForFunction(()=>!dirty&&!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.target?.closest?.('#stage,#main')),null,{timeout:3000});
         const [x,y]=await p.locator('#stage .scn').evaluate(el=>{
           el.scrollIntoView({block:'center',behavior:'instant'});
           const r=el.getBoundingClientRect();
@@ -1855,6 +1859,9 @@ async function coast(page) {
     await p.evaluate(() => {
       s.tabs.shore=1;s.tab='shore';s.b.hearth=1;s.f.looked=1;s.f.wreck=1;s.f.rod=1;
       s.f.crab1=1;s.f.tideSeen=1;s.tideEpoch=Date.now();s.f.fishBiteSeen=1;s.c.scrap=11;s.f.hookPlan=1;s.f.rodPlan=1;
+      // День фіксуємо: уночі берег законно показує вхід у затінок між камінням (shoreNiche), і перевірка
+      // «палуба ще прихована» падала залежно від годинника машини CI, а не від гри.
+      s.dbgPh='y';
       s.dlg=[];s.tutPending=[];s.lastNov=-100;
       s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(rc=>[rc.id,1]));
       render();
@@ -3308,7 +3315,7 @@ async function secrets(page) {
 
 }
 
-const suites = {settlement, exploration, coast, secrets};
+const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

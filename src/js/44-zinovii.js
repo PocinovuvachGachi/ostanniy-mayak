@@ -43,8 +43,9 @@ function zinoviiFindButtons(){
 function zinoviiCardBody(){
   const {role}=MST.zinovii;
   const description=s.bdSeen?.smoke||s.b.smoke?MST.zinovii.d:'З «Мартина». Тепер живе біля маяка.';
-  const knowledge=(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+brothLessonButton()+fishRecipeButtons()+quietLessonControls();
-  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons())+
+  const lessons=Object.entries(HERO_STANCES).filter(([,v])=>v.open()).map(([id,v])=>btn('Потренувати стійку «'+v.name+'»','stanceLesson',id)).join('');
+  const knowledge=lessons+(winchTopicReady()?btn('Показати механізм Зиновію','winchTalk'):'')+navTalkButton()+earlySoupButton()+brothLessonButton()+fishRecipeButtons()+quietLessonControls();
+  const topics=zinoviiTopicGroup('Розмова',btn('Поговорити','zinoviiTalk')+zhTalkButtons()+(rethinkReady()?btn('Переглянути розвиток','rethink','preview'):''))+
     zinoviiTopicGroup('Знання',knowledge)+zinoviiTopicGroup('Знахідки',zinoviiFindButtons())+
     zinoviiTopicGroup('Допомога',holdOilHTML()+kitchenSetupControls()+
       (canUseKitchenOrders()?btn('Замовлення на кухні','kitchenOrderView'):''));
@@ -92,4 +93,93 @@ function zinoviiYardHS(buildings,W,H){
     x<bx+bw+2*OP&&x+ZIN_W+2*OP>bx&&y<by+bh+2*OP&&y+ZIN_H+2*OP>by));
   const [x,y]=workspot||[97,151];
   return zinoviiHS(pose,x,y,W,H);
+}
+
+// Кнопка лише тоді, коли знак є і є що перерозподіляти (походження відоме, очки вкладено).
+function rethinkReady(){if(!(s.h.rethinkSigns>0)||!s.nv.grow)return false;const p=rethinkPlan();return !!p&&p.pts+p.sp+p.fp>0}
+function rethinkPlan(){
+  const h=s.h,bg=BGS[h.bg];
+  if(!bg)return null;
+  const a={},k={};
+  let pts=0,sp=0,fp=0;
+  for(const key of Object.keys(h.a)){
+    a[key]=2+(bg.a[key]||0);
+    for(let target=a[key]+1;target<=h.a[key];target++)pts+=attrPrice(target);
+  }
+  for(const key of Object.keys(h.k)){
+    k[key]=bg.k[key]||0;
+    sp+=h.k[key]-k[key];
+  }
+  for(const f of FT)if(h.ft[f.id])fp+=featPrice(f.id);
+  return {a,k,pts,sp,fp};
+}
+// Чернетка зберігає лише послідовність виборів. Бюджет і передумови
+// переобчислюються з чинного героя при кожній зміні й підтвердженні.
+function rethinkBuild(steps){
+  const plan=rethinkPlan(),h=s.h;
+  if(!plan||!Array.isArray(steps))return null;
+  plan.pts+=h.pts;plan.sp+=h.sp;plan.fp+=h.fp;plan.ft={};
+  for(const step of steps)if(!rethinkBuy(plan,step))return null;
+  return plan;
+}
+function rethinkBuy(plan,step){
+  if(typeof step!=='string')return false;
+  const [group,id]=step.split('/');
+  if(group==='attr'&&Object.hasOwn(plan.a,id)){
+    const cost=attrPrice(plan.a[id]+1);
+    if(plan.pts<cost)return false;
+    plan.pts-=cost;plan.a[id]++;return true;
+  }
+  if(group==='skill'&&Object.hasOwn(plan.k,id)&&plan.sp>0&&plan.k[id]<skillCap()){
+    plan.sp--;plan.k[id]++;return true;
+  }
+  if(group!=='feat'||!s.nv.tal)return false;
+  const f=FT.find(v=>v.id===id);
+  // Ті самі правила, що й у звичайному дереві: видимість ярусу, вимоги, попередники, ціна.
+  if(!f||plan.fp<featPrice(id)||!talentVisibleIn(f,plan.ft)||!talentOkIn(f,plan.a,plan.k,plan.ft))return false;
+  plan.fp-=featPrice(id);plan.ft[id]=1;return true;
+}
+function rethinkDialog(steps,section){
+  const p=rethinkBuild(steps);
+  if(!p)return;
+  const buttons=[];
+  if(section==='attr'||section==='skill'){
+    for(const [k,v] of Object.entries(section==='attr'?p.a:p.k)){
+      const cost=section==='attr'?attrPrice(v+1):1;
+      if(section==='attr'?p.pts>=cost:p.sp&&v<skillCap())buttons.push([SN[k]+' '+v+' → '+(v+1)+' · '+cost,'rethink',section+'/'+k]);
+    }
+  }else if(section==='feat'){
+    for(const f of FT)if(rethinkBuy({...p,ft:{...p.ft}},'feat/'+f.id))buttons.push([U(f.n)+' · '+featPrice(f.id),'rethink','feat/'+f.id]);
+  }
+  for(const [key,name] of [['attr','Характеристики'],['skill','Уміння'],['feat','Таланти']])if(key!==section&&(key!=='feat'||s.nv.tal))buttons.push([name,'rethink',key]);
+  if(steps.length)buttons.push(['Скасувати останню зміну','rethink','undo']);
+  buttons.push(['Підтвердити за один знак','rethink','confirm'],['Скасувати','dlgok']);
+  const values=obj=>Object.entries(obj).map(([k,v])=>SN[k]+' '+v).join(', ');
+  return {k:'story',title:'Перерозподіл у Зиновія',rethink:true,steps,section,
+    body:`<p>${values(p.a)}</p><p>${values(p.k)}</p><p>Таланти: ${FT.filter(f=>p.ft[f.id]).map(f=>U(f.n)).join(', ')||'ще не вибрано'}.</p><p>Залишиться очок характеристик: ${p.pts}, умінь: ${p.sp}, талантів: ${p.fp}.</p>`,btns:buttons};
+}
+function rethink(mode){
+  if(!zinoviiCardContext()||s.cb||s.raid||MG||!s.nv.grow||!(s.h.rethinkSigns>0))return;
+  const current=s.dlg[0];
+  if(mode==='preview'&&!current){
+    const refund=rethinkPlan();
+    if(refund&&refund.pts+refund.sp+refund.fp)dlg(rethinkDialog([],'attr'));
+    return;
+  }
+  if(!current?.rethink||!current.btns.some(b=>b[1]==='rethink'&&b[2]===mode))return;
+  const steps=current.steps.slice();
+  if(mode==='confirm'){
+    const p=rethinkBuild(steps);if(!p)return;
+    const h=s.h;
+    h.retrainedCon=Math.max(0,(h.retrainedCon||0)+h.a.con-p.a.con);
+    Object.assign(h,p);h.hp=Math.min(h.hp,maxHP());h.rethinkSigns--;s.dlg.shift();
+  }else{
+    let section=current.section;
+    if(mode==='undo')steps.pop();
+    else if(mode.includes('/'))steps.push(mode);
+    else section=mode;
+    const next=rethinkDialog(steps,section);if(!next)return;
+    s.dlg[0]=next;
+  }
+  save();dirty=1;
 }

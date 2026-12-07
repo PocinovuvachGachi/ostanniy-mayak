@@ -34,7 +34,7 @@ function botFight(maxT=400){let g=0;while(s.cb&&g++<maxT){if(g===maxT)console.lo
     let bd=cur+1;
     for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){if(D[y][x]>c.ap||D[y][x]===0||unitAt(c,x,y)||!canStand(c,x,y,'walk'))continue;const v=TD[y][x];if(v<bd||(best&&v===bd&&D[y][x]<D[best[1]][best[0]])){bd=v;best=[x,y]}}
     if(best){const ap0=c.ap;act('c_cell',best[0]+','+best[1]);if(c.ap!==ap0)continue}}
-  if(c.ap>=1&&!c.guard){act('c_guard');continue}
+  if(HERO_STANCES.guard.open()&&c.ap>=1&&!c.guard){act('c_guard');continue}
   act('c_end')}}
 `;
 vm.runInContext(code+'\n'+bot+'\n'+extra,ctx);

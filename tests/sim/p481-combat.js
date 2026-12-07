@@ -121,7 +121,7 @@ function attempt(id, strategy, seed, food=false, sling=false){
     }
     if(best){doAct('c_cell',best,'move');continue}
     if(range&&!holdShell&&inReach(target)&&c.ap>=wAP()&&(!danger||!flexible)){doAct('c_atk','','attack');continue}
-    if(c.ap>=1){doAct('c_guard');continue}
+    if(HERO_STANCES.guard.open()&&c.ap>=1){doAct('c_guard');continue}
     doAct('c_end');
   }
   return {seed,id,strategy,food,sling,start,outcome:(s.c.wins||0)>wins?'win':s.cb?'limit':'lose',

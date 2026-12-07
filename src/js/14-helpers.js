@@ -67,7 +67,29 @@ const wAP=()=>s.eq.weapon?(IT[s.eq.weapon].wap||2):2;
 const reach=()=>s.eq.weapon?(IT[s.eq.weapon].reach||1)+(s.eq.weapon==='harpoon'&&wF('harpoon')>=2?1:0):1;
 const heavyAP=()=>wAP()+2-(s.h.ft.heavy?1:0);
 const need=l=>40*l+20*(l-1)*(l-1);
-const ACAP=10;
+const attrPrice=target=>1+Math.max(0,Math.ceil((target-10)/5));
+const featPrice=id=>['shove','qshot','swift','last','leader'].includes(id)?2:1;
+// Значення для вимог талантів: базові характеристики (без речей) і вміння з постійними бонусами.
+// Одна функція для героя й для чернетки перерозподілу (a, k, ft — набір, який перевіряємо).
+function reqValue(key,a,k,ft){
+  if(Object.hasOwn(a,key))return a[key];
+  let v=k[key]||0;
+  if(key==='stealth')v+=eqv('stealth')+(ft.shadow?2:0);
+  if(key==='speech'&&ft.tongue)v+=2;
+  if(key==='mech'&&s.rs.mech)v+=1;
+  return v;
+}
+const featStat=key=>reqValue(key,s.h.a,s.h.k,s.h.ft);
+// Видимість і доступність таланту для довільного набору (герой або чернетка).
+const talentVisibleIn=(f,ft)=>talentKnown(f)&&(f.tier<=1||!!ft[f.id]||FT.some(g=>g.br===f.br&&g.tier===f.tier-1&&ft[g.id]));
+function talentOkIn(f,a,k,ft){
+  if(ft[f.id])return false;
+  for(const key in f.req)if(reqValue(key,a,k,ft)<f.req[key])return false;
+  return (f.pre||[]).every(q=>ft[q]);
+}
+const meleeAccuracy=()=>85+3*(st('per')-1)+5*s.h.k.melee;
+const rangedAccuracy=()=>79+5*(st('per')-1);
+const naturalDodge=()=>2*Math.max(0,st('dex')-1);
 const wDmg=()=>s.eq.weapon?IT[s.eq.weapon].dmg+2*wF(s.eq.weapon)+((s.wfb||{})[s.eq.weapon]||0)+(fuL('work')>=2?1:0):1;
 const wmLv=id=>{const x=(s.wm||{})[id]||0;let l=0;for(let i=1;i<MXP.length;i++)if(x>=MXP[i])l=i;return l};
 const armor=()=>eqv('arm')+(s.h.ft.hide?1:0)+(s.eq.weapon==='oar'&&wmLv('oar')>=3?1:0);
@@ -85,8 +107,8 @@ function beltHas(id){return(s.belt||[]).includes(id)&&has(id)}
 const skillCap=()=>Math.min(10,s.h.lvl+2);
 const rsCost=r=>Math.ceil(r.c*(s.h.ft.pupil?0.8:1)*(fuL('study')>=2?0.85:1));
 const rsReady=r=>(r.r||[]).every(q=>s.rs[q])&&(!r.kill||s.kills[r.kill]>0);
-function featOk(f){if(s.h.ft[f.id])return false;for(const k in f.req)if(st(k)<f.req[k])return false;return(f.pre||[]).every(q=>s.h.ft[q])}
-const critCh=()=>5+3*st('per')+eqv('crit')+(s.h.ft.eye?15:0);
+function featOk(f){return talentOkIn(f,s.h.a,s.h.k,s.h.ft)}
+const critCh=()=>9+2*(st('per')-1)+eqv('crit');
 /* етап гри для прогресії: досвід за дії на пізніших етапах росте, щоб рівні йшли рівно (ціль I→4, II→9, III→14, IV→19, V→24) */
 const stageNo=()=>!s.f.fordDone?1:!(has('key')||s.floors.study)?2:!s.f.ostap?3:!s.f.schooner?4:5;
 const XPST=[1,1,3,7,10,11];
@@ -101,8 +123,8 @@ function xp(n){if(!n)return;n=xpGain(n);if(!s.tabs.hero){s.h.xpb=(s.h.xpb||0)+n;
 /* economy */
 function repairCost(b,level){const n=Math.max(0,level-1),c={},m=0.5*Math.max(0.5,1-0.05*st('craft'));for(const k in b.base)c[k]=Math.max(1,Math.ceil(b.base[k]*Math.pow(b.mult,n)*m));return c}
 const repCost=b=>b.id==='pot'?potRepairCost(b):repairCost(b,s.b[b.id]||0);
-function bCost(b){const n=b.id==='pot'?potPaidLevel():s.b[b.id]||0,c={};for(const k in b.base)c[k]=Math.ceil(b.base[k]*Math.pow(b.mult,n));if(b.id==='hearth'&&n>=3)c.scrap=Math.ceil(4*Math.pow(1.6,n-3));return c}
-function rcCost(rc){const m=(s.h.ft.smith?0.75:1)*(fuL('work')>=1?0.85:1);if(m===1)return rc.c;const c={};for(const k in rc.c)c[k]=Math.ceil(rc.c[k]*m);return c}
+function bCost(b){const n=b.id==='pot'?potPaidLevel():s.b[b.id]||0,c={};for(const k in b.base)c[k]=Math.ceil(b.base[k]*Math.pow(b.mult,n));if(b.id==='hearth'&&n>=3)c.scrap=Math.ceil(4*Math.pow(1.6,n-3));return fwBuildAdjust(b,c)}
+function rcCost(rc){const m=(s.h.ft.smith?0.75:1)*(fuL('work')>=1?0.85:1);let c=rc.c;if(m!==1){c={};for(const k in rc.c)c[k]=Math.ceil(rc.c[k]*m)}return craftAltNow?rcAltCost(rc,c):c}
 const scanCost=()=>28*Math.pow(2,s.scans);
 // Причал — перша мета; далі корчмар підказує, де шукати уламки. Скелі відкривають люди.
 const scanTarget=()=>s.tabs.map&&s.floors.gallery&&!s.at&&s.met.levko&&!s.disc.chaika?'chaika':null;

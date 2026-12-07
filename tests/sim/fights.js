@@ -34,7 +34,7 @@ function tacFight(maxT){let g=0,lastHit=0;while(s.cb&&g++<maxT){const c=s.cb;con
     for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const cost=D[y][x];if(!(cost>0&&cost<=c.ap)||unitAt(c,x,y)||!canStand(c,x,y,'walk'))continue;const left=c.ap-cost,dt=dist(x,y,tg.x,tg.y);
       const canHit=dt<=1&&left>=wAP()||(s.eq.ranged&&dt>1&&left>=shotAP()&&los(c,x,y,tg.x,tg.y));let v=(canHit?25:-dt*2)-danger(c,x,y)*urge-cost*.5;if(v>bv+.5){bv=v;best=[x,y]}}
     if(best){const ap0=c.ap;act('c_cell',best[0]+','+best[1]);if(!s.cb||s.cb.ap!==ap0)continue}}
-  if(c.ap>=1&&!c.guard&&danger(c,c.hx,c.hy)>0){act('c_guard');continue}
+  if(HERO_STANCES.guard.open()&&c.ap>=1&&!c.guard&&danger(c,c.hx,c.hy)>0){act('c_guard');continue}
   act('c_end')}}
 /* ---- прогін ---- */
 const res={};
