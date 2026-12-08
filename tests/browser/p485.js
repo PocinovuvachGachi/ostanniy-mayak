@@ -62,9 +62,11 @@ module.exports=async function enemies(page,assert){
     await fits('палуба');await shot('deck');
     // Насичена сцена (збереження «Нового дому» + усі відкриття I): точки територій не перекривають жодної точки сцени.
     const zlib=require('zlib');
-    for(const fx of ['open','play'])for(const zone of ['','deck','debris'])for(const ph of ['low','high']){const raw=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'..','fixtures','new-home',fx+'.json.gz'))).toString();
+    for(const fx of ['open','play'])for(const zone of ['','deck','debris'])for(const ph of ['low','high','ebb','flood']){const raw=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'..','fixtures','new-home',fx+'.json.gz'))).toString();
       const bad=await p.evaluate(([raw,zone,ph])=>{const d=JSON.parse(raw);Date.now=(n=>()=>n)(d.ts);localStorage.setItem(KEY,raw);load();popB='';MG=null;s.dlg=[];s.cb=null;
-        s.tab='shore';s.tideEpoch=Date.now()-(TIDE*20+(ph==='low'?TIDE_LOW_START+90:10))*1000;s.f.seal=1;s.sealCyc=tideCyc();s.f.boat=1;s.ship={until:Date.now()+9e5,offers:OFFERS.slice(0,2),done:[]};
+        s.tab='shore';s.tideEpoch=Date.now()-(TIDE*20+({low:620,high:120,ebb:580,flood:880})[ph])*1000;
+        // Найнасиченіший берег: багор із плавуном, граблі на обох ділянках, вудки, сушарня.
+        Object.assign(s.f,{hook:1,rod:1,rodUp:1,wreck:1,dryRack:1});giveI('rake');Object.assign(s.rakeSand,{lastId:5,dry:{id:5,kind:'dry',reward:{wood:3}},wet:{id:4,kind:'wet',reward:{scrap:2}}});s.hookWater.pending={id:1,kind:'plank',reward:{wood:4}};s.f.seal=1;s.sealCyc=tideCyc();s.f.boat=1;s.ship={until:Date.now()+9e5,offers:OFFERS.slice(0,2),done:[]};
         s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;Object.assign(s.f,{crab1:1,drown1:1,siege1:1,horpyna:1,zinovii:1,rats:1,deckSeen:1});s.floors.work=1;s.floors.gallery=1;
         s.localProgress.deck=Object.assign(s.localProgress.deck||{},{openHatch:1,planks:1});s.oneoff={};s.runes={};s.localZone=zone;render();
         if(zone&&localCurrent()!==zone)return['зона не відкрилась: '+zone];
@@ -72,7 +74,7 @@ module.exports=async function enemies(page,assert){
         for(const[a,r]of B)if(/^tz:/.test(a))for(const[o,q]of B)if(o!==a&&!(r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))out.push(a+'×'+o);return out},[raw,zone,ph]);
       assert(!bad.length,'точки територій не перекривають сцену ('+fx+', '+(zone||'берег')+', '+ph+') '+width+' '+bad.join(' '))}
     // Покинуті сіті — у завалі уламків.
-    await p.evaluate(()=>{s.localZone='debris';render()});assert(await p.locator('#stage [data-k="tz:nets"]').count()===1,'сіті — у завалі уламків '+width);
+    await p.evaluate(()=>{s.localZone='debris';render()});assert(await p.locator('#stage [data-k="tz:nets"]').count()===1&&await p.locator('#stage [data-k="tz:o:tracks"]').count()===1,'сіті й сліди з води — у завалі уламків '+width);
     await p.close();
   }
 };

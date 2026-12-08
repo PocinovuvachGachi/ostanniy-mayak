@@ -2752,7 +2752,8 @@ async function coast(page) {
     A(await stage.locator('[data-a="pool"]').evaluate(e=>{
       e.scrollIntoView({block:'nearest',inline:'center'});
       const r=e.getBoundingClientRect(),crab=e.parentElement.querySelector('[data-k="tz:pools"]').getBoundingClientRect();
-      return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&r.bottom<=crab.top;
+      // P4.8.5: краби — точка території; головне — окремі, неперекриті точки.
+      return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&(r.bottom<=crab.top||crab.bottom<=r.top||r.right<=crab.left||crab.right<=r.left);
     }),'калюжа та краби мають окремі точки на відпливі');
     A(await stage.evaluate(e=>{
       s.f.horpyna=1;s.f.reunion=1;s.ship={until:Date.now()+180000,offers:[],done:[]};
