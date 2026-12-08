@@ -6243,10 +6243,15 @@ function foePlan(c,u,V,I){const P=FOE[u.t],steps=[],hx=V.hx,hy=V.hy;let ap=foeAP
   const far=(R,keep)=>cellsOf(R).reduce((b,n)=>{const d=dist(n.x,n.y,hx,hy),bd=b?dist(b.x,b.y,hx,hy):-1;return!b||d>bd||d===bd&&n.cost<b.cost?n:b},keep);
   if(I.a==='flee'){const R=reach();const ex=cellsOf(R).filter(n=>foeEdge(c,u,n.x,n.y)).sort((a,b)=>a.cost-b.cost)[0];
     if(ex){go(ex);steps.push({t:'flee'})}else go(far(R,null));return{steps,I}}
-  if(I.a==='retreat'){const R=reach(),cur=R.get(pkey(...pos)),b=far(R,cur);
-    if(b&&dist(b.x,b.y,hx,hy)>dist(pos[0],pos[1],hx,hy))go(b);
-    else if(dist(pos[0],pos[1],hx,hy)<=1&&ap>=P.a.cost)steps.push({t:'atk',a:'a',cornered:1});
-    return{steps,I}}
+  // Страх: не наближається, шукає вихід; дійшов до краю поля — тікає (бій не затягується). Загнаний — відбивається.
+  if(I.a==='retreat'){const R=reach(),cur=R.get(pkey(...pos)),d0=dist(pos[0],pos[1],hx,hy);
+    const ex=cellsOf(R).filter(n=>foeEdge(c,u,n.x,n.y)&&dist(n.x,n.y,hx,hy)>=Math.min(d0,2)).sort((a,b)=>a.cost-b.cost)[0];
+    if(ex){go(ex);steps.push({t:'flee'});return{steps,I}}
+    const b=cellsOf(R).reduce((b,n)=>{const e=Math.min(n.x,n.y,GW-1-n.x,GH-1-n.y),be=b?Math.min(b.x,b.y,GW-1-b.x,GH-1-b.y):99,d=dist(n.x,n.y,hx,hy);
+      return d<Math.min(d0,2)?b:!b||e<be||e===be&&n.cost<b.cost?n:b},null);
+    if(b&&(b.x!==pos[0]||b.y!==pos[1]))go(b);
+    else if(d0<=1&&ap>=P.a.cost)steps.push({t:'atk',a:'a',cornered:1});
+    return{steps,I,end:pos}}
   if(I.a==='shell'){if(dist(pos[0],pos[1],hx,hy)<=1&&ap>=P.a.cost+P.sp.shell.cost){steps.push({t:'atk',a:'a'});ap-=P.a.cost;atks++}
     steps.push({t:'shell'});return{steps,I}}
   if(I.a==='rally'){steps.push({t:'rally'});ap-=1}
@@ -6268,7 +6273,7 @@ function foePlan(c,u,V,I){const P=FOE[u.t],steps=[],hx=V.hx,hy=V.hy;let ap=foeAP
   let did=holdBack?false:tryAtk(main,I.a==='dive'?I.tx:hx,I.a==='dive'?I.ty:hy);
   if(!did&&main!=='a'&&main!=='dive'&&!holdBack)did=tryAtk('a',hx,hy);
   // Ще атаки до ліміту, якщо лишилися ОД і ціль у досяжності з поточної клітинки.
-  while(did&&atks<P.atk&&ap>=P.a.cost&&inRangeOf(c,P.a,pos[0],pos[1],hx,hy)){steps.push({t:'atk',a:'a',tx:hx,ty:hy});ap-=P.a.cost;atks++}
+  while(did&&atks<(u.atkCap||P.atk)&&ap>=P.a.cost&&inRangeOf(c,P.a,pos[0],pos[1],hx,hy)){steps.push({t:'atk',a:'a',tx:hx,ty:hy});ap-=P.a.cost;atks++}
   // Герой недосяжний — б'є союзника героя (ополченця, вовка), якщо той поруч або досяжний (як чинна гілка «удар по союзнику»).
   if(!did&&!holdBack){const al=c.u.filter(v=>v.hp>0&&EN[v.t].ally&&V.pos.has(v)).sort((a,b)=>dist(pos[0],pos[1],a.x,a.y)-dist(pos[0],pos[1],b.x,b.y))[0];
     if(al){const R=reach(),n=cellsOf(R).filter(n=>n.cost+P.a.cost<=ap&&dist(n.x,n.y,al.x,al.y)<=1).sort((a,b)=>a.cost-b.cost)[0];
@@ -6352,7 +6357,9 @@ function foeFlee(c,u){u.gone=1;u.fled=1;u.hp=0;fxP({t:'die',x:u.x,y:u.y,spr:u.t}
 // там різко посилилися б (перевірено playthrough: трюм «Чайки» на рівні 3). Їх перегляд — на своїх етапах.
 const foeAIWin=win=>!!win&&win!=='crab1'&&win!=='drill'&&(/^[TO]:/.test(win)||stageNo()===1&&(/^S:/.test(win)||win===MARTIN_RATS_WIN||win==='raid'));
 function foeInit(v,win){const P=FOE[v.t],T=EN[v.t];if(!P||!foeAIWin(win)||v.role||T.ally||T.obj)return;
-  v.ai=1;v.mor=P.mor??null;v.focusMax=P.focus+(v.trait==='vet'?5:0);if(v.trait==='vet')v.focus=5;
+  v.ai=1;v.mor=P.mor??null;
+  // Рішення 3 (7529146142): сюжетні пацюки в трюмі «Мартина» — тимчасово 1 атака за хід (симуляції: 4/20 з веслом).
+  if(win===MARTIN_RATS_WIN)v.atkCap=1;v.focusMax=P.focus+(v.trait==='vet'?5:0);if(v.trait==='vet')v.focus=5;
   if(v.trait==='hard')v.hp=v.max=Math.round(v.max*1.4);v.cdAt={}}
 function foeAllyDown(c,u){const L=foeLeader(u);for(const v of foeSide(c,u))morAdd(v,L?-25:-10,L?'упав ватажок':'поруч упав свій')}
 // Сумісність із чинним інтерфейсом: кортеж [вид, шкода, назва, дальність] головної дії наміру.
@@ -6365,8 +6372,8 @@ function foeIntentTuple(u){if(u.shellOn)return['shell',0,'Ховається в 
 const foeUIOpen=k=>!!(s.tutSeen||{})[k];
 const foeMorOn=()=>foeUIOpen('foeMorale');
 function foeMorIcon(u,big){if(!u.ai||!foeMorOn())return'';const st=morState(u);
-  return`<i class="mor mor-${st}${big?' big':''}" role="img" aria-label="${MOR_N[st]}: ${MOR_D[st]}" ${TA(`<b>${MOR_N[st]}</b><br>${MOR_D[st]}`)}><img src="${stiURL('m_'+st)}" alt=""></i>`}
-function foeEliteIcon(u){if(!u.trait)return'';const T=TRAIT[u.trait];return`<i class="eli" role="img" aria-label="Еліта: ${T.n}" ${TA(`<b>${T.n}</b><br>${U(T.d)}.`)}><img src="${stiURL('elite')}" alt=""></i>`}
+  return`<i class="mor mor-${st}${big?" big":""}"${big?" tabindex=\"0\"":""} role="img" aria-label="${MOR_N[st]}: ${MOR_D[st]}" ${TA(`<b>${MOR_N[st]}</b><br>${MOR_D[st]}`)}><img src="${stiURL('m_'+st)}" alt=""></i>`}
+function foeEliteIcon(u,big){if(!u.trait)return'';const T=TRAIT[u.trait];return`<i class="eli"${big?' tabindex="0"':''} role="img" aria-label="Еліта: ${T.n}" ${TA(`<b>${T.n}</b><br>${U(T.d)}.`)}><img src="${stiURL('elite')}" alt=""></i>`}
 const foeBadges=u=>u.ai?`<span class="fbad">${foeMorIcon(u)}${foeEliteIcon(u)}</span>`:'';
 const ACT_V={a:'вдарить',clamp:'подвійний затиск',grab:'захопить клешнею',maul:'сильний укус',wrap:'обвиття',throat:'схопить за горло',net:'кине сітку',dive:'пікірує в позначену клітинку'};
 // Опис плану для гравця: рух, дії (з назвою й шкодою), умовність. Без чисел моралі.
@@ -6904,7 +6911,7 @@ const TERR={
     d:'Рештки чужих сітей тягнуться в туман. У них заплуталися ті, кого забрала Мла.',
     z:['Край сітей','Плутанина сітей','Засідка в сітях'],z3d:'Глибше в сітях хтось чекає, поки ти підійдеш.',
     first:[()=>add('lore',1),()=>giveI('net')],win3(){giveI('net',2);add('lore',10);return'Сіті порожні. Дві ще цілі — згодяться в бою. І записи про те, як Мла ховається у воді.'}},
-  mist:{n:'Межа Мли',sc:'',pos:[150,62],open:()=>!!s.floors.gallery&&!!s.f.drown1,gate:'Після відновлення оглядової й першої зустрічі з утопленим.',
+  mist:{n:'Межа Мли',sc:'',pos:[150,96],open:()=>!!s.floors.gallery&&!!s.f.drown1,gate:'Після відновлення оглядової й першої зустрічі з утопленим.',
     deep:()=>!!s.f.siege1,deepGate:'Глибше — після першої облоги маяка.',pop:25*60,
     d:'Там, де туман стоїть над водою, з нього виходять утоплені.',
     z:['Край туману','Туманна смуга','Осередок Мли'],z3d:'У самій глибині смуги туман густішає навколо чогось живого.',
@@ -6961,15 +6968,17 @@ function oneGo(id){const O=ONEOFF[id];if(!O||s.cb||s.raid||!O.ok()||(s.oneoff||{
 function oneWin(id){s.oneoff=Object.assign(s.oneoff||{},{[id]:1});return ONEOFF[id].win()}
 
 /* ---- сцени: точки входу й картки ---- */
-function terrArt(id){const b=pbuf(30,22),P=(x,y,c)=>pset(b,x,y,c);
-  if(id==='pools'||id==='rift'){prect(b,2,14,26,6,'v');prect(b,4,15,8,3,'w');prect(b,16,16,9,2,'w');for(const x of[8,20])pset(b,x,13,'i');P(9,12,'i');P(21,12,'i')}
-  else if(id==='nests'){prect(b,0,12,30,10,'5');prect(b,2,10,12,3,'6');for(let x=4;x<12;x+=2)P(x,9,'d');pline(b,17,4,20,3,'6');pline(b,20,3,23,4,'6');P(20,4,'u')}
-  else if(id==='wrecks'){prect(b,0,16,30,6,'w');pline(b,4,6,10,17,'d');pline(b,8,5,15,17,'c');prect(b,16,12,8,5,'d');P(19,11,'i');P(22,11,'i')}
-  else if(id==='stash'||id==='cargo'){prect(b,6,8,10,10,'d');prect(b,6,8,10,1,'c');prect(b,17,11,8,7,'c');pline(b,20,18,27,18,'9');P(26,17,'a');P(27,17,'0')}
-  else if(id==='nets'){for(let x=2;x<28;x+=4)pline(b,x,4,x+3,20,'6');for(let y=6;y<20;y+=4)pline(b,2,y,28,y-1,'6');P(14,10,'5');P(15,10,'5')}
-  else if(id==='mist'){for(let y=4;y<20;y++)for(let x=0;x<30;x++)if((x*7+y*13)%9<3)P(x,y,y<10?'5':'6');prect(b,13,10,3,8,'5');P(14,9,'U')}
-  else if(id==='tracks'){for(const[x,y]of[[4,18],[8,15],[12,17],[16,14],[20,16],[24,13]]){P(x,y,'v');P(x+1,y,'v')}prect(b,0,19,30,3,'w')}
-  else if(id==='night'){prect(b,0,18,30,4,'w');prect(b,12,6,5,12,'5');P(13,8,'U');P(15,8,'U');pline(b,20,4,23,3,'6')}
+function terrArt(id){const b=pbuf(30,22),P=(x,y,c)=>pset(b,x,y,c),E=(cx,cy,rx,ry,c)=>{for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)P(x,y,c)};
+  if(id==='pools')return shfObj3('poolcrab');
+  if(id==='nests'){E(15,17,14,5,'9');E(15,16,12,3,'a');E(10,12,5,2,'d');E(10,11,4,1,'e');P(9,11,'7');P(11,11,'7');E(21,8,3,2,'6');P(19,8,'7');P(24,7,'g');pline(b,18,6,22,5,'5')}
+  else if(id==='wrecks'){E(15,18,15,4,'3');E(15,18,12,2,'4');pline(b,5,6,11,18,'c');pline(b,6,6,12,18,'d');pline(b,13,5,17,18,'d');pline(b,14,5,18,18,'e');E(22,15,3,2,'j');P(20,13,'i');P(24,13,'i')}
+  else if(id==='stash'||id==='cargo'){prect(b,4,8,9,10,'d');prect(b,4,8,9,1,'e');prect(b,4,12,9,1,'c');E(20,14,5,4,'d');pline(b,16,12,24,12,'c');pline(b,16,16,24,16,'c');
+    E(13,19,3,1.4,'9');P(10,19,'a');P(16,18,'0');pline(b,16,20,19,20,'m')}
+  else if(id==='nets'){for(let x=3;x<28;x+=4)pline(b,x,3,x+2,20,'5');for(let y=5;y<20;y+=4)pline(b,2,y,28,y+1,'5');E(8,6,1.4,1.4,'j');E(22,9,1.4,1.4,'j');E(15,15,2,3,'2');P(14,13,'h')}
+  else if(id==='mist'){for(let y=3;y<21;y++)for(let x=0;x<30;x++)if((x*7+y*13)%9<4)P(x,y,y<11?'6':'5');E(15,13,2.4,6,'2');P(14,10,'h');P(16,10,'h')}
+  else if(id==='rift'){E(15,15,14,6,'9');E(15,14,12,4,'a');pline(b,6,9,14,16,'0');pline(b,14,16,22,10,'0');E(16,13,2,1.4,'j');pline(b,12,11,8,8,'j')}
+  else if(id==='tracks'){prect(b,0,17,30,5,'b');for(const[x,y]of[[4,15],[8,12],[12,14],[16,11],[20,13],[24,10]]){E(x,y,1.4,2,'3');P(x,y-2,'3')}}
+  else if(id==='night'){E(15,19,15,3,'3');E(15,11,4,7,'1');E(15,6,3,3,'1');P(14,6,'h');P(16,6,'h');pline(b,22,4,25,3,'6');pline(b,25,3,28,4,'6')}
   return b}
 function terrHS(parent,W,H){let h='';const CH=(id,k,ix,o)=>ob(k,'bpop',ix,obURL('tz3:'+id,()=>HI(()=>terrArt(id))()),o.pos[0],o.pos[1],W,H,o.n,`<b>${o.n}</b><br>${o.d}`,{pulse:1});
   for(const id in TERR){const T=TERR[id];if(T.sc!==parent||!terrVisible(id))continue;h+=CH(id,'tz:'+id,'tz:'+id,T)}
@@ -6985,6 +6994,9 @@ function terrPopHTML(pid){const head=(n)=>`<div class="bpop" role="dialog" aria-
     return`<div class="terr-row"><b>${z===3?'III':z===2?'II':'I'}. ${nm}</b>${cnt} ${st}<br><span class="m">${z===3?(hidden3?'Щось ховається в самій глибині.':o.done?'Тут уже порожньо. Нагороду отримано.':T.z3d+' Одноразова сутичка, без поспіху: приплив і час тут не важать.'):''}${why&&!(z===3&&o.done)?' '+why:''}</span>
       ${z===3&&o.done?'':`<div class="act">${btn('До бою','terrGo',id+':'+z,{ok:()=>!terrWhy(id,z)&&!s.cb})}</div>`}</div>`};
   return head(T.n)+`<p class="m">${T.d}</p>${row(1)}${row(2)}${row(3)}<p class="m">Території не обов’язкові. Популяція перших двох зон відновлюється з часом; поразка чи відступ не зараховуються.</p></div>`}
+// Доступний список дій (клавіатура, читач екрана): ті самі картки, що й точки на сцені.
+function terrList(sc){let h='';for(const id in TERR)if(TERR[id].sc===sc&&terrVisible(id))h+=`<div class="act">${btn(TERR[id].n,'bpop','tz:'+id)}</div>`;
+  for(const id in ONEOFF){const O=ONEOFF[id];if(O.sc===sc&&O.ok()&&!(s.oneoff||{})[id])h+=`<div class="act">${btn(O.n,'bpop','tz:o:'+id)}</div>`}return h}
 /* ============ КОЛЕКЦІЯ ХРАНИТЕЛЯ ============
    Дивини (OD) — речі з історією; тепер їх видно на полиці в нижній залі маяка, і вони складаються в набори.
    Набір дає трохи сили героєві (частина «необов'язкових» 40 % прогресії). Без «N з M»: на полиці видно лише знайдене
@@ -7295,7 +7307,7 @@ function rLocalZone(){
     const observation=p[k]&&o.text&&(!o.obsReady||o.obsReady(p))?'<p class="m">'+localObservation(o,p)+'</p>':'';
     if(action||observation)h+='<div class="tdet">'+action+observation+'</div>';
   }
-  return h+(z.extra?.(p)||'')+localEntryButtons()+'</section>';
+  return h+(z.extra?.(p)||'')+localEntryButtons()+terrList(id)+'</section>';
 }
 /* Огляд темряви, переносне світло та спільний фінал нового й старого бою. */
 const MARTIN_RATS_WIN='S:rats', MARTIN_RATS_NAME='Пацюки в трюмі';
@@ -12429,6 +12441,7 @@ function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяко
   if(has('mussel'))al+=`<div class="act">${btn('З’їсти мідії','use','mussel',{ok:()=>has('mussel')&&s.h.hp<maxHP()})} <span class="m">+6 здоров’я</span></div>`;
   if(s.f.fordSeen&&!s.f.fordDone)al+=`<div class="act">${btn('Оглянути брід','bpop','sh:ford')}</div>`;
   al+=pkShoreList();
+  al+=terrList('');
   const amberCard=amberListHTML();
   al+=shoreRuneList();
   const event=shfVisible();
@@ -12798,7 +12811,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   ${c.win==='raid'?'<p class="m"><b>Оборона маяка.</b> Захисти склад і будівлі: злодії тягнуть припаси до води праворуч, руйнівники ламають будівлі. Поруч із пошкодженою будівлею її можна полагодити.</p>':''}
   ${c.u.some(u=>EN[u.t].ally&&u.hp>0)?`<p class="m">Союзники: ${c.u.filter(u=>EN[u.t].ally&&u.hp>0).map(u=>`${u.nm||EN[u.t].n.toLowerCase()} ${u.hp}/${u.max}`).join(', ')}.</p>`:''}
   <p class="m">${[c.hidden?'<b>Ти в тіні:</b> тебе не бачать, наступний удар критичний.':'',c.poison?`Отруєний: −2 здоров’я ще ${c.poison} х.`:'',c.smoke?'У диму: постріли ворогів мимо.':'',c.guard?`Залишок щита: ${c.guard}.`:'',c.sand?'Засліплений: влучність −30%.':'',gripU(c)?`<b>${EN[gripU(c).t].n} тримає тебе за ногу:</b> не відійдеш, доки не вдариш його.`:'',cv?`Укриття від цілі: її постріли −${cv}%.`:''].filter(Boolean).join(' ')||'Натисни на ворога, щоб вибрати ціль, і ще раз, щоб атакувати. На клітинку — щоб піти туди.'}</p>
-  <ul class="foes">${c.u.map((u,ix)=>u.hp>0&&!isObj(u)&&!EN[u.t].ally&&!u.hid?`<li class="${u===u0?'on':''}" ${TA(`<b>${EN[u.t].n}</b><br>${EN[u.t].d}`)}>${usePx?`<img class="fimg" src="${sprURL(u.t)}" alt="">`:''}<div>${btn((u.ai?foeName(u):EN[u.t].n)+(u.el?' ★':''),'c_sel',ix,{cls:u===u0?'on':'',pressed:u===u0})}${u.ai?foeMorIcon(u,1)+foeEliteIcon(u):''}${u.el?`<span class="elchip">${ELITE[u.el].n}</span>`:''}${u.role?`<span class="habit">${u.role==='thief'?(u.loot?'несе здобич':'злодій'):'руйнівник'}</span>`:''}<span class="m">${u.hp}/${u.max}${focusOpen()?` · Фокус ${focusPoints(u)} <meter class="foe-focus" aria-label="Фокус ${focusPoints(u)}" min="0" max="${focusMax(u)}" value="${focusValue(u)}"></meter>`:''}</span>${[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':'',u.shellOn?'у панцирі':'',u.openT?'розкритий':'',u.guardA?'прикривається':''].filter(Boolean).map(x=>`<span class="habit">${x}</span>`).join('')}<br><span class="m">${foeApTxt(u)?foeApTxt(u)+' · ':''}${intentTxt(u)}</span></div></li>`:'').join('')}</ul>`;
+  <ul class="foes">${c.u.map((u,ix)=>u.hp>0&&!isObj(u)&&!EN[u.t].ally&&!u.hid?`<li class="${u===u0?'on':''}" ${TA(`<b>${EN[u.t].n}</b><br>${EN[u.t].d}`)}>${usePx?`<img class="fimg" src="${sprURL(u.t)}" alt="">`:''}<div>${btn((u.ai?foeName(u):EN[u.t].n)+(u.el?' ★':''),'c_sel',ix,{cls:u===u0?'on':'',pressed:u===u0})}${u.ai?foeMorIcon(u,1)+foeEliteIcon(u,1):''}${u.el?`<span class="elchip">${ELITE[u.el].n}</span>`:''}${u.role?`<span class="habit">${u.role==='thief'?(u.loot?'несе здобич':'злодій'):'руйнівник'}</span>`:''}<span class="m">${u.hp}/${u.max}${focusOpen()?` · Фокус ${focusPoints(u)} <meter class="foe-focus" aria-label="Фокус ${focusPoints(u)}" min="0" max="${focusMax(u)}" value="${focusValue(u)}"></meter>`:''}</span>${[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':'',u.shellOn?'у панцирі':'',u.openT?'розкритий':'',u.guardA?'прикривається':''].filter(Boolean).map(x=>`<span class="habit">${x}</span>`).join('')}<br><span class="m">${foeApTxt(u)?foeApTxt(u)+' · ':''}${intentTxt(u)}</span></div></li>`:'').join('')}</ul>`;
   const trs=w=>w&&isWeap(w)?U([WT[IT[w].fam].tr,...(WF[IT[w].fam]||[]).slice(0,wF(w)).map(f=>f.tr)].join(' ')):'';
   const mel=meleeActive(),noHand=`У руках ${rangedW()?I(wN(rangedW())):'дальня зброя'}. Зміна зброї — ${swAP()} ОД.`;
   const tip=(n,ap,L,w)=>`<b>${n}</b>${ap?` <span class="tap">· ${ap} ОД</span>`:''}${L.filter(Boolean).map(x=>'<br>'+x).join('')}${w?`<span class="twhy">${w}</span>`:''}`;
@@ -14021,7 +14034,7 @@ function bpopHTML(){const id=popB;if(!id)return'';let nm,lvl,d,btns='',extra='';
   return html}
 function placePop(){try{let L=document.getElementById('popl');if(!popB||s.cb){if(L&&L.innerHTML){L.innerHTML='';L.dataset.sig=''}return}
   if(!L){L=document.createElement('div');L.id='popl';document.body.appendChild(L)}
-  const el=document.querySelector(popB==='hearth'?'.scn [data-k="hearth"]':/^(fl|wk|st|mp|hr|fk|tr|lc|sh|cl|kt):/.test(popB)?`#stage .scn [data-k="${popB==='wk:medallion'?'wk:bench':popB}"]`:`.scn [data-k="b:${popB}"],.scn [data-k^="b:${popB}"]`);if(!el){L.innerHTML='';return}
+  const el=document.querySelector(popB==='hearth'?'.scn [data-k="hearth"]':/^(fl|wk|st|mp|hr|fk|tr|lc|sh|cl|kt|tz):/.test(popB)?`#stage .scn [data-k="${popB==='wk:medallion'?'wk:bench':popB}"]`:`.scn [data-k="b:${popB}"],.scn [data-k^="b:${popB}"]`);if(!el){L.innerHTML='';return}
   const html=bpopHTML(),sg=hsh(html);if(L.dataset.sig!==sg){
     const previous=L.querySelector('.med-bench.sheet');
     if(previous&&popB==='wk:medallion'&&medStroke?.el.isConnected)return;

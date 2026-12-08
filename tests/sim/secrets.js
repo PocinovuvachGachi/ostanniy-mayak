@@ -22,7 +22,9 @@ function SAQ(who,id){
 }
 function stide(low){
   let n=0;
-  while((low?!tideLow():tideStage()!=='high')&&n++<100){wait(12);dialogs()}
+  // Діалог «Нові рецепти»/«Таланти» може перевести на іншу вкладку — повертаємося туди, де чекали воду.
+  const tab0=s.tab,zone0=s.localZone;
+  while((low?!tideLow():tideStage()!=='high')&&n++<100){wait(12);dialogs();if(s.tab!==tab0){VT(tab0);if(zone0&&s.localZone!==zone0)VE(zone0)}}
   SCheck(low?tideLow():tideStage()==='high','вікно води');
 }
 function locks(){

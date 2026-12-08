@@ -1,0 +1,65 @@
+/* P4.8.5: противники й території в інтерфейсі — 360/390/1280, дотик і клавіатура, без горизонтальної прокрутки й
+   помилок консолі. Точки входу територій, картка трьох зон, урок у бою, план ворога (ОД, пунктир), мораль лише
+   піктограмою без чисел, еліта, reload посеред бою. */
+const fs=require('node:fs');
+const path=require('node:path');
+module.exports=async function enemies(page,assert){
+  for(const width of [360,390,1280]){
+    const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const press=async loc=>{for(let n=0;;n++){try{await p.waitForFunction(()=>!dirty,null,{timeout:3000});await loc.waitFor({state:'visible',timeout:3000});await loc.scrollIntoViewIfNeeded({timeout:3000});
+      if(touch)await loc.tap({timeout:3000});else{await loc.focus({timeout:3000});await p.keyboard.press('Enter')}break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
+    const get=(a,i)=>p.locator(`[data-a="${a}"]${i===undefined?'':`[data-i="${i}"]`}`).first();
+    const fits=label=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth).then(ok=>assert(ok,label+' без горизонтальної прокрутки '+width));
+    const shot=name=>process.env.P485_ART?(fs.mkdirSync(process.env.P485_ART,{recursive:true}),p.screenshot({path:path.join(process.env.P485_ART,name+'-'+width+'.png'),fullPage:true})):null;
+    // Герой етапу I після Горпини й оглядової: відкриті калюжі, гнізда, сіті й Межа Мли (І), відплив.
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();Object.assign(s.f,{crab1:1,looked:1,zinovii:1,horpyna:1,drown1:1,tideSeen:1,deckSeen:1});s.tabs.hero=1;s.tabs.shore=1;s.floors.work=1;s.floors.gallery=1;
+      s.tideEpoch=Date.now()-(TIDE_LOW_START+30)*1000;s.nv.bag=1;s.nv.arms=1;giveI('club');act('equip','club');s.h.lvl=4;s.h.hp=maxHP();
+      s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));for(const k in TUT)if(!k.startsWith('foe'))tutRemember(k);s.tutPending=[];
+      // Розділи й доби, що відкриваються цими прапорцями, — поза темою перевірки.
+      for(let i=0;i<4;i++){checks();s.dlg=[]}s.tab='shore';s.localZone='';render()});
+    for(const id of ['pools','nests','nets','mist']){const e=p.locator(`#stage [data-k="tz:${id}"]`);assert(await e.count()===1,'точка входу на березі: '+id+' '+width);
+      // Точку видно й ніщо її не перекриває.
+      const free=await e.evaluate(el=>{el.scrollIntoView({block:'center',inline:'center'});const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);return!!o&&(o===el||el.contains(o))});
+      assert(free,'точку '+id+' не перекрито '+width)}
+    await fits('берег із територіями');await shot('shore');
+    await press(p.locator('#stage [data-k="tz:pools"]'));
+    let txt=await p.locator('.bpop').innerText();
+    assert(/Прибережні калюжі/.test(txt)&&/I\. Мілкі калюжі/.test(txt)&&/II\. /.test(txt)&&/III\. Глибше/.test(txt),'картка трьох зон, III прихована до відкриття '+width);
+    assert(/перемог тут: 0/.test(txt)&&!/\d+\s*з\s*\d+/.test(txt),'лічильник без «N з M» '+width);
+    await fits('картка території');await shot('card');
+    await press(p.locator('.bpop [data-a="terrGo"][data-i="pools:1"]'));
+    assert(await p.evaluate(()=>!!s.cb&&s.cb.win==='T:pools:1'&&s.cb.u.every(u=>u.ai)),'бій території почався '+width);
+    txt=await p.locator('#main').innerText();
+    assert(/Нове: Ходи ворогів/.test(txt),'урок до першого застосування '+width);
+    assert(/ОД 4/.test(txt)&&/наприкінці ходу:/.test(txt),'ОД і план ворога в панелі '+width);
+    assert(await p.locator('.gfx line.fplan').count()>=1,'пунктир шляху ворога '+width);
+    await fits('бій території');await shot('fight');
+    await press(get('c_lesson'));assert(await p.evaluate(()=>!s.cb.lesson),'урок закрито '+width);
+    // Мораль: лише піктограма, текст за фокусом; жодного числа моралі ніде в інтерфейсі.
+    await p.evaluate(()=>{s.tutSeen.foeMorale=1;for(const u of s.cb.u){u.mor=77;u.hp=u.max=31}render()});
+    const mor=p.locator('.foes .mor').first();assert(await mor.count()===1&&/Впевненість/.test(await mor.getAttribute('aria-label')),'піктограма моралі з текстом '+width);
+    if(!touch){await mor.focus();assert(await p.evaluate(()=>document.activeElement.classList.contains('mor')),'піктограма моралі отримує фокус клавіатури '+width)}
+    const all=await p.evaluate(()=>document.body.innerText+' '+[...document.querySelectorAll('[data-tip],[aria-label]')].map(e=>(e.dataset.tip||'')+(e.getAttribute('aria-label')||'')).join(' '));
+    assert(!/77/.test(all),'число моралі ніде не показано '+width);
+    // Еліта видима за назвою й окремою піктограмою.
+    await p.evaluate(()=>{const u=s.cb.u[0];u.trait='hard';render()});
+    assert(/Загартований/.test(await p.locator('.foes').innerText())&&await p.locator('.foes .eli').count()===1,'еліта: назва й піктограма '+width);
+    // Reload посеред бою: план, мораль, еліта на місці.
+    const before=await p.evaluate(()=>{save();return JSON.stringify(s.cb.u.map(u=>[u.t,u.x,u.y,u.mor,u.trait||'',u.int0&&u.int0.a]))});
+    await p.reload();await p.waitForTimeout(400);
+    assert(await p.evaluate(b=>!!s.cb&&JSON.stringify(s.cb.u.map(u=>[u.t,u.x,u.y,u.mor,u.trait||'',u.int0&&u.int0.a]))===b,before),'reload посеред бою зберігає план і стан ворогів '+width);
+    await p.evaluate(()=>{fxBusy=0;render()});
+    await press(get('c_end'));assert(await p.evaluate(()=>!s.cb||s.cb.round>=1),'хід завершено без помилок '+width);
+    // Завершена III: видно «Завершено», кнопки бою немає.
+    await p.evaluate(()=>{s.cb=null;s.dlg=[];const o=terrS('nests');o.w1=3;o.w2=2;o.done=1;s.tab='shore';popB='tz:nests';render()});
+    txt=await p.locator('.bpop').innerText();assert(/Завершено/.test(txt)&&await p.locator('.bpop [data-a="terrGo"][data-i="nests:3"]').count()===0,'III завершена й не пропонується '+width);
+    // Палуба «Мартина»: уламки й сховища.
+    await p.evaluate(()=>{popB='';s.f.rats=1;s.localProgress.deck={openHatch:1};s.localZone='deck';render()});
+    assert(await p.locator('#stage [data-k="tz:wrecks"]').count()===1&&await p.locator('#stage [data-k="tz:stash"]').count()===1,'точки входу на палубі '+width);
+    await fits('палуба');await shot('deck');
+    await p.close();
+  }
+};

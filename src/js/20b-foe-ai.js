@@ -68,10 +68,15 @@ function foePlan(c,u,V,I){const P=FOE[u.t],steps=[],hx=V.hx,hy=V.hy;let ap=foeAP
   const far=(R,keep)=>cellsOf(R).reduce((b,n)=>{const d=dist(n.x,n.y,hx,hy),bd=b?dist(b.x,b.y,hx,hy):-1;return!b||d>bd||d===bd&&n.cost<b.cost?n:b},keep);
   if(I.a==='flee'){const R=reach();const ex=cellsOf(R).filter(n=>foeEdge(c,u,n.x,n.y)).sort((a,b)=>a.cost-b.cost)[0];
     if(ex){go(ex);steps.push({t:'flee'})}else go(far(R,null));return{steps,I}}
-  if(I.a==='retreat'){const R=reach(),cur=R.get(pkey(...pos)),b=far(R,cur);
-    if(b&&dist(b.x,b.y,hx,hy)>dist(pos[0],pos[1],hx,hy))go(b);
-    else if(dist(pos[0],pos[1],hx,hy)<=1&&ap>=P.a.cost)steps.push({t:'atk',a:'a',cornered:1});
-    return{steps,I}}
+  // Страх: не наближається, шукає вихід; дійшов до краю поля — тікає (бій не затягується). Загнаний — відбивається.
+  if(I.a==='retreat'){const R=reach(),cur=R.get(pkey(...pos)),d0=dist(pos[0],pos[1],hx,hy);
+    const ex=cellsOf(R).filter(n=>foeEdge(c,u,n.x,n.y)&&dist(n.x,n.y,hx,hy)>=Math.min(d0,2)).sort((a,b)=>a.cost-b.cost)[0];
+    if(ex){go(ex);steps.push({t:'flee'});return{steps,I}}
+    const b=cellsOf(R).reduce((b,n)=>{const e=Math.min(n.x,n.y,GW-1-n.x,GH-1-n.y),be=b?Math.min(b.x,b.y,GW-1-b.x,GH-1-b.y):99,d=dist(n.x,n.y,hx,hy);
+      return d<Math.min(d0,2)?b:!b||e<be||e===be&&n.cost<b.cost?n:b},null);
+    if(b&&(b.x!==pos[0]||b.y!==pos[1]))go(b);
+    else if(d0<=1&&ap>=P.a.cost)steps.push({t:'atk',a:'a',cornered:1});
+    return{steps,I,end:pos}}
   if(I.a==='shell'){if(dist(pos[0],pos[1],hx,hy)<=1&&ap>=P.a.cost+P.sp.shell.cost){steps.push({t:'atk',a:'a'});ap-=P.a.cost;atks++}
     steps.push({t:'shell'});return{steps,I}}
   if(I.a==='rally'){steps.push({t:'rally'});ap-=1}
@@ -93,7 +98,7 @@ function foePlan(c,u,V,I){const P=FOE[u.t],steps=[],hx=V.hx,hy=V.hy;let ap=foeAP
   let did=holdBack?false:tryAtk(main,I.a==='dive'?I.tx:hx,I.a==='dive'?I.ty:hy);
   if(!did&&main!=='a'&&main!=='dive'&&!holdBack)did=tryAtk('a',hx,hy);
   // Ще атаки до ліміту, якщо лишилися ОД і ціль у досяжності з поточної клітинки.
-  while(did&&atks<P.atk&&ap>=P.a.cost&&inRangeOf(c,P.a,pos[0],pos[1],hx,hy)){steps.push({t:'atk',a:'a',tx:hx,ty:hy});ap-=P.a.cost;atks++}
+  while(did&&atks<(u.atkCap||P.atk)&&ap>=P.a.cost&&inRangeOf(c,P.a,pos[0],pos[1],hx,hy)){steps.push({t:'atk',a:'a',tx:hx,ty:hy});ap-=P.a.cost;atks++}
   // Герой недосяжний — б'є союзника героя (ополченця, вовка), якщо той поруч або досяжний (як чинна гілка «удар по союзнику»).
   if(!did&&!holdBack){const al=c.u.filter(v=>v.hp>0&&EN[v.t].ally&&V.pos.has(v)).sort((a,b)=>dist(pos[0],pos[1],a.x,a.y)-dist(pos[0],pos[1],b.x,b.y))[0];
     if(al){const R=reach(),n=cellsOf(R).filter(n=>n.cost+P.a.cost<=ap&&dist(n.x,n.y,al.x,al.y)<=1).sort((a,b)=>a.cost-b.cost)[0];
@@ -177,7 +182,9 @@ function foeFlee(c,u){u.gone=1;u.fled=1;u.hp=0;fxP({t:'die',x:u.x,y:u.y,spr:u.t}
 // там різко посилилися б (перевірено playthrough: трюм «Чайки» на рівні 3). Їх перегляд — на своїх етапах.
 const foeAIWin=win=>!!win&&win!=='crab1'&&win!=='drill'&&(/^[TO]:/.test(win)||stageNo()===1&&(/^S:/.test(win)||win===MARTIN_RATS_WIN||win==='raid'));
 function foeInit(v,win){const P=FOE[v.t],T=EN[v.t];if(!P||!foeAIWin(win)||v.role||T.ally||T.obj)return;
-  v.ai=1;v.mor=P.mor??null;v.focusMax=P.focus+(v.trait==='vet'?5:0);if(v.trait==='vet')v.focus=5;
+  v.ai=1;v.mor=P.mor??null;
+  // Рішення 3 (7529146142): сюжетні пацюки в трюмі «Мартина» — тимчасово 1 атака за хід (симуляції: 4/20 з веслом).
+  if(win===MARTIN_RATS_WIN)v.atkCap=1;v.focusMax=P.focus+(v.trait==='vet'?5:0);if(v.trait==='vet')v.focus=5;
   if(v.trait==='hard')v.hp=v.max=Math.round(v.max*1.4);v.cdAt={}}
 function foeAllyDown(c,u){const L=foeLeader(u);for(const v of foeSide(c,u))morAdd(v,L?-25:-10,L?'упав ватажок':'поруч упав свій')}
 // Сумісність із чинним інтерфейсом: кортеж [вид, шкода, назва, дальність] головної дії наміру.
@@ -190,8 +197,8 @@ function foeIntentTuple(u){if(u.shellOn)return['shell',0,'Ховається в 
 const foeUIOpen=k=>!!(s.tutSeen||{})[k];
 const foeMorOn=()=>foeUIOpen('foeMorale');
 function foeMorIcon(u,big){if(!u.ai||!foeMorOn())return'';const st=morState(u);
-  return`<i class="mor mor-${st}${big?' big':''}" role="img" aria-label="${MOR_N[st]}: ${MOR_D[st]}" ${TA(`<b>${MOR_N[st]}</b><br>${MOR_D[st]}`)}><img src="${stiURL('m_'+st)}" alt=""></i>`}
-function foeEliteIcon(u){if(!u.trait)return'';const T=TRAIT[u.trait];return`<i class="eli" role="img" aria-label="Еліта: ${T.n}" ${TA(`<b>${T.n}</b><br>${U(T.d)}.`)}><img src="${stiURL('elite')}" alt=""></i>`}
+  return`<i class="mor mor-${st}${big?" big":""}"${big?" tabindex=\"0\"":""} role="img" aria-label="${MOR_N[st]}: ${MOR_D[st]}" ${TA(`<b>${MOR_N[st]}</b><br>${MOR_D[st]}`)}><img src="${stiURL('m_'+st)}" alt=""></i>`}
+function foeEliteIcon(u,big){if(!u.trait)return'';const T=TRAIT[u.trait];return`<i class="eli"${big?' tabindex="0"':''} role="img" aria-label="Еліта: ${T.n}" ${TA(`<b>${T.n}</b><br>${U(T.d)}.`)}><img src="${stiURL('elite')}" alt=""></i>`}
 const foeBadges=u=>u.ai?`<span class="fbad">${foeMorIcon(u)}${foeEliteIcon(u)}</span>`:'';
 const ACT_V={a:'вдарить',clamp:'подвійний затиск',grab:'захопить клешнею',maul:'сильний укус',wrap:'обвиття',throat:'схопить за горло',net:'кине сітку',dive:'пікірує в позначену клітинку'};
 // Опис плану для гравця: рух, дії (з назвою й шкодою), умовність. Без чисел моралі.

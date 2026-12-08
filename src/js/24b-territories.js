@@ -53,7 +53,7 @@ const TERR={
     d:'Рештки чужих сітей тягнуться в туман. У них заплуталися ті, кого забрала Мла.',
     z:['Край сітей','Плутанина сітей','Засідка в сітях'],z3d:'Глибше в сітях хтось чекає, поки ти підійдеш.',
     first:[()=>add('lore',1),()=>giveI('net')],win3(){giveI('net',2);add('lore',10);return'Сіті порожні. Дві ще цілі — згодяться в бою. І записи про те, як Мла ховається у воді.'}},
-  mist:{n:'Межа Мли',sc:'',pos:[150,62],open:()=>!!s.floors.gallery&&!!s.f.drown1,gate:'Після відновлення оглядової й першої зустрічі з утопленим.',
+  mist:{n:'Межа Мли',sc:'',pos:[150,96],open:()=>!!s.floors.gallery&&!!s.f.drown1,gate:'Після відновлення оглядової й першої зустрічі з утопленим.',
     deep:()=>!!s.f.siege1,deepGate:'Глибше — після першої облоги маяка.',pop:25*60,
     d:'Там, де туман стоїть над водою, з нього виходять утоплені.',
     z:['Край туману','Туманна смуга','Осередок Мли'],z3d:'У самій глибині смуги туман густішає навколо чогось живого.',
@@ -110,15 +110,17 @@ function oneGo(id){const O=ONEOFF[id];if(!O||s.cb||s.raid||!O.ok()||(s.oneoff||{
 function oneWin(id){s.oneoff=Object.assign(s.oneoff||{},{[id]:1});return ONEOFF[id].win()}
 
 /* ---- сцени: точки входу й картки ---- */
-function terrArt(id){const b=pbuf(30,22),P=(x,y,c)=>pset(b,x,y,c);
-  if(id==='pools'||id==='rift'){prect(b,2,14,26,6,'v');prect(b,4,15,8,3,'w');prect(b,16,16,9,2,'w');for(const x of[8,20])pset(b,x,13,'i');P(9,12,'i');P(21,12,'i')}
-  else if(id==='nests'){prect(b,0,12,30,10,'5');prect(b,2,10,12,3,'6');for(let x=4;x<12;x+=2)P(x,9,'d');pline(b,17,4,20,3,'6');pline(b,20,3,23,4,'6');P(20,4,'u')}
-  else if(id==='wrecks'){prect(b,0,16,30,6,'w');pline(b,4,6,10,17,'d');pline(b,8,5,15,17,'c');prect(b,16,12,8,5,'d');P(19,11,'i');P(22,11,'i')}
-  else if(id==='stash'||id==='cargo'){prect(b,6,8,10,10,'d');prect(b,6,8,10,1,'c');prect(b,17,11,8,7,'c');pline(b,20,18,27,18,'9');P(26,17,'a');P(27,17,'0')}
-  else if(id==='nets'){for(let x=2;x<28;x+=4)pline(b,x,4,x+3,20,'6');for(let y=6;y<20;y+=4)pline(b,2,y,28,y-1,'6');P(14,10,'5');P(15,10,'5')}
-  else if(id==='mist'){for(let y=4;y<20;y++)for(let x=0;x<30;x++)if((x*7+y*13)%9<3)P(x,y,y<10?'5':'6');prect(b,13,10,3,8,'5');P(14,9,'U')}
-  else if(id==='tracks'){for(const[x,y]of[[4,18],[8,15],[12,17],[16,14],[20,16],[24,13]]){P(x,y,'v');P(x+1,y,'v')}prect(b,0,19,30,3,'w')}
-  else if(id==='night'){prect(b,0,18,30,4,'w');prect(b,12,6,5,12,'5');P(13,8,'U');P(15,8,'U');pline(b,20,4,23,3,'6')}
+function terrArt(id){const b=pbuf(30,22),P=(x,y,c)=>pset(b,x,y,c),E=(cx,cy,rx,ry,c)=>{for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)P(x,y,c)};
+  if(id==='pools')return shfObj3('poolcrab');
+  if(id==='nests'){E(15,17,14,5,'9');E(15,16,12,3,'a');E(10,12,5,2,'d');E(10,11,4,1,'e');P(9,11,'7');P(11,11,'7');E(21,8,3,2,'6');P(19,8,'7');P(24,7,'g');pline(b,18,6,22,5,'5')}
+  else if(id==='wrecks'){E(15,18,15,4,'3');E(15,18,12,2,'4');pline(b,5,6,11,18,'c');pline(b,6,6,12,18,'d');pline(b,13,5,17,18,'d');pline(b,14,5,18,18,'e');E(22,15,3,2,'j');P(20,13,'i');P(24,13,'i')}
+  else if(id==='stash'||id==='cargo'){prect(b,4,8,9,10,'d');prect(b,4,8,9,1,'e');prect(b,4,12,9,1,'c');E(20,14,5,4,'d');pline(b,16,12,24,12,'c');pline(b,16,16,24,16,'c');
+    E(13,19,3,1.4,'9');P(10,19,'a');P(16,18,'0');pline(b,16,20,19,20,'m')}
+  else if(id==='nets'){for(let x=3;x<28;x+=4)pline(b,x,3,x+2,20,'5');for(let y=5;y<20;y+=4)pline(b,2,y,28,y+1,'5');E(8,6,1.4,1.4,'j');E(22,9,1.4,1.4,'j');E(15,15,2,3,'2');P(14,13,'h')}
+  else if(id==='mist'){for(let y=3;y<21;y++)for(let x=0;x<30;x++)if((x*7+y*13)%9<4)P(x,y,y<11?'6':'5');E(15,13,2.4,6,'2');P(14,10,'h');P(16,10,'h')}
+  else if(id==='rift'){E(15,15,14,6,'9');E(15,14,12,4,'a');pline(b,6,9,14,16,'0');pline(b,14,16,22,10,'0');E(16,13,2,1.4,'j');pline(b,12,11,8,8,'j')}
+  else if(id==='tracks'){prect(b,0,17,30,5,'b');for(const[x,y]of[[4,15],[8,12],[12,14],[16,11],[20,13],[24,10]]){E(x,y,1.4,2,'3');P(x,y-2,'3')}}
+  else if(id==='night'){E(15,19,15,3,'3');E(15,11,4,7,'1');E(15,6,3,3,'1');P(14,6,'h');P(16,6,'h');pline(b,22,4,25,3,'6');pline(b,25,3,28,4,'6')}
   return b}
 function terrHS(parent,W,H){let h='';const CH=(id,k,ix,o)=>ob(k,'bpop',ix,obURL('tz3:'+id,()=>HI(()=>terrArt(id))()),o.pos[0],o.pos[1],W,H,o.n,`<b>${o.n}</b><br>${o.d}`,{pulse:1});
   for(const id in TERR){const T=TERR[id];if(T.sc!==parent||!terrVisible(id))continue;h+=CH(id,'tz:'+id,'tz:'+id,T)}
@@ -134,3 +136,6 @@ function terrPopHTML(pid){const head=(n)=>`<div class="bpop" role="dialog" aria-
     return`<div class="terr-row"><b>${z===3?'III':z===2?'II':'I'}. ${nm}</b>${cnt} ${st}<br><span class="m">${z===3?(hidden3?'Щось ховається в самій глибині.':o.done?'Тут уже порожньо. Нагороду отримано.':T.z3d+' Одноразова сутичка, без поспіху: приплив і час тут не важать.'):''}${why&&!(z===3&&o.done)?' '+why:''}</span>
       ${z===3&&o.done?'':`<div class="act">${btn('До бою','terrGo',id+':'+z,{ok:()=>!terrWhy(id,z)&&!s.cb})}</div>`}</div>`};
   return head(T.n)+`<p class="m">${T.d}</p>${row(1)}${row(2)}${row(3)}<p class="m">Території не обов’язкові. Популяція перших двох зон відновлюється з часом; поразка чи відступ не зараховуються.</p></div>`}
+// Доступний список дій (клавіатура, читач екрана): ті самі картки, що й точки на сцені.
+function terrList(sc){let h='';for(const id in TERR)if(TERR[id].sc===sc&&terrVisible(id))h+=`<div class="act">${btn(TERR[id].n,'bpop','tz:'+id)}</div>`;
+  for(const id in ONEOFF){const O=ONEOFF[id];if(O.sc===sc&&O.ok()&&!(s.oneoff||{})[id])h+=`<div class="act">${btn(O.n,'bpop','tz:o:'+id)}</div>`}return h}
