@@ -171,7 +171,7 @@ function startFight(encId,win){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFig
   if(E0.palis)s.cb.map=s.cb.map.map((r,y)=>r.split('').map((ch,x)=>E0.palis.some(q=>q[0]===x&&q[1]===y)&&ch==='.'?'+':ch).join(''));
   if(E0.traps)s.cb.traps=E0.traps.map(([x,y])=>({x,y}));if(E0.bell)s.cb.ap+=2;
   if(!DR&&st('stealth')>=2&&Math.random()<0.06*st('stealth')){s.cb.hidden=1;if(s.h.ft.shadow){s.cb.ap+=2;cbLog('Тінь: +2 ОД за непомітний початок бою.')}cbLog('Ти підкрався непомітно: вороги тебе ще не бачать, а перший удар буде критичним.')}
-  beltStart(s.cb);foresight(s.cb);foePlanAll(s.cb);dirty=1}
+  beltStart(s.cb);foresight(s.cb);foePlanAll(s.cb);foeLesson(s.cb);dirty=1}
 function fxP(e,adv){const c=s.cb;if(!c)return;c.fx=c.fx||[];c.fxt=c.fxt||0;e.at=c.fxt;c.fx.push(e);c.fxt+=adv||0}
 function addFire(c,x,y){c.fire=c.fire||[];const cand=[[x,y],...[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].sort(()=>Math.random()-.5).slice(0,2).map(([dx,dy])=>[x+dx,y+dy])];
   for(const[fx,fy]of cand){const tt=tileAt(c.a,fx,fy);if(solid(tt)||tt==='~'||tt==='#')continue;const f=c.fire.find(q=>q.x===fx&&q.y===fy);if(f)f.t=3;else c.fire.push({x:fx,y:fy,t:3})}}
@@ -423,6 +423,7 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   else if(a==='c_sel'){if(validTarget(c.u[+i]))c.sel=+i}
   else if(a==='c_menu')c.menu=c.menu===i?'':i;
   else if(a==='c_help'&&tutReady(i)&&i.startsWith('tac'))c.help=c.help===i?'':i;
+  else if(a==='c_lesson')c.lesson='';
   else if(a==='c_spend'&&focusOpen()&&FOCUS_COSTS.includes(+i)&&+i<=focusValue(c))c.focusSpend=+i;
   else if(a==='c_focus'&&focusOpen()&&c.ap>=1&&focusValue(c)<focusMax(c)){c.ap--;focusAdd(c,FOCUS.concentrate);cbLog('Ти зосереджуєшся.')}
   else if(a==='c_will')useWill(i);
@@ -595,7 +596,7 @@ function endTurn(){const c=s.cb;c.eAnim=1;c.stancePhase=null;c.sand=0;c.wrap=0;c
   envTurn(c);if(c.poison>0){const pz=poisonTick();c.poison--;s.h.hp-=pz;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+pz,k:'hurt'},80);cbLog('Отрута пече: −'+pz+' здоров’я.')}if(!surv()){cbEnd('lose');return}
   if(!alive(c).length){cbEnd('win');return}
   for(const k in c.cds)if(c.cds[k]>0&&c.cds[k]<99)c.cds[k]--;
-  c.guard=0;c.guardSh=0;c.cover=0;c.mvPaid=0;c.dodges=0;c.dodgeRank=0;c.stancePhase=null;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?Math.max(0,(trainedFour('con')?1:2)-unwrapV()):0))+(c.dodgeAP||0);c.dodgeAP=0;foresight(c);foePlanAll(c);selU();fxTurnStart(c)}
+  c.guard=0;c.guardSh=0;c.cover=0;c.mvPaid=0;c.dodges=0;c.dodgeRank=0;c.stancePhase=null;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?Math.max(0,(trainedFour('con')?1:2)-unwrapV()):0))+(c.dodgeAP||0);c.dodgeAP=0;foresight(c);foePlanAll(c);c.lesson='';foeLesson(c);selU();fxTurnStart(c)}
 let lastCb=null;
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];g.push(...wmWin(c));
@@ -611,6 +612,8 @@ function finishWin(w){let m='';
     const br=[...new Set(c.broken||[])];s.dmgB=s.dmgB||{};for(const b of br)s.dmgB[b]=1;
     m=`${s.f.siege1?'':'Перша облога витримана. '}Мла відкочується від маяка. На піску лишилося те, що принесли нападники.${br.length?` Але зламано: ${br.map(b=>BD.find(x=>x.id===b).n.toLowerCase()).join(', ')}. Полагодь у вкладці «Вогнище».`:''}${c.stolen&&Object.keys(c.stolen).length?` Злодії винесли ${costTxt(c.stolen)}.`:''}`;raidEnd();say(m,'fight');s.c.raids=(s.c.raids||0)+1;if(s.c.raids===1||s.c.raids%5===0)mom('raid',s.c.raids===1?'Перша облога':`Відбито ${s.c.raids}-й набіг`,'Мла відкотилася від маяка, не взявши його.',{t:'scene',id:'shore'})}
   else if(w&&w.indexOf('S:')===0){m=shfWin(w.slice(2));say(m,'fight')}
+  else if(w&&w.indexOf('T:')===0){const[,id,z]=w.split(':');m=terrWin(id,+z);if(m)say(m,'fight')}
+  else if(w&&w.indexOf('O:')===0){m=oneWin(w.slice(2));say(m,'fight')}
   else if(w&&w.indexOf('L:')===0){const id=w.slice(2),A=findA(id);trustAct(id);const dr=thrOn()?thrDrop(A.fight,A.once||ENC[A.fight].boss):0;if(dr)s.threat=Math.max(0,(s.threat||0)-dr);if(A.once)s.done[id]=1;m=A.win&&A.win();if(dr&&(s.threat||0)>=0)m=(m||'')+` <span class="m">Мла відступила від маяка на ${dr}.</span>`;say(m,'find');relicFor(A.fight)}
   tacticalProgress();dirty=1;return m}
 function lose(persist=true){const c=s.cb,lost=Math.floor(s.r.coin*0.2);s.r.coin-=lost;s.h.hp=Math.max(1,Math.round(maxHP()*0.3));s.cb=null;s.at='';

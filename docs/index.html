@@ -5649,7 +5649,7 @@ function startFight(encId,win){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFig
   if(E0.palis)s.cb.map=s.cb.map.map((r,y)=>r.split('').map((ch,x)=>E0.palis.some(q=>q[0]===x&&q[1]===y)&&ch==='.'?'+':ch).join(''));
   if(E0.traps)s.cb.traps=E0.traps.map(([x,y])=>({x,y}));if(E0.bell)s.cb.ap+=2;
   if(!DR&&st('stealth')>=2&&Math.random()<0.06*st('stealth')){s.cb.hidden=1;if(s.h.ft.shadow){s.cb.ap+=2;cbLog('Тінь: +2 ОД за непомітний початок бою.')}cbLog('Ти підкрався непомітно: вороги тебе ще не бачать, а перший удар буде критичним.')}
-  beltStart(s.cb);foresight(s.cb);foePlanAll(s.cb);dirty=1}
+  beltStart(s.cb);foresight(s.cb);foePlanAll(s.cb);foeLesson(s.cb);dirty=1}
 function fxP(e,adv){const c=s.cb;if(!c)return;c.fx=c.fx||[];c.fxt=c.fxt||0;e.at=c.fxt;c.fx.push(e);c.fxt+=adv||0}
 function addFire(c,x,y){c.fire=c.fire||[];const cand=[[x,y],...[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].sort(()=>Math.random()-.5).slice(0,2).map(([dx,dy])=>[x+dx,y+dy])];
   for(const[fx,fy]of cand){const tt=tileAt(c.a,fx,fy);if(solid(tt)||tt==='~'||tt==='#')continue;const f=c.fire.find(q=>q.x===fx&&q.y===fy);if(f)f.t=3;else c.fire.push({x:fx,y:fy,t:3})}}
@@ -5901,6 +5901,7 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   else if(a==='c_sel'){if(validTarget(c.u[+i]))c.sel=+i}
   else if(a==='c_menu')c.menu=c.menu===i?'':i;
   else if(a==='c_help'&&tutReady(i)&&i.startsWith('tac'))c.help=c.help===i?'':i;
+  else if(a==='c_lesson')c.lesson='';
   else if(a==='c_spend'&&focusOpen()&&FOCUS_COSTS.includes(+i)&&+i<=focusValue(c))c.focusSpend=+i;
   else if(a==='c_focus'&&focusOpen()&&c.ap>=1&&focusValue(c)<focusMax(c)){c.ap--;focusAdd(c,FOCUS.concentrate);cbLog('Ти зосереджуєшся.')}
   else if(a==='c_will')useWill(i);
@@ -6073,7 +6074,7 @@ function endTurn(){const c=s.cb;c.eAnim=1;c.stancePhase=null;c.sand=0;c.wrap=0;c
   envTurn(c);if(c.poison>0){const pz=poisonTick();c.poison--;s.h.hp-=pz;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+pz,k:'hurt'},80);cbLog('Отрута пече: −'+pz+' здоров’я.')}if(!surv()){cbEnd('lose');return}
   if(!alive(c).length){cbEnd('win');return}
   for(const k in c.cds)if(c.cds[k]>0&&c.cds[k]<99)c.cds[k]--;
-  c.guard=0;c.guardSh=0;c.cover=0;c.mvPaid=0;c.dodges=0;c.dodgeRank=0;c.stancePhase=null;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?Math.max(0,(trainedFour('con')?1:2)-unwrapV()):0))+(c.dodgeAP||0);c.dodgeAP=0;foresight(c);foePlanAll(c);selU();fxTurnStart(c)}
+  c.guard=0;c.guardSh=0;c.cover=0;c.mvPaid=0;c.dodges=0;c.dodgeRank=0;c.stancePhase=null;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?Math.max(0,(trainedFour('con')?1:2)-unwrapV()):0))+(c.dodgeAP||0);c.dodgeAP=0;foresight(c);foePlanAll(c);c.lesson='';foeLesson(c);selU();fxTurnStart(c)}
 let lastCb=null;
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];g.push(...wmWin(c));
@@ -6089,6 +6090,8 @@ function finishWin(w){let m='';
     const br=[...new Set(c.broken||[])];s.dmgB=s.dmgB||{};for(const b of br)s.dmgB[b]=1;
     m=`${s.f.siege1?'':'Перша облога витримана. '}Мла відкочується від маяка. На піску лишилося те, що принесли нападники.${br.length?` Але зламано: ${br.map(b=>BD.find(x=>x.id===b).n.toLowerCase()).join(', ')}. Полагодь у вкладці «Вогнище».`:''}${c.stolen&&Object.keys(c.stolen).length?` Злодії винесли ${costTxt(c.stolen)}.`:''}`;raidEnd();say(m,'fight');s.c.raids=(s.c.raids||0)+1;if(s.c.raids===1||s.c.raids%5===0)mom('raid',s.c.raids===1?'Перша облога':`Відбито ${s.c.raids}-й набіг`,'Мла відкотилася від маяка, не взявши його.',{t:'scene',id:'shore'})}
   else if(w&&w.indexOf('S:')===0){m=shfWin(w.slice(2));say(m,'fight')}
+  else if(w&&w.indexOf('T:')===0){const[,id,z]=w.split(':');m=terrWin(id,+z);if(m)say(m,'fight')}
+  else if(w&&w.indexOf('O:')===0){m=oneWin(w.slice(2));say(m,'fight')}
   else if(w&&w.indexOf('L:')===0){const id=w.slice(2),A=findA(id);trustAct(id);const dr=thrOn()?thrDrop(A.fight,A.once||ENC[A.fight].boss):0;if(dr)s.threat=Math.max(0,(s.threat||0)-dr);if(A.once)s.done[id]=1;m=A.win&&A.win();if(dr&&(s.threat||0)>=0)m=(m||'')+` <span class="m">Мла відступила від маяка на ${dr}.</span>`;say(m,'find');relicFor(A.fight)}
   tacticalProgress();dirty=1;return m}
 function lose(persist=true){const c=s.cb,lost=Math.floor(s.r.coin*0.2);s.r.coin-=lost;s.h.hp=Math.max(1,Math.round(maxHP()*0.3));s.cb=null;s.at='';
@@ -6374,6 +6377,33 @@ function foeApTxt(u){return u.ai&&foeUIOpen('foeAP')?`ОД ${foeAP(u)}`:''}
 function foePlanSvg(c,VX,VY){let h='';if(!foeUIOpen('foeAP'))return h;for(const[u,r]of foeSim(c)){let x0=u.x,y0=u.y;
   for(const st of r.plan.steps){if(st.t==='mv'){h+=`<line class="fplan" x1="${VX(x0)}" y1="${VY(y0)}" x2="${VX(st.x)}" y2="${VY(st.y)}"/>`;x0=st.x;y0=st.y}
     if(st.t==='atk'&&st.a==='dive')h+=`<circle class="fzone" cx="${VX(st.tx)}" cy="${VY(st.ty)}" r="4.2"/>`}}return h}
+
+/* ---- бестіарій: зустріч → опис; перемога → характерні дії; спостереження (3 перемоги) → поведінка;
+   дослідження родини → слабкі сторони. Без чисел моралі. ---- */
+const BEST_WEAK={crab:'Весло перевертає краба в панцирі, сокира збиває його зі стійки. Після подвійного затиску панцирний краб на мить розкривається.',
+  gull:'Праща б’є птахів удвічі. Чайки атакують наскоком — стань біля каменя, щоб їм було де розвернутися лише з одного боку.',
+  silent:'Пацюки сміливі лише зграєю: без своїх і без ватажка швидко ламаються.',
+  fog:'Утоплені важкі: не зрушиш і не звалиш, зате збиваєш їм зосередження. Страху не знають — тільки сила й відстань.'};
+function bestCard(k){const e=EN[k],P=FOE[k],n=s.kills[k]||0,fam=FAM[k]||k,R=s.rs&&s.rs['a_'+fam];
+  const acts=[P.a,...Object.values(P.sp||{})].map(a=>`<span class="habit">${a.n.toLowerCase()}${a.dmg?' '+a.dmg:''}</span>`).join('');
+  const beh=P.mor==null?'Безстрашний: мораль на нього не діє.':[P.pack?'Тримається зграї.':'',P.hitRun?'Б’є наскоком і відлітає.':'',P.leader?'Підбадьорює своїх.':'','Лякається, коли гинуть свої чи рани тяжкі; у паніці тікає.'].filter(Boolean).join(' ');
+  return`<div class="card"><div class="pcard">${pimg(sprURL(k),64,64,'',e.n)}<div><b class="foe">${e.n}</b><span class="m">${e.d}</span></div></div>
+    ${n?`<div class="stats"><span>здоров’я<b>${e.hp}</b></span><span>броня<b>${e.arm}</b></span><span>ухилення<b>${e.eva}%</b></span><span>ОД<b>${P.ap}</b></span></div><div>${acts}</div>`:'<p class="m">Переможи, щоб роздивитися, як він б’ється.</p>'}
+    ${n>=3?`<p class="m">Поведінка: ${P.roles.join(', ')}. ${beh}</p>`:n?'<p class="m">Поведінку видно після кількох сутичок.</p>':''}
+    ${R?`<p class="m">Слабкі сторони: ${BEST_WEAK[fam]||''}</p>`:''}
+    ${k==='drowned'&&s.bstNote?.mla?'<p class="m">Записи з Осередку Мли: утоплені виходять там, де туман стоїть найщільніше, і не відступають.</p>':''}
+    <p class="m" style="margin:6px 0 0">Переможено: ${n}</p></div>`}
+
+/* ---- поступове навчання: урок до першого застосування, одна новинка на старті й ще одна з другого ходу ---- */
+const FOE_VAR=['crabArm','crabLong','gullDive','ratSwift','ratBig','drownedNet'];
+function foeLessonFor(c){const L=c.u.filter(u=>u.ai&&u.hp>0),seen=s.tutSeen||{};if(!L.length)return'';
+  const want=[['foeAP',true],['foeFocus',seen.foeAP&&L.some(u=>EN[u.t].fly)],['foeBreak',seen.foeAP&&!!s.f.zinovii],
+    ['foeMorale',seen.foeAP&&L.filter(u=>!foeFearless(u)).length>=2],['foeResist',seen.foeAP&&L.some(u=>foeFearless(u)||foeCtl(u)==='heavy')],
+    ['foeKinds',seen.foeAP&&L.some(u=>FOE_VAR.includes(u.t)||u.trait)]];
+  for(const[k,ok]of want)if(ok&&!seen[k])return k;return''}
+function foeLesson(c){if(!c||c.lessonN>=2||c.lesson)return;const k=foeLessonFor(c);if(!k)return;
+  s.tutSeen=s.tutSeen||{};s.tutSeen[k]=1;c.lesson=k;c.lessonN=(c.lessonN||0)+1;foeSimMemo=null}
+const foeLessonHTML=c=>c.lesson&&TUT[c.lesson]?`<div class="cb-lesson" role="note"><h3>Нове: ${TUT[c.lesson].n}</h3>${TUT[c.lesson].body}<div class="act">${btn('Зрозуміло','c_lesson','')}</div></div>`:'';
 /* ============ LOCATIONS LOGIC ============ */
 function snap(){return{r:Object.assign({},s.r),inv:Object.assign({},s.inv),xp:totXP()}}
 function totXP(){let t=s.h.xp;for(let l=1;l<s.h.lvl;l++)t+=need(l);return t}
@@ -6735,8 +6765,6 @@ Object.assign(ENC,{
   drown1:{a:'shore',h:[1,3],e:[['drowned',7,1]]}});
 EN.rat.pack=1;EN.rat.d='Сірий, жирний і сміливий, поки їх багато: кожен сусід-пацюк додає йому зухвалості.';
 const SHF={
-  poolcrab:{n:'Краби в калюжах',d:'Між камінням ворушаться панцирі. Краби ховаються в них — бий, коли розкриються.',
-    lowWater:true,ok:()=>s.f.crab1&&!s.f.fordDone,gap:360,win(){add('fish',3);return'Краби лежать догори черевом. Буде юшка.'}},
   gullrack:{n:'Чайки над рибою',get d(){return (s.f.dryRack?'Зграя кружляє над сушарнею.':'Зграя кружляє над уловом на березі.')+' Чайки пікірують з усіх боків.'},once:1,
     ok:()=>s.f.crab1&&s.floors.work&&(s.f.dryHung||((noGap()||s.b.smoke||(s.bdSeen||{}).smoke)&&s.r.fish>=8))&&!!(s.eq||{}).weapon,win(){add('fish',6);xp(20);return'Зграя розлітається з криком. Риба ціла.'}},
   zinovii:{n:'Людина на уламку щогли',npc:1,d:'Хвилі несуть до берега уламок щогли, а на ньому хтось ворушиться. Живий!',once:1,
@@ -6776,7 +6804,6 @@ function shfTick(){
     if(F.once&&s.f[id]){if(returning)delete s.shfDeferred[id];continue}
     if(!returning&&F.gap&&now-(s.shfT[id]||0)<F.gap*1000)continue;
     if((!s.shfT[id]&&!returning&&!novCan())||!shfReady(id))continue;
-    if(id==='poolcrab'&&Math.random()>.15)continue;
     s.shf=id;s.shfCyc=F.lowWater?tideCyc(now):null;dirty=1;
     if(!returning&&!s.shfT[id])novMark();
     s.shfT[id]=now;
@@ -6806,6 +6833,140 @@ globalThis.shfObj3=HI(shfObj3);
 function shoreFightHS(W,H){const id=shfVisible();if(!id)return'';const F=SHF[id],pos=F.pos||{poolcrab:[105,80],gullrack:s.f.dryRack?[143,78]:[132,82],drown1:[96,60],zinovii:[204,54],horpyna:[204,54]}[id]||[110,70];
   const tip=F.tip||(F.npc?'Натисни, щоб допомогти.':F.lowWater?'Натисни, щоб битися. Краби виходять на відпливі.':'Натисни, щоб битися. Можна й почекати: нікуди не дінуться.');
   return ob('shf:'+id,'shfgo',shfActionId(id),obURL('shf3:'+id,()=>shfObj3(id)),pos[0],pos[1],W,H,F.n,`<b>${F.n}</b><br>${F.d}<br><span class="m">${tip}</span>`,{pulse:1,always:1,cls:'bite',inner:'<i class="bang">!</i>'})}
+/* ============ P4.8.5: БОЙОВІ ТЕРИТОРІЇ ЕТАПУ I ТА ОДНОРАЗОВІ СУТИЧКИ (#219, рішення 7529146142) ============
+   Шість територій на чинних сценах: точка входу відкриває картку трьох зон. I і II — повторювані, зі спільним
+   відновленням популяції на територію (приплив або час); II — після 2 перемог у I; III — після 3 перемог у I та 2 у II,
+   одноразова, без таймера й припливу, нагорода рівно раз. Поразка й відступ не зараховуються. Жодна зона не потрібна
+   сюжету. Повторний досвід I/II ×0,35, перша спроба кожної зони — повний. Матеріали — за фактично переможеними.
+   Робочі числа — до P4.8.10. */
+Object.assign(ENC,{
+  t_pools1:{a:'pools',h:[1,3],e:[['crab',7,2],['crab',8,4]]},
+  t_pools2:{a:'pools',h:[1,3],e:[['crab',7,2],['crab',8,4],['crabArm',9,3]]},
+  t_pools3:{a:'pools',h:[1,3],noQuick:1,e:[['crab',7,2],['crab',8,4],['crab',8,5],['crabArm',9,3]]},
+  t_nests1:{a:'rack',h:[1,3],e:[['gull',8,1],['gull',9,4]]},
+  t_nests2:{a:'rack',h:[1,3],e:[['gull',8,1],['gull',9,4],['gullDive',10,2]]},
+  t_nests3:{a:'rack',h:[1,3],noQuick:1,e:[['gull',8,1],['gull',9,4],['gull',9,5],['gullDive',10,2]]},
+  t_wrecks1:{a:'shoal',h:[1,3],e:[['crab',7,2],['crab',8,4]]},
+  t_wrecks2:{a:'shoal',h:[1,3],e:[['crabArm',8,3],['crabLong',7,2]]},
+  t_wrecks3:{a:'shoal',h:[1,3],noQuick:1,e:[['crabArm',8,3],['crabLong',7,2],['crabLong',9,5]]},
+  t_stash1:{a:'store',h:[1,3],e:[['rat',7,2],['rat',8,4]]},
+  t_stash2:{a:'store',h:[1,3],e:[['rat',7,2],['ratSwift',8,4],['ratBig',9,1]]},
+  t_stash3:{a:'store',h:[1,3],noQuick:1,e:[['ratBig',8,3],['rat',7,2],['rat',6,5],['ratSwift',9,1]]},
+  t_nets1:{a:'shore',h:[1,3],e:[['drowned',8,3]]},
+  t_nets2:{a:'shore',h:[1,3],e:[['drowned',8,3],['drownedNet',9,5]]},
+  t_nets3:{a:'shore',h:[1,3],noQuick:1,e:[['drowned',7,3],['drowned',8,5],['drownedNet',9,2]]},
+  t_mist1:{a:'isle',h:[1,3],e:[['drowned',8,1],['drowned',9,4]]},
+  t_mist2:{a:'isle',h:[1,3],e:[['drowned',8,1],['drowned',9,4],['drownedNet',6,5]]},
+  t_mist3:{a:'isle',h:[1,3],noQuick:1,e:[['drowned',8,1],['drowned',9,4],['drowned',9,2],['drownedNet',6,5]]},
+  o_rift:{a:'pools',h:[1,3],noQuick:1,e:[['crab',7,2],['crabLong',8,4]]},
+  o_cargo:{a:'store',h:[1,3],noQuick:1,e:[['ratSwift',7,2],['ratSwift',8,4]]},
+  o_tracks:{a:'shore',h:[1,3],noQuick:1,e:[['drowned',8,3],['crab',7,5]]},
+  o_night:{a:'shore',h:[1,3],noQuick:1,e:[['drowned',8,3],['drowned',9,5],['gull',7,1]]},
+});
+// Еліта: лише після Горпини, у II/III, одна на бій. До Горпини III йде спеціалізованим звичайним складом.
+const TERR_ELITE={pools:[3,'hard'],nests:[3,'leader'],wrecks:[1,'hard'],stash:[0,'hard'],nets:[2,'hard'],mist:[0,'fury']};
+const TERR_ELITE2={pools:[2,'swift'],nests:[2,'swift'],wrecks:[0,'wary'],stash:[2,'swift'],nets:[1,'hard'],mist:[2,'hard']};
+const TIDE_POP='tide';
+const TERR={
+  pools:{n:'Прибережні калюжі',sc:'',pos:[105,80],open:()=>!!s.f.crab1,gate:'Після першої сутички з крабом.',pop:TIDE_POP,
+    d:'Між камінням на відпливі ворушаться краби. Глибші калюжі тримають важчих.',
+    z:['Мілкі калюжі','Глибокі калюжі','Лігво старого краба'],z3d:'Під плоским каменем живе стара родина крабів. Вони не пустять без бою.',
+    first:[()=>add('fish',2),()=>add('fish',2)],win3(){giveI('cshell',4);odd('oldClaw');return'Лігво спорожніло. Між панцирями лежить велетенська стара клешня.'}},
+  nests:{n:'Скелясті гнізда',sc:'',pos:[262,62],open:()=>!!s.f.zinovii,gate:'Після порятунку Зиновія.',pop:15*60,
+    d:'Під скелями — чаячі гнізда. Зграя боронить їх від кожного, хто підійде.',
+    z:['Підніжжя скель','Гніздовий карниз','Захист гнізда'],z3d:'Найстаріше гніздо стереже ціла зграя з ватажком.',
+    first:[()=>add('prov',1),()=>add('prov',1)],win3(){add('prov',6);giveI('feather',3);odd('rarePlume');return'Зграя розлітається. У гнізді — яйця й рідкісне сиве перо.'}},
+  wrecks:{n:'Затоплені уламки',sc:'deck',pos:[34,104],open:()=>!!s.localProgress.deck?.openHatch,gate:'Після того, як відчиниш люк «Мартина».',pop:TIDE_POP,
+    d:'Затоплена корма «Мартина» оголюється на відпливі. Краби облюбували розбитий вантаж.',
+    z:['Мілина біля корми','Затоплений трюм','Охоронці вантажу'],z3d:'Біля розбитого ящика тримаються найбільші краби уламків.',
+    first:[()=>add('scrap',3),()=>add('scrap',3)],win3(){return terrComponent()}},
+  stash:{n:'Пацючі сховища',sc:'deck',pos:[188,122],open:()=>!!s.f.rats,gate:'Після того, як очистиш трюм «Мартина».',pop:15*60,
+    d:'У нижніх сховищах «Мартина» — інші пацюки, не ті, що були в трюмі.',
+    z:['Бічні комори','Нижні сховища','Гніздо великої зграї'],z3d:'Найглибше сховище — гніздо великої зграї з ватажком.',
+    first:[()=>add('prov',2),()=>add('prov',2)],win3(){add('prov',8);add('scrap',6);return'Гніздо порожнє. Пацюки стягнули сюди чималий запас провізії й брухту.'}},
+  nets:{n:'Покинуті сіті',sc:'',pos:[52,96],open:()=>!!s.f.horpyna,gate:'Після того, як Горпина розповість про свій хутір.',pop:20*60,
+    d:'Рештки чужих сітей тягнуться в туман. У них заплуталися ті, кого забрала Мла.',
+    z:['Край сітей','Плутанина сітей','Засідка в сітях'],z3d:'Глибше в сітях хтось чекає, поки ти підійдеш.',
+    first:[()=>add('lore',1),()=>giveI('net')],win3(){giveI('net',2);add('lore',10);return'Сіті порожні. Дві ще цілі — згодяться в бою. І записи про те, як Мла ховається у воді.'}},
+  mist:{n:'Межа Мли',sc:'',pos:[150,62],open:()=>!!s.floors.gallery&&!!s.f.drown1,gate:'Після відновлення оглядової й першої зустрічі з утопленим.',
+    deep:()=>!!s.f.siege1,deepGate:'Глибше — після першої облоги маяка.',pop:25*60,
+    d:'Там, де туман стоїть над водою, з нього виходять утоплені.',
+    z:['Край туману','Туманна смуга','Осередок Мли'],z3d:'У самій глибині смуги туман густішає навколо чогось живого.',
+    first:[()=>add('lore',2),()=>add('lore',2)],win3(){add('lore',15);odd('mlaCore');s.bstNote=Object.assign(s.bstNote||{},{mla:1});return'Туман розступається. На мокрому камені лишилася холодна грудка, що світиться зсередини.'}},
+};
+// Одноразові знахідки III — видимі дивини з описом; не продаються й не витрачаються. Застосування — у наступних підетапах.
+Object.assign(OD,{
+  oldClaw:{n:'Клешня старого краба',d:'Завбільшки з долоню, тверда, як камінь. Зберігай: колись знадобиться.'},
+  rarePlume:{n:'Рідкісне сиве перо',d:'Перо ватажка зграї. Легке й міцне, не схоже на звичайне чаяче.'},
+  mlaCore:{n:'Холодна грудка Мли',d:'Світиться зсередини й не нагрівається в долоні. Що це — ще треба зрозуміти.'},
+});
+// Компонент зброї для уламків: для активної ближньої зброї, якого ще немає; інакше — запасний ресурс.
+function terrComponent(){const w=meleeW(),M=w?Object.keys(IT).filter(m=>IT[m].mod&&IT[m].mod.for.includes(w)&&!has(m)&&modOf(w)!==m):[];
+  if(M.length){giveI(M[0]);return`У розбитому ящику — справний ${IT[M[0]].n.toLowerCase()}. Саме для твоєї зброї.`}
+  add('scrap',12);add('tar',2);return'У розбитому ящику — ковальський брухт і смола.'}
+
+/* Одноразові сутички поза територіями (без часу, чекають гравця). */
+const ONEOFF={
+  rift:{n:'Кам’яна розколина',sc:'',pos:[72,40],ok:()=>!!s.f.crab1&&!!s.floors.work,d:'У розколині між валунами застряг довгоклешневий краб, а поруч — його сусід.',win(){add('scrap',3);return'Розколина вільна.'}},
+  cargo:{n:'Покинутий вантаж',sc:'deck',pos:[96,30],ok:()=>!!s.f.rats,d:'Біля розбитих бочок шарудять двоє худих пацюків.',win(){add('prov',3);return'У бочках лишилася провізія.'}},
+  tracks:{n:'Сліди з води',sc:'',pos:[180,92],ok:()=>!!s.f.drown1,d:'Мокрі сліди виходять із моря й губляться між камінням. Хтось іще вийшов із туману.',win(){add('lore',2);return'Ще один утоплений повернувся в пісок.'}},
+  night:{n:'Нічний напад',sc:'',pos:[222,96],ok:()=>!!s.f.siege1,d:'Після облоги біля води лишилися ті, хто не відступив разом із Млою.',win(){add('fish',4);return'Берег знову тихий.'}},
+};
+
+const terrS=id=>{s.terr=s.terr&&typeof s.terr==='object'?s.terr:{};const o=s.terr[id]=s.terr[id]||{};for(const k of['w1','w2'])o[k]=Math.max(0,Math.floor(Number(o[k])||0));return o};
+const terrPopReady=id=>{const T=TERR[id],o=terrS(id);return T.pop===TIDE_POP?tideLow()&&tideCyc()>=(o.cyc||0):Date.now()>=(o.next||0)};
+function terrWhy(id,z){const T=TERR[id],o=terrS(id);if(!T.open())return T.gate;
+  if(z>=2&&T.deep&&!T.deep())return T.deepGate;
+  if(z===2&&o.w1<2)return`Глибше пустять після ${2-o.w1===1?'ще однієї перемоги':'двох перемог'} у першій зоні.`;
+  if(z===3){if(o.done)return'Завершено.';const n1=Math.max(0,3-o.w1),n2=Math.max(0,2-o.w2);
+    if(n1||n2)return`Щоб дістатися сюди, потрібні ще перемоги: ${[n1?`у першій зоні — ${n1}`:'',n2?`у другій — ${n2}`:''].filter(Boolean).join(', ')}.`;return''}
+  if(!terrPopReady(id))return T.pop===TIDE_POP?(tideLow()?'Цього відпливу тут уже билися — популяція повернеться з наступним.':'Чекай відпливу: зараз тут вода.'):`Популяція відновлюється — повернись згодом (≈ ${Math.max(1,Math.ceil(((terrS(id).next||0)-Date.now())/60000))} хв).`;
+  return''}
+const terrVisible=id=>TERR[id].open();
+function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T||![1,2,3].includes(z)||s.cb||s.raid||terrWhy(id,z)||!localCanAct())return;
+  const o=terrS(id),E0=ENC['t_'+id+z];
+  const fk='fx'+z,xpk=z===3||!o[fk]?1:.35;if(z<3)o[fk]=1;
+  popB='';s.h.hp=Math.max(s.h.hp,1);startFight('t_'+id+z,'T:'+id+':'+z);const c=s.cb;if(!c)return;c.xpk=xpk;c.title=`${T.n}: ${T.z[z-1]}`;
+  // Еліта: лише після Горпини; II — кожна третя перемога там, III — завжди.
+  const ep=z===3?TERR_ELITE[id]:z===2&&o.w2%3===2?TERR_ELITE2[id]:null;
+  if(ep&&s.f.horpyna){const u=c.u.filter(v=>v.ai)[ep[0]];if(u&&!(ep[1]==='vet'&&/crab/.test(u.t))){u.trait=ep[1];foeInit(u,c.win);if(ep[1]==='hard')u.hp=u.max;cbLog(`Серед них — ${foeName(u).toLowerCase()}.`)}}
+  foePlanAll(c);foeLesson(c)}
+function terrWin(id,z){const T=TERR[id],o=terrS(id);let m='';
+  if(z===3){if(o.done)return'';o.done=1;m=T.win3();chronRec({k:'find',n:`${T.n}: ${T.z[2]}`,d:m,img:{t:'scene',id:'shore'},ref:'terr3:'+id});return m}
+  const k='w'+z,first=!o['r'+z];o[k]++;if(first){o['r'+z]=1;T.first[z-1]()}
+  if(T.pop===TIDE_POP)o.cyc=tideCyc()+1;else o.next=Date.now()+T.pop*1000;
+  m=`${T.z[z-1]}: чисто.${first?' Знайдено дещо корисне.':''}`;
+  if(z===1&&o.w1===2)m+=' Тепер можна піти глибше.';if(o.w1>=3&&o.w2>=2&&!o.done&&(z===1&&o.w1===3||z===2&&o.w2===2))m+=` Відкрилося: ${T.z[2]}.`;
+  return m}
+function oneGo(id){const O=ONEOFF[id];if(!O||s.cb||s.raid||!O.ok()||(s.oneoff||{})[id]||!localCanAct())return;popB='';s.h.hp=Math.max(s.h.hp,1);
+  startFight('o_'+id,'O:'+id);if(s.cb){s.cb.title=O.n;foeLesson(s.cb)}}
+function oneWin(id){s.oneoff=Object.assign(s.oneoff||{},{[id]:1});return ONEOFF[id].win()}
+
+/* ---- сцени: точки входу й картки ---- */
+function terrArt(id){const b=pbuf(30,22),P=(x,y,c)=>pset(b,x,y,c);
+  if(id==='pools'||id==='rift'){prect(b,2,14,26,6,'v');prect(b,4,15,8,3,'w');prect(b,16,16,9,2,'w');for(const x of[8,20])pset(b,x,13,'i');P(9,12,'i');P(21,12,'i')}
+  else if(id==='nests'){prect(b,0,12,30,10,'5');prect(b,2,10,12,3,'6');for(let x=4;x<12;x+=2)P(x,9,'d');pline(b,17,4,20,3,'6');pline(b,20,3,23,4,'6');P(20,4,'u')}
+  else if(id==='wrecks'){prect(b,0,16,30,6,'w');pline(b,4,6,10,17,'d');pline(b,8,5,15,17,'c');prect(b,16,12,8,5,'d');P(19,11,'i');P(22,11,'i')}
+  else if(id==='stash'||id==='cargo'){prect(b,6,8,10,10,'d');prect(b,6,8,10,1,'c');prect(b,17,11,8,7,'c');pline(b,20,18,27,18,'9');P(26,17,'a');P(27,17,'0')}
+  else if(id==='nets'){for(let x=2;x<28;x+=4)pline(b,x,4,x+3,20,'6');for(let y=6;y<20;y+=4)pline(b,2,y,28,y-1,'6');P(14,10,'5');P(15,10,'5')}
+  else if(id==='mist'){for(let y=4;y<20;y++)for(let x=0;x<30;x++)if((x*7+y*13)%9<3)P(x,y,y<10?'5':'6');prect(b,13,10,3,8,'5');P(14,9,'U')}
+  else if(id==='tracks'){for(const[x,y]of[[4,18],[8,15],[12,17],[16,14],[20,16],[24,13]]){P(x,y,'v');P(x+1,y,'v')}prect(b,0,19,30,3,'w')}
+  else if(id==='night'){prect(b,0,18,30,4,'w');prect(b,12,6,5,12,'5');P(13,8,'U');P(15,8,'U');pline(b,20,4,23,3,'6')}
+  return b}
+function terrHS(parent,W,H){let h='';const CH=(id,k,ix,o)=>ob(k,'bpop',ix,obURL('tz3:'+id,()=>HI(()=>terrArt(id))()),o.pos[0],o.pos[1],W,H,o.n,`<b>${o.n}</b><br>${o.d}`,{pulse:1});
+  for(const id in TERR){const T=TERR[id];if(T.sc!==parent||!terrVisible(id))continue;h+=CH(id,'tz:'+id,'tz:'+id,T)}
+  for(const id in ONEOFF){const O=ONEOFF[id];if(O.sc!==parent||!O.ok()||(s.oneoff||{})[id])continue;h+=CH(id,'tz:o:'+id,'tz:o:'+id,O)}
+  return h}
+function terrPopHTML(pid){const head=(n)=>`<div class="bpop" role="dialog" aria-label="${n}"><div class="bph"><b>${n}</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>`;
+  if(pid.startsWith('tz:o:')){const id=pid.slice(5),O=ONEOFF[id];if(!O)return'';
+    return head(O.n)+`<p class="m">${O.d}</p><p class="m">Одноразова сутичка: після перемоги сюди вже не повернешся.</p><div class="act">${btn('До бою','oneGo',id,{ok:()=>O.ok()&&!(s.oneoff||{})[id]&&!s.cb})}</div></div>`}
+  const id=pid.slice(3),T=TERR[id];if(!T)return'';const o=terrS(id);
+  const row=z=>{const why=terrWhy(id,z),hidden3=z===3&&!o.done&&(o.w1<3||o.w2<2),nm=hidden3?'Глибше':T.z[z-1];
+    const cnt=z<3?`<span class="m"> · перемог тут: ${o['w'+z]}</span>`:'';
+    const st=z===3&&o.done?'<span class="st">Завершено</span>':'';
+    return`<div class="terr-row"><b>${z===3?'III':z===2?'II':'I'}. ${nm}</b>${cnt} ${st}<br><span class="m">${z===3?(hidden3?'Щось ховається в самій глибині.':o.done?'Тут уже порожньо. Нагороду отримано.':T.z3d+' Одноразова сутичка, без поспіху: приплив і час тут не важать.'):''}${why&&!(z===3&&o.done)?' '+why:''}</span>
+      ${z===3&&o.done?'':`<div class="act">${btn('До бою','terrGo',id+':'+z,{ok:()=>!terrWhy(id,z)&&!s.cb})}</div>`}</div>`};
+  return head(T.n)+`<p class="m">${T.d}</p>${row(1)}${row(2)}${row(3)}<p class="m">Території не обов’язкові. Популяція перших двох зон відновлюється з часом; поразка чи відступ не зараховуються.</p></div>`}
 /* ============ КОЛЕКЦІЯ ХРАНИТЕЛЯ ============
    Дивини (OD) — речі з історією; тепер їх видно на полиці в нижній залі маяка, і вони складаються в набори.
    Набір дає трохи сили героєві (частина «необов'язкових» 40 % прогресії). Без «N з M»: на полиці видно лише знайдене
@@ -7783,6 +7944,7 @@ const SHELF_SECT=[
   {id:'martin',n:'Речі з «Мартина»',ids:['mplate','mbell','mladle','mboat','mpan']},
   {id:'ostap',n:'Речі Остапа',ids:['keeperkey','pipe']},
   {id:'coins',n:'Монети',ids:['holecoin','crowncoin','wavecoin','fishcoin']},
+  {id:'trophy',n:'Бойові трофеї',ids:['oldClaw','rarePlume','mlaCore']},
   {id:'isles',n:'Знахідки зі шхер',ids:['gull','compass','flute','tooth','eye','button','fogbottle','star','holestone','minerlamp','crabcrown','monkbell','mhorn','mbadge','mknife']}
 ];
 const SHELF_OTHER={id:'other',n:'Інші пам’ятні речі'};
@@ -11897,6 +12059,8 @@ function act0(a,i){
   case 'trapCatch':trapCatchTake();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'drill':drillStart(i);break;
+  case 'terrGo':terrGo(i);break;
+  case 'oneGo':oneGo(i);break;
   case 'hand':if(!s.cb)heroSwap('');break;
   case 'wq':wqUp(i);break;
   case 'modIn':modIn(i);break;
@@ -12503,7 +12667,7 @@ function rJournal(){const kills=Object.values(s.kills).reduce((a,b)=>a+b,0);
     if(s.chs.length<CH.length)h+=`<p class="m">Далі — невідомо.</p>`}
   if(s.jt==='pages')h+=`<div class="notes">${s.pages.slice().sort().map(n=>`<div class="note"><span class="no">${n==='m'?'без номера':'аркуш '+n}</span>${PG[n].replace(/ — О\.$/,'')}<span class="sig">— О.</span></div>`).join('')}</div>`;
   if(s.jt==='chars')h+=`<div class="cards">${CHAR.filter(c=>s.met[c[0]]).map(c=>`<div class="card pcard">${pimg(faceURL(c[0]),96,96,'',c[1])}<div><b class="npc">${c[1]}</b><span class="role">${ROLE[c[0]]||''}</span><span class="m">${c[2]()}</span></div></div>`).join('')}</div>`;
-  if(s.jt==='foes')h+=`<div class="cards">${Object.keys(EN).filter(k=>s.seenE[k]&&!EN[k].obj&&!EN[k].ally).map(k=>{const e=EN[k];return`<div class="card"><div class="pcard">${pimg(sprURL(k),64,64,'',e.n)}<div><b class="foe">${e.n}</b><span class="m">${e.d}</span></div></div>
+  if(s.jt==='foes')h+=`<div class="cards">${Object.keys(EN).filter(k=>s.seenE[k]&&!EN[k].obj&&!EN[k].ally).map(k=>{const e=EN[k];if(FOE[k])return bestCard(k);return`<div class="card"><div class="pcard">${pimg(sprURL(k),64,64,'',e.n)}<div><b class="foe">${e.n}</b><span class="m">${e.d}</span></div></div>
     <div class="stats"><span>здоров’я<b>${e.hp}</b></span><span>броня<b>${e.arm}</b></span><span>ухилення<b>${e.eva}%</b></span><span>хід<b>${e.mv}${e.fly?' лет':''}${e.swim?' вода':''}</b></span></div>
     <div>${e.p.map(x=>`<span class="habit">${x[2].toLowerCase()}${x[1]&&x[0]!=='heal'?' '+x[1]:''}</span>`).join('')}</div><p class="m" style="margin:6px 0 0">Переможено: ${s.kills[k]||0}</p></div>`}).join('')}</div>`;
   if(s.jt==='cook')h+=cookbookHTML();
@@ -12609,7 +12773,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   const gst=`grid-template-columns:repeat(${GW},minmax(0,1fr))`,gw=Math.round(60*GW);
   let h=`<section><h2>Бій${c.round?` <span class="m">· хід ${c.round+1}</span>`:''}</h2><div class="tac${GW>11?' wide':''}"><div><div class="arf${arenaIn(c.a)?' in':''}" style="max-width:${gw+24}px"><div class="gwrap" id="gwrap">${arU?`<img class="arbg" src="${arU}" alt=""><div class="hlt" style="${PP(c.hx,c.hy)};width:${(arenaIn(c.a)||GR!=='y'?560:300)/GW}%"></div>`:''}<div class="grid${usePx?' px':''}${arU?' ar':''}" style="${gst}">${g}</div><svg class="gfx" viewBox="0 0 ${GW*10} ${GH*10}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${marks}<div class="fxl" id="fxl"></div>${c.over?`<div class="cbover ${c.over}"><b>${c.over==='lose'?'Тебе здолали':'Перемога'}</b></div>`:''}</div></div>
   ${s.legOpen?`<p class="legend">Червона лінія — хто може вистрілити з поточної позиції, жовта — хто цілиться, зелена — твій постріл. Щити на клітинках: зелений — там тебе не побачить жоден стрілець, жовтий — укриття. Синій щит на тобі — захисна стійка. Туман закриває огляд, вогонь обпікає. Наведи курсор на клітинку чи ворога (на телефоні — затримай палець), щоб побачити підказку. Скеля ховає повністю; ящики дають пів-укриття; вода — крок за 2 ОД; стрілки зліва — вихід. Бочка з олією вибухає від удару. Жовта рамка: куди дійдеш цього ходу. Дії — іконки під полем: наведи на іконку (на телефоні затримай палець), щоб прочитати, що вона робить і скільки коштує.</p>`:''}${arU?'':`<div class="pad" aria-label="Рух">${pad}</div>`}
-  <ul class="clog" aria-live="polite">${c.log.map(x=>`<li>${x}</li>`).join('')}</ul></div><div>
+  ${foeLessonHTML(c)}<ul class="clog" aria-live="polite">${c.log.map(x=>`<li>${x}</li>`).join('')}</ul></div><div>
   ${shell?'<p class="m warn" role="status">Позначені клітини: відійди до кінця ходу. Сильний удар накриє цю зону.</p>':''}
   ${wolfCmdHTML(c)}
   ${c.enc==='rsiege'?'<p class="m"><b>Оборона Причалу.</b> Утопленики йдуть ламати хати, вовки кидаються на людей. Бережи рибалок і хати.</p>':''}
@@ -13051,7 +13215,7 @@ function atmosphereShoreHS(W,H){
   if(!draw)return '';
   // Край води між старими точками. Коли в калюжі є бойові краби,
   // спостереження лишається доступним біля сусіднього плаского каміння.
-  const [x,y]=id==='silhouette'?[40,25]:shfVisible()==='poolcrab'?[82,105]:[124,91];
+  const [x,y]=id==='silhouette'?[40,25]:TERR.pools.open()?[82,105]:[124,91];
   const hidden=!!retreat;
   const spec=obURL('atmos:'+id+':'+Number(hidden),()=>HI(draw)(hidden));
   return ob('atmos:'+id,observed?'':'atmosObserve',atmosphereActionId(active),spec,x,y,W,H,
@@ -13820,6 +13984,7 @@ function bpopHTML(){const id=popB;if(!id)return'';let nm,lvl,d,btns='',extra='';
   if(id==='cl:wolf')return wolfPopHTML();
   if(id===AMB_CARD)return amberPopHTML();
   if(id===ZINOVII_CARD)return zinoviiPopHTML();
+  if(id.startsWith('tz:'))return terrPopHTML(id);
   if(nhCardId(id))return nhPopHTML(id);
   if(id.startsWith('kt:'))return kitPopHTML(id);
   if(id.startsWith('hr:'))return heroPopHTML(id);
@@ -13893,7 +14058,7 @@ function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22
   if(s.ship)h+=ob('ship','hsgo','ship',obURL('ship3',shipObj3),168,0,W,H,'Торговий когг','<b>Торговий когг</b><br>Подивитися обміни.',{pulse:1,always:1,idle:'i-bob'});
   if(s.f.boat)h+=ob('pier','hsgo','pier',obURL('pier3'+((s.exp||[]).length?'o':''),()=>pierObj3({boatOut:!!(s.exp||[]).length})),231,48,W,H,'Пристань','<b>Пристань</b><br>Виходи в море й кораблі.');
   if(s.f.wreck)h+=ob('wreck','scrapw','',obURL('wreck3',wreckObj3),186,69,W,H,'Розбирати уламки','<b>Уламки човна</b><br>Цвяхи, скоби, обшивка: усе згодиться.'+(has('rake')?'<br>Граблі допомагають діставати дрібний брухт.':''),{pulse:1,cd:'scrapw',cs:2,inner:'<i class="spk"></i>'});
-  h+=localEntryHS(W,H)+grotShoreHS(W,H)+shellShoreHS(W,H);
+  h+=localEntryHS(W,H)+grotShoreHS(W,H)+shellShoreHS(W,H)+terrHS('',W,H);
   if(s.f.rod)h+=shoreRodHS(W,H);
   else if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;h+=ob('rod','craft','rod',obURL('rod3',rodObj3),162,45,W,H,'Змайструвати просту вудку',`<b>Проста вудка</b><br>Жердина, линва й гачок.<br>Ціна: ${costTxt(c)}`,{pulse:1,always:1,ok:afford(c)})}
   h+=dryRackHS(W,H)+shoreFordHS(W,H)+shoreMusselHS(W,H)+shoreSaltHS(W,H)+shoreFightHS(W,H)+shoreRuneHS(W,H)+pkShoreHS(W,H)+amberHS(W,H);
@@ -14355,7 +14520,7 @@ function localZoneScene(){
     const ex={...xd,...(o.cd?{cd:o.cd,cs:o.cs}:{}),...(o.opts?.(p)||{})};
     h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0,...ex}:ex);
   }
-  h+=localEntryHS(W,H);
+  h+=localEntryHS(W,H)+terrHS(id,W,H);
   h+=xlLayers(id);
   const light=z.lit?' data-light="'+holdLight()+'"':'';
   return '<div class="scn" data-scn="zone-'+id+'"'+light+' style="'+scnD()+'">'+h+'</div>';
@@ -17682,6 +17847,15 @@ function tutRead(id){if(!TUT[id]||!tutKnown(id)||s.cb)return;const q=s.dlg||[];i
 function tutListHTML(){return '<div class="tut-list">'+tutIds().map(id=>'<button type="button" data-a="tutRead" data-i="'+id+'">'+TUT[id].n+' <span aria-hidden="true">›</span></button>').join('')+'</div>'}
 function tutLibrary(){if(s.cb||(s.dlg||[]).length||!tutIds().length)return;dlg({k:'tutorial',tutList:1,title:'Довідник',body:'<p>Уже отримані пояснення можна прочитати знову.</p>'+tutListHTML(),btns:[['Закрити','dlgok']]})}
 function tutMigrate(){s.tutSeen=s.tutSeen||{};for(const id of Object.keys(TUT))if(tutReady(id))s.tutSeen[id]=1}
+/* P4.8.5: уроки нових бойових механік (показ у бою до першого застосування; перегляд — у довіднику). */
+Object.assign(TUT,{
+  foeAP:{n:'Ходи ворогів',ready:()=>true,body:'<p>Вороги тепер мають власні очки дії. Рух і удари їх витрачають: краб може підійти й ударити, а може вдарити двічі, якщо вже поруч.</p><p>Пунктир на полі — куди ворог піде, текст біля ворога — що він зробить наприкінці твого ходу. Відійдеш — звичайна атака може піти слідом, але лише на скільки вистачить його ОД. Позначку «≈» отримує план, що змінився через тебе.</p>'},
+  foeFocus:{n:'Дистанція й фокус ворогів',ready:()=>true,body:'<p>Чайки б’ють наскоком і відлітають на залишок ОД. Ворог, що не дістає до тебе, зосереджується — наступна атака точніша.</p><p>Тримай дистанцію, змушуй ворогів витрачати ОД на рух, і збивай їм зосередження.</p>'},
+  foeBreak:{n:'Як зламати план ворога',ready:()=>true,body:'<p>План ворога ламають: позиція (відійди з досяжності), контроль (відштовхни, приголомш), фокус (збий зосередження — атака лишиться, але стане менш точною), перекритий шлях і загибель ватажка.</p><p>Оголошену зону пікірування треба просто покинути: вона не переноситься.</p>'},
+  foeMorale:{n:'Мораль ворогів',ready:()=>true,body:'<p>Біля ворога — піктограма його духу: подвійна стрілка вгору — піднесення, стрілка — впевненість, ромб — невпевненість, стрілка вниз — страх, зиґзаґ — паніка, щит — безстрашний.</p><p>Загибель своїх, тяжкі рани й падіння ватажка лякають; наляканий не лізе, а в паніці тікає. Хто втік — не загинув: матеріалів із нього не буде, досвіду — половина.</p>'},
+  foeResist:{n:'Опір і безстрашність',ready:()=>true,body:'<p>Легких ворогів відштовхуєш далі. Важких не зрушиш і не звалиш — замість цього вони збиваються з думки й утрачають зосередження.</p><p>Утоплені не знають страху: мораль на них не діє, тож їх треба перемогти.</p>'},
+  foeKinds:{n:'Різновиди й еліти',ready:()=>true,body:'<p>Звичні вороги мають різновиди з власними прийомами. Зірка біля ворога — еліта: загартований, спритний, лютий, досвідчений, ватажок чи обережний. Назва й підказка скажуть, чим він особливий.</p>'},
+});
 /* ============ SAVE / LOOP ============ */
 function save(){s.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=JSON.parse(raw),f=fresh();

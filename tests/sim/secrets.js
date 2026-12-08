@@ -1,10 +1,11 @@
 /* Фрагмент симулятора pace. Тільки дії, штатний час, діалоги й save/load. */
-const secretMarks={},secretFiles={},secretFailures=[];
+const secretMarks={},secretFiles={},secretFailures=[],secretOrder=[];
 let secretRaw='',secretStage=0;
 localStorage.setItem=(_,v)=>{secretRaw=v};
 localStorage.getItem=()=>secretRaw;
 const SCheck=(ok,msg)=>{if(!ok)secretFailures.push(msg)};
-const sm=k=>{if(!(k in secretMarks))secretMarks[k]=+mins()};
+// Порядок подій окремо від часу: дві події можуть потрапити в ту саму десяту хвилини.
+const sm=k=>{if(!(k in secretMarks)){secretMarks[k]=+mins();secretOrder.push(k)}};
 const ss=k=>{sm(k);save();secretFiles[k]=secretRaw};
 const SA=(a,i)=>{A(a,i,1);dialogs()};
 const Z=(z,k)=>SA('zoneAct',z+':'+k);
@@ -161,6 +162,6 @@ function secretReport(){
     SCheck(s.f.reunion&&s.f.won&&s.chs.length>=10,'основний сюжет без секретів');
     SCheck(!s.f.cache&&!s.f.grotto&&!s.f.shellShoal&&!s.odd.medallion&&!s.odd.wallLetter&&!navDoorOpen(),'побічні гілки не відкрито');
   }else SCheck(secretStage===2,'наскрізний маршрут і штормовий ліхтар');
-  console.log('AUDIT '+JSON.stringify({mode:SECRETS,minutes:+mins(),marks:secretMarks,failures:secretFailures,chs:s.chs.length,won:!!s.f.won,reunion:!!s.f.reunion,stage:nhStage(),casts:s.medallionCasts,odd:Object.keys(s.odd)}));
+  console.log('AUDIT '+JSON.stringify({mode:SECRETS,minutes:+mins(),marks:secretMarks,order:secretOrder,failures:secretFailures,chs:s.chs.length,won:!!s.f.won,reunion:!!s.f.reunion,stage:nhStage(),casts:s.medallionCasts,odd:Object.keys(s.odd)}));
   if(SAVES)for(const [id,data] of Object.entries(secretFiles))console.log('AUDITSAVE '+id+' '+data);
 }

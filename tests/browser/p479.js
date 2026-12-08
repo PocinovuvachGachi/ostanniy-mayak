@@ -81,8 +81,8 @@ module.exports=async function checkP479(page,A){
 
     await debug('Явище: рак-самітник');
     await noOverlap('рак поруч із сюжетними слідами');
-    await p.evaluate(()=>{s.shf='poolcrab';s.shfCyc=tideCyc();s.f.fordDone=0;render()});
-    await noOverlap('рак поруч із бойовою калюжею');
+    await p.evaluate(()=>{s.shf='';s.f.crab1=1;s.f.fordDone=0;render()});
+    await noOverlap('рак поруч із бойовою калюжею (територія)');
     await shot('04-hermit');
     await hit(scene.locator(get('atmosObserve')));
     A(await scene.locator('[data-sk="atmos:hermit"].retreat').count()===1,'рак ховається після явного огляду '+width);
@@ -90,7 +90,7 @@ module.exports=async function checkP479(page,A){
     A(await scene.locator('[data-sk="atmos:hermit"]:not(.retreat)').count()===1,'рак виходить із мушлі '+width);
 
     await debug('Явище: сліди з моря');
-    for(const event of ['drown1','poolcrab','gullrack','tracks','seal','myronvisit']){
+    for(const event of ['drown1','gullrack','tracks','seal','myronvisit']){
       await p.evaluate(event=>{s.shf=event;s.shfCyc=SHF[event]?.lowWater?tideCyc():null;render()},event);
       await noOverlap('відбитки поруч із '+event);
     }

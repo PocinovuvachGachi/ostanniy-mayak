@@ -218,3 +218,30 @@ function foeApTxt(u){return u.ai&&foeUIOpen('foeAP')?`ОД ${foeAP(u)}`:''}
 function foePlanSvg(c,VX,VY){let h='';if(!foeUIOpen('foeAP'))return h;for(const[u,r]of foeSim(c)){let x0=u.x,y0=u.y;
   for(const st of r.plan.steps){if(st.t==='mv'){h+=`<line class="fplan" x1="${VX(x0)}" y1="${VY(y0)}" x2="${VX(st.x)}" y2="${VY(st.y)}"/>`;x0=st.x;y0=st.y}
     if(st.t==='atk'&&st.a==='dive')h+=`<circle class="fzone" cx="${VX(st.tx)}" cy="${VY(st.ty)}" r="4.2"/>`}}return h}
+
+/* ---- бестіарій: зустріч → опис; перемога → характерні дії; спостереження (3 перемоги) → поведінка;
+   дослідження родини → слабкі сторони. Без чисел моралі. ---- */
+const BEST_WEAK={crab:'Весло перевертає краба в панцирі, сокира збиває його зі стійки. Після подвійного затиску панцирний краб на мить розкривається.',
+  gull:'Праща б’є птахів удвічі. Чайки атакують наскоком — стань біля каменя, щоб їм було де розвернутися лише з одного боку.',
+  silent:'Пацюки сміливі лише зграєю: без своїх і без ватажка швидко ламаються.',
+  fog:'Утоплені важкі: не зрушиш і не звалиш, зате збиваєш їм зосередження. Страху не знають — тільки сила й відстань.'};
+function bestCard(k){const e=EN[k],P=FOE[k],n=s.kills[k]||0,fam=FAM[k]||k,R=s.rs&&s.rs['a_'+fam];
+  const acts=[P.a,...Object.values(P.sp||{})].map(a=>`<span class="habit">${a.n.toLowerCase()}${a.dmg?' '+a.dmg:''}</span>`).join('');
+  const beh=P.mor==null?'Безстрашний: мораль на нього не діє.':[P.pack?'Тримається зграї.':'',P.hitRun?'Б’є наскоком і відлітає.':'',P.leader?'Підбадьорює своїх.':'','Лякається, коли гинуть свої чи рани тяжкі; у паніці тікає.'].filter(Boolean).join(' ');
+  return`<div class="card"><div class="pcard">${pimg(sprURL(k),64,64,'',e.n)}<div><b class="foe">${e.n}</b><span class="m">${e.d}</span></div></div>
+    ${n?`<div class="stats"><span>здоров’я<b>${e.hp}</b></span><span>броня<b>${e.arm}</b></span><span>ухилення<b>${e.eva}%</b></span><span>ОД<b>${P.ap}</b></span></div><div>${acts}</div>`:'<p class="m">Переможи, щоб роздивитися, як він б’ється.</p>'}
+    ${n>=3?`<p class="m">Поведінка: ${P.roles.join(', ')}. ${beh}</p>`:n?'<p class="m">Поведінку видно після кількох сутичок.</p>':''}
+    ${R?`<p class="m">Слабкі сторони: ${BEST_WEAK[fam]||''}</p>`:''}
+    ${k==='drowned'&&s.bstNote?.mla?'<p class="m">Записи з Осередку Мли: утоплені виходять там, де туман стоїть найщільніше, і не відступають.</p>':''}
+    <p class="m" style="margin:6px 0 0">Переможено: ${n}</p></div>`}
+
+/* ---- поступове навчання: урок до першого застосування, одна новинка на старті й ще одна з другого ходу ---- */
+const FOE_VAR=['crabArm','crabLong','gullDive','ratSwift','ratBig','drownedNet'];
+function foeLessonFor(c){const L=c.u.filter(u=>u.ai&&u.hp>0),seen=s.tutSeen||{};if(!L.length)return'';
+  const want=[['foeAP',true],['foeFocus',seen.foeAP&&L.some(u=>EN[u.t].fly)],['foeBreak',seen.foeAP&&!!s.f.zinovii],
+    ['foeMorale',seen.foeAP&&L.filter(u=>!foeFearless(u)).length>=2],['foeResist',seen.foeAP&&L.some(u=>foeFearless(u)||foeCtl(u)==='heavy')],
+    ['foeKinds',seen.foeAP&&L.some(u=>FOE_VAR.includes(u.t)||u.trait)]];
+  for(const[k,ok]of want)if(ok&&!seen[k])return k;return''}
+function foeLesson(c){if(!c||c.lessonN>=2||c.lesson)return;const k=foeLessonFor(c);if(!k)return;
+  s.tutSeen=s.tutSeen||{};s.tutSeen[k]=1;c.lesson=k;c.lessonN=(c.lessonN||0)+1;foeSimMemo=null}
+const foeLessonHTML=c=>c.lesson&&TUT[c.lesson]?`<div class="cb-lesson" role="note"><h3>Нове: ${TUT[c.lesson].n}</h3>${TUT[c.lesson].body}<div class="act">${btn('Зрозуміло','c_lesson','')}</div></div>`:'';

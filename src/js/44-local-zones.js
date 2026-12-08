@@ -213,7 +213,7 @@ function localZoneScene(){
     const ex={...xd,...(o.cd?{cd:o.cd,cs:o.cs}:{}),...(o.opts?.(p)||{})};
     h+=ob('zone:'+id+':'+k,'zoneAct',id+':'+k,art,o.x,o.y,W,H,label,tip,o.ok?{ok:!!o.ok(p),pulse:o.stage?1:0,always:o.stage?1:0,...ex}:ex);
   }
-  h+=localEntryHS(W,H);
+  h+=localEntryHS(W,H)+terrHS(id,W,H);
   h+=xlLayers(id);
   const light=z.lit?' data-light="'+holdLight()+'"':'';
   return '<div class="scn" data-scn="zone-'+id+'"'+light+' style="'+scnD()+'">'+h+'</div>';

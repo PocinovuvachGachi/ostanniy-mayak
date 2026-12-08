@@ -52,6 +52,7 @@ const SHELF_SECT=[
   {id:'martin',n:'Речі з «Мартина»',ids:['mplate','mbell','mladle','mboat','mpan']},
   {id:'ostap',n:'Речі Остапа',ids:['keeperkey','pipe']},
   {id:'coins',n:'Монети',ids:['holecoin','crowncoin','wavecoin','fishcoin']},
+  {id:'trophy',n:'Бойові трофеї',ids:['oldClaw','rarePlume','mlaCore']},
   {id:'isles',n:'Знахідки зі шхер',ids:['gull','compass','flute','tooth','eye','button','fogbottle','star','holestone','minerlamp','crabcrown','monkbell','mhorn','mbadge','mknife']}
 ];
 const SHELF_OTHER={id:'other',n:'Інші пам’ятні речі'};

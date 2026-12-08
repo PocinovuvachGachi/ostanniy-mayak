@@ -25,8 +25,10 @@ for (const mode of ['early', 'late', 'skip']) {
         assert.ok(result.marks[id] > 0, id);
       }
       assert.equal(result.casts, 30);
-      assert.equal(result.marks.study < result.marks['grot-catch'], mode === 'early');
-      assert.equal(result.marks['hook-ring'] < result.marks['hook-crate'], mode === 'early');
+      // Порядок — за послідовністю подій (час округлено до 0,1 хв і може збігатися).
+      const at = id => result.order.indexOf(id);
+      assert.equal(at('study') < at('grot-catch'), mode === 'early');
+      assert.equal(at('hook-ring') < at('hook-crate'), mode === 'early');
       if (mode === 'late') assert.equal(result.stage, 4);
     }
     console.log(`${mode} ${result.minutes} хв`, result.marks);
