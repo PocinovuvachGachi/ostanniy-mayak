@@ -99,7 +99,7 @@ c.ap=9;act('c_ab','f_qs');A(c.ap===8,'швидкий кидок — 1 ОД');Mat
 base();giveI('knife');act('equip','knife');[c,u]=arena('gull',50);A(evaOf(u)===10,'ніж: чайка 20 → 10');u.veil=1;A(evaOf(u)===40,'завіса лишається');
 
 /* 7. Наручі, рукавиці, вага, пояс. */
-base();setA({con:4});giveI('bracers');giveI('gloves');act('equip','bracers');A(s.eq.extra==='bracers'&&armor()===1,'наручі — додатковий слот, броня 1');
+base();setA({con:4});giveI('bracers');giveI('gloves');act('equip','bracers');A(s.eq.extra==='bracers'&&armor()===0&&meleeRelief()===1,'наручі — додатковий слот: без броні, −1 від прямого удару зблизька (рішення 7514921694)');
 [c,u]=arena();A(foeDamage(c,u,10,false,true)===foeDamage(c,u,10,false,false)-1,'наручі гасять ще 1 лише прямого удару зблизька');
 s.cb=null;act('equip','gloves');s.h.trials={con:2};s.h.trials4={con:2};
 [c,u]=arena();c.wrap=1;endTurn();A(c.ap>=maxAP()-Math.max(0,(trainedFour('con')?1:2)-1),'рукавиці: −1 штрафу обвивання, без від’ємного');
@@ -147,8 +147,8 @@ c.ap=9;act('c_flee');A(!s.cb&&!drillDone('throw',0)&&s.h.hp===hpD,'вийти з
 // щит: прийняти удар Зиновія в стійці, відповісти наступного ходу
 s.dlg=[];s.f.crab1=1;giveI('club');giveI('wshield');act('equip','club');act('equip','wshield');s.h.hp=maxHP();
 act('drill','shield.0');c=s.cb;A(c&&c.u[0].t==='trainer','щит: навчальний бій із Зиновієм');
-c.u[0].x=c.hx+1;c.u[0].y=c.hy;Math.random=()=>.0;c.ap=4;act('c_guard');A(s.cb&&s.cb.shAcc>0&&!drillDone('shield',0),'перший удар — щит прийняв лише свою третину');s.cb.ap=4;act('c_guard');Math.random=RND0;
-A(!s.cb&&drillDone('shield',0)&&s.sm===10&&s.h.hp===maxHP(),'щит прийняв удар — вправа опанована');
+c.u[0].x=c.hx+1;c.u[0].y=c.hy;Math.random=()=>.0;c.ap=4;act('c_guard');Math.random=RND0;
+A(!s.cb&&drillDone('shield',0)&&s.sm===10&&s.h.hp===maxHP(),'частка щита в стійці прийняла удар — вправа опанована (XP щита в бою — окреме правило частки)');
 s.dlg=[];act('drill','shield.1');c=s.cb;c.u[0].x=c.hx+1;c.u[0].y=c.hy;Math.random=()=>.0;c.ap=4;act('c_guard');s.cb.ap=4;act('c_guard');
 A(s.cb&&!drillDone('shield',1),'лише прийняти удар — мало');s.cb.ap=9;act('c_atk');Math.random=RND0;A(!s.cb&&drillDone('shield',1)&&s.sm===20,'відповідь наступного ходу');
 

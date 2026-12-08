@@ -33,7 +33,7 @@ function botFight(maxT=400){let g=0;while(s.cb&&g++<maxT){if(g===maxT)console.lo
   // до дальньої — лише проти птахів і тих, хто у воді, і поки вони далеко: піхоту краще зустріти веслом, ніж двічі платити за зміну
   if(meleeActive()&&d>=3&&(EN[u.t].fly||EN[u.t].swim)&&!inReach(u)&&c.ap>=swAP()+shotAP()&&canShootAny(u)){act('c_hand');continue}
   // move toward along a path
-  if(c.ap>=1&&d>1){const D=costMap(c,c.hx,c.hy,'walk'),TD=costMap(c,u.x,u.y,'walk',u);let best=null,bv=TD[c.hy][c.hx]===Infinity?99:TD[c.hy][c.hx]*10+0;
+  if(c.ap>=1&&d>1){const D=heroMoveMap(c),TD=costMap(c,u.x,u.y,'walk',u);let best=null,bv=TD[c.hy][c.hx]===Infinity?99:TD[c.hy][c.hx]*10+0;
     const cur=(()=>{let m=Infinity;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const y=c.hy+dy,x=c.hx+dx;if(y>=0&&y<GH&&x>=0&&x<GW)m=Math.min(m,TD[y][x])}return m})();
     let bd=cur+1;
     for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){if(D[y][x]>c.ap||D[y][x]===0||unitAt(c,x,y)||!canStand(c,x,y,'walk'))continue;const v=TD[y][x];if(v<bd||(best&&v===bd&&D[y][x]<D[best[1]][best[0]])){bd=v;best=[x,y]}}

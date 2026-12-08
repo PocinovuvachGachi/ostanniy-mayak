@@ -33,7 +33,7 @@ function tacFight(maxT){let g=0,lastHit=0;while(s.cb&&g++<maxT){const c=s.cb;con
   {const dt=dist(c.hx,c.hy,tg.x,tg.y);if(!meleeActive()&&dt<=1&&c.ap>=swAP()+wAP()){act('c_hand');continue}
    if(meleeActive()&&!inReach(tg)&&dt>2&&c.ap>=swAP()+shotAP()&&canShootAny(tg)){act('c_hand');continue}}
   /* куди стати: можна вдарити після кроку — добре; небезпека — погано */
-  if(c.ap>=1){const D=costMap(c,c.hx,c.hy,'walk');let best=null,bv=-danger(c,c.hx,c.hy)*1.0-(dist(c.hx,c.hy,tg.x,tg.y)>1?dist(c.hx,c.hy,tg.x,tg.y)*2:0);
+  if(c.ap>=1){const D=heroMoveMap(c);let best=null,bv=-danger(c,c.hx,c.hy)*1.0-(dist(c.hx,c.hy,tg.x,tg.y)>1?dist(c.hx,c.hy,tg.x,tg.y)*2:0);
     for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const cost=D[y][x];if(!(cost>0&&cost<=c.ap)||unitAt(c,x,y)||!canStand(c,x,y,'walk'))continue;const left=c.ap-cost,dt=dist(x,y,tg.x,tg.y);
       const canHit=meleeActive()&&dt<=1&&left>=wAP()||(rangedW()&&dt>1&&left>=shotAP()&&los(c,x,y,tg.x,tg.y));let v=(canHit?25:-dt*2)-danger(c,x,y)*urge-cost*.5;if(v>bv+.5){bv=v;best=[x,y]}}
     if(best){const ap0=c.ap;act('c_cell',best[0]+','+best[1]);if(!s.cb||s.cb.ap!==ap0)continue}}

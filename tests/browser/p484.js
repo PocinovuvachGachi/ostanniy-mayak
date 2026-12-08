@@ -48,6 +48,13 @@ module.exports=async function equipment(page,assert){
     const sw=get('c_hand');const tip=await sw.getAttribute('data-tip')||'';assert(/2 ОД/.test(tip)||/· 2/.test(tip),'ціна зміни зброї в підказці '+width);
     await press(sw);assert(await p.evaluate(()=>rangedW()==='sling'&&s.cb.ap===0),'зміна на пращу коштує 2 ОД '+width);
     await fits('бій');await shot('combat');
+    // Важкий панцир: перший крок за хід +1 ОД — видно в рядку стану й у ціні клітинки, далі звичайна ціна.
+    await p.evaluate(()=>{s.cb=null;giveI('carapace');act('equip','carapace');s.tab='hero';startFight('rats','test');const c=s.cb;c.map=['.......','.......','.......'];c.hx=1;c.hy=1;c.hidden=0;
+      c.u=[mkUnit('rat',6,1,1)];c.u[0].hp=c.u[0].max=200;setGrid(c);c.sel=0;c.ap=5;s.dlg=[];fxBusy=0;render()});
+    assert(/перший крок/.test(await p.locator('#top').innerText())&&await p.evaluate(()=>moveTax(s.cb)===1),'важкий обладунок: доплата за перший крок '+width);
+    await press(get('c_cell','2,1'));assert(await p.evaluate(()=>s.cb.ap===3&&s.cb.hx===2),'перший крок у панцирі — 2 ОД '+width);
+    await p.evaluate(()=>{fxBusy=0;render()});await press(get('c_cell','3,1'));assert(await p.evaluate(()=>s.cb.ap===2&&s.cb.hx===3),'другий крок — 1 ОД '+width);
+    await fits('панцир');await p.evaluate(()=>{s.cb=null;s.eq.armor='';render()});
     await p.evaluate(()=>{s.cb=null;s.tab='hero';s.ht='gear';render()});
     // Сцена героя: слоти щита й додаткового захисту.
     await p.evaluate(()=>{s.ht='';render()});

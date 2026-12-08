@@ -694,6 +694,9 @@ async function exploration(page) {
       const tag=' · '+width;
       await p.emulateMedia({reducedMotion:width===360?'reduce':'no-preference'});
       await p.evaluate(raw=>{const d=JSON.parse(raw),t0=performance.now();Date.now=()=>d.ts+Math.round(performance.now()-t0);localStorage.setItem(KEY,raw);load();
+        // P4.8.4: з порогами 15/40/… досвід цього знімка (дробильна 16) вже дає рівень 1, і черга новизни показала б
+        // «Рука звикає до зброї» посеред сценарію трюму. Вікно вважаємо вже показаним — тема сценарію інша.
+        s.nv.arms=1;s.nvU.arms=1;
         s.dlg=[];delete s.tutSeen.xlight;s.tutPending=[];s.lastAct=Date.now();render()},PRE);
       await p.addStyleTag({content:'#toast{display:none!important}'});
       await p.waitForTimeout(250);
