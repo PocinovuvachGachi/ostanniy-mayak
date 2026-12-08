@@ -207,7 +207,18 @@ function navigatorRoute(){
   rec('navigator',{zone:localCurrent(),hint:!!localState('hold').navTalk,reverse:!!localState('hold').navLog,
     opened:navDoorOpen(),sextant:s.inv.sextant||0,note:s.odd.navnote||0});
 }
+// P4.8.5 (SIMTERR=1): активний гравець шукає бої на територіях і одноразові сутички — лише з повним здоров’ям.
+// SIMTERR=2 — «боєць»: шукає їх раніше за інші справи (оцінка стелі боїв до броду).
+function terrStep(){let d=0;
+  if(!s.at&&!s.cb&&!s.dlg.length&&s.h.hp>=maxHP()*.95){
+    const go=(sc,a,i)=>{if(sc){if(localCurrent()!==sc){act('tab','shore');act('zoneEnter',sc)}}else{if(localCurrent())act('zoneBack',localCurrent());act('tab','shore')}A(a,i,2);if(s.cb){TERRN[i]=(TERRN[i]||0)+1;if(!s.f.fordDone)TERRN.preFord=(TERRN.preFord||0)+1;fight()}};
+    let did=0;for(const id in ONEOFF)if(!did&&ONEOFF[id].ok()&&!(s.oneoff||{})[id]){go(ONEOFF[id].sc,'oneGo',id);did=1}
+    for(const id in TERR){const o=terrS(id);for(const z of o.w1<3?[1]:o.w2<2?[2,1]:[3,2,1])if(!did&&TERR[id].open()&&!terrWhy(id,z)&&!(z===3&&TERRFAIL[id]>=3)){const w=s.c.wins||0;go(TERR[id].sc,'terrGo',id+':'+z);if(z===3&&(s.c.wins||0)===w)TERRFAIL[id]=(TERRFAIL[id]||0)+1;did=1}}
+    if(did)d=1;
+  }
+  return d}
 function misc(){let d=0;
+  if(${process.env.SIMTERR==='2'}&&terrStep())return 1;
   if(typeof firstCrabWaiting==='function'&&firstCrabWaiting()&&!s.at){
     heal();
     if(s.h.hp>=maxHP()*.8){if(!atShore())act('tab','shore');A('crabRetry');if(s.cb)fight();return 1}
@@ -241,13 +252,7 @@ function misc(){let d=0;
     if(!atShore())act('tab','shore');
     A('shfgo',shfActionId(s.shf),2);if(s.cb)fight();d=1;
   }
-  // P4.8.5 (SIMTERR=1): активний гравець шукає бої на територіях і одноразові сутички — лише з повним здоров’ям.
-  if(${!!process.env.SIMTERR}&&!s.at&&!s.cb&&!s.dlg.length&&s.h.hp>=maxHP()*.95){
-    const go=(sc,a,i)=>{if(sc){if(localCurrent()!==sc){act('tab','shore');act('zoneEnter',sc)}}else{if(localCurrent())act('zoneBack',localCurrent());act('tab','shore')}A(a,i,2);if(s.cb){TERRN[i]=(TERRN[i]||0)+1;if(!s.f.fordDone)TERRN.preFord=(TERRN.preFord||0)+1;fight()}};
-    let did=0;for(const id in ONEOFF)if(!did&&ONEOFF[id].ok()&&!(s.oneoff||{})[id]){go(ONEOFF[id].sc,'oneGo',id);did=1}
-    for(const id in TERR){const o=terrS(id);for(const z of o.w1<3?[1]:o.w2<2?[2,1]:[3,2,1])if(!did&&TERR[id].open()&&!terrWhy(id,z)&&!(z===3&&TERRFAIL[id]>=3)){const w=s.c.wins||0;go(TERR[id].sc,'terrGo',id+':'+z);if(z===3&&(s.c.wins||0)===w)TERRFAIL[id]=(TERRFAIL[id]||0)+1;did=1}}
-    if(did)d=1;
-  }
+  if(${!!process.env.SIMTERR}&&terrStep())d=1;
   for(const k in RUNE)if(SECRETS!=='skip'&&!(s.runes||{})[k]&&RUNE[k].ok()){A('rune',k,3);d=1}
   // P4.7.4: сховок — оглядом плити в нижній залі (штатні дії зони), коли бот уже прочитав камені.
   if(!SECRETS&&runesAll()&&!s.f.cache&&s.tabs.tower&&s.b.hearth&&!s.dlg.length){
