@@ -60,6 +60,16 @@ module.exports=async function enemies(page,assert){
     await p.evaluate(()=>{popB='';s.f.rats=1;s.localProgress.deck={openHatch:1};s.localZone='deck';render()});
     assert(await p.locator('#stage [data-k="tz:wrecks"]').count()===1&&await p.locator('#stage [data-k="tz:stash"]').count()===1,'точки входу на палубі '+width);
     await fits('палуба');await shot('deck');
+    // Насичена сцена (збереження «Нового дому» + усі відкриття I): точки територій не перекривають жодної точки сцени.
+    const zlib=require('zlib'),raw=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'..','fixtures','new-home','open.json.gz'))).toString();
+    for(const zone of ['','deck'])for(const ph of ['low','high']){
+      const bad=await p.evaluate(([raw,zone,ph])=>{const d=JSON.parse(raw);Date.now=(n=>()=>n)(d.ts);localStorage.setItem(KEY,raw);load();popB='';MG=null;s.dlg=[];s.cb=null;
+        s.tab='shore';s.tideEpoch=Date.now()-(TIDE*20+(ph==='low'?TIDE_LOW_START+90:10))*1000;s.f.seal=1;s.sealCyc=tideCyc();s.f.boat=1;s.ship={until:Date.now()+9e5,offers:OFFERS.slice(0,2),done:[]};
+        s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;Object.assign(s.f,{crab1:1,drown1:1,siege1:1,horpyna:1,zinovii:1,rats:1,deckSeen:1});s.floors.work=1;s.floors.gallery=1;
+        s.localProgress.deck=Object.assign(s.localProgress.deck||{},{openHatch:1,planks:1});s.oneoff={};s.localZone=zone;render();
+        const B=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),out=[];
+        for(const[a,r]of B)if(/^tz:/.test(a))for(const[o,q]of B)if(o!==a&&!(r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))out.push(a+'×'+o);return out},[raw,zone,ph]);
+      assert(!bad.length,'точки територій не перекривають сцену ('+(zone||'берег')+', '+ph+') '+width+' '+bad.join(' '))}
     await p.close();
   }
 };

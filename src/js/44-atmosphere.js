@@ -63,7 +63,7 @@ function atmosphereShoreHS(W,H){
   if(!draw)return '';
   // Край води між старими точками. Коли в калюжі є бойові краби,
   // спостереження лишається доступним біля сусіднього плаского каміння.
-  const [x,y]=id==='silhouette'?[40,25]:TERR.pools.open()?[82,105]:[124,91];
+  const [x,y]=id==='silhouette'?[40,25]:[124,91];
   const hidden=!!retreat;
   const spec=obURL('atmos:'+id+':'+Number(hidden),()=>HI(draw)(hidden));
   return ob('atmos:'+id,observed?'':'atmosObserve',atmosphereActionId(active),spec,x,y,W,H,
