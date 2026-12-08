@@ -241,6 +241,13 @@ function misc(){let d=0;
     if(!atShore())act('tab','shore');
     A('shfgo',shfActionId(s.shf),2);if(s.cb)fight();d=1;
   }
+  // P4.8.5 (SIMTERR=1): активний гравець шукає бої на територіях і одноразові сутички — лише з повним здоров’ям.
+  if(${!!process.env.SIMTERR}&&!s.at&&!s.cb&&!s.dlg.length&&s.h.hp>=maxHP()*.95){
+    const go=(sc,a,i)=>{if(sc){if(localCurrent()!==sc){act('tab','shore');act('zoneEnter',sc)}}else{if(localCurrent())act('zoneBack',localCurrent());act('tab','shore')}A(a,i,2);if(s.cb){TERRN[i]=(TERRN[i]||0)+1;if(!s.f.fordDone)TERRN.preFord=(TERRN.preFord||0)+1;fight()}};
+    let did=0;for(const id in ONEOFF)if(!did&&ONEOFF[id].ok()&&!(s.oneoff||{})[id]){go(ONEOFF[id].sc,'oneGo',id);did=1}
+    for(const id in TERR){const o=terrS(id);for(const z of o.w1<3?[1]:o.w2<2?[2,1]:[3,2,1])if(!did&&TERR[id].open()&&!terrWhy(id,z)&&!(z===3&&TERRFAIL[id]>=3)){const w=s.c.wins||0;go(TERR[id].sc,'terrGo',id+':'+z);if(z===3&&(s.c.wins||0)===w)TERRFAIL[id]=(TERRFAIL[id]||0)+1;did=1}}
+    if(did)d=1;
+  }
   for(const k in RUNE)if(SECRETS!=='skip'&&!(s.runes||{})[k]&&RUNE[k].ok()){A('rune',k,3);d=1}
   // P4.7.4: сховок — оглядом плити в нижній залі (штатні дії зони), коли бот уже прочитав камені.
   if(!SECRETS&&runesAll()&&!s.f.cache&&s.tabs.tower&&s.b.hearth&&!s.dlg.length){
@@ -272,7 +279,7 @@ function convs(){const lack=lackSet();const CV=Object.assign({hearth:{in:{wood:1
   const should=need||!eats;if(should!==on){togT[id]=T;acts++;act('tog',id);wait(1)}}}
 
 /* ===== «Новий дім» (SIMHOME): той самий гравець, лише через штатні дії й діалоги ===== */
-const HM={},HR={},ORDER=${JSON.stringify(process.env.SIMHOMEORDER||'')},SAVES=${!!process.env.SIMSAVES};const hmark=(k,label)=>{if(!HM[k]){HM[k]=+mins();mark('home:'+k,label,1);if(SAVES)console.log('SAVE '+k+' '+JSON.stringify(s))}};
+const TERRN={},TERRFAIL={};const HM={},HR={},ORDER=${JSON.stringify(process.env.SIMHOMEORDER||'')},SAVES=${!!process.env.SIMSAVES};const hmark=(k,label)=>{if(!HM[k]){HM[k]=+mins();mark('home:'+k,label,1);if(SAVES)console.log('SAVE '+k+' '+JSON.stringify(s))}};
 let ckFails=0;const CK=(ok,msg)=>{if(!ok&&CHECK){ckFails++;console.log('FAIL',mins(),'хв',msg)}};
 const HMX={};function hmx(){for(const k of['fordDone','signal','reunion','siege1','won'])if(s.f[k]&&HMX[k]==null)HMX[k]=+mins()}
 function homeWant(){const L=[],z=nh();
@@ -458,6 +465,7 @@ if(HOME||CHECK)console.log('MILESTONES '+JSON.stringify(HMX));
 if(CHECK)console.log('fails',ckFails);
 if(SECRETS)secretReport();
 if(MASTERY_LOG)console.log('MASTERY '+JSON.stringify({ford:masteryFord,end:{t:+(+mins()).toFixed(1),wm:s.wm,sm:s.sm||0}}));
+if(${!!process.env.SIMTERR})console.log('TERR '+JSON.stringify({n:TERRN,fail:TERRFAIL,st:s.terr||{},one:s.oneoff||{},wins:s.c.wins||0}));
 console.log('SIMEND');
 if(${!!process.env.SIMJSON})console.log(JSON.stringify(ev));
 })();`);

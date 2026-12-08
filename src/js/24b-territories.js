@@ -88,7 +88,9 @@ function terrWhy(id,z){const T=TERR[id],o=terrS(id);if(!T.open())return T.gate;
   if(!terrPopReady(id))return T.pop===TIDE_POP?(tideLow()?'Цього відпливу тут уже билися — популяція повернеться з наступним.':'Чекай відпливу: зараз тут вода.'):`Популяція відновлюється — повернись згодом (≈ ${Math.max(1,Math.ceil(((terrS(id).next||0)-Date.now())/60000))} хв).`;
   return''}
 const terrVisible=id=>TERR[id].open();
-function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T||![1,2,3].includes(z)||s.cb||s.raid||terrWhy(id,z)||!localCanAct())return;
+// Бій починається лише зі сцени, де стоїть точка входу (берег чи палуба «Мартина»).
+const terrHere=sc=>sc?s.tab==='shore'&&!s.at&&localCurrent()===sc:atShore();
+function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T||![1,2,3].includes(z)||s.cb||s.raid||terrWhy(id,z)||!localCanAct()||!terrHere(T.sc))return;
   const o=terrS(id),E0=ENC['t_'+id+z];
   const fk='fx'+z,xpk=z===3||!o[fk]?1:.35;if(z<3)o[fk]=1;
   popB='';s.h.hp=Math.max(s.h.hp,1);startFight('t_'+id+z,'T:'+id+':'+z);const c=s.cb;if(!c)return;c.xpk=xpk;c.title=`${T.n}: ${T.z[z-1]}`;
@@ -103,7 +105,7 @@ function terrWin(id,z){const T=TERR[id],o=terrS(id);let m='';
   m=`${T.z[z-1]}: чисто.${first?' Знайдено дещо корисне.':''}`;
   if(z===1&&o.w1===2)m+=' Тепер можна піти глибше.';if(o.w1>=3&&o.w2>=2&&!o.done&&(z===1&&o.w1===3||z===2&&o.w2===2))m+=` Відкрилося: ${T.z[2]}.`;
   return m}
-function oneGo(id){const O=ONEOFF[id];if(!O||s.cb||s.raid||!O.ok()||(s.oneoff||{})[id]||!localCanAct())return;popB='';s.h.hp=Math.max(s.h.hp,1);
+function oneGo(id){const O=ONEOFF[id];if(!O||s.cb||s.raid||!O.ok()||(s.oneoff||{})[id]||!localCanAct()||!terrHere(O.sc))return;popB='';s.h.hp=Math.max(s.h.hp,1);
   startFight('o_'+id,'O:'+id);if(s.cb){s.cb.title=O.n;foeLesson(s.cb)}}
 function oneWin(id){s.oneoff=Object.assign(s.oneoff||{},{[id]:1});return ONEOFF[id].win()}
 

@@ -3084,6 +3084,20 @@ const U24B={
   crabking:()=>{const R=SPR24.crab.map(r=>r.split(''));const m={j:'v',i:'t'};const g=R.map(r=>r.map(c=>m[c]||c));
     for(const[x,y]of[[7,9],[10,8],[13,8],[16,9],[19,10],[4,10]]){u24p(g,x,y,'H');u24p(g,x,y-1,'G')}for(const[x,y]of[[8,12],[13,13],[16,12],[6,14],[11,15],[18,14]])u24p(g,x,y,'u');
     for(const[x,y]of[[1,4],[22,4],[2,3],[21,3]])u24p(g,x,y,'w');u24p(g,10,8,'h');u24p(g,13,8,'h');return g},
+
+  /* P4.8.5: різновиди етапу I — окремий силует чи візерунок, не лише колір */
+  crabArm:()=>{const R=SPR24.crab.map(r=>r.split(''));const m={j:'v',i:'t'};const g=R.map(r=>r.map(c=>m[c]||c));
+    for(const[x,y]of[[7,11],[9,10],[11,10],[13,10],[15,11],[8,13],[12,13],[16,13]])u24p(g,x,y,'G');for(let x=7;x<17;x++)if(g[9]&&g[9][x]!=='.')u24p(g,x,9,'H');return g},
+  crabLong:()=>{const R=SPR24.crab.map(r=>r.split(''));const g=R.map(r=>r.slice());
+    u24ln(g,0,6,4,10,'j');u24ln(g,1,6,5,10,'i');u24ln(g,23,6,19,10,'j');u24ln(g,22,6,18,10,'i');u24p(g,0,5,'i');u24p(g,23,5,'i');return g},
+  gullDive:()=>u24bird({body:['8','9','a'],wing:['x','1','2'],tip:'x',extra:(g,dy)=>{u24ln(g,9,12+dy,16,12+dy,'x');u24p(g,6,10+dy,'i')}}),
+  ratSwift:()=>u24beast({fur:['c','d','e'],low:1,bodyRx:6.4,bodyRy:2.8,hx:4,snout:['d','e','e'],nose:'j',eye:'0',teeth:1,
+    ears:(g,hx,hy)=>{u24ell(g,hx+1.5,hy-2.6,1.2,1.6,['n','m','m'])},tail:(g,by)=>{u24ln(g,19,by+1,23,by+2,'n')}}),
+  ratBig:()=>u24beast({fur:['1','2','3'],low:0,bodyRx:8.6,bodyRy:4.4,hx:5,snout:['2','3','3'],nose:'j',eye:'i',teeth:1,
+    ears:(g,hx,hy)=>{u24ell(g,hx+1.5,hy-2.8,1.8,1.6,['n','m','m'])},tail:(g,by)=>{u24ln(g,20,by+1,23,by+4,'n');u24ln(g,23,by+4,23,by+7,'n')},
+    extra:(g,by)=>{for(const x of[9,11,13,15,17])u24p(g,x,by-3,'x')}}),
+  drownedNet:()=>u24human({skin:U24.pale,top:['s','Z','k'],legs:['x','1','2'],head:'hair',hat:['s','Z','k'],eye:'U',mouth:'1',boots:['x','1','2'],
+    extra:g=>{for(let y=9;y<22;y+=3)u24ln(g,5,y,18,y+2,'6');for(let x=6;x<19;x+=4)u24ln(g,x,9,x-2,21,'6')}})
 };
 for(const id in U24B)try{SPR24[id]=u24rows(U24B[id]())}catch(e){}
 
@@ -5244,7 +5258,9 @@ function techPush(u,stunOnHit){const c=s.cb,T=EN[u.t];if(u.hp<=0)return;
   if(heavyU(u)){focusAdd(u,-FOCUS.stunLoss);cbLog(`${E(T.n)} не зрушив з місця, але збився з думки.`);return}
   const nx=u.x+sgn(u.x-c.hx),ny=u.y+sgn(u.y-c.hy),mode=T.swim?'swim':T.fly?'fly':'walk',o=unitAt(c,nx,ny);
   if(!canStand(c,nx,ny,mode)||o||(nx===c.hx&&ny===c.hy)){if(stunOnHit){cbLog(`${E(T.n)} врізається в перешкоду.`);techStun(u)}else cbLog(`${E(T.n)} упирається й не відступає.`);return}
-  fxP({t:'mv',x0:u.x,y0:u.y,x1:nx,y1:ny,d:180},120);u.x=nx;u.y=ny;cbLog(`${E(T.n)} відлітає назад.`);trapCheck(u)}
+  fxP({t:'mv',x0:u.x,y0:u.y,x1:nx,y1:ny,d:180},120);u.x=nx;u.y=ny;cbLog(`${E(T.n)} відлітає назад.`);trapCheck(u);
+  // P4.8.5: легка категорія опору — ще на клітинку далі, якщо вільно (без удару об перешкоду).
+  if(u.hp>0&&u.ai&&foeCtl(u)==='light'){const mx=u.x+sgn(u.x-c.hx),my=u.y+sgn(u.y-c.hy);if(canStand(c,mx,my,mode)&&!unitAt(c,mx,my)&&!(mx===c.hx&&my===c.hy)){fxP({t:'mv',x0:u.x,y0:u.y,x1:mx,y1:my,d:180},120);u.x=mx;u.y=my;trapCheck(u)}}}
 // Кровотечі не складаються: нове накладання бере більшу тривалість і більшу шкоду.
 function bleedSet(u,turns,dmg){if(isObj(u)||u.hp<=0)return;const prev=u.bleed>0?(u.bleedD||0):0;u.bleed=Math.max(u.bleed||0,turns);u.bleedD=Math.max(prev,dmg);cbLog(`${E(EN[u.t].n)} стікає кров’ю.`)}
 
@@ -6923,7 +6939,9 @@ function terrWhy(id,z){const T=TERR[id],o=terrS(id);if(!T.open())return T.gate;
   if(!terrPopReady(id))return T.pop===TIDE_POP?(tideLow()?'Цього відпливу тут уже билися — популяція повернеться з наступним.':'Чекай відпливу: зараз тут вода.'):`Популяція відновлюється — повернись згодом (≈ ${Math.max(1,Math.ceil(((terrS(id).next||0)-Date.now())/60000))} хв).`;
   return''}
 const terrVisible=id=>TERR[id].open();
-function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T||![1,2,3].includes(z)||s.cb||s.raid||terrWhy(id,z)||!localCanAct())return;
+// Бій починається лише зі сцени, де стоїть точка входу (берег чи палуба «Мартина»).
+const terrHere=sc=>sc?s.tab==='shore'&&!s.at&&localCurrent()===sc:atShore();
+function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T||![1,2,3].includes(z)||s.cb||s.raid||terrWhy(id,z)||!localCanAct()||!terrHere(T.sc))return;
   const o=terrS(id),E0=ENC['t_'+id+z];
   const fk='fx'+z,xpk=z===3||!o[fk]?1:.35;if(z<3)o[fk]=1;
   popB='';s.h.hp=Math.max(s.h.hp,1);startFight('t_'+id+z,'T:'+id+':'+z);const c=s.cb;if(!c)return;c.xpk=xpk;c.title=`${T.n}: ${T.z[z-1]}`;
@@ -6938,7 +6956,7 @@ function terrWin(id,z){const T=TERR[id],o=terrS(id);let m='';
   m=`${T.z[z-1]}: чисто.${first?' Знайдено дещо корисне.':''}`;
   if(z===1&&o.w1===2)m+=' Тепер можна піти глибше.';if(o.w1>=3&&o.w2>=2&&!o.done&&(z===1&&o.w1===3||z===2&&o.w2===2))m+=` Відкрилося: ${T.z[2]}.`;
   return m}
-function oneGo(id){const O=ONEOFF[id];if(!O||s.cb||s.raid||!O.ok()||(s.oneoff||{})[id]||!localCanAct())return;popB='';s.h.hp=Math.max(s.h.hp,1);
+function oneGo(id){const O=ONEOFF[id];if(!O||s.cb||s.raid||!O.ok()||(s.oneoff||{})[id]||!localCanAct()||!terrHere(O.sc))return;popB='';s.h.hp=Math.max(s.h.hp,1);
   startFight('o_'+id,'O:'+id);if(s.cb){s.cb.title=O.n;foeLesson(s.cb)}}
 function oneWin(id){s.oneoff=Object.assign(s.oneoff||{},{[id]:1});return ONEOFF[id].win()}
 
