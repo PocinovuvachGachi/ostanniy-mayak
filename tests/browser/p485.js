@@ -20,7 +20,7 @@ module.exports=async function enemies(page,assert){
       s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));for(const k in TUT)if(!k.startsWith('foe'))tutRemember(k);s.tutPending=[];
       // Розділи й доби, що відкриваються цими прапорцями, — поза темою перевірки.
       for(let i=0;i<4;i++){checks();s.dlg=[]}s.tab='shore';s.localZone='';render()});
-    for(const id of ['pools','nests','nets','mist']){const e=p.locator(`#stage [data-k="tz:${id}"]`);assert(await e.count()===1,'точка входу на березі: '+id+' '+width);
+    for(const id of ['pools','nests','mist']){const e=p.locator(`#stage [data-k="tz:${id}"]`);assert(await e.count()===1,'точка входу на березі: '+id+' '+width);
       // Точку видно й ніщо її не перекриває.
       const free=await e.evaluate(el=>{el.scrollIntoView({block:'center',inline:'center'});const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);return!!o&&(o===el||el.contains(o))});
       assert(free,'точку '+id+' не перекрито '+width)}
@@ -61,15 +61,18 @@ module.exports=async function enemies(page,assert){
     assert(await p.locator('#stage [data-k="tz:wrecks"]').count()===1&&await p.locator('#stage [data-k="tz:stash"]').count()===1,'точки входу на палубі '+width);
     await fits('палуба');await shot('deck');
     // Насичена сцена (збереження «Нового дому» + усі відкриття I): точки територій не перекривають жодної точки сцени.
-    const zlib=require('zlib'),raw=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'..','fixtures','new-home','open.json.gz'))).toString();
-    for(const zone of ['','deck'])for(const ph of ['low','high']){
+    const zlib=require('zlib');
+    for(const fx of ['open','play'])for(const zone of ['','deck','debris'])for(const ph of ['low','high']){const raw=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'..','fixtures','new-home',fx+'.json.gz'))).toString();
       const bad=await p.evaluate(([raw,zone,ph])=>{const d=JSON.parse(raw);Date.now=(n=>()=>n)(d.ts);localStorage.setItem(KEY,raw);load();popB='';MG=null;s.dlg=[];s.cb=null;
         s.tab='shore';s.tideEpoch=Date.now()-(TIDE*20+(ph==='low'?TIDE_LOW_START+90:10))*1000;s.f.seal=1;s.sealCyc=tideCyc();s.f.boat=1;s.ship={until:Date.now()+9e5,offers:OFFERS.slice(0,2),done:[]};
         s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;Object.assign(s.f,{crab1:1,drown1:1,siege1:1,horpyna:1,zinovii:1,rats:1,deckSeen:1});s.floors.work=1;s.floors.gallery=1;
-        s.localProgress.deck=Object.assign(s.localProgress.deck||{},{openHatch:1,planks:1});s.oneoff={};s.localZone=zone;render();
+        s.localProgress.deck=Object.assign(s.localProgress.deck||{},{openHatch:1,planks:1});s.oneoff={};s.runes={};s.localZone=zone;render();
+        if(zone&&localCurrent()!==zone)return['зона не відкрилась: '+zone];
         const B=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),out=[];
         for(const[a,r]of B)if(/^tz:/.test(a))for(const[o,q]of B)if(o!==a&&!(r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))out.push(a+'×'+o);return out},[raw,zone,ph]);
-      assert(!bad.length,'точки територій не перекривають сцену ('+(zone||'берег')+', '+ph+') '+width+' '+bad.join(' '))}
+      assert(!bad.length,'точки територій не перекривають сцену ('+fx+', '+(zone||'берег')+', '+ph+') '+width+' '+bad.join(' '))}
+    // Покинуті сіті — у завалі уламків.
+    await p.evaluate(()=>{s.localZone='debris';render()});assert(await p.locator('#stage [data-k="tz:nets"]').count()===1,'сіті — у завалі уламків '+width);
     await p.close();
   }
 };
