@@ -62,7 +62,7 @@ function modShort(m){const o=IT[m].mod;return[o.dmg?`+${o.dmg} урону`:'',o.
    3 за перемогу сімейству з найбільшою кількістю влучань (за рівності — тому, що влучило першим),
    +5 за першу перемогу цього сімейства над новим видом ворога. Поклики й кровотеча XP не дають.
    XP бою накопичується в c.wmPend і записується лише після перемоги: поразка, втеча й перезавантаження його не множать. */
-function wmHit(u,w){const c=s.cb,T=EN[u.t];if(!c||!w||!IT[w]?.fam||T.obj||T.struct||T.ally||u.sum)return;
+function wmHit(u,w){const c=s.cb,T=EN[u.t];if(!c||!w||!IT[w]?.fam||T.obj||T.struct||T.ally||T.drill||u.sum)return;
   if(c.wmTokGot===c.tok)return;const ix=c.u.indexOf(u);c.wmOn=c.wmOn||{};if((c.wmOn[ix]||0)>=5)return;
   const F=IT[w].fam;c.wmOn[ix]=(c.wmOn[ix]||0)+1;c.wmTokGot=c.tok;c.wmPend=c.wmPend||{};c.wmPend[F]=(c.wmPend[F]||0)+1;
   c.wmCnt=c.wmCnt||{};c.wmCnt[F]=(c.wmCnt[F]||0)+1;c.wmFirst=c.wmFirst||[];if(!c.wmFirst.includes(F))c.wmFirst.push(F)}
@@ -73,6 +73,10 @@ function wmWin(c){const g=[],P=Object.assign({},c.wmPend||{});const cnt=c.wmCnt|
   for(const F in P)if(P[F]>0){wmGain(F,P[F]);g.push(`Майстерність «${WFAM[F].n}»: +${P[F]} (рівень ${famLv(F)})`)}
   if(c.smPend>0){smGain(c.smPend);g.push(`Майстерність щита: +${c.smPend} (рівень ${smLv()})`)}
   return g}
+/* Швидкий бій (робоче правило P4.8.4, на погодження): лише перемога активною зброєю; по 1 XP за кожного ворога з опису бою
+   (без хвиль і покликів, як одна результативна атака), 3 за перемогу й +5 за новий вид для цього сімейства — не більше, ніж у тактичному бою. */
+function quickMastery(E0){const w=actW(),F=IT[w]?.fam;if(!F)return;const foes=E0.e.filter(([t])=>!EN[t].obj&&!EN[t].ally&&!EN[t].struct&&EN[t].xp);if(!foes.length)return;
+  let n=foes.length+3;s.wmSeen=s.wmSeen||{};for(const t of new Set(foes.map(([t])=>t))){const k=F+':'+t;if(!s.wmSeen[k]){s.wmSeen[k]=1;n+=5}}wmGain(F,n)}
 const famLv=F=>{const x=(s.wm||{})[F]||0;let l=0;for(let i=1;i<MXP.length;i++)if(x>=MXP[i])l=i;return l};
 function wmGain(F,n){if(!WFAM[F]||!(n>0))return;s.wm=s.wm||{};const l0=famLv(F);s.wm[F]=(s.wm[F]||0)+n;const l1=famLv(F);
   for(let l=l0+1;l<=l1;l++){const tq=WT[F].t.find(x=>x[0]===l);dlg({k:'lvl',title:`Майстерність: ${WFAM[F].n.toLowerCase()} зброя, рівень ${l}`,img:{t:'icon',id:famIco(F)},
@@ -112,60 +116,83 @@ function heroSwap(it){const c=s.cb,ap=swAP();
   if(it){if(!IT[it]||!isWeap(it)||!packHas(it)||!has(it))return;const sl=IT[it].slot;if(s.eq[sl]===it&&handW()===sl)return;s.eq[sl]=it;s.hand=sl}
   else{if(handW()==='weapon'&&!s.eq.ranged)return;s.hand=handW()==='weapon'?'ranged':'weapon'}
   c.ap-=ap;c.mode='';if(focusOpen())c.focus=focusValue(c);
+  // Щит за спиною не тримає прикриття: запас скидається й не повертається при поверненні до одноручної.
+  if(!shieldOn())c.cover=0;
   const a=actW();cbLog(`Ти береш у руки: ${a?I(wN(a)):'кулаки'}${s.eq.shield?shieldOn()?', щит на руці':', щит за спиною':''}.`)}
 
 /* ---- якість і модифікації (лише в майстерні, поза боєм) ---- */
 const WQCOST={scrap:6,tar:2};
 const wqReady=id=>isWeap(id)&&!IT[id].impro&&has(id)&&!wQual(id)&&fuL('work')>=2;
-function wqUp(id){if(s.cb||!wqReady(id)||!afford(WQCOST))return;pay(WQCOST);s.wq=s.wq||{};s.wq[id]=1;say(`Майстерня: ${I(wN(id))} доведено до ладу (+1 урону).`,'find')}
+function wqUp(id){if(s.cb||!atWorkshop()||!wqReady(id)||!afford(WQCOST))return;pay(WQCOST);s.wq=s.wq||{};s.wq[id]=1;say(`Майстерня: ${I(wN(id))} доведено до ладу (+1 урону).`,'find')}
 const modsFor=id=>Object.keys(IT).filter(m=>IT[m].mod&&IT[m].mod.for.includes(id));
-function modIn(arg){const[id,m]=String(arg).split(':');if(s.cb||!isWeap(id)||!has(id)||!IT[m]?.mod?.for.includes(id)||!has(m))return;
+function modIn(arg){const[id,m]=String(arg).split(':');if(s.cb||!atWorkshop()||!isWeap(id)||!has(id)||!IT[m]?.mod?.for.includes(id)||!has(m))return;
   s.mod=s.mod||{};const old=s.mod[id];if(old)giveI(old);s.inv[m]--;s.mod[id]=m;say(`${I(IT[m].n)} стоїть на зброї «${wN(id)}».${old?` ${IT[old].n} повернуто до торби.`:''}`,'find')}
-function modOut(id){if(s.cb||!modOf(id))return;const m=s.mod[id];delete s.mod[id];giveI(m);say(`${I(IT[m].n)} знято й повернуто до торби.`,'world')}
+function modOut(id){if(s.cb||!atWorkshop()||!modOf(id))return;const m=s.mod[id];delete s.mod[id];giveI(m);say(`${I(IT[m].n)} знято й повернуто до торби.`,'world')}
 function workGearHTML(){const own=WEAP.filter(id=>has(id)&&!IT[id].impro);if(!own.length)return'';
   const cells=own.map(id=>{const ms=modsFor(id),cur=modOf(id);if(!ms.length&&!wqReady(id)&&!wQual(id))return'';
     const mods=ms.filter(m=>m!==cur&&has(m)).map(m=>btn(`Поставити: ${IT[m].n}`,'modIn',id+':'+m,{cls:'toggle'})).join('');
     return`<div class="cell" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(wIco(id),36,36)}</div><b>${wN(id)}</b><span class="m">Якість: ${QUALN[wQual(id)]}${cur?` · ${IT[cur].n}`:''}</span>${wqReady(id)?`<span class="ccs">${costChips(WQCOST)}</span>${btn('Довести до ладу','wq',id,{ok:()=>afford(WQCOST)})}`:''}${cur?btn('Зняти модифікацію','modOut',id,{cls:'toggle'}):''}${mods}${ms.length&&!cur&&!mods?'<span class="m">Модифікацію спершу виготов на верстаку.</span>':''}</div>`}).join('');
   return cells.trim()?`<section><h2>Зброя: якість і модифікації${ih('Справжню бойову зброю можна довести до ладу (+1 урону), коли майстерня облаштована. На кожен предмет — одна модифікація: її ставлять і знімають лише тут, а знята повертається до торби. Господарські речі — весло, рибальський ніж, гарпун, просту пращу — не модифікують.')}</h2><div class="bag">${cells}</div></section>`:''}
 
-/* ---- вправи із Зиновієм: короткі практичні завдання з одноразовою винагородою (10 XP за кожну) ---- */
+/* ---- вправи із Зиновієм: коротка навчальна сутичка (P4.8.4, рев'ю 6236814237) ----
+   Справжній бій на березі з опудалом або із самим Зиновієм: завдання виконується звичайними діями бою
+   (удари, потужний удар, постріл, стійка зі щитом). Без луту, без бойового досвіду, без лікування: здоров'я
+   наприкінці повертається рівно до того, з яким вправа почалася. Опанування — разово 10 XP. Вийти можна будь-коли. */
 const DRILLS={
-  blunt:[{n:'Збити з лінії',st:[['Краб лізе просто на тебе, а за ним — камінь. Як ударити?',['Збоку, щоб звалити на камінь','Згори, по панциру','Чекати, поки вдарить сам']],['Ворог упритул, позаду вільно. Що дасть відштовхування?',['Відкине на клітинку, і він втратить темп','Нічого, бо відштовхнути можна лише об перешкоду','Оглушить напевно']]]},
-    {n:'Збити з ніг',st:[['Супротивник замахнувся для сильного удару. Твій хід.',['Приголомшити, щоб він пропустив дію','Відступити на крок','Сховатися за бочку']],['Перед тобою щось завбільшки з човен. Приголомшення…',['…не звалить його, але зіб’є зосередження','…звалить, як і будь-кого','…нічого не дасть']]]}],
-  short:[{n:'Швидкий поріз',st:[['Чайка кружляє й вивертається. Чим її краще дістати зблизька?',['Коротким клинком: від нього вивернутися важче','Важкою сокирою','Щитом']],['Ворог уже стікає кров’ю. Ще один поріз…',['…лише подовжить кровотечу, а не подвоїть','…подвоїть кровотечу','…зупинить її']]]},
-    {n:'Серія',st:[['Б’єш серією з трьох ударів. Коли зосередження дає перевагу?',['Лише на першому ударі','На кожному','На останньому']],['На ворогові товстий панцир. Ніж…',['…гасне на броні: краще шукати слабке місце','…пробиває все','…ламається']]]}],
-  pole:[{n:'Тримати дистанцію',st:[['Ворог за дві клітинки. Що робить довга зброя?',['Б’є через клітинку, не підпускаючи','Мусить підійти впритул','Нічого']],['Ворог підійшов упритул.',['Відкинути його ударом древка','Опустити зброю','Тікати']]]},
-    {n:'Пряма лінія',st:[['Між тобою й ціллю скеля. Випад…',['…не пройде крізь перешкоду','…пройде','…відскочить у тебе']],['Ціль стоїть у воді далеко. Гарпун на линві…',['…можна кинути й підтягнути ціль','…не дістане','…краще кинути без линви']]]}],
-  chop:[{n:'Розколоти',st:[['На ворогові панцир. Чим сокира краща за палицю?',['Пробиває броню','Б’є швидше','Відкидає далі']],['Сильний удар сокирою забирає багато сил. Коли він доречний?',['По броньованій цілі, коли є запас ОД','По чайці в повітрі','Коли ворог далеко']]]},
-    {n:'Пробоїна',st:[['Ти розбив ворогові броню. Скільки це протримається?',['Кілька його ходів','До кінця бою','Один удар']],['Якщо вдарити руйнівно двічі, пробоїна…',['…лишиться одна, просто протримається довше','…стане вдвічі більшою','…затягнеться']]]}],
-  throw:[{n:'Швидкий кидок',st:[['Чайка пікірує. Камінь із пращі…',['…б’є птаха вдвічі сильніше','…не влучить у птаха','…приголомшить напевно']],['Швидкий кидок за 1 ОД…',['…слабший і менш точний, але лишає час','…такий самий, як звичайний','…сильніший']]]},
-    {n:'Збити зосередження',st:[['Ворог зосереджується перед ударом. Що зробить збивальний постріл?',['Зіб’є йому зосередження','Відкине його','Нічого']],['Ворог упритул, у руках праща.',['Відійти або взяти іншу зброю','Стріляти впритул','Кинути пращу']]]}],
-  shield:[{n:'Прикритися',st:[['Що дає щит у захисній стійці?',['Більший запас щита за кожне ОД','Броню назавжди','Ухилення']],['У руках дворучна зброя. Щит…',['…висить за спиною й не діє','…діє як завжди','…подвоюється']]]},
-    {n:'Удар краєм',st:[['Ворог упритул. Удар щитом…',['…трохи ранить і відштовхує','…завжди оглушує','…ламає щит']],['Прикриття щитом…',['…гасить частину одного наступного прямого удару','…гасить усі удари бою','…лікує']]]}]
+  blunt:[{n:'Збити з лінії',d:'Тричі влучити в опудало дробильною зброєю.',enc:'drill',need:3,ok:e=>e.hit},
+    {n:'Потужний удар',d:'Влучити в опудало потужним ударом.',enc:'drill',need:1,ok:e=>e.hit&&e.heavy}],
+  short:[{n:'Швидкі удари',d:'Влучити коротким клинком тричі за один хід.',enc:'drill',need:3,ok:e=>e.hit,turn:1},
+    {n:'Верткий супротивник',d:'Двічі влучити в опудало, що хитається на линві й ухиляється.',enc:'drillQuick',need:2,ok:e=>e.hit}],
+  pole:[{n:'Тримати дистанцію',d:'Тричі влучити в опудало з відстані двох клітинок.',enc:'drill',need:3,ok:e=>e.hit&&e.d>=2},
+    {n:'Не підпустити',d:'Двічі влучити в Зиновія, поки він наступає, — з відстані двох клітинок.',enc:'drillSpar',need:2,ok:e=>e.hit&&e.d>=2}],
+  chop:[{n:'Розрубати броню',d:'Пробити оббите залізом опудало: удар, що дає хоча б 3 урону крізь броню.',enc:'drillArm',need:1,ok:e=>e.hit&&e.dmg>=3},
+    {n:'Важкий замах',d:'Влучити в оббите опудало потужним ударом.',enc:'drillArm',need:1,ok:e=>e.hit&&e.heavy}],
+  throw:[{n:'Влучити здалеку',d:'Двічі влучити в опудало з відстані чотирьох клітинок і далі.',enc:'drillFar',need:2,ok:e=>e.hit&&e.r&&e.d>=4},
+    {n:'Птах',d:'Двічі влучити в підвішену на жердині «чайку».',enc:'drillFly',need:2,ok:e=>e.hit&&e.r}],
+  shield:[{n:'Прийняти на щит',d:'У захисній стійці прийняти удар Зиновія на щит.',enc:'drillSpar',need:1,ok:e=>e.shield},
+    {n:'Удар у відповідь',d:'Прийнявши удар на щит, відповісти одноручною зброєю на наступному ході.',enc:'drillSpar',need:1,ok:e=>e.hit&&e.afterShield}]
 };
 const DRILLXP=10;
+Object.assign(EN,{
+  dummy:{n:'Опудало',ch:'о',hp:300,arm:0,eva:0,mv:0,xp:0,drill:1,exact:1,d:'Мішок із водоростями на жердині. Не відповідає.',p:[['shell',0,'Стоїть']]},
+  dummyQuick:{n:'Опудало на линві',ch:'о',hp:300,arm:0,eva:40,mv:0,xp:0,drill:1,exact:1,d:'Хитається на линві й ухиляється.',p:[['shell',0,'Хитається']]},
+  dummyArm:{n:'Оббите опудало',ch:'о',hp:300,arm:3,eva:0,mv:0,xp:0,drill:1,exact:1,d:'Обшите залізом. Броня 3.',p:[['shell',0,'Стоїть']]},
+  dummyFly:{n:'«Чайка» на жердині',ch:'ч',hp:300,arm:0,eva:20,mv:0,xp:0,drill:1,fly:1,exact:1,d:'Набита пір’ям торба, що гойдається над головою.',p:[['shell',0,'Гойдається']]},
+  trainer:{n:'Зиновій',ch:'З',hp:300,arm:0,eva:0,mv:1,xp:0,drill:1,trainer:1,exact:1,d:'Навчальний бій. Б’є обережно.',p:[['hit',2,'Навчальний удар'],['hit',3,'Замах']]},
+});
+Object.assign(ENC,{
+  drill:{a:'shore',h:[3,3],e:[['dummy',5,3]],fixed:1,noElite:1},
+  drillQuick:{a:'shore',h:[3,3],e:[['dummyQuick',4,3]],fixed:1,noElite:1},
+  drillArm:{a:'shore',h:[3,3],e:[['dummyArm',4,3]],fixed:1,noElite:1},
+  drillFar:{a:'shore',h:[1,3],e:[['dummy',7,3]],fixed:1,noElite:1},
+  drillFly:{a:'shore',h:[2,3],e:[['dummyFly',6,3]],fixed:1,noElite:1},
+  drillSpar:{a:'shore',h:[2,3],e:[['trainer',6,3]],fixed:1,noElite:1},
+});
+if(typeof SPR24!=='undefined'){SPR24.trainer=SPR24.fisher;SPR24.dummy=SPR24.dummyQuick=SPR24.dummyArm=SPR24.dummyFly=SPR24.scout}
 const drillFamOwned=F=>F==='shield'?['wshield','cshield'].some(has):WEAP.some(id=>IT[id].fam===F&&has(id));
 const drillDone=(F,i)=>!!(s.drill||{})[F+i];
 const drillsOpen=()=>!!s.f.zinovii&&!!s.tabs.hero;
+// Для вправи потрібна зброя (чи щит) цього сімейства в руках.
+const drillArmed=F=>F==='shield'?shieldOn()&&!!meleeW():IT[actW()]?.fam===F;
 function drillList(){if(!drillsOpen())return[];const L=[];for(const F in DRILLS)if(drillFamOwned(F))DRILLS[F].forEach((d,i)=>{if(!drillDone(F,i))L.push([F,i])});return L}
-function drillButtons(){return drillList().map(([F,i])=>btn(`Вправа: ${DRILLS[F][i].n}`,'drill',F+'.'+i)).join('')}
-// Порядок варіантів зсунуто від номера кроку, щоб правильна відповідь не стояла завжди першою.
-const drillOrder=(i,k)=>[0,1,2].map(j=>(j+i+k)%3);
-function drillDlg(F,i,k,miss){const D=DRILLS[F][i],[q,opts]=D.st[k];
-  return{k:'story',drill:F+'.'+i+'.'+k,title:`Вправа: ${D.n} (${k+1}/${D.st.length})`,img:{t:'face',id:'zinovii'},
-    body:`${miss?`<p class="m">${Q('Ні, подумай ще. Згадай, як було на березі.')}</p>`:''}<p>${Q(q)}</p>`,
-    btns:[...drillOrder(i,k).map(j=>[opts[j],'drillAns',`${F}.${i}.${k}.${j}`]),['Відкласти','dlgok']]}}
-function drillStart(arg){const[F,si]=String(arg).split('.'),i=+si;
-  if(!DRILLS[F]?.[i]||drillDone(F,i)||!drillFamOwned(F)||!drillsOpen()||!zinoviiCardContext()||!localCanAct()||s.dlg.length)return;
-  dlg(drillDlg(F,i,0))}
-function drillAns(arg){const d=s.dlg[0],[F,si,sk,sj]=String(arg).split('.'),i=+si,k=+sk,j=+sj;
-  if(!d||d.drill!==`${F}.${i}.${k}`||!DRILLS[F]?.[i]||drillDone(F,i))return;
-  if(j!==0){s.dlg[0]=drillDlg(F,i,k,1);dirty=1;return}
-  if(k+1<DRILLS[F][i].st.length){s.dlg[0]=drillDlg(F,i,k+1);dirty=1;return}
-  s.drill=s.drill||{};s.drill[F+i]=1;s.dlg.shift();
-  dlg({k:'story',title:`Вправа опанована: ${DRILLS[F][i].n}`,img:{t:'face',id:'zinovii'},body:`<p>${Q('Отак. Тепер рука сама згадає, коли треба.')}</p>`,gains:[F==='shield'?`Майстерність щита +${DRILLXP}`:`Майстерність «${WFAM[F].n}» +${DRILLXP}`]});
-  if(F==='shield')smGain(DRILLXP);else wmGain(F,DRILLXP);save();dirty=1}
-function drillQuests(){return[{id:'personal.drills',cat:'personal',t:()=>'Вправи із Зиновієм',d:()=>'Зиновій показує, як тримати зброю й щит. Кожну вправу досить опанувати раз.',
+function drillButtons(){return drillList().map(([F,i])=>btn(`Вправа: ${DRILLS[F][i].n}`,'drill',F+'.'+i,{ok:()=>drillArmed(F)&&s.h.hp>=maxHP()*.5,
+  why:!drillArmed(F)?(F==='shield'?'Візьми щит і одноручну ближню зброю.':`Візьми в руки ${WFAM[F].n.toLowerCase()} зброю.`):'Спершу відпочинь: для вправи потрібна хоча б половина здоров’я.'})).join('')}
+function drillStart(arg){const[F,si]=String(arg).split('.'),i=+si,D=DRILLS[F]?.[i];
+  if(!D||s.cb||drillDone(F,i)||!drillFamOwned(F)||!drillArmed(F)||!drillsOpen()||!zinoviiCardContext()||!localCanAct()||s.dlg.length||s.h.hp<maxHP()*.5)return;
+  const hp0=s.h.hp;startFight(D.enc,'drill');const c=s.cb;if(!c)return;
+  c.drill={F,i,n:0,hp0,turnN:0};c.hidden=0;c.title=`Вправа: ${D.n}`;c.log=[`Зиновій: ${Q(D.d)}`];dirty=1}
+// Подія вправи: hit/heavy/r/d/dmg/shield. Лічильник «за один хід» (turn) скидається на кожному новому ході.
+function drillEvent(e){const c=s.cb,x=c&&c.drill;if(!x)return;const D=DRILLS[x.F][x.i];
+  if(x.F==='shield'){if(e.shield){x.shielded=c.round||0;if(x.i===0)x.n++}
+    else if(e.hit&&x.shielded!==undefined&&(c.round||0)>x.shielded&&shieldOn()){e.afterShield=1;x.n++}}
+  else if((e.r?IT[rangedW()]:IT[meleeW()])?.fam===x.F&&D.ok(e)){if(D.turn&&x.turnN!==(c.round||0)){x.turnN=c.round||0;x.n=0}x.n++}
+  if(x.n>=D.need)x.ok=1}
+function drillEnd(ok){const c=s.cb,x=c&&c.drill;if(!x)return;const D=DRILLS[x.F][x.i];lastCb=c;s.cb=null;s.h.hp=Math.min(maxHP(),x.hp0);
+  if(!ok){say(`Вправу «${D.n}» відкладено.`,'world');dirty=1;return}
+  s.drill=s.drill||{};s.drill[x.F+x.i]=1;
+  dlg({k:'story',title:`Вправа опанована: ${D.n}`,img:{t:'face',id:'zinovii'},body:`<p>${Q('Отак. Тепер рука сама згадає, коли треба.')}</p>`,gains:[x.F==='shield'?`Майстерність щита +${DRILLXP}`:`Майстерність «${WFAM[x.F].n}» +${DRILLXP}`]});
+  if(x.F==='shield')smGain(DRILLXP);else wmGain(x.F,DRILLXP);save();dirty=1}
+function drillQuests(){return[{id:'personal.drills',cat:'personal',t:()=>'Вправи із Зиновієм',d:()=>'Зиновій показує в короткій сутичці, як тримати зброю й щит. Кожну вправу досить опанувати раз.',
   final:()=>drillsOpen()&&!drillList().length&&Object.keys(DRILLS).some(drillFamOwned),
   parts:[{id:'drills',t:()=>'Вправи',obj:Object.keys(DRILLS).flatMap(F=>DRILLS[F].map((D,i)=>({id:'q.drill.'+F+i,t:()=>D.n,vis:()=>drillsOpen()&&drillFamOwned(F),done:()=>drillDone(F,i),need:'opt'})))}]}]}
 

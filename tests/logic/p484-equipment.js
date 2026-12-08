@@ -90,7 +90,8 @@ base();setA({str:6});giveI('axe');act('equip','axe');s.wm={chop:380};
 [c,u]=arena('drowned',500);Math.random=()=>.0;c.ap=9;act('c_ab','f_ruin');A(u.armDown===2&&u.armDownT===2,'руйнівний удар: −2 броні на 2 ходи');
 enemyAct(c,u);enemyAct(c,u);A(!u.armDown,'пробоїна минає');Math.random=RND0;
 base();setA({dex:6});giveI('sling');act('equip','sling');s.wm={throw:380};s.h.ft.qshot=1;
-[c,u]=arena('rat',500);u.x=6;A(abList().includes('f_qs')&&!abList().includes('qshot'),'швидкий кидок пращею замінює талант');
+[c,u]=arena('rat',500);u.x=6;A(abList().includes('f_qs')&&abList().includes('qshot'),'талант «Швидкий постріл» лишається поруч зі «Швидким кидком»');
+c.cds={};c.ap=9;act('c_ab','qshot');A(c.ap===7&&c.cds.qshot===2&&!c.cds.f_qs,'талант: 2 ОД, окрема перезарядка');c.cds={};
 u.focus=12;Math.random=()=>.0;c.ap=9;act('c_ab','f_knock');A(focusValue(u)===7,'збивальний постріл: −5 зосередження');
 c.ap=9;act('c_ab','f_qs');A(c.ap===8,'швидкий кидок — 1 ОД');Math.random=RND0;
 
@@ -108,6 +109,8 @@ A(carried()===3+2+1+1+1+1,'вага: зброя, плащ, ранець, поя�
 
 /* 8. Модифікації й кузня. */
 base();s.f.rats=1;giveI('club');giveI('oar');giveI('m_clubhead');giveI('m_clubbal');
+s.tab='home';act('modIn','club:m_clubhead');A(!modOf('club'),'поза майстернею модифікацію не поставити');s.fu={work:2};s.r.scrap=50;s.r.tar=50;act('wq','club');A(!wQual('club'),'поза майстернею якість не доводять');
+s.tab='work';act('wq','club');A(wQual('club')===1,'у майстерні — доводять');s.wq={};s.fu={};
 act('modIn','oar:m_clubhead');A(!modOf('oar')&&has('m_clubhead'),'весло не модифікують');
 act('modIn','club:m_clubhead');A(modOf('club')==='m_clubhead'&&!has('m_clubhead')&&weapWt('club')===3,'навершя на палиці: +1 ваги');
 act('modIn','club:m_clubbal');A(modOf('club')==='m_clubbal'&&has('m_clubhead'),'заміна повертає попередній компонент');
@@ -126,25 +129,67 @@ s.f.horpyna=1;A(vis('axe')&&vis('rjacket')&&vis('carapace')&&vis('cshield'),'п�
 s.floors.gallery=1;A(vis('m_blade')&&vis('m_axebal'),'Оглядова: модифікації сокири');s.f.bpHarpoon=1;A(vis('rspear'),'креслення з «Чайки» відкриває посилений спис');
 s.r.wood=99;s.r.scrap=99;act('craft','club');A(has('club')&&s.r.wood===75&&s.r.scrap===89,'оплата рецепта палиці');
 
-/* 10. Вправи із Зиновієм: одноразова винагорода, помилка не карає, без зброї сімейства недоступні. */
-base();s.f.zinovii=1;s.tab='home';giveI('oar');
+/* 10. Вправи із Зиновієм — коротка навчальна сутичка: дії бою, без луту, без лікування, разово 10 XP. */
+base();s.f.zinovii=1;s.f.looked=1;s.tab='home';popB=ZINOVII_CARD;giveI('oar');giveI('sling');s.pack=['oar','sling'];act('equip','oar');
 A(drillList().some(([F])=>F==='blunt')&&!drillList().some(([F])=>F==='pole'),'вправи лише для сімейств, які маєш');
-act('drill','blunt.0');A(s.dlg[0]?.drill==='blunt.0.0','вправа почалася');
-const wrong=s.dlg[0].btns.find(b=>b[1]==='drillAns'&&!b[2].endsWith('.0'));act('drillAns',wrong[2]);A(s.dlg[0].drill==='blunt.0.0'&&!(s.wm.blunt>0),'помилка: повтор кроку без втрат');
-act('drillAns','blunt.0.0.0');act('drillAns','blunt.0.1.0');A(s.wm.blunt===10&&drillDone('blunt',0),'вправа опанована: +10');
-s.dlg=[];act('drill','blunt.0');A(!s.dlg.length,'повторно та сама вправа не дає нічого');
+s.h.hp=Math.floor(maxHP()*.4);act('drill','blunt.0');A(!s.cb,'без половини здоров’я вправу не почати');
+s.h.hp=maxHP()-3;const hpD=s.h.hp,inv0=JSON.stringify(s.inv),xp0=s.h.xp;
+act('drill','blunt.0');c=s.cb;A(c&&c.drill&&c.u[0].t==='dummy','вправа — справжня сутичка з опудалом');
+Math.random=()=>.0;c.hx=4;c.hy=3;c.ap=9;act('c_atk');act('c_atk');A(s.cb&&s.cb.drill.n===2&&!(s.wm.blunt>0),'удари рахуються лише як кроки вправи');
+c.ap=9;act('c_atk');Math.random=RND0;
+A(!s.cb&&drillDone('blunt',0)&&s.wm.blunt===10&&s.h.hp===hpD&&JSON.stringify(s.inv)===inv0&&s.h.xp===xp0,'опанована: +10, без луту, досвіду героя й лікування');
+s.dlg=[];act('drill','blunt.0');A(!s.cb,'повторно ту саму вправу не почати');
+act('equip','sling');act('drill','blunt.1');A(!s.cb,'потрібна зброя сімейства в руках');act('equip','oar');
+act('drill','blunt.1');c=s.cb;c.hx=4;c.hy=3;c.ap=9;Math.random=()=>.0;act('c_atk');A(s.cb&&s.cb.drill.n===0,'звичайний удар не зараховується за потужний');
+c.ap=9;act('c_heavy');Math.random=RND0;A(!s.cb&&drillDone('blunt',1)&&s.wm.blunt===20,'потужний удар — друга вправа');
+s.dlg=[];act('drill','throw.0');c=s.cb;A(!c,'праща не в руках');act('equip','sling');act('drill','throw.0');c=s.cb;A(c&&c.drill,'праща в руках — вправа з далеким опудалом');
+c.ap=9;act('c_flee');A(!s.cb&&!drillDone('throw',0)&&s.h.hp===hpD,'вийти з вправи можна будь-коли, без втрат');
+// щит: прийняти удар Зиновія в стійці, відповісти наступного ходу
+s.dlg=[];s.f.crab1=1;giveI('club');giveI('wshield');act('equip','club');act('equip','wshield');s.h.hp=maxHP();
+act('drill','shield.0');c=s.cb;A(c&&c.u[0].t==='trainer','щит: навчальний бій із Зиновієм');
+c.u[0].x=c.hx+1;c.u[0].y=c.hy;Math.random=()=>.0;c.ap=4;act('c_guard');A(s.cb&&s.cb.shAcc>0&&!drillDone('shield',0),'перший удар — щит прийняв лише свою третину');s.cb.ap=4;act('c_guard');Math.random=RND0;
+A(!s.cb&&drillDone('shield',0)&&s.sm===10&&s.h.hp===maxHP(),'щит прийняв удар — вправа опанована');
+s.dlg=[];act('drill','shield.1');c=s.cb;c.u[0].x=c.hx+1;c.u[0].y=c.hy;Math.random=()=>.0;c.ap=4;act('c_guard');s.cb.ap=4;act('c_guard');
+A(s.cb&&!drillDone('shield',1),'лише прийняти удар — мало');s.cb.ap=9;act('c_atk');Math.random=RND0;A(!s.cb&&drillDone('shield',1)&&s.sm===20,'відповідь наступного ходу');
 
 /* 11. Збереження: поточна версія й проста сумісність старих ключів. */
 base();giveI('club');giveI('sling');giveI('wshield');giveI('m_clubhead');s.pack=['club','sling'];act('equip','club');act('equip','sling');act('equip','wshield');
-s.f.rats=1;act('modIn','club:m_clubhead');s.wm={blunt:70};s.sm=12;s.drill={blunt0:1};s.wq={club:1};save();load();
+s.f.rats=1;s.tab='work';act('modIn','club:m_clubhead');s.wm={blunt:70};s.sm=12;s.drill={blunt0:1};s.wq={club:1};save();load();
 A(rangedW()==='sling'&&modOf('club')==='m_clubhead'&&s.wm.blunt===70&&s.sm===12&&s.drill.blunt0&&wQual('club')&&s.eq.shield==='wshield','reload зберігає руку, модифікацію, майстерність, якість, вправи');
 const d=JSON.parse(raw);d.wm={oar:150,club:20,sling:33};d.wf={oar:1};d.eq.armor='bracers';d.eq.extra=undefined;giveI('bracers');d.inv.bracers=1;raw=JSON.stringify(d);load();
 A(s.wm.blunt===150&&s.wm.throw===33&&!s.wm.oar&&s.wf.blunt===1,'старі ключі майстерності й кузні — за сімейством, найбільше значення');
 A(s.eq.extra==='bracers'&&s.eq.armor==='','наручі зі старого слота переходять у додатковий');
 
-/* 12. Швидкий бій і вольовий удар — лише активною зброєю. */
+/* 12. Швидкий бій і вольовий удар — лише активною зброєю; майстерність лише за перемогу. */
 base();s.f.zinovii=1;s.will={value:2};giveI('oar');giveI('sling');act('equip','oar');act('equip','sling');
 [c,u]=arena();A(willWhy('strike',u)==='Спершу візьми в руки зброю ближнього бою.','вольовий удар не з пращею в руках');
-s.cb=null;s.f.quick=1;s.kills.rat=1;const qh=s.h.hp=maxHP();quickFight('rats','x');A(s.h.hp<=qh,'швидкий бій відбувся активною пращею');
+s.cb=null;setA({dex:6,per:6});s.h.hp=s.h.max=maxHP();quickFight('gulls','x');
+A(s.wm.throw===ENC.gulls.e.filter(([t])=>!EN[t].obj).length+3+5&&!(s.wm.blunt>0),'швидкий бій: майстерність активного сімейства за перемогу: '+JSON.stringify(s.wm));
+const wq0=s.wm.throw;s.h.hp=maxHP();quickFight('gulls','x');A(s.wm.throw===wq0+ENC.gulls.e.filter(([t])=>!EN[t].obj).length+3,'вид уже знайомий — без +5');
+// ліміт розрахунку без перемоги: ні нагород, ні просування
+base();giveI('oar');act('equip','oar');EN.p484wall={n:'Стіна',ch:'#',hp:1e7,arm:0,eva:0,mv:0,xp:1,p:[['shell',0,'Стоїть']]};ENC.p484stuck={a:'shore',h:[1,3],e:[['p484wall',5,3]],fixed:1};const k0=s.kills.p484wall||0,wn0=s.c.wins||0;
+quickFight('p484stuck','x');A(!(s.wm.blunt>0)&&(s.kills.p484wall||0)===k0&&(s.c.wins||0)===wn0,'швидкий бій без перемоги нічого не дає');
+
+/* 13. Регресії рев'ю: щит після дворучної, частка щита в майстерності, линва й важкі, пронизливий удар, руки. */
+base();setA({con:2});giveI('club');giveI('spear');giveI('wshield');s.pack=['club','spear'];act('equip','club');act('equip','wshield');s.sm=60;
+[c,u]=arena('crab',500);u.x=2;c.ap=6;act('c_ab','s_cover');A(c.cover===4,'прикриття з палицею');act('c_sw','spear');A(!shieldOn()&&c.cover===0,'дворучна: прикриття скинуто');
+Math.random=()=>.0;s.h.hp=100;const h1=s.h.hp;enemyAct(c,u);Math.random=RND0;
+A(h1-s.h.hp===foeDamage(c,u,EN.crab.p[0][1],false,true),'щит за спиною не гасить удар');c.ap=6;act('c_sw','club');A(shieldOn()&&!c.cover,'повернення до палиці не відновлює прикриття');
+s.cb=null;[c,u]=arena('crab',500);c.smPend=0;c.guard=c.guard0=12;c.guardSh=0;Math.random=()=>.0;enemyAct(c,u);Math.random=RND0;
+A(c.smPend===0&&c.guard<12,'стійка без щита — без майстерності щита');c.guard=c.guard0=12;c.guardSh=4;c.shAcc=0;u.step=0;Math.random=()=>.0;enemyAct(c,u);Math.random=RND0;
+A(c.smPend===1&&c.shAcc>=1,'частка щита накопичилася до 1 — +1, раз за удар');
+base();setA({str:6});giveI('harpoon');act('equip','harpoon');s.wm={pole:380};[c,u]=arena('rat',500);
+const eel=mkUnit('eel',4,2,1);eel.hp=eel.max=500;eel.focus=15;c.u=[eel];c.sel=0;c.map=['.........','.........','.........','.........','.........'];setGrid(c);
+Math.random=()=>.0;c.ap=9;c.cds={};act('c_ab','pull');Math.random=RND0;A(eel.x===4&&focusValue(eel)===5,'линва не тягне важкого вугра, лише збиває зосередження');
+base();setA({str:6});giveI('spear');act('equip','spear');s.wm={pole:380};[c,u]=arena('rat',500);
+const t1=mkUnit('rat',3,3,1),t2=mkUnit('rat',4,4,1),t3=mkUnit('rat',4,3,1);for(const x of[t1,t2,t3])x.hp=x.max=500;c.u=[t1,t2,t3];c.hx=1;c.hy=2;c.sel=0;setGrid(c);
+Math.random=()=>.0;c.ap=9;act('c_ab','f_pierce');Math.random=RND0;A(t2.hp===500&&t3.hp===500&&t1.hp<500,'ціль не на прямій — позаду нікого не прошиває');
+s.cb=null;[c,u]=arena('rat',500);c.map=['.........','.........','....#....','.........','.........'];const a1=mkUnit('rat',3,2,1),a2=mkUnit('rat',5,2,1);a1.hp=a1.max=a2.hp=a2.max=500;c.u=[a1,a2];c.sel=0;setGrid(c);
+Math.random=()=>.0;c.ap=9;act('c_ab','f_pierce');Math.random=RND0;A(a2.hp===500,'скеля за ціллю зупиняє прошивання');
+s.cb=null;[c,u]=arena('rat',500);const b1=mkUnit('rat',2,2,1),b2=mkUnit('rat',3,2,1);b1.hp=b1.max=b2.hp=b2.max=500;c.u=[b1,b2];c.sel=0;setGrid(c);
+Math.random=()=>.0;c.ap=9;act('c_ab','f_pierce');Math.random=RND0;A(b2.hp<500,'на прямій без перешкоди — прошиває');
+base();giveI('oar');giveI('sling');act('equip','sling');act('equip','oar');s.h.ft.aimed=1;s.h.ft.whirl=1;[c,u]=arena('rat',500);
+A(!abOk('aimed',u)&&/дальня зброя в руках/.test(abWhy('aimed',u)),'постріл із неактивною пращею недоступний і пояснено');
+act('c_hand');A(!abOk('whirl',u)&&/ближня зброя в руках/.test(abWhy('whirl',u))&&!abList().includes('f_push'),'прийоми неактивної зброї не показуються');
 
 console.log('fails',fails)`);

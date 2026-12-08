@@ -102,8 +102,8 @@ els['rd-monastery-gate-riddle']={value:'Вітер'};act('riddle','monastery.gat
 s.h.hp=maxHP();act('la','monastery.nave.fight');botFight(800);A(has('mlens'),'mlens');act('leave');
 act('go','guardians');s.h.hp=maxHP();act('equip','cleaver');for(let k=0;k<3&&!s.f.gIn;k++){s.h.hp=maxHP();act('la','guardians.steps.fight');botFight(800)}A(s.f.gIn,'gIn');act('la','guardians.altar.take');A(has('gkey'),'gkey');act('leave');
 checks();A(s.disc.heart,'heart disc');
-// P4.8.4: поклики Серця більше не годують майстерність (анти-фарм), тож фінал перевіряємо героєм із опанованою шаблею,
-// як у звичайній грі після боїв II–III етапів, а не з досвідом, набитим на викликаних утоплениках посеред бою.
+// Фікстура лише цього сценарного тесту: фінал перевіряємо героєм із опанованою шаблею (поклики Серця більше не годують
+// майстерність). Природний темп без підняття перевіряє tests/logic/p484-mastery-route.js на маршруті етапу I.
 s.wm.long=Math.max(s.wm.long||0,MXP[3]);
 act('go','heart');s.h.hp=maxHP();act('equip','sabre');s.belt=['potion','elixir'];giveI('potion',6);act('la','heart.core.fight');A(s.cb&&s.cb.boss,'heart boss');botFight(1500);for(let k=0;k<3&&!s.f.won2;k++){s.dlg=[];s.h.hp=maxHP();giveI('potion',6);act('la','heart.core.fight');botFight(1500)}A(s.f.won2,'WON2');
 act('leave');act('go','village');act('la','village.harbor.bye');act('leave');

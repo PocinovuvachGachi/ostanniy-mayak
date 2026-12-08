@@ -20,7 +20,7 @@ const MARTIN=${JSON.stringify(process.env.SIMMARTIN||'')},STORM=${!!process.env.
 const P=PROF==='casual'?{click:2.5,act:5,read:12,fightStep:4,travel:25,think:180,idle:20}:{click:1.1,act:3,read:7,fightStep:3,travel:15,think:120,idle:10};
 let T=0,acts=0;const meals={fish:0,prov:0},tried={};const ev=[],seen=new Set();
 /* час іде: годинник, виробництво, перевірки — як у головному циклі */
-function wait(sec,present=true){while(sec>0){const d=Math.min(5,sec);__adv(d*1000);s.t+=d;produce(d);if(present)s.lastAct=Date.now();checks();if(SECRETS&&SECRETS!=='skip')for(let w=d;w>0;w--)atmosphereTick(Math.min(1,w));sec-=d;T+=d;scan();spTick()}}
+function wait(sec,present=true){while(sec>0){const d=Math.min(5,sec);__adv(d*1000);s.t+=d;produce(d);if(present)s.lastAct=Date.now();checks();masteryNote();if(SECRETS&&SECRETS!=='skip')for(let w=d;w>0;w--)atmosphereTick(Math.min(1,w));sec-=d;T+=d;scan();spTick()}}
 function A(a,i,cost){acts++;act(a,i);wait(cost==null?P.act:cost)}
 const audit=[],mat=()=>Object.fromEntries(['wood','scrap','oil','fish','iron','coin'].map(k=>[k,Number(s.r[k].toFixed(3))]));
 const rec=(id,data={})=>{if(MARTIN)audit.push({id,t:+mins(),...data})};
@@ -77,6 +77,9 @@ let fightActs=0;const _act=act;const TRACE=${!!process.env.SIMTRACE}?[]:null;let
   }
   return result;
 };
+/* SIMMASTERY=1 (P4.8.4): майстерність сімейств і щита на момент броду й наприкінці — природний темп без підкручування. */
+const MASTERY_LOG=${!!process.env.SIMMASTERY};let masteryFord=null;
+function masteryNote(){if(MASTERY_LOG&&!masteryFord&&s.f.fordDone)masteryFord={t:+(+mins()).toFixed(1),wm:Object.assign({},s.wm),sm:s.sm||0,drills:Object.keys(s.drill||{}).length}}
 function fight(){if(${!!process.env.SIMSNAP}&&s.cb)console.log('SNAP '+JSON.stringify({t:T,enc:s.cb.enc,s}));const enc=s.cb?.enc,hp=s.h.hp,max=maxHP(),weapon=s.eq.weapon,w0=s.c.wins||0;fightActs=0;botFight(800);
   rec('fight:'+enc,{won:(s.c.wins||0)>w0,hp,max,end:s.h.hp,weapon,actions:fightActs});
   wait(fightActs*P.fightStep+10);mark('fight:'+(s.c.wins||0),'перемог у боях: '+(s.c.wins||0),0)}
@@ -106,14 +109,16 @@ function buy(){let did=0;const tg=target();for(const[a,i,c,it]of want()){if(a===
     if(a==='bld'&&((s.b[i]||0)>=1||tg&&(tg[0]==='ford'||tg[0]==='schooner'))&&tg&&tg[1]!==i&&Object.keys(c).some(k=>tg[2][k]&&s.r[k]-c[k]<tg[2][k]))continue;
     /* P4.8.4: необов'язкове спорядження бот купує лише із запасу (лишається ще стільки ж) і не з'їдає запас на головну ціль */
     // олія в етапі I дефіцитна (ліхтар броду): необов'язкове спорядження з олією — лише після броду
-    if(a==='craft'&&optGear(i)&&(c.oil&&!s.f.fordDone||Object.keys(c).some(k=>s.r[k]<2*c[k])||tg&&tg[1]!==i&&Object.keys(c).some(k=>tg[2][k]&&s.r[k]-c[k]<tg[2][k])))continue;
+    if(a==='craft'&&optGear(i)&&!(OILBUY&&c.oil)&&(c.oil&&!s.f.fordDone||Object.keys(c).some(k=>s.r[k]<2*c[k])||tg&&tg[1]!==i&&Object.keys(c).some(k=>tg[2][k]&&s.r[k]-c[k]<tg[2][k])))continue;
     if(afford(c,it||{})){
       if(a==='craft'&&(i==='winchRestore'||i==='lamp'&&holdDarkSeen()&&!legacyLampPlan())&&!atWorkshop())act('tab','work');
-      A(a,i);did=1;if(a==='craft'){const rc=RC.find(x=>x.id===i);if(rc&&rc.out&&IT[rc.out]&&IT[rc.out].slot&&gearBetter(rc.out))A('equip',rc.out,1);if(rc&&IT[rc.out]?.mod&&meleeW())A('modIn',meleeW()+':'+rc.out,1)}}}return did}
+      A(a,i);did=1;if(a==='craft'&&OILBUY&&['cloak','gloves','rjacket'].includes(i)&&has(i))console.log('OILBUY '+i+' '+(+mins()).toFixed(1)+' oil '+Math.floor(s.r.oil)+' ford '+(s.f.fordDone?1:0));if(a==='craft'){const rc=RC.find(x=>x.id===i);if(rc&&rc.out&&IT[rc.out]&&IT[rc.out].slot&&gearBetter(rc.out))A('equip',rc.out,1);if(rc&&IT[rc.out]?.mod&&meleeW())A('modIn',meleeW()+':'+rc.out,1)}}}return did}
 /* P4.8.4: необов'язкове спорядження бот купує між справами, але не збирає на нього ресурси як на ціль. */
 function optGear(id){const o=RC.find(r=>r.id===id)?.out;return !!o&&!!IT[o]&&(!!IT[o].slot||!!IT[o].mod)&&!['oar','sling','lamp','storm'].includes(id)}
 /* Бот, як розважливий гравець, не робить спорядження, яке не візьме: гірша зброя чи захист і модифікації не до своєї зброї. */
-function gearWanted(id){const it=IT[id];if(!it)return true;if(it.mod)return it.mod.for.includes(meleeW())&&!modOf(meleeW());if(['weapon','ranged','armor','extra','shield'].includes(it.slot))return gearBetter(id);return true}
+/* SIMOILBUY=1: гравець купує плащ, рукавиці й куртку з олією, щойно може, — замір конкуренції за олію з ліхтарем броду. */
+const OILBUY=${!!process.env.SIMOILBUY};
+function gearWanted(id){const it=IT[id];if(!it)return true;if(OILBUY&&['cloak','gloves','rjacket'].includes(id))return true;if(it.mod)return it.mod.for.includes(meleeW())&&!modOf(meleeW());if(['weapon','ranged','armor','extra','shield'].includes(it.slot))return gearBetter(id);return true}
 /* P4.8.4: бот бере нову річ, лише якщо вона краща за вдягнену (зброя — урон за ОД проти броні 2, захист — броня); щит — якщо кращий. */
 function gearBetter(id){const it=IT[id],sl=it.slot,cur=s.eq[sl];
   // не перевантажуватися: штраф ОД з'їдає будь-яку перевагу
@@ -452,6 +457,7 @@ if(HOME)console.log('HOMESTATE '+JSON.stringify({nh:nh(),pk:pk(),amber:amb(),tc:
 if(HOME||CHECK)console.log('MILESTONES '+JSON.stringify(HMX));
 if(CHECK)console.log('fails',ckFails);
 if(SECRETS)secretReport();
+if(MASTERY_LOG)console.log('MASTERY '+JSON.stringify({ford:masteryFord,end:{t:+(+mins()).toFixed(1),wm:s.wm,sm:s.sm||0}}));
 console.log('SIMEND');
 if(${!!process.env.SIMJSON})console.log(JSON.stringify(ev));
 })();`);

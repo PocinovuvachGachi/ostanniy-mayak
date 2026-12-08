@@ -136,7 +136,7 @@ function foeForecast(c,u){
 // opt.guard / opt.dodges дають попередній перегляд стійки до її прийняття.
 function cbForecast(c,opt={}){
   setGrid(c);
-  const dodges=opt.dodges??(c.dodges||0),shield=opt.guard??(c.guard||0),pain=s.h.ft.breath&&!c.breath,cover=c.cover||0;
+  const dodges=opt.dodges??(c.dodges||0),shield=opt.guard??(c.guard||0),pain=s.h.ft.breath&&!c.breath,cover=shieldOn()?c.cover||0:0;
   const L=[];let focusHits=0;
   for(const u of c.u){
     const f=foeForecast(c,u);focusHits+=f.focusHits;
@@ -222,6 +222,7 @@ function dmgTo(u,base,mult,pierce,src,o={}){const T=EN[u.t],c=s.cb;gripFree(c,u)
   else if(sv==='stone')d*=0.5;
   if(crit&&F==='short'&&src==='m'&&wF(w)>=2&&c){c.ap+=1;cbLog('Стилет: +1 ОД.')}
   let arm=Math.max(0,uArm(u)-(u.armDown||0)-(pierce||0)-pierceBonus());if(o.armHalf)arm-=Math.floor(arm/2);d=Math.max(1,Math.round(d)-arm);u.hp-=d;
+  if(T.drill){u.hp=Math.max(1,u.hp);if(src==='m'||src==='r')drillEvent({hit:1,heavy:!!c.heavyNow,r:src==='r',d:dist(c.hx,c.hy,u.x,u.y),dmg:d})}
   cbLog(`${crit?'Критичний удар! ':''}${E(T.n)}: −${d} здоров’я.`);fxP({t:'txt',x:u.x,y:u.y,v:'−'+d+(crit?'!':''),k:crit?'crit':'hit'},130);
   if(w&&!o.noXP)wmHit(u,w);
   if(u.hp<=0){kill(u);if(F==='long'&&src==='m'&&wmLv(w)>=5&&!T.obj){c.ap+=2;cbLog('Танець клинка: +2 ОД.')}}
@@ -244,7 +245,7 @@ function heroMelee(u,heavy,free,mult=heavy?1.8:1,spend=focusMode(s.cb),pierce=0,
   c.ap-=cost;
   fxP({t:'bump',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},110);
   if(!attackRoll(c,meleeCh(u,(heavy?10:0)+(o.pen||0),spend),spend)){delete u.markTurns;cbLog('Промах.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120);return false}
-  const w=meleeW(),base=wDmg();dmgTo(u,base,mult,weapPierce(w)+pierce,'m',o);delete u.markTurns;if(heavy||o.brk)focusAdd(u,-FOCUS.heavyLoss);if(!o.noBleed)bleedOn(u);
+  const w=meleeW(),base=wDmg();c.heavyNow=heavy;dmgTo(u,base,mult,weapPierce(w)+pierce,'m',o);c.heavyNow=0;delete u.markTurns;if(heavy||o.brk)focusAdd(u,-FOCUS.heavyLoss);if(!o.noBleed)bleedOn(u);
   if(EN[u.t].thorns){const x=EN[u.t].thorns;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},60);cbLog(`Голки впиваються в руку: −${x} здоров’я.`)}
   const F=IT[w]?.fam;
   if(F==='blunt'&&wF(w)>=2){c.oarN=(c.oarN||0)+1;if(c.oarN%3===0&&u.hp>0&&!isObj(u)){stunUnit(u);cbLog(`Підсік: ${E(EN[u.t].n)} оглушений.`)}}
@@ -323,7 +324,8 @@ function abList(){if(s.cb?.win==='crab1'&&!focusOpen())return [];const L=techOf(
   for(const [k,id] of [['str','lightPush'],['dex','vault'],['per','analyze'],['int','brace'],['int','shiftCover']])if(trainedFour(k))L.push(id);
   for(const id of['trip','shove','aimed','pin','roll','trap','shout','riposte'])if(s.h.ft[id])L.push(id);if(s.h.ft.cleave||s.h.ft.whirl)L.push('whirl');
   // Швидкий кидок пращею замінює талант «Швидкий постріл» — вони не складаються.
-  if(s.h.ft.qshot&&s.eq.ranged&&!L.includes('f_qs'))L.push('qshot');if(s.h.ft.vanish)L.push('vanish');if(fuL('lantern')>=1&&s.cb&&(s.cb.win==='raid'||s.cb.win==='crab1'))L.push('beam');return L}
+  // Талант «Швидкий постріл» (2 ОД, повна шкода, −15) і прийом пращі «Швидкий кидок» (1 ОД, 60%, −10) — різні дії з окремими перезарядками.
+  if(s.h.ft.qshot&&s.eq.ranged)L.push('qshot');if(s.h.ft.vanish)L.push('vanish');if(fuL('lantern')>=1&&s.cb&&(s.cb.win==='raid'||s.cb.win==='crab1'))L.push('beam');return L}
 function trapCheck(u){const c=s.cb;const i=trapAt(c,u.x,u.y);if(i<0||isObj(u))return;c.traps.splice(i,1);const T=EN[u.t];const x=trapDamage(u);u.hp-=x;stunUnit(u);fxP({t:'txt',x:u.x,y:u.y,v:'−'+x,k:'hit'},80);cbLog(`${E(T.n)} потрапляє в капкан: −${x}, оглушений.`);if(u.hp<=0)kill(u)}
 function pushUnit(u,n,hurt){const x0=u.x,y0=u.y;pushUnit0(u,n,hurt);if(u.x!==x0||u.y!==y0)fxP({t:'mv',x0,y0,x1:u.x,y1:u.y,d:180},120)}
 function pushUnit0(u,n,hurt){const c=s.cb,dx=sgn(u.x-c.hx),dy=sgn(u.y-c.hy),T=EN[u.t],mode=T.swim?'swim':'walk';
@@ -373,7 +375,8 @@ function useAb(id){const c=s.cb,A=ABL[id],u=c.u[c.sel];if(!abOk(id,u))return;
   if(id==='shove'||id==='trip'){if(!attackRoll(c,meleeCh(u),focusMode(c))){cbLog('Промах.');return}
     if(id==='trip'){stunUnit(u);cbLog(`${E(T.n)} падає й пропустить наступну дію.`)}else{cbLog('Таран!');pushUnit(u,2,6)}}
   else if(id==='pull'){if(!attackRoll(c,meleeCh(u),focusMode(c))){cbLog('Гарпун пролетів мимо.');return}
-    dmgTo(u,wDmg(),1,0,'m');if(u.hp>0){const tx=c.hx+sgn(u.x-c.hx),ty=c.hy+sgn(u.y-c.hy);
+    // Линва гарпуна — прийом сімейства (L1 гарпуна): важких ворогів не підтягує, лише збиває їм зосередження (рішення на погодження автора).
+    dmgTo(u,wDmg(),1,0,'m');if(u.hp>0&&heavyU(u)){focusAdd(u,-FOCUS.stunLoss);cbLog(`${E(T.n)} занадто важкий для линви, але смикнувся й збився з думки.`)}else if(u.hp>0){const tx=c.hx+sgn(u.x-c.hx),ty=c.hy+sgn(u.y-c.hy);
       if(canStand(c,tx,ty,T.swim?'swim':'walk')&&!unitAt(c,tx,ty)){fxP({t:'mv',x0:u.x,y0:u.y,x1:tx,y1:ty,d:200},150);u.x=tx;u.y=ty;cbLog(`${E(T.n)} підтягнуто впритул.`);trapCheck(u)}else cbLog(`${E(T.n)} не зрушив з місця.`)}}
   else if(id==='whirl'){cbLog('Вихор!');let spend=focusMode(c);for(const v of alive(c).slice())if(validTarget(v)&&dist(v.x,v.y,c.hx,c.hy)<=1){heroMelee(v,false,true,1,spend);spend=0}}
   else if(id==='vanish'){c.hidden=1;cbLog('Ти розчиняєшся в тінях.')}
@@ -391,7 +394,8 @@ function techUse(id,u,A){const c=s.cb,T=EN[u.t],spend=focusMode(c);c.ap-=A.ap;
   if(id==='f_weak'){hit(1,0,{armHalf:1,critAdd:15});return}
   if(id==='f_lunge3'){cbLog('Довгий випад!');hit(1.2,0,{any:1});return}
   if(id==='f_hold'){const adj=dist(c.hx,c.hy,u.x,u.y)<=1;if(hit(1)&&adj)techPush(u,false);return}
-  if(id==='f_pierce'){const b=unitAt(c,u.x+sgn(u.x-c.hx),u.y+sgn(u.y-c.hy));if(hit(1,3)&&b&&b!==u&&b.hp>0&&validTarget(b)){cbLog('Удар прошиває наскрізь!');dmgTo(b,Math.ceil(wDmg()/2),1,weapPierce(meleeW())+3,'m',{noXP:1})}return}
+  // Друга ціль — лише на тій самій прямій (горизонталь, вертикаль чи діагональ) одразу за першою, без перешкоди.
+  if(id==='f_pierce'){const dx=u.x-c.hx,dy=u.y-c.hy,line=!dx||!dy||Math.abs(dx)===Math.abs(dy),bx=u.x+sgn(dx),by=u.y+sgn(dy),b=line&&!solid(tileAt(c.a,bx,by))?unitAt(c,bx,by):null;if(hit(1,3)&&b&&b!==u&&b.hp>0&&validTarget(b)){cbLog('Удар прошиває наскрізь!');dmgTo(b,Math.ceil(wDmg()/2),1,weapPierce(meleeW())+3,'m',{noXP:1})}return}
   if(id==='f_split'){hit(1.3,2);return}
   if(id==='f_ruin'){if(hit(1)&&u.hp>0&&!isObj(u)){u.armDown=2;u.armDownT=2;cbLog(`${E(T.n)}: броню розбито на два ходи.`)}return}
   if(id==='f_heave'){cbLog('Важкий замах!');hit(1.8,3);return}
@@ -449,6 +453,7 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
     cbLog(u.pin>0?`Проста сітка лягає поверх: ворог «${EN[u.t].n}» і так не зрушить з місця.`:`Проста сітка обплутує ноги ворога «${EN[u.t].n}»: наступного ходу він не зрушить з місця, але ухилятися може.`)}}
   else if(a==='c_net'&&c.ap>=1&&beltHas('net')){const u=selU();if(u&&!isObj(u)&&dist(c.hx,c.hy,u.x,u.y)<=3&&los(c,c.hx,c.hy,u.x,u.y)){c.ap-=1;s.inv.net--;beltUse('net');u.pin=2;cbLog(`Сітка накриває ворога «${EN[u.t].n}»: 2 ходи не рухається й не ухиляється.`)}}
   else if(a==='c_smoke'&&c.ap>=1&&beltHas('smoke')){c.ap-=1;s.inv.smoke--;beltUse('smoke');c.smoke=1;for(const v of c.u)v.aimed=0;cbLog('Густий дим огортає тебе: здалеку не влучать до твого наступного ходу.')}
+  else if(a==='c_flee'&&c.drill){drillEnd(false);return}
   else if(a==='c_flee'&&!c.boss&&tileAt(c.a,c.hx,c.hy)==='E'){s.cb=null;s.at='';if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.85;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;raidEnd()}if(c.win===MARTIN_RATS_WIN&&s.localZone==='hold'){
     s.localZone='deck';say('Ти відступаєш до сходів і вибираєшся на палубу.','fight');save();
   }else if(c.win===SHELL_WIN){say('Ти відступаєш на сухий уступ мілини.','fight');save()}
@@ -456,6 +461,7 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   else if(a==='c_end'){endTurn();dirty=1;return}
   if(s.cb)selU();
   dirty=1;
+  if(s.cb&&s.cb.drill){if(s.cb.drill.ok)drillEnd(true);return}
   if(!surv()){cbEnd('lose');return}
   if(s.cb&&!alive(s.cb).length){cbEnd('win');return}}
 // pin — чинне знерухомлення (рух і ухилення); snare — проста сітка Горпини: лише рух.
@@ -502,7 +508,7 @@ function foeConcentrate(u,message){
     cbLog(`${E(EN[u.t].n)} зосереджується.`);
   }
 }
-function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;c.tok=(c.tok||0)+1;if(T.boss)gnatPhase(c,u);if(u.t==='wolfpet'){wolfAct(c,u);return}if(T.ally){allyAct(c,u);return}
+function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;c.tok=(c.tok||0)+1;if(T.drill&&!T.trainer){unitTurnDone(u);return}if(T.boss)gnatPhase(c,u);if(u.t==='wolfpet'){wolfAct(c,u);return}if(T.ally){allyAct(c,u);return}
   if(u.hid){if(ambushRevealsNearby(c,u)||Math.random()<0.35){u.hid=0;cbLog(`${E(T.n)} вискакує з засідки!`);fxP({t:'appear',x:u.x,y:u.y},140)}else{u.step++;return}}
   if(u.burn>0){u.burn--;u.hp-=3;cbLog(`${E(T.n)} горить: −3.`);fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},90);if(u.hp<=0){kill(u);return}}
   if(u.bleed>0){u.bleed--;const bd=u.bleedD||2;u.hp-=bd;cbLog(`${E(T.n)} стікає кров’ю: −${bd}.`);fxP({t:'txt',x:u.x,y:u.y,v:'−'+bd,k:'hit'},90);if(u.hp<=0){kill(u);return}}
@@ -516,8 +522,14 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;c.tok=(c.tok||0)+1;if(T.b
     let damage=foeDamage(c,u,base,ign,melee);
     if(s.h.ft.breath&&!c.breath){damage=Math.max(0,damage-2);c.breath=1;cbLog('Больовий поріг пом’якшує перший удар.')}
     const absorbed=Math.min(c.guard||0,damage);
-    if(absorbed){c.guard-=absorbed;damage-=absorbed;learnStance(c,'guard',absorbed,!damage&&stanceSpecial(u,k));if(c.guardShield)smHit(c)}
-    if(c.cover&&!['wave','shellSweep'].includes(k)){const cv=Math.min(c.cover,damage);c.cover=0;if(cv){damage-=cv;smHit(c);cbLog(`Щит приймає удар: −${cv}.`)}}
+    // Щит отримує лише свою частку поглинутого (guardSh/guard0 стійки); майстерність щита — коли накопичилося хоч 1 очко
+    // саме щитового поглинання, і не більше одного разу за удар. База стійки без щита майстерності щита не дає.
+    let shieldUsed=false;
+    if(absorbed){c.guard-=absorbed;damage-=absorbed;learnStance(c,'guard',absorbed,!damage&&stanceSpecial(u,k));
+      if(c.guardSh&&c.guard0){const a0=c.shAcc||0;c.shAcc=a0+absorbed*c.guardSh/c.guard0;if(Math.floor(c.shAcc)>Math.floor(a0))shieldUsed=true}}
+    if(c.cover&&shieldOn()&&!['wave','shellSweep'].includes(k)){const cv=Math.min(c.cover,damage);c.cover=0;if(cv){damage-=cv;shieldUsed=true;cbLog(`Щит приймає удар: −${cv}.`)}}
+    if(shieldUsed){smHit(c);drillEvent({shield:1})}
+    if(c.drill)damage=Math.min(damage,Math.max(0,s.h.hp-1));
     const x=fxShield(c,damage);
     if(k==='shellSweep'&&x>0)focusAdd(c,-FOCUS.heavyLoss);
     u.weak=0;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},160);
@@ -570,10 +582,11 @@ function unitTurnDone(u){u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;if(
 function surv(){const c=s.cb;if(s.h.hp>0)return true;if(c&&s.h.ft.unbreak&&!c.unb){c.unb=1;s.h.hp=1;cbLog('Незламний: смертельний удар лишає тебе на ногах з 1 здоров’ям!');return true}return false}
 function endTurn(){const c=s.cb;c.eAnim=1;c.stancePhase=null;c.sand=0;c.wrap=0;c.mode='';c.kfree=0;for(const u of c.u){u.veil=0;u.ward=0;if(u.markTurns)u.markTurns--}
   for(const u of c.u.slice()){if(u.hp<=0)continue;fxP({t:'turn',x:u.x,y:u.y},0);enemyAct(c,u);if(!surv()){cbEnd('lose');return}if(c.fxt)c.fxt+=90}
+  if(c.drill&&c.drill.ok){drillEnd(true);return}
   envTurn(c);if(c.poison>0){const pz=poisonTick();c.poison--;s.h.hp-=pz;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+pz,k:'hurt'},80);cbLog('Отрута пече: −'+pz+' здоров’я.')}if(!surv()){cbEnd('lose');return}
   if(!alive(c).length){cbEnd('win');return}
   for(const k in c.cds)if(c.cds[k]>0&&c.cds[k]<99)c.cds[k]--;
-  c.guard=0;c.guardShield=0;c.cover=0;c.dodges=0;c.dodgeRank=0;c.stancePhase=null;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?Math.max(0,(trainedFour('con')?1:2)-unwrapV()):0))+(c.dodgeAP||0);c.dodgeAP=0;foresight(c);selU();fxTurnStart(c)}
+  c.guard=0;c.guardSh=0;c.cover=0;c.dodges=0;c.dodgeRank=0;c.stancePhase=null;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?Math.max(0,(trainedFour('con')?1:2)-unwrapV()):0))+(c.dodgeAP||0);c.dodgeAP=0;foresight(c);selU();fxTurnStart(c)}
 let lastCb=null;
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];g.push(...wmWin(c));
@@ -607,6 +620,9 @@ function quickFight(encId,win){if(ENC[encId].noQuick||win===SHELL_WIN)return;if(
     u.hp-=Math.floor(maxAP()/(rg?shotAP():wAP()))*Math.max(1,(rg?rangedDmg()*(u.T.fly&&IT[w].fam==='throw'?2:1):wDmg())-Math.max(0,u.T.arm-weapPierce(w)-pierceBonus()))*ch*(0.85+Math.random()*0.3);
     for(const v of units)if(v.hp>0)hp-=Math.max(0.5,avg(v.T)*0.8*DIFF_DMG*(E0.mult||1)-armor()*0.6)*(0.85+Math.random()*0.3)}
   if(hp<=0){s.cb={win,u:[]};lose();return}
+  // Ліміт розрахунку вичерпано без перемоги: відступ без нагород і без просування сюжету.
+  if(units.some(u=>u.hp>0)){s.h.hp=Math.max(1,Math.round(hp));say('Швидкий бій затягнувся: ти відступаєш, так і не здолавши супротивника.','fight');dirty=1;return}
+  quickMastery(E0);
   s.h.hp=Math.max(1,Math.round(hp));for(const[t]of E0.e){if(EN[t].obj||EN[t].ally)continue;s.kills[t]=(s.kills[t]||0)+1;if(EN[t].loot)EN[t].loot();xp(EN[t].xp)}
   say(`Швидкий бій: перемога. Здоров’я лишилося ${Math.ceil(s.h.hp)}.`,'fight');finishWin(win)}
 

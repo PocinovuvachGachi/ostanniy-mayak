@@ -54,10 +54,14 @@ module.exports=async function equipment(page,assert){
     assert(await p.locator('[data-i="hr:s:shield"]').count()===1&&await p.locator('[data-i="hr:s:extra"]').count()===1,'сцена героя: слоти щита й додаткового захисту '+width);
     await fits('сцена героя');
     // Вправа із Зиновієм.
-    await p.evaluate(()=>{s.tab='home';popB=ZINOVII_CARD;s.dlg=[];render()});
+    // Вправа із Зиновієм — коротка сутичка з опудалом звичайними діями бою.
+    await p.evaluate(()=>{act('equip','club');s.h.hp=maxHP();s.tab='home';popB=ZINOVII_CARD;s.dlg=[];render()});
     const drill=p.locator('[data-a="drill"][data-i="blunt.0"]:visible').last();await drill.scrollIntoViewIfNeeded();await press(drill);
-    await press(get('drillAns','blunt.0.0.0'));await press(get('drillAns','blunt.0.1.0'));
-    assert(await p.evaluate(()=>drillDone('blunt',0)&&s.wm.blunt===80),'вправа опанована: +10 '+width);
+    assert(await p.evaluate(()=>!!s.cb&&!!s.cb.drill&&s.cb.u[0].t==='dummy'),'вправа відкриває навчальну сутичку '+width);
+    await fits('вправа');
+    await p.evaluate(()=>{const c=s.cb;c.hx=4;c.hy=3;c.sel=0;c.ap=9;fxBusy=0;Math.random=()=>0;render()});
+    for(let k=0;k<3;k++){await p.evaluate(()=>{if(s.cb){s.cb.ap=9;fxBusy=0;render()}});const atk=get('c_atk');if(await atk.count())await press(atk)}
+    assert(await p.evaluate(()=>!s.cb&&drillDone('blunt',0)&&s.wm.blunt===80),'вправа опанована ударами: +10 '+width);
     await fits('вправа');
     await p.evaluate(()=>{s.dlg=[];save()});await p.reload();
     assert(await p.evaluate(()=>modOf('club')==='m_clubhead'&&s.eq.shield==='wshield'&&s.wm.blunt===80&&drillDone('blunt',0)),'reload зберігає спорядження й майстерність '+width);

@@ -151,7 +151,6 @@ function act0(a,i){
   case 'trapCatch':trapCatchTake();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'drill':drillStart(i);break;
-  case 'drillAns':drillAns(i);break;
   case 'hand':if(!s.cb)heroSwap('');break;
   case 'wq':wqUp(i);break;
   case 'modIn':modIn(i);break;

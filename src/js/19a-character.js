@@ -15,6 +15,7 @@ function stanceYield(id,ap){
 // Вправа стійки рахує лише події свого рівня. Лічильник фази (c.stancePhase) прив’язаний до стійки й рівня:
 // після покращення посеред фази наступна вправа починається з нуля, а на початку кожної фази ворогів лічильник скидається.
 function learnStance(c,id,amount,special){
+  if(c.drill)return; // навчальна сутичка не тренує стійки: інакше її можна було б фармити
   const rank=stanceRank(id),next=rank+1,def=HERO_STANCES[id];
   if(next>3||!def.open()||s.h.a[def.stat]<STANCE_STEPS[next])return;
   const counters=s.h.practice??={};
@@ -38,7 +39,7 @@ function stanceEnd(c,id){
   if(!HERO_STANCES[id].open()||c.ap<=0)return;
   const n=stanceYield(id,c.ap);
   if(!n)return;
-  if(id==='guard'){c.guard=n;c.guardShield=shieldGuard()>0?1:0}else{c.dodges=n;c.dodgeRank=stanceRank('evade')}
+  if(id==='guard'){c.guard=c.guard0=n;c.guardSh=c.ap*shieldGuard()}else{c.dodges=n;c.dodgeRank=stanceRank('evade')}
   const left=id==='guard'?0:c.ap-n*HERO_STANCES[id].rates[stanceRank(id)];
   cbLog(HERO_STANCES[id].name+(id==='guard'?': запас щита ':': кількість ухилень ')+n+(left?', невикористані ОД: '+left:'')+'.');
   c.ap=0;c.stancePhase=null;endTurn();dirty=1;
