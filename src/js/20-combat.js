@@ -83,6 +83,9 @@ const adjacentAlly=(c,u)=>c.u.find(v=>EN[v.t].ally&&v.hp>0&&dist(v.x,v.y,u.x,u.y
 const heroCanParry=()=>IT[meleeW()]?.fam==='long';
 function foeForecast(c,u){
   const T=EN[u.t],nil={possible:0,certain:0,focusHits:0};
+  // P4.8.5: вороги нової моделі — з того самого чистого плану, що й виконання (кожна атака окремо).
+  if(u.ai){if(u.hp<=0||u.gone||c.hidden)return nil;const r=foeSim(c).get(u);if(!r)return nil;const hits=r.hits;
+    return {possible:hits.filter(h=>!h.sure).reduce((a,h)=>a+h.v,0),certain:hits.filter(h=>h.sure).reduce((a,h)=>a+h.v,0),focusHits:hits.filter(h=>h.sure&&h.dodge).length,hits}}
   if(u.hp<=0||T.obj||T.ally||u.stun||u.hp<=turnStatusDamage(u))return nil;
   const [k,v,,rg]=uIntent(u),near=meleeAt(c,u.x,u.y),d=dist(u.x,u.y,c.hx,c.hy);
   const stock=u.role&&foeHasStock(c,u);
@@ -140,6 +143,7 @@ function cbForecast(c,opt={}){
   const L=[];let focusHits=0;
   for(const u of c.u){
     const f=foeForecast(c,u);focusHits+=f.focusHits;
+    if(f.hits){for(const h of f.hits)L.push({v:h.v,sure:h.sure,dodge:h.dodge});continue}
     const v=f.certain+f.possible;
     if(v)L.push({v,sure:f.certain>0,dodge:!['wave','shellSweep'].includes(uIntent(u)[0])});
   }

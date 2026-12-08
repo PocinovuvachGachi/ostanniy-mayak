@@ -47,6 +47,7 @@ for(const [units,a,h] of [[['crab',4,2],['crab',6,4]],[['rat',6,2],['rat',7,4],[
   const c=arena(units.map(([t,x,y])=>one(t,x,y)),h[0],h[1],a);
   let calls=0;const R0=Math.random;Math.random=()=>{calls++;return R0()};const before=stateJSON(c);foeSimMemo=null;const sim=foeSim(c);Math.random=R0;
   A(calls===0&&stateJSON(c)===before,'прогноз не кидає кістки й не змінює стан: '+units.map(x=>x[0]).join('+'));
+  {const F=cbForecast(c),sum=[...sim.values()].reduce((a,r)=>a+r.hits.reduce((b,h)=>b+h.v,0),0);A(F.certain+F.possible<=sum&&(sum===0||F.certain+F.possible>0),'загроза в панелі — з плану (кожна атака окремо): '+(F.certain+F.possible)+' ≤ '+sum)}
   const ends=new Map([...sim].map(([u,r])=>[u,(r.plan.end||[u.x,u.y]).join(',')]));const nAtk=new Map([...sim].map(([u,r])=>[u,r.plan.steps.filter(x=>x.t==='atk').length]));
   s.h.hp=999;let n=0;const st0=strikeCount;Math.random=()=>0.5;c.guard=0;act('c_end');Math.random=R0;
   for(const [u,e] of ends)if(u.hp>0&&!u.gone)A([u.x,u.y].join(',')===e,'виконання = прогноз: '+u.t+' '+[u.x,u.y]+' vs '+e)}
