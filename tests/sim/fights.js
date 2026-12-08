@@ -21,18 +21,21 @@ function danger(c,x,y){let d=0,adj=0;for(const e of foes(c)){const T=EN[e.t],[k,
     if(T.swim&&[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].some(([a,b])=>tileAt(c.a,x+a,y+b)==='~')&&de<=(T.mv||3)+1)d+=v||8;
     if(de<=1)adj++}
   if(adj>=2)d+=8;return d}
-function score(c,u){const T=EN[u.t],[k]=uIntent(u);let sc=0;const dm=Math.max(1,wDmg()+s.h.a.str-1-(T.arm||0));
+function score(c,u){const T=EN[u.t],[k]=uIntent(u);let sc=0;const dm=Math.max(1,wDmg()-(T.arm||0));
   if(T.p.some(p=>SUP.includes(p[0])))sc+=u.hp<=dm*3?60:15;if(u.wind)sc+=30;if(u.aimed)sc+=30;if(STANCE[k])sc-=50;
 if(u.hp<=dm*1.2)sc+=40;sc-=dist(c.hx,c.hy,u.x,u.y)*4;sc-=u.hp/4;return sc}
 function tacFight(maxT){let g=0,lastHit=0;while(s.cb&&g++<maxT){const c=s.cb;const rnd=c.round||0,urge=rnd-lastHit>=2?.25:1;const fs=foes(c);if(!fs.length){act('c_end');continue}
   if(s.h.hp<maxHP()*0.4&&c.ap>=1&&(beltHas('potion')||beltHas('bandage'))){act('c_item',beltHas('potion')?'potion':'bandage');continue}
   const tg=fs.slice().sort((a,b)=>score(c,b)-score(c,a))[0];c.sel=c.u.indexOf(tg);
-  if(inReach(tg)&&c.ap>=wAP()){const ap0=c.ap;lastHit=rnd;act('c_atk');if(!s.cb||s.cb.ap!==ap0)continue}
+  if(meleeActive()&&inReach(tg)&&c.ap>=wAP()){const ap0=c.ap;lastHit=rnd;act('c_atk');if(!s.cb||s.cb.ap!==ap0)continue}
   if(canShoot(tg)&&c.ap>=shotAP()){const ap0=c.ap;lastHit=rnd;act('c_shoot');if(!s.cb||s.cb.ap!==ap0)continue}
+  /* одна активна зброя: впритул — до ближньої, здалеку без змоги дійти — до дальньої */
+  {const dt=dist(c.hx,c.hy,tg.x,tg.y);if(!meleeActive()&&dt<=1&&c.ap>=swAP()+wAP()){act('c_hand');continue}
+   if(meleeActive()&&!inReach(tg)&&dt>2&&c.ap>=swAP()+shotAP()&&canShootAny(tg)){act('c_hand');continue}}
   /* куди стати: можна вдарити після кроку — добре; небезпека — погано */
-  if(c.ap>=1){const D=costMap(c,c.hx,c.hy,'walk');let best=null,bv=-danger(c,c.hx,c.hy)*1.0-(dist(c.hx,c.hy,tg.x,tg.y)>1?dist(c.hx,c.hy,tg.x,tg.y)*2:0);
+  if(c.ap>=1){const D=heroMoveMap(c);let best=null,bv=-danger(c,c.hx,c.hy)*1.0-(dist(c.hx,c.hy,tg.x,tg.y)>1?dist(c.hx,c.hy,tg.x,tg.y)*2:0);
     for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const cost=D[y][x];if(!(cost>0&&cost<=c.ap)||unitAt(c,x,y)||!canStand(c,x,y,'walk'))continue;const left=c.ap-cost,dt=dist(x,y,tg.x,tg.y);
-      const canHit=dt<=1&&left>=wAP()||(s.eq.ranged&&dt>1&&left>=shotAP()&&los(c,x,y,tg.x,tg.y));let v=(canHit?25:-dt*2)-danger(c,x,y)*urge-cost*.5;if(v>bv+.5){bv=v;best=[x,y]}}
+      const canHit=meleeActive()&&dt<=1&&left>=wAP()||(rangedW()&&dt>1&&left>=shotAP()&&los(c,x,y,tg.x,tg.y));let v=(canHit?25:-dt*2)-danger(c,x,y)*urge-cost*.5;if(v>bv+.5){bv=v;best=[x,y]}}
     if(best){const ap0=c.ap;act('c_cell',best[0]+','+best[1]);if(!s.cb||s.cb.ap!==ap0)continue}}
   if(HERO_STANCES.guard.open()&&c.ap>=1&&!c.guard&&danger(c,c.hx,c.hy)>0){act('c_guard');continue}
   act('c_end')}}

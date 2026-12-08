@@ -150,6 +150,11 @@ function act0(a,i){
   case 'amberChimeLook':amberChimeLook();break;
   case 'trapCatch':trapCatchTake();break;
   case 'zinoviiAsk':zinoviiAsk(i);break;
+  case 'drill':drillStart(i);break;
+  case 'hand':if(!s.cb)heroSwap('');break;
+  case 'wq':wqUp(i);break;
+  case 'modIn':modIn(i);break;
+  case 'modOut':modOut(i);break;
   case 'martinLadle':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLadleTalk(i==='find');break;
   case 'martinLog':if(i!=='card'||zinoviiCardContext()&&localCanAct()&&!s.dlg.length)martinLogTalk(i==='find');break;
   case 'navLog':navLog();break;
@@ -192,7 +197,7 @@ function act0(a,i){
       break;
     }
     if(rc.id==='hookUp'){F.hookUp=1;dlg({k:'find',title:'Посилений багор',img:rcImg(rc),body:'<p>Ти стягуєш нове древко металевою скобою. Коли пробуєш зігнути його об коліно, дерево тримає.</p>'});break}
-    if(rc.tool){if(rc.id==='rod'){F.rod=1;say('Вудка готова. Тепер на березі можна рибалити.','find');tutOffer('rod')}else{if(rc.id==='pack1')F.pack=1;if(rc.id==='pack2')F.pack=2;if(rc.id==='belt1')F.belt=1;dlg({k:'find',title:`Зроблено: ${rc.n}`,img:{t:'icon',id:rc.id==='belt1'?'belt':'pack'},body:`<p>${rc.d}</p>`,gains:[`Рюкзак: ${packSlots()} зброї, вантаж до ${loadCap()}`,`Пояс: ${beltSlots()} предмети`]})}}else{giveI(rc.out);let ex='';if(rc.multi&&Math.random()<0.05*st('craft')){giveI(rc.out);ex=' Вдалося зробити дві!'}say(`Зроблено: ${I(IT[rc.out].n)}.${ex}`,'find');if(i==='rake')tutOffer('rake')}break}
+    if(rc.tool){if(rc.id==='rod'){F.rod=1;say('Вудка готова. Тепер на березі можна рибалити.','find');tutOffer('rod')}else{if(rc.id==='pack1')F.pack=1;if(rc.id==='pack2')F.pack=2;if(rc.id==='belt1')F.belt=1;dlg({k:'find',title:`Зроблено: ${rc.n}`,img:{t:'icon',id:rc.id==='belt1'?'belt':'pack'},body:`<p>${rc.d}</p>`,gains:[`Рюкзак: ${packSlots()} зброї, вантаж до ${loadCap()}`,`Пояс: ${beltSlots()} предмети`]})}}else{giveI(rc.out);if(isWeap(rc.out)&&!IT[rc.out].impro&&fuL('work')>=2){s.wq=s.wq||{};s.wq[rc.out]=1}let ex='';if(rc.multi&&Math.random()<0.05*st('craft')){giveI(rc.out);ex=' Вдалося зробити дві!'}say(`Зроблено: ${I(IT[rc.out].n)}.${ex}`,'find');if(i==='rake')tutOffer('rake')}break}
   case 'rs':rsStart(i);break;
   case 'repok':s.report=null;break;
   case 'attr':if(s.nv.grow&&Object.hasOwn(s.h.a,i)&&s.h.pts>=attrPrice(s.h.a[i]+1)){s.h.pts-=attrPrice(s.h.a[i]+1);s.h.a[i]++;if(i==='con'){if(s.h.retrainedCon)s.h.retrainedCon--;else s.h.hp+=5}}break;
@@ -204,13 +209,13 @@ function act0(a,i){
     }
     break;
   }
-  case 'equip':if(has(i)&&IT[i].slot){const sl=IT[i].slot;if(sl==='weapon'||sl==='ranged'){if(!packHas(i)){if(s.pack.length>=packSlots()){const old=s.eq[sl];if(!old||!packHas(old)){say('Рюкзак повний. Виклади щось із нього у вкладці «Спорядження».');break}s.pack[s.pack.indexOf(old)]=i;say(`${IT[old].n} лишається в маяку, а в рюкзак іде ${IT[i].n}.`)}else s.pack.push(i)}}s.eq[sl]=i;s.h.hp=Math.min(s.h.hp,maxHP())}break;
+  case 'equip':if(!s.cb&&has(i)&&IT[i].slot){const sl=IT[i].slot;if(sl==='weapon'||sl==='ranged'){if(!packHas(i)){if(s.pack.length>=packSlots()){const old=s.eq[sl];if(!old||!packHas(old)){say('Рюкзак повний. Виклади щось із нього у вкладці «Спорядження».');break}s.pack[s.pack.indexOf(old)]=i;say(`${IT[old].n} лишається в маяку, а в рюкзак іде ${IT[i].n}.`)}else s.pack.push(i)}s.hand=sl}s.eq[sl]=i;s.h.hp=Math.min(s.h.hp,maxHP())}break;
   case 'packAdd':if(has(i)&&IT[i].slot&&(IT[i].slot==='weapon'||IT[i].slot==='ranged')&&!packHas(i)&&s.pack.length<packSlots())s.pack.push(i);break;
-  case 'packRem':s.pack=s.pack.filter(x=>x!==i);for(const sl of['weapon','ranged'])if(s.eq[sl]===i)s.eq[sl]='';break;
-  case 'beltAdd':if(has(i)&&beltItem(i)&&!s.belt.includes(i)&&s.belt.length<beltSlots())s.belt.push(i);break;
-  case 'beltRem':s.belt=s.belt.filter(x=>x!==i);break;
-  case 'wup':{const tier=wF(i),cst=wfCost(tier),rel=REL[i]&&REL[i][tier];if(!cst||!WF[i]||!s.b.forge||!has(i)||wmLv(i)<WFM[tier]||!rel||!has(rel)||!afford(cst))break;const old=wN(i);pay(cst);s.inv[rel]--;s.wf=s.wf||{};s.wf[i]=tier+1;
-    say(`Кузня: ${I(old)} тепер ${I(wN(i))}.`,'find');dlg({k:'find',title:`Удосконалено: ${wN(i)}`,img:{t:'wico',id:i},body:`<div class="fgx" aria-hidden="true"><span class="fgh"></span><b></b><b></b><b></b><b></b><b></b></div><p>${tier&&s.mst.kindrat?`${P('Кіндрат')} гартує сталь, і ${old.toLowerCase()} стає зовсім іншою зброєю.`:`Кузня гуде до ночі. ${IT[rel].n} лягає на своє місце, і ${old.toLowerCase()} виходить з горна новою зброєю.`}</p>`,gains:['+2 урону',`Нова особливість: ${WF[i][tier].tr}`,'Старі особливості й прийоми майстерності лишаються']});break}
+  case 'packRem':if(s.cb)break;s.pack=s.pack.filter(x=>x!==i);for(const sl of['weapon','ranged'])if(s.eq[sl]===i)s.eq[sl]='';break;
+  case 'beltAdd':if(!s.cb&&has(i)&&beltItem(i)&&!s.belt.includes(i)&&s.belt.length<beltSlots())s.belt.push(i);break;
+  case 'beltRem':if(!s.cb)s.belt=s.belt.filter(x=>x!==i);break;
+  case 'wup':{const F=famOf(i),tier=wF(i),cst=wfCost(tier),rel=REL[F]&&REL[F][tier];if(s.cb||!cst||!WF[F]||!s.b.forge||!has(i)||IT[i].impro||wmLv(i)<WFM[tier]||!rel||!has(rel)||!afford(cst))break;const old=wN(i);pay(cst);s.inv[rel]--;s.wf=s.wf||{};s.wf[F]=tier+1;
+    say(`Кузня: ${I(old)} тепер ${I(wN(i))}.`,'find');dlg({k:'find',title:`Удосконалено: ${wN(i)}`,img:{t:'wico',id:i},body:`<div class="fgx" aria-hidden="true"><span class="fgh"></span><b></b><b></b><b></b><b></b><b></b></div><p>${tier&&s.mst.kindrat?`${P('Кіндрат')} гартує сталь, і ${old.toLowerCase()} стає зовсім іншою зброєю.`:`Кузня гуде до ночі. ${IT[rel].n} лягає на своє місце, і ${old.toLowerCase()} виходить з горна новою зброєю.`}</p>`,gains:['+2 урону',`Нова особливість: ${WF[F][tier].tr}`,`Діє на всю бойову зброю сімейства «${WFAM[F].n}»`,'Старі особливості й прийоми майстерності лишаються']});break}
   case 'wk+':if(BD.find(b=>b.id===i)&&WKB.includes(i)&&freeW()>0&&((s.wk||{})[i]||0)<(s.b[i]||0)){s.wk=s.wk||{};s.wk[i]=(s.wk[i]||0)+1}break;
   case 'wk-':removeWorker(i);break;
   case 'olheal':if(s.mst.olesya&&!onCd('olheal')&&s.h.hp<maxHP()){setCd('olheal',120);s.h.hp=maxHP();say(`${P('Олеся')} перев’язує тебе й мастить рани зіллям. Ти знову повний сил.`)}break;
@@ -218,7 +223,7 @@ function act0(a,i){
   case 'bogstep':if(!F.bogPath){const row=BOGP[s.bog||0],o=row&&row[+i];if(!o)break;
     if(o[1]){s.bog=(s.bog||0)+1;if(s.bog>=BOGP.length){F.bogPath=1;s.bog=0;xp(30);dlg({k:'find',title:'Шлях через болото',img:{t:'scene',id:'bog'},body:'<p>Остання кочка пружинить під ногою, і ти стоїш на сухому порозі хати Устини.</p>',gains:['Хата Устини тепер доступна']})}else say(`${o[0]} тримає. Ступаєш далі.`)}
     else{s.bog=0;s.bogFail=(s.bogFail||0)+1;s.h.hp=Math.max(1,s.h.hp-4);say('Нога провалюється в чорну воду. Ти ледве вибираєшся назад на край болота: −4 здоров’я.')}}break;
-  case 'unequip':s.eq[i]='';s.h.hp=Math.min(s.h.hp,maxHP());break;
+  case 'unequip':if(s.cb)break;s.eq[i]='';s.h.hp=Math.min(s.h.hp,maxHP());break;
   case 'use':useHealingItem(i);break;
   case 'useConfirm':useConfirm(i);break;
   case 'fxDropAsk':fxDropAsk(i);break;

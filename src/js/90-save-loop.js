@@ -68,7 +68,8 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(s.cb){if(!s.cb.map)s.cb.map=ARENA[s.cb.a].slice();setGrid(s.cb)}
   const resolvedLocalFight=[MARTIN_RATS_WIN,SHELL_WIN].includes(s.cb?.win)&&!!s.cb.over;
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
-  if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[k])s.wf[k]=1}delete s.wup;
+  if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[famOf(k)])s.wf[k]=1}delete s.wup;
+  equipLoad(d);
   if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);logIds();if(s.eq.ranged===undefined)s.eq.ranged='';
   loadKitchenOrder();loadNhOrder();loadTrapCatch();loadPk();loadAmber();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);

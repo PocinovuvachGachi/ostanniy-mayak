@@ -1,7 +1,7 @@
 /* ============ RENDER ============ */
 function tabKeys(t){const k=[];
   if(t==='home'){for(const b of BD)if(b.show())k.push('b:'+b.id);if(s.f.people)k.push('people')}
-  else if(t==='work'){for(const rc of RC)if(rcVisible(rc))k.push('r:'+rc.id);if(s.b.forge)for(const id of WEAP)if(has(id)&&WF[id][wF(id)]&&wmLv(id)>=WFM[wF(id)]&&(wF(id)<1||s.mst.kindrat))k.push('w:'+id+wF(id))}
+  else if(t==='work'){for(const rc of RC)if(rcVisible(rc))k.push('r:'+rc.id);if(s.b.forge)for(const id of forgeOwn())if(WF[IT[id].fam][wF(id)]&&wmLv(id)>=WFM[wF(id)]&&(wF(id)<1||s.mst.kindrat))k.push('w:'+id+wF(id))}
   else if(t==='study'){for(const r of RS)if(!s.rs[r.id]&&rsReady(r))k.push('s:'+r.id)}
   else if(t==='map'){for(const id in LOC)if(s.disc[id]){k.push('L:'+id);for(const S of LOC[id].spots){if(S.show&&!S.show())continue;for(const A of S.acts||[]){const aid=`${id}.${S.id}.${A.id}`;if(A.once&&s.done[aid])continue;if(A.show&&!A.show())continue;k.push('a:'+aid)}}}}
   else if(t==='chron'){for(const m of s.mom||[])if(m.mj&&m.k!=='start')k.push('m:'+m.t+m.n)}
@@ -63,6 +63,7 @@ function rTop(){rBell();const el=$('top');if(!el)return;const items=[];
   if(s.cb){items.push(['cb','foe','','бій'],['hp','','',`здоров’я <b>${Math.max(0,Math.ceil(s.h.hp))}/${maxHP()}</b>`],['ap','','',`очки дії <b>${s.cb.ap}</b>`]);
     // Харчові ефекти саме цього бою (стан s.cb): залишок захисту, знижка першого кроку, влучність.
     const cf=[s.cb.shield>0?`захист <b>${s.cb.shield}</b>`:'',s.cb.freeStep?'легкий крок':'',s.cb.aim?`влучність <b>+${s.cb.aim}%</b>`:'',s.cb.tideHeal?.left>0?`тепло юшки <b>+${s.cb.tideHeal.p}</b> × ${s.cb.tideHeal.left}`:''].filter(Boolean);
+    if(moveTax(s.cb))items.push(['cbheavy','cb-food','<b>Важкий обладунок</b><br>Перше переміщення за хід коштує на '+moveTax(s.cb)+' ОД більше. Удари, постріли й прийоми — без доплати.',`перший крок <b>+${moveTax(s.cb)}</b> ОД`]);
     if(cf.length)items.push(['cbfood','cb-food','<b>Страви в цьому бою</b><br>Захист поглинає шкоду від ударів ворогів. Легкий крок — перше переміщення на 1 ОД дешевше. Влучність додається до пострілів. Тепло юшки лікує на початку кількох наступних ходів.',cf.join(' · ')])}
   else{const r=rates();
     for(const k of RES)if(s.seen[k]){const rt=r[k]||0;items.push(['r:'+k,`rs rs-${k}`,`<b>${RN[k].charAt(0).toUpperCase()+RN[k].slice(1)}</b><br>${RD[k]||''}`,`${pimg(icoURL(k),16,16,'ri')}<span class="rn">${RN[k]} </span><b>${fmt(s.r[k])}</b>${(k==='fish'||k==='prov')&&typeof capOf==='function'?`<small>/${capOf(k)}</small>`:''}${Math.abs(rt)>=0.005?` <small>${rt>0?'+':''}${fr(rt)}/с</small>`:''}`])}
@@ -233,11 +234,12 @@ function rWorkList(){let h=`<section class="wkb"><h2>Креслення на в�
   for(const rc of vis){const c=rcCost(rc),nm=rc.tool?rc.n:IT[rc.out].n,d=rc.tool?rc.d:itemShort(rc.out),cr=rc.craft||0,ik=rcImg(rc).id;
     h+=`<div class="cell" ${rc.out?itemTip(rc.out):TA(`<b>${nm}</b><br>${d}`)}><div class="ic" aria-hidden="true">${pimg(icoURL(ik),36,36)}</div><b>${nm}</b>${fresh9('r:'+rc.id)}${rc.multi&&has(rc.out)?`<span class="m">є ${s.inv[rc.out]}</span>`:''}<span class="m">${d}</span>${rc.src?`<span class="m src">${rc.src}</span>`:''}<span class="ccs">${costChips(c,rc.it)}</span>${cr?`<span>${chk('craft',cr)}</span>`:''}${btn(rc.action||'Зробити','craft',rc.id,{ok:()=>st('craft')>=cr&&afford(rcCost(rc),rc.it)})}${rcAltButtons(rc)}</div>`}
   h+=`</div></section>`;
-  if(s.b.forge){const own=WEAP.filter(has);if(own.length){h+=`<section><h2>Кузня: удосконалення зброї${ih('Зброю можна зробити кращою: вона битиме сильніше й отримає нову особливість, а старі особливості й прийоми лишаться. Для цього потрібні майстерність, трохи металу й особлива знахідка, яка пасує саме до цієї зброї. Такі речі трапляються в шхерах: у сутичках, на уламках, у чужих сховках.')}</h2><p class="hand">Горн теплий. Була б тільки добра річ, щоб прикласти її до клинка.</p><div class="bag">`;
-    for(const id of own){const tier=wF(id),nx=WF[id][tier],rel=nx?REL[id][tier]:'',cst=nx?wfCost(tier):null,hr=rel&&has(rel),ml=nx&&wmLv(id)<WFM[tier];
+  if(s.b.forge){const own=forgeOwn();if(own.length){h+=`<section><h2>Кузня: удосконалення зброї${ih('Зброю можна зробити кращою: вона битиме сильніше й отримає нову особливість, а старі особливості й прийоми лишаться. Для цього потрібні майстерність, трохи металу й особлива знахідка, яка пасує саме до цієї зброї. Такі речі трапляються в шхерах: у сутичках, на уламках, у чужих сховках.')}</h2><p class="hand">Горн теплий. Була б тільки добра річ, щоб прикласти її до клинка.</p><div class="bag">`;
+    for(const id of own){const F=IT[id].fam,tier=wF(id),nx=WF[F][tier],rel=nx?REL[F][tier]:'',cst=nx?wfCost(tier):null,hr=rel&&has(rel),ml=nx&&wmLv(id)<WFM[tier];
       const why=!nx?'':!hr?'Бракує особливої знахідки.':ml?`Спершу краще опануй цю зброю (майстерність ${WFM[tier]}).`:'';
       h+=`<div class="cell" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(wIco(id),36,36)}</div><b>${wN(id)}</b>${fresh9('w:'+id+tier+(hr?'r':''))}${tier?`<span class="m">${tier>1?'удосконалена двічі':'удосконалена'}</span>`:''}${nx?`${hr?`<span class="m">Є: ${I(IT[rel].n)}</span>`:''}<span class="ccs">${costChips(cst)}</span>${why?`<span class="m">${why}</span>`:''}${btn('Удосконалити','wup',id,{ok:()=>!why&&afford(cst)})}`:'<span class="done">краще вже не зробиш</span>'}</div>`}
     h+=`</div></section>`}}
+  h+=workGearHTML();
   const dl=Object.keys(s.inv).filter(canDism);
   if(dl.length){h+=`<section><h2>Розібрати${ih(`Непотрібне спорядження можна розібрати на матеріали. Те, що в руках, не чіпаємо.`)}</h2><div class="bag">`;
     for(const id of dl){const v=dismVal(id);if(!v)continue;h+=`<div class="cell"><div class="ic" aria-hidden="true">${pimg(icoURL(id),36,36)}</div><b>${IT[id].n}${s.inv[id]>1?` × ${s.inv[id]}`:''}</b><span class="m">Дасть: ${costTxt(v)}</span>${btn('Розібрати','dism',id)}</div>`}
@@ -282,36 +284,44 @@ function rHero(){const H=s.h;
   if(s.ht==='stances')for(const [id,v] of Object.entries(HERO_STANCES)){
     if(!v.open())continue;
     const rank=stanceRank(id);
-    h+=`<section><h2>${v.name}</h2><p>${['Базовий','Опанований','Досвідчений','Майстерний'][rank]} рівень. ${id==='guard'?v.rates[rank]+' щита за 1 ОД.':v.rates[rank]+' ОД за ухилення.'}</p>${rank<3?'<p>Наступне випробування: '+SN[v.stat]+' '+STANCE_STEPS[rank+1]+'.</p>':''}</section>`;
+    h+=`<section><h2>${v.name}</h2><p>${['Базовий','Опанований','Досвідчений','Майстерний'][rank]} рівень. ${id==='guard'?v.rates[rank]+' щита за 1 ОД'+(s.eq.shield?`, ще +${IT[s.eq.shield].guard} від щита, коли в руці одноручна зброя`:'')+'.':v.rates[rank]+' ОД за ухилення.'}</p>${rank<3?'<p>Наступне випробування: '+SN[v.stat]+' '+STANCE_STEPS[rank+1]+'.</p>':''}</section>`;
   }
-  if(s.ht==='gear'){const ld=carried(),cap=loadCap(),pen=overPen();
-    const ds=sl=>{const id=s.eq[sl];return`<div class="dslot${id?'':' e'}" ${id?itemTip(id):''}><div class="ib">${id?pimg(WT[id]?wIco(id):icoURL(id),30,30):''}</div><div style="min-width:0"><small>${SLOT[sl]}</small>${id?`<b>${WT[id]?wN(id):IT[id].n}</b>`:'<span class="m">порожньо</span>'}</div></div>`};
-    if(s.nv.bag){if(pen||ld/cap>0.6)h+=`<section><h2>Вантаж</h2><p class="m">Несеш ${ld} з ${cap}. Вантажопідйомність росте із Силою та кращим ранцем.${pen?` <b class="foe">Перевантаження: −${pen} ОД у бою.</b>`:''}</p><div class="bar xp"><i style="width:${Math.min(100,ld/cap*100)}%;${pen?'background:var(--bad)':''}"></i></div></section>`;
-    h+=`<section><h2>Рюкзак: ${s.pack.length} з ${packSlots()}${ih(`У бій береш лише зброю з рюкзака. Перемкнути зброю в бою коштує 1 ОД.`)}</h2><div class="bag">`;
-    for(const id of s.pack){const it=IT[id],on=s.eq[it.slot]===id;h+=`<div class="cell${on?' oncell':''}" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(wIco(id),36,36)}</div><b>${wN(id)}</b><span class="m">${itemShort(id)}</span><div class="act">${on?'<span class="done">у руках</span>':btn('Взяти в руки','equip',id)}${btn('Викласти','packRem',id,{cls:'toggle'})}</div></div>`}
+  if(s.ht==='gear'){const ld=carried(),cap=loadCap(),pen=overPen(),aw=actW(),ow=handW()==='weapon'?s.eq.ranged:s.eq.weapon;
+    // У руках: одна активна зброя. Поза боєм змінити безкоштовно, у бою — swAP() ОД.
+    h+=`<section><h2>У руках${ih(`У бою б’єш лише тією зброєю, що в руках: ближньою — впритул, дальньою — здалеку. Змінити її в бою коштує ${swAP()} ОД (і на іншу руку, і на зброю з рюкзака). Тут, поза боєм, — задарма.`)}</h2><div class="slots"><div class="slot oncell" ${aw?itemTip(aw):''}><span class="ic" aria-hidden="true">${aw?pimg(wIco(aw),30,30):pimg(icoURL('a_fist'),30,30)}</span><div><b>${aw?wN(aw):'Кулаки'}</b><br><span class="m">${aw?itemShort(aw):'Урон '+wDmg()}${s.eq.shield?` · щит ${shieldOn()?'на руці':'за спиною'}`:''}</span></div>${ow||handW()==='ranged'?btn(`Взяти: ${ow?wN(ow):'кулаки'}`,'hand','',{cls:'toggle'}):''}</div></div></section>`;
+    if(s.nv.bag){h+=`<section><h2>Вантаж</h2><p class="m">Несеш ${ld} з ${cap}: зброя в рюкзаку, захист, щит, світло, сам ранець і пояс та по 1 за кожен вид речей на поясі. Вантажопідйомність росте із Силою та кращим ранцем.${pen?` <b class="foe">Перевантаження: −${pen} ОД у бою.</b>`:''}</p><div class="bar xp"><i style="width:${Math.min(100,ld/cap*100)}%;${pen?'background:var(--bad)':''}"></i></div></section>`;
+    h+=`<section><h2>Рюкзак: ${s.pack.length} з ${packSlots()}${ih(`У бій береш лише зброю з рюкзака. Вона рахується у вазі, навіть коли не в руках.`)}</h2><div class="bag">`;
+    for(const id of s.pack){const on=aw===id,sl=s.eq[IT[id].slot]===id;h+=`<div class="cell${on?' oncell':''}" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(wIco(id),36,36)}</div><b>${wN(id)}</b><span class="m">${itemShort(id)}${IT[id].hands===2?' · дві руки':''}</span><div class="act">${on?'<span class="done">у руках</span>':btn(sl?'Взяти в руки':'Взяти в руки','equip',id)}${btn('Викласти','packRem',id,{cls:'toggle'})}</div></div>`}
     for(let k=s.pack.length;k<packSlots();k++)h+=`<div class="cell empty"><div class="ic"></div><span class="m">Вільна комірка</span></div>`;
     h+=`</div>`;const out=WEAP.filter(k=>has(k)&&!packHas(k));
-    if(out.length)h+=`<p class="jh">Лежить у маяку</p><div class="act">${out.map(k=>btn(`Покласти: ${wN(k)} (вага ${IT[k].wt||0})`,'packAdd',k,{ok:s.pack.length<packSlots()})).join('')}</div>`;
-    h+=`</section><section><h2>Пояс: ${s.belt.length} з ${beltSlots()}${ih(`У бою можна використати лише те, що на поясі. Бинт, зілля, сітка й дим коштують 1 ОД, бомба — 2.`)}</h2><div class="bag">`;
-    for(const id of s.belt){const it=IT[id];h+=`<div class="cell" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(icoURL(id),36,36)}</div><b>${it.n} × ${s.inv[id]||0}</b><span class="m">${itemShort(id)}</span>${btn('Зняти з поясу','beltRem',id,{cls:'toggle'})}</div>`}
+    if(out.length)h+=`<p class="jh">Лежить у маяку</p><div class="act">${out.map(k=>btn(`Покласти: ${wN(k)} (вага ${weapWt(k)})`,'packAdd',k,{ok:s.pack.length<packSlots()})).join('')}</div>`;
+    h+=`</section><section><h2>Пояс: ${s.belt.length} з ${beltSlots()}${ih(`У бою можна використати лише те, що на поясі, і не більше, ніж там уміщається: ліків і відвару — по ${beltCap('bandage')}, решти — по ${beltCap('bomb')}. Решта запасу чекає вдома. Кожен вид речей на поясі важить 1. Бинт, зілля, сітка й дим коштують 1 ОД, бомба — 2.`)}</h2><div class="bag">`;
+    for(const id of s.belt){const it=IT[id];h+=`<div class="cell" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(icoURL(id),36,36)}</div><b>${it.n} × ${Math.min(s.inv[id]||0,beltCap(id))}</b><span class="m">${itemShort(id)}${(s.inv[id]||0)>beltCap(id)?` · ще ${s.inv[id]-beltCap(id)} удома`:''}</span>${btn('Зняти з поясу','beltRem',id,{cls:'toggle'})}</div>`}
     for(let k=s.belt.length;k<beltSlots();k++)h+=`<div class="cell empty"><div class="ic"></div><span class="m">Вільна кишеня</span></div>`;
-    h+=`</div>`;const cons=Object.keys(s.inv).filter(k=>IT[k]&&IT[k].use&&has(k)&&!s.belt.includes(k));
+    h+=`</div>`;const cons=Object.keys(s.inv).filter(k=>beltItem(k)&&has(k)&&!s.belt.includes(k));
     if(cons.length)h+=`<p class="jh">Можна почепити</p><div class="act">${cons.map(k=>btn(`${IT[k].n} × ${s.inv[k]}`,'beltAdd',k,{ok:s.belt.length<beltSlots()})).join('')}</div>`;
     h+=`</section>`+satietyHTML()}
-    if(['armor','light','charm'].some(sl=>s.eq[sl]||Object.keys(s.inv).some(k=>s.inv[k]>0&&IT[k]&&IT[k].slot===sl))){h+=`<section><h2>Одяг і світло</h2><div class="slots">`;
-    for(const sl of['armor','light','charm']){const id=s.eq[sl];h+=`<div class="slot" ${id?itemTip(id):''}><span class="ic" aria-hidden="true">${id?pimg(icoURL(id),30,30):''}</span><div><b>${SLOT[sl]}:</b> ${id?I(IT[id].n):'<span class="m">порожньо</span>'}${id?`<br><span class="m">${itemShort(id)}</span>`:''}</div>${id?btn('Зняти','unequip',sl):''}</div>`;
-      const alt=Object.keys(s.inv).filter(k=>s.inv[k]>0&&IT[k]&&IT[k].slot===sl&&k!==id);
-      if(alt.length)h+=`<div class="act" style="margin:-2px 0 6px 8px"><span class="m">Замінити на:</span>${alt.map(k=>btn(IT[k].n,'equip',k,{cls:'toggle'})).join('')}</div>`}
+    const GS=['armor','extra','shield','light','charm'];
+    if(GS.some(sl=>s.eq[sl]||Object.keys(s.inv).some(k=>s.inv[k]>0&&IT[k]&&IT[k].slot===sl))){h+=`<section><h2>Захист і світло${s.eq.shield?ih('Щит не дає броні сам по собі. З одноручною зброєю він посилює захисну стійку й дає прийоми щита; з дворучною висить за спиною, але важить.'):''}</h2><div class="slots">`;
+    for(const sl of GS){const id=s.eq[sl],alt=Object.keys(s.inv).filter(k=>s.inv[k]>0&&IT[k]&&IT[k].slot===sl&&k!==id);if(!id&&!alt.length)continue;
+      h+=`<div class="slot" ${id?itemTip(id):''}><span class="ic" aria-hidden="true">${id?pimg(icoURL(id),30,30):''}</span><div><b>${SLOT[sl]}:</b> ${id?I(IT[id].n):'<span class="m">порожньо</span>'}${id?`<br><span class="m">${itemShort(id)}${sl==='shield'?shieldOn()?' · на руці':' · за спиною: у руках дворучна зброя':''}</span>`:''}</div>${id?btn('Зняти','unequip',sl):''}</div>`;
+      if(alt.length)h+=`<div class="act" style="margin:-2px 0 6px 8px"><span class="m">${id?'Замінити на:':'Вдягти:'}</span>${alt.map(k=>btn(IT[k].n,'equip',k,{cls:'toggle'})).join('')}</div>`}
     h+=`</div></section>`}}
-  if(s.ht==='arms'){const own=WEAP.filter(has);
-    h+=`<section><h2>Майстерність зброї${ih(`Кожна зброя потрібна проти свого ворога. Майстерність росте, коли б’єш цією зброєю, і з нею відкриваються нові прийоми.${s.b.forge?' У кузні зброю можна удосконалити, якщо знайдеш до неї особливу річ.':''}`)}</h2>`;
-    if(!own.length)h+=`<p class="m">Зброї поки немає. Зроби весло в майстерні.</p>`;
+  if(s.ht==='arms'){const fams=Object.keys(WFAM).filter(F=>WEAP.some(id=>IT[id].fam===F&&has(id)));
+    h+=`<section><h2>Майстерність зброї${ih(`Майстерність належить сімейству зброї: усе, чого навчився веслом, лишається з тобою, коли береш бойову палицю. Вона росте від влучних ударів (не більше п’яти з одного ворога) і перемог. Рівні 1, 3 і 5 відкривають прийоми, 2 і 4 — точність і силу удару. Господарські речі вміють менше: весло — лише відштовхнути, гарпун замість випаду кидає линву.${s.b.forge?' У кузні бойову зброю можна удосконалити, якщо знайдеш до неї особливу річ.':''}`)}</h2>`;
+    if(!fams.length)h+=`<p class="m">Зброї поки немає. Зроби весло в майстерні.</p>`;
+    if(drillsOpen()&&drillList().length)h+=`<p class="hand">Зиновій готовий показати кілька вправ: шукай його біля вогнища.</p>`;
     h+=`<div class="cards">`;
-    for(const id of own){const lv=wmLv(id),x=s.wm[id]||0,nx=MXP[Math.min(5,lv+1)],it=IT[id];
-      h+=`<div class="card"><div class="pcard">${pimg(wIco(id),48,48,'')}<div><b>${wN(id)}</b><span class="role">майстерність ${lv}${wF(id)?' · удосконалена':''}</span></div></div>
+    for(const F of fams){const lv=famLv(F),x=(s.wm||{})[F]||0,nx=MXP[Math.min(5,lv+1)],ic=famIco(F),items=WEAP.filter(id=>IT[id].fam===F&&has(id));
+      h+=`<div class="card"><div class="pcard">${pimg(wIco(ic),48,48,'')}<div><b>${WFAM[F].n} зброя</b><span class="role">майстерність ${lv}${(s.wf||{})[F]?' · '+WF[F][(s.wf||{})[F]-1].n.toLowerCase():''}</span></div></div>
       <div class="bar xp"><i style="width:${lv>=5?100:Math.min(100,(x-MXP[lv])/(nx-MXP[lv])*100)}%"></i></div><p class="m">${lv>=5?'Повна майстерність.':`${x} з ${nx} до наступного рівня`}</p>
-      <p><b>Особливість.</b> ${U(WT[id].tr)}</p><ul class="plain">${WT[id].t.filter((q,ix)=>lv>=q[0]||ix===WT[id].t.findIndex(z=>lv<z[0])).map(q=>lv>=q[0]?`<li><span class="stt dn">рівень ${q[0]}</span> <b>${q[1]}.</b> <span class="m">${U(q[2])}</span></li>`:`<li class="off"><span class="stt on">рівень ${q[0]}</span> <span class="m">Новий прийом відкриється з майстерністю.</span></li>`).join('')}</ul>
-      ${wF(id)?`<p class="jh">Удосконалення</p><ul class="plain">${WF[id].slice(0,wF(id)).map((f,k)=>`<li><span class="stt dn">${k?'друге':'перше'}</span> <b>${f.n}.</b> <span class="m">${U(f.tr)}</span></li>`).join('')}</ul>`:''}</div>`}
+      <p class="m">${items.map(id=>`${wN(id)}${IT[id].impro?' (господарська)':''}`).join(', ')}.</p>
+      <p><b>Особливість.</b> ${U(WT[F].tr)}</p><ul class="plain">${WT[F].t.filter((q,ix)=>lv>=q[0]||ix===WT[F].t.findIndex(z=>lv<z[0])).map(q=>lv>=q[0]?`<li><span class="stt dn">рівень ${q[0]}</span> <b>${q[1]}.</b> <span class="m">${U(q[2])}</span></li>`:`<li class="off"><span class="stt on">рівень ${q[0]}</span> <span class="m">${q[0]%2?'Новий прийом':'Нове вміння'} відкриється з майстерністю.</span></li>`).join('')}</ul>
+      ${(s.wf||{})[F]?`<p class="jh">Удосконалення</p><ul class="plain">${WF[F].slice(0,s.wf[F]).map((f,k)=>`<li><span class="stt dn">${k?'друге':'перше'}</span> <b>${f.n}.</b> <span class="m">${U(f.tr)}</span></li>`).join('')}</ul>`:''}</div>`}
+    if(['wshield','cshield'].some(has)){const l=smLv(),x=s.sm||0,nx=SMXP[Math.min(3,l+1)];
+      h+=`<div class="card"><div class="pcard">${pimg(icoURL(s.eq.shield||'wshield'),48,48,'')}<div><b>Щит</b><span class="role">майстерність ${l}</span></div></div>
+      <div class="bar xp"><i style="width:${l>=3?100:Math.min(100,(x-SMXP[l])/(nx-SMXP[l])*100)}%"></i></div><p class="m">${l>=3?'Повна майстерність.':`${x} з ${nx} до наступного рівня`}. Росте від ударів, які прийняв щит (до трьох за бій), і від вправ.</p>
+      <ul class="plain">${[['s_bash',1],['s_cover',2],['s_stun',3]].map(([id,n])=>l>=n?`<li><span class="stt dn">рівень ${n}</span> <b>${ABL[id].n}.</b> <span class="m">${ABL[id].d}</span></li>`:`<li class="off"><span class="stt on">рівень ${n}</span> <span class="m">Новий прийом відкриється з майстерністю.</span></li>`).join('')}</ul></div>`}
     h+=`</div></section>`}
   if(s.ht==='bag'){const inv=Object.keys(s.inv).filter(k=>s.inv[k]>0&&IT[k]);
     h+=`<section><h2>Торба</h2>${inv.length?'':'<p class="m">Поки порожньо.</p>'}<div class="bag">`;
@@ -320,7 +330,7 @@ function rHero(){const H=s.h;
       else if(it.view)b=btn(it.view[0],it.view[1],it.view[2]||'');
       else if(it.use==='will')b=btn('Випити відвар','brothDrink','',{ok:canDrinkBroth})+(willNow()>=willMax()?'<span class="m">Воля повна.</span>':'');
       else if(healingItem(id))b=btn('Використати','use',id,{ok:()=>!!healingUse(id)||IT[id].use==='food'&&!s.cb})+(IT[id].use==='food'?`<span class="m">${V(()=>{const f=fxFit(itemFx(id));return f&&f!=='ok'?fxFitText(f):''})}</span>`:'');
-      h+=`<div class="cell" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(WT[id]?wIco(id):icoURL(id),36,36)}</div><b>${WT[id]?wN(id):it.n}${s.inv[id]>1?` × ${s.inv[id]}`:''}</b><span class="m">${itemShort(id)}</span>${b}</div>`}
+      h+=`<div class="cell" ${itemTip(id)}><div class="ic" aria-hidden="true">${pimg(isWeap(id)?wIco(id):icoURL(id),36,36)}</div><b>${isWeap(id)?wN(id):it.n}${s.inv[id]>1?` × ${s.inv[id]}`:''}</b><span class="m">${itemShort(id)}</span>${b}</div>`}
     h+=`</div></section>`}
   if(s.ht==='talents')h+=rTalents();
   if(s.ht==='grow'){
@@ -521,7 +531,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   let lines='',marks='';const VX=x=>(x+0.5)*10,VY=y=>(y+0.5)*10;
   for(const u of shooters)if(exposed(c.hx,c.hy,u)){const aim=uIntent(u)[0]==='aim';lines+=`<line class="${aim?'aim':'fire'}" x1="${VX(u.x)}" y1="${VY(u.y)}" x2="${VX(c.hx)}" y2="${VY(c.hy)}"/>`;
     const cv=uIntent(u)[0]==='wave'?0:cover(c,c.hx,c.hy,u.x,u.y);const mx=c.hx+(u.x-c.hx)*0.35,my=c.hy+(u.y-c.hy)*0.35;marks+=`<span class="gm lbl ${cv?'ok':'bad'}" style="${PP(mx,my)}">${cv?`укриття −${cv}%`:aim?'цілиться':'відкритий'}</span>`}
-  if(s.eq.ranged&&u0&&!isObj(u0)){const d=dist(c.hx,c.hy,u0.x,u0.y);if(d>1&&d<=rngOf()+2){const clear=canShoot(u0),ok=clear&&enoughFocus;lines+=`<line class="own${ok?'':' no'}" x1="${VX(c.hx)}" y1="${VY(c.hy)}" x2="${VX(u0.x)}" y2="${VY(u0.y)}"/>`;
+  if(rangedW()&&u0&&!isObj(u0)){const d=dist(c.hx,c.hy,u0.x,u0.y);if(d>1&&d<=rngOf()+2){const clear=canShoot(u0),ok=clear&&enoughFocus;lines+=`<line class="own${ok?'':' no'}" x1="${VX(c.hx)}" y1="${VY(c.hy)}" x2="${VX(u0.x)}" y2="${VY(u0.y)}"/>`;
     marks+=`<span class="gm lbl ${ok?'ok':''}" style="${PP(u0.x,u0.y-0.62)}">${ok?`постріл ${shotCh(u0)}%`:clear?'бракує фокусу':d>rngOf()?'задалеко':'не видно'}</span>`}}
   if(shooters.length&&!c.mode)for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const t=tileAt(c.a,x,y);if(solid(t)||unitAt(c,x,y)||(x===c.hx&&y===c.hy)||reachMap[y][x]>c.ap)continue;const cv=coverAt(x,y);
     if(cv===-1||cv>0)marks+=`<span class="gm" style="${PP(x+0.3,y-0.3)};width:${30/GW}%">${SH(cv===-1?'#7fe08c':cv>=40?'#f0b84a':'#e7d6a0')}</span>`}
@@ -539,41 +549,47 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   ${c.u.some(u=>EN[u.t].ally&&u.hp>0)?`<p class="m">Союзники: ${c.u.filter(u=>EN[u.t].ally&&u.hp>0).map(u=>`${u.nm||EN[u.t].n.toLowerCase()} ${u.hp}/${u.max}`).join(', ')}.</p>`:''}
   <p class="m">${[c.hidden?'<b>Ти в тіні:</b> тебе не бачать, наступний удар критичний.':'',c.poison?`Отруєний: −2 здоров’я ще ${c.poison} х.`:'',c.smoke?'У диму: постріли ворогів мимо.':'',c.guard?`Залишок щита: ${c.guard}.`:'',c.sand?'Засліплений: влучність −30%.':'',gripU(c)?`<b>${EN[gripU(c).t].n} тримає тебе за ногу:</b> не відійдеш, доки не вдариш його.`:'',cv?`Укриття від цілі: її постріли −${cv}%.`:''].filter(Boolean).join(' ')||'Натисни на ворога, щоб вибрати ціль, і ще раз, щоб атакувати. На клітинку — щоб піти туди.'}</p>
   <ul class="foes">${c.u.map((u,ix)=>u.hp>0&&!isObj(u)&&!EN[u.t].ally&&!u.hid?`<li class="${u===u0?'on':''}" ${TA(`<b>${EN[u.t].n}</b><br>${EN[u.t].d}`)}>${usePx?`<img class="fimg" src="${sprURL(u.t)}" alt="">`:''}<div>${btn(EN[u.t].n+(u.el?' ★':''),'c_sel',ix,{cls:u===u0?'on':'',pressed:u===u0})}${u.el?`<span class="elchip">${ELITE[u.el].n}</span>`:''}${u.role?`<span class="habit">${u.role==='thief'?(u.loot?'несе здобич':'злодій'):'руйнівник'}</span>`:''}<span class="m">${u.hp}/${u.max}${focusOpen()?` · Фокус ${focusPoints(u)} <meter class="foe-focus" aria-label="Фокус ${focusPoints(u)}" min="0" max="${focusMax(u)}" value="${focusValue(u)}"></meter>`:''}</span>${[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean).map(x=>`<span class="habit">${x}</span>`).join('')}<br><span class="m">${intentTxt(u)}</span></div></li>`:'').join('')}</ul>`;
-  const trs=w=>w&&WT[w]?U([WT[w].tr,...WF[w].slice(0,wF(w)).map(f=>f.tr)].join(' ')):'';
+  const trs=w=>w&&isWeap(w)?U([WT[IT[w].fam].tr,...(WF[IT[w].fam]||[]).slice(0,wF(w)).map(f=>f.tr)].join(' ')):'';
+  const mel=meleeActive(),noHand=`У руках ${rangedW()?I(wN(rangedW())):'дальня зброя'}. Зміна зброї — ${swAP()} ОД.`;
   const tip=(n,ap,L,w)=>`<b>${n}</b>${ap?` <span class="tap">· ${ap} ОД</span>`:''}${L.filter(Boolean).map(x=>'<br>'+x).join('')}${w?`<span class="twhy">${w}</span>`:''}`;
   const d0=u0?dist(c.hx,c.hy,u0.x,u0.y):0,noT='Спершу обери ціль: натисни на ворога на полі.',noAP='Не вистачає очок дії.';
   const G=[];let ga='',mS='';
-  const wa=meleeCost(false,false),wn=s.eq.weapon?wN(s.eq.weapon):'кулаки';
-  const mW=!enoughFocus?noFocus:!u0?noT:!inR?`Ціль за ${d0} кл. ${reach()>1?'Гарпуном дістанеш із двох клітинок.':'Підійди впритул.'}`:c.ap<meleeCost(false,false)?noAP:'';
-  ga+=ib('c_atk','',{url:s.eq.weapon?wIco(s.eq.weapon):icoURL('a_fist'),ok:!mW,why:mW,ap:wa,lab:'Удар',tip:tip(`Удар: ${wn}`,wa,[u0&&enoughFocus?`Шанс влучити: <b>${meleeCh(u0)}%</b>`:'',s.eq.weapon?trs(s.eq.weapon):'Без зброї б’єш кулаками.'],mW)});
-  const mH=!enoughFocus?noFocus:!u0?noT:!inR?'Ціль задалеко для удару.':c.ap<hv?noAP:'';
-  if(c.win!=='crab1'||focusOpen())ga+=ib('c_heavy','',{url:hvURL(),ok:!mH,why:mH,ap:hv,lab:'Потужний удар',tip:tip('Потужний удар',hv,['Урон ×1,8, але влучність на 10% нижча.',u0&&enoughFocus?`Шанс влучити: <b>${meleeCh(u0,10)}%</b>`:''],mH)});
-  if(s.eq.ranged){const sa=shotAP(),cs=u0&&canShoot(u0);mS=!enoughFocus?noFocus:!u0?noT:!cs?(d0<=1?'Впритул не вистрілиш: відійди хоча б на клітинку.':d0>rngOf()?`Задалеко: дальність ${rngOf()}.`:'Ціль не видно: заважає перешкода.'):c.ap<sa?noAP:'';
-    ga+=ib('c_shoot','',{url:wIco(s.eq.ranged),ok:!mS,why:mS,ap:sa,lab:'Постріл',tip:tip(`Постріл: ${wN(s.eq.ranged)}`,sa,[cs&&enoughFocus?`Шанс влучити: <b>${shotCh(u0)}%</b>`:'',`Дальність ${rngOf()}.`,wF(s.eq.ranged)?WF[s.eq.ranged].slice(0,wF(s.eq.ranged)).map(f=>f.tr).join(' '):''],mS)})}
+  const wa=meleeCost(false,false),wn=meleeW()?wN(meleeW()):'кулаки';
+  const mW=!mel?noHand:!enoughFocus?noFocus:!u0?noT:!inR?`Ціль за ${d0} кл. ${reach()>1?'Гарпуном дістанеш із двох клітинок.':'Підійди впритул.'}`:c.ap<meleeCost(false,false)?noAP:'';
+  if(mel){ga+=ib('c_atk','',{url:meleeW()?wIco(meleeW()):icoURL('a_fist'),ok:!mW,why:mW,ap:wa,lab:'Удар',tip:tip(`Удар: ${wn}`,wa,[u0&&enoughFocus?`Шанс влучити: <b>${meleeCh(u0)}%</b>`:'',`Урон ${wDmg()}.`,meleeW()?trs(meleeW()):'Без зброї б’єш кулаками.'],mW)});
+  const mH=!mel?noHand:!enoughFocus?noFocus:!u0?noT:!inR?'Ціль задалеко для удару.':c.ap<hv?noAP:'';
+  if(c.win!=='crab1'||focusOpen())ga+=ib('c_heavy','',{url:hvURL(),ok:!mH,why:mH,ap:hv,lab:'Потужний удар',tip:tip('Потужний удар',hv,['Урон ×1,8, але влучність на 10% нижча.',u0&&enoughFocus?`Шанс влучити: <b>${meleeCh(u0,10)}%</b>`:''],mH)});}
+  if(rangedW()){const sa=shotAP(),cs=u0&&canShoot(u0);mS=!enoughFocus?noFocus:!u0?noT:!cs?(d0<=1?'Впритул не вистрілиш: відійди хоча б на клітинку.':d0>rngOf()?`Задалеко: дальність ${rngOf()}.`:'Ціль не видно: заважає перешкода.'):c.ap<sa?noAP:'';
+    ga+=ib('c_shoot','',{url:wIco(s.eq.ranged),ok:!mS,why:mS,ap:sa,lab:'Постріл',tip:tip(`Постріл: ${wN(s.eq.ranged)}`,sa,[cs&&enoughFocus?`Шанс влучити: <b>${shotCh(u0)}%</b>`:'',`Дальність ${rngOf()}.`,`Урон ${rangedDmg()}.`,trs(rangedW())],mS)})}
   G.push(['Атака',ga]);
   const abs=abList();
   if(abs.length){let gb='';for(const id of abs){const A=ABL[id],cd=c.cds[id]||0,on=c.mode===id,ok=abOk(id,u0);
       const m=on?'':cd>=99?'Уже використано в цьому бою.':cd?`Перезарядка: ще ${cd} х.`:c.ap<A.ap?noAP:!ok?(focusedAb(id)&&!enoughFocus?noFocus:abWhy(id,u0)) :'';
       gb+=ib('c_ab',id,{ic:'a_'+id,ok:ok||on,why:m,ap:A.ap,cd:cd>=99?'✕':cd||'',on,lab:A.n,tip:tip(A.n,A.ap,[A.d,A.cd&&A.cd<99?`Відновлюється ${A.cd} х.`:'',on?'<i>Обери підсвічену клітинку. Натисни іконку ще раз, щоб скасувати.</i>':''],m)})}
     G.push(['Вміння',gb])}
-  const sw=(s.pack||[]).filter(k=>has(k)&&s.eq[IT[k].slot]!==k),belt=(s.belt||[]).filter(has);
-  if(sw.length||belt.length){let gi='';
-    for(const k of belt){const it=IT[k],n=s.inv[k];let a='',ap=1,m='';const L=[itemShort(k)];
+  const sw=(s.pack||[]).filter(k=>has(k)&&k!==actW()),belt=(s.belt||[]).filter(has),sa=swAP();
+  // Зміна активної зброї: друга рука (ближня ↔ дальня) або інша зброя з рюкзака — одна ціна за одну зміну.
+  const fist=!!rangedW()&&!s.eq.weapon;
+  if(sw.length||belt.length||fist){let gi='';
+    for(const k of belt){const it=IT[k],n=beltLeft(k);let a='',ap=1,m='';const L=[itemShort(k)];
       if(it.use==='heal'){a='c_item';m=c.ap<1?noAP:!healingUse(k)?'Зараз страва чи ліки не дадуть користі.':'';if(itemFx(k))L.push('<i>'+fxFitText('fight')+'</i>')}
       else if(it.use==='bomb'){a='c_bomb';ap=2;m=!u0?noT:c.ap<2?noAP:!canBomb(u0)?'Ціль задалеко (до 4 клітинок) або її не видно.':'';if(u0&&d0<=1)L.push('<b>Ціль поруч: вибух зачепить і тебе.</b>')}
       else if(it.use==='net'){a='c_net';m=!u0||isObj(u0)?noT:c.ap<1?noAP:d0>3||!los(c,c.hx,c.hy,u0.x,u0.y)?'Сітку кидають до 3 клітинок, у ціль на видноті.':''}
       else if(it.use==='snare'){a='c_snare';m=!u0||isObj(u0)?noT:c.ap<1?noAP:!snareOk(c,u0)?'Сітку кидають до 3 клітинок, у ціль на видноті.':'';if(u0&&u0.pin>0)L.push('<i>Ціль уже притиснута міцніше: сітка не додасть ходів.</i>')}
       else if(it.use==='smoke'){a='c_smoke';m=c.ap<1?noAP:c.smoke?'Ти вже в диму.':''}
       else continue;
+      if(n<=0)m='На поясі цього вже немає: решта запасу лишилася вдома.';
       gi+=ib(a,a==='c_item'?k:'',{ic:k,ok:!m,why:m,ap,cnt:n,lab:it.n,tip:tip(`${it.n} × ${n}`,ap,L,m)})}
-    for(const k of sw)gi+=ib('c_sw',k,{url:wIco(k),ok:c.ap>=1,ap:1,sw:1,lab:'Взяти: '+wN(k),tip:tip(`Взяти в руки: ${wN(k)}`,1,[itemShort(k),WT[k]?trs(k):''],c.ap<1?noAP:'')});
+    for(const k of sw){const other=s.eq[IT[k].slot]===k,why=c.ap<sa?noAP:'';gi+=ib(other?'c_hand':'c_sw',other?'':k,{url:wIco(k),ok:!why,ap:sa,sw:1,lab:'Взяти: '+wN(k),tip:tip(`Взяти в руки: ${wN(k)}`,sa,[itemShort(k),trs(k),handsOf(k)===2&&s.eq.shield?'Дворучна: щит повисне за спиною.':'',other?'':'Береш із рюкзака.'],why)})}
+    if(fist)gi+=ib('c_hand','',{url:icoURL('a_fist'),ok:c.ap>=sa,ap:sa,sw:1,lab:'Взяти: кулаки',tip:tip('Відкласти дальню зброю',sa,['Битимеш кулаками.'],c.ap<sa?noAP:'')});
     G.push(['Пояс і ранець',gi])}
   const sc=u0&&scareOk(u0),fixv=c.u.find(x=>x.hp>0&&EN[x.t].struct&&x.hp<x.max&&dist(x.x,x.y,c.hx,c.hy)<=1);
   let gh='';
   for(const [id,stance] of Object.entries(HERO_STANCES)){
     if(!stance.open())continue;
     const n=stanceYield(id,c.ap),rate=stance.rates[stanceRank(id)],left=id==='guard'?0:c.ap-n*rate;
-    const effect=id==='guard'?`Запас щита: <b>${n}</b> (${rate} за 1 ОД), після броні.`:`Гарантованих ухилень: <b>${n}</b> (${rate} ОД за кожне). Природний промах ухилення не витрачає.`;
+    const sg=id==='guard'?shieldGuard():0;
+    const effect=id==='guard'?`Запас щита: <b>${n}</b> (${rate+sg} за 1 ОД${sg?`, з них ${sg} — від щита`:''}), після броні.`:`Гарантованих ухилень: <b>${n}</b> (${rate} ОД за кожне). Природний промах ухилення не витрачає.`;
     const fc=n?cbForecast(c,id==='guard'?{guard:n}:{dodges:n}):null;
     const after=fc?(fc.certain||fc.possible?`За поточною розстановкою після стійки: ${fc.certain?`гарантовано −${fc.certain}`:'гарантованої втрати немає'}${fc.possible?`, можливо ще до −${fc.possible}`:''} здоров’я.`:'За поточною розстановкою після стійки здоров’я не постраждає.'):'';
     const why=n?'':id==='guard'?noAP:`Потрібно щонайменше ${rate} ОД.`;

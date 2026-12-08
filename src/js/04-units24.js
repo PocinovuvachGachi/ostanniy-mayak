@@ -186,19 +186,19 @@ const U24B={
 for(const id in U24B)try{SPR24[id]=u24rows(U24B[id]())}catch(e){}
 
 /* ---- герой: усе спорядження видно на фігурі ---- */
-function u24hero(eq){eq=eq||{};const a=eq.armor,o={top:['2','3','4'],sleeve:['2','3','4'],legs:['x','1','2'],head:'cap',hat:['x','1','2'],belt:'c',weapon:eq.weapon};
+function u24hero(eq){eq=eq||{};const a={rjacket:'jacket',carapace:'mail'}[eq.armor]||eq.armor,X=eq.extra,o={top:['2','3','4'],sleeve:['2','3','4'],legs:['x','1','2'],head:'cap',hat:['x','1','2'],belt:'c',weapon:eq.weapon};
   if(a==='cloak'){Object.assign(o,{head:'hood',hood:['x','1','2','3'],top:['1','2','3'],belt:0})}
   else if(a==='jacket'){Object.assign(o,{top:U24.leather,sleeve:U24.leather,chest:(g,tx,tw)=>{u24p(g,11,11,'Y');u24p(g,12,11,'Y');u24p(g,10,11,'X');u24p(g,13,11,'X');for(const y of[13,15])u24p(g,12,y,'g');u24ln(g,12,12,12,16,'V')}})}
-  else if(a==='bracers'){Object.assign(o,{extra0:1})}
   else if(a==='mail'){Object.assign(o,{top:['E','F','G','H'],chest:(g,tx,tw)=>{for(let y=11;y<19;y++)for(let x=tx;x<tx+tw;x++)if((x+y)%2===0)u24p(g,x,y,x<tx+tw/2?'p':'G')}})}
   else if(a==='steelmail'){Object.assign(o,{top:U24.metal,sleeve:['E','F','p'],head:'helm',hat:U24.metal,shoulder:U24.metal,chest:(g,tx,tw)=>{u24ln(g,12,12,12,17,'7');u24p(g,10,12,'7');u24p(g,9,13,'q')}})}
   const R=eq.ranged;
   if(R==='crossbow')o.back=g=>{u24ln(g,14,17,20,7,'d');u24ln(g,15,17,21,7,'c');u24ln(g,17,5,23,9,'p');u24ln(g,17,6,22,10,'F');u24ln(g,17,6,23,9,'6')};
   o.front=g=>{
     if(a==='cloak'){u24poly(g,[[6,11],[18,11],[20,21],[12,19.5],[4,21]],['x','1','2','3']);for(let y=12;y<20;y++)u24p(g,12,y,'x');u24p(g,11,11,'f');u24p(g,12,11,'f');u24box(g,4,17,2,2,U24.skin,.1);if(eq.light)u24box(g,18,17,2,2,U24.skin,.1)}
-    if(a==='bracers')for(const x of[5,17]){u24box(g,x,13,2,3,['F','p','q']);u24p(g,x,14,'c');u24p(g,x+1,14,'c')}
+    if(X==='bracers'||a==='bracers')for(const x of[5,17]){u24box(g,x,13,2,3,['F','p','q']);u24p(g,x,14,'c');u24p(g,x+1,14,'c')}
     if(R==='sling'){u24ln(g,15,17,16,20,'b');u24p(g,14,18,'a');u24ell(g,16,19.5,1.2,1.2,['9','a','b'])}
     if(R==='pistol'){u24box(g,14,17,2,3,['V','W']);u24p(g,14,16,'c');u24p(g,15,16,'d');u24p(g,15,20,'F')}
+    if(eq.shield){const sc=eq.shield==='cshield'?['i','j','j']:['c','d','e'];u24box(g,2,14,4,5,sc);u24p(g,3,16,'q');u24p(g,4,16,'q')}
     const C=eq.charm;
     if(C==='amulet'){u24ln(g,10,11,12,13,'9');u24ln(g,14,11,12,13,'9');u24p(g,12,14,'g');u24p(g,12,13,'f')}
     else if(C==='shell'){u24ln(g,10,11,12,13,'a');u24ln(g,14,11,12,13,'a');u24p(g,12,14,'u');u24p(g,11,14,'6');u24p(g,13,14,'6')}

@@ -92,6 +92,8 @@ for(const rescueFirst of [false,true]){
   act('shfgo','tracks');drain();kitTick();drain();
   A(s.f.tracks&&s.tabs.kitchen&&rcpKnown('soup'),'після слідів відкрилася кухня з юшкою');
   shfTick();A(s.shf==='drown1','утопленик після слідів');
+  // P4.8.4: після порятунку Зиновія гравець має креслення бойової палиці й бере її на утопленика, як у звичайному маршруті.
+  act('craft','club');act('equip','club');A(meleeW()==='club','бойова палиця з креслення Зиновія в руках');
   Math.random=()=>.10;s.h.hp=maxHP();act('shfgo','drown1');botFight();drain();Math.random=()=>.99;shfTick();
   A(s.shf==='horpyna','перемога над утоплеником веде до Горпини');
   act('shfgo','horpyna');drain();

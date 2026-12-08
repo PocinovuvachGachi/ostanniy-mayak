@@ -58,7 +58,7 @@ A(s.nhOrder&&s.nhOrder.ready<=1&&s.nhOrder.left+s.nhOrder.ready+(s.nhOrder.until
 put('trapUp');{const R=Math.random,q=[.1,.1,.1];Math.random=()=>q.length?q.shift():.99;now+=TIDE*1000;checks();Math.random=R}
 A(trapCatch().pend,'[trapUp] наступний цикл — особливий улов');
 {const p=JSON.stringify(trapCatch().pend);reload();A(JSON.stringify(trapCatch().pend)===p,'[trapUp] улов той самий після reload');
-  s.tab='home';s.localZone='';s.r.fish=0;act('trapCatch');drain();A(!trapCatch().pend,'[trapUp] забрано')}
+  s.tab='home';s.localZone='';s.r.fish=0;drain();act('trapCatch');drain();A(!trapCatch().pend,'[trapUp] забрано')}
 // Четвертий забраний → п'ятий — пляшка.
 put('catch4');
 if(trapCatch().n===4&&!trapCatch().pend){const R=Math.random;Math.random=()=>.1;now+=TIDE*1000;checks();Math.random=R;

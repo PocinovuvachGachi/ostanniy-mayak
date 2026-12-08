@@ -2,7 +2,7 @@
    Ліва сторінка — портрет і вбрання на ляльці (слоти — об'єкти з картками). Права — записи: рівень, здоров'я, досвід,
    удар, броня; унизу мотузка з вузлами-талантами. На столі — свічка й миска з їжею. */
 const HRW=432,HRH=240;
-const HSLOT={weapon:[40,66],ranged:[40,118],armor:[168,56],light:[168,108],charm:[168,160]};
+const HSLOT={weapon:[40,66],ranged:[40,118],armor:[168,56],light:[168,108],charm:[168,160],extra:[104,146],shield:[104,186]};
 function heroDesk3(){const b=pbuf(HRW,HRH);b.ng=1;
   hiRect(b,0,0,HRW,HRH,(i,j,x,y)=>{const row=Math.floor(y/20);return(Math.floor(y)%20===19)?'V':hh2(i>>3,row)<.1?'X':hh2(i>>1,j)<.05?'V':'W'});
   /* книга: обкладинка, сторінки, корінець */
@@ -27,7 +27,7 @@ function heroScene(){const H=s.h,WW=HRW,HH=HRH;let h=`<span data-sk="bg" data-si
   /* лялька: існуючий піксельний хранитель у вбранні */
   h+=`<img class="hrdoll" data-sk="doll" data-sig="${hsh(heroURL(s.eq))}" src="${heroURL(s.eq)}" alt="Хранитель" style="${PCT(76,52,84,84,WW,HH)}">`;
   for(const sl in HSLOT){const id=s.eq[sl],[x,y]=HSLOT[sl],alt=Object.keys(s.inv).some(k=>s.inv[k]>0&&IT[k]&&IT[k].slot===sl&&k!==id);if(!id&&!alt&&sl!=='weapon')continue;
-    const ic=id?(WT[id]?null:id):null;h+=ob('hr:s:'+sl,'bpop','hr:s:'+sl,obURL('hrs3:'+(id||'-'),()=>heroSlot3(ic,!!(id&&WT[id]))),x,y,WW,HH,SLOT[sl],`<b>${SLOT[sl]}</b><br>${id?(WT[id]?wN(id):IT[id].n):'порожньо'}`,{cls:'hrsl',inner:id&&WT[id]?`<img class="hrwi" src="${wIco(id)}" alt="">`:''})}
+    const ic=id?(isWeap(id)?null:id):null;h+=ob('hr:s:'+sl,'bpop','hr:s:'+sl,obURL('hrs3:'+(id||'-'),()=>heroSlot3(ic,!!(id&&isWeap(id)))),x,y,WW,HH,SLOT[sl],`<b>${SLOT[sl]}</b><br>${id?(isWeap(id)?wN(id):IT[id].n):'порожньо'}${id&&sl===handW()?'<br>у руках':''}${sl==='shield'&&id?shieldOn()?'<br>на руці':'<br>за спиною':''}`,{cls:'hrsl'+(id&&sl===handW()?' hract':''),inner:id&&isWeap(id)?`<img class="hrwi" src="${wIco(id)}" alt="">`:''})}
   /* миска з їжею */
   const food=(s.seen.fish?Math.min(3,Math.floor(s.r.fish)):0);if(s.seen.fish||s.seen.prov)h+=ob('hr:food','bpop','hr:food',obURL('hrb3:'+food,()=>heroBowl3(food)),2,212,WW,HH,'Миска','<b>Їжа</b><br>Підкріпитися й загоїти рани.',{pulse:s.h.hp<maxHP()*.5?1:0,always:s.h.hp<maxHP()*.5?1:0});
   /* торба й пояс на краю сторінки */
@@ -42,7 +42,7 @@ function heroScene(){const H=s.h,WW=HRW,HH=HRH;let h=`<span data-sk="bg" data-si
   h+=`<div class="hrtxt" data-sk="txt" data-sig="t" style="${PCT(232,22,160,170,WW,HH)}"><h3>Хранитель <small>рівень ${V(()=>s.h.lvl)}</small></h3>${H.bg&&BGS[H.bg]?`<p class="hrbg">колись — ${BGS[H.bg].n.toLowerCase()}</p>`:''}
     <p>Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}</p><div class="hrbar">${W(()=>Math.max(0,s.h.hp/maxHP()*100))}</div>
     <p>Досвід ${V(()=>Math.floor(s.h.xp)+' / '+need(s.h.lvl))}</p><div class="hrbar xp">${W(()=>s.h.xp/need(s.h.lvl)*100)}</div>
-    <div class="hrch">${chip('удар',V(()=>`${wDmg()+s.h.a.str-1}–${wDmg()+s.h.a.str}`))}${chip('броня',V(()=>armor()))}${chip('очки дії',V(()=>maxAP()))}${chip('критичний',V(()=>critCh()+'%'))}</div></div>`;
+    <div class="hrch">${chip('удар',V(()=>String(rangedW()?rangedDmg():wDmg())))}${chip('броня',V(()=>armor()))}${chip('очки дії',V(()=>maxAP()))}${chip('критичний',V(()=>critCh()+'%'))}</div></div>`;
   h+=`<div class="hrttl" data-sk="ttl" data-sig="t" style="${PCT(30,18,180,20,WW,HH)}">Що несе хранитель</div>`;
   const L={fire:[],win:[{x:216,y:120,r:240,e:.55,c:WARM,a:.35}]};
   return`<div class="scn hr" data-scn="hr" style="${scnD()}">${h}${fxCanvas('hr',WW,HH)}${lightLayers(WW,HH,L)}</div>`}
@@ -55,7 +55,8 @@ function heroPopHTML(id){const card=(nm,lv,body,act)=>`<div class="bpop" role="d
     return card('Рюкзак',`${s.pack.length} з ${packSlots()}`,`<p class="m">У бій береш лише зброю з рюкзака.</p><div class="rlist">${s.pack.map(k=>`<div class="row"><span>${pimg(wIco(k),20,20)} ${wN(k)}</span>${s.eq[IT[k].slot]===k?'<span class="done">у руках</span>':btn('Взяти','equip',k)}</div>`).join('')}${out.map(k=>`<div class="row"><span class="m">${pimg(wIco(k),20,20)} ${wN(k)} — у маяку</span>${btn('Покласти','packAdd',k,{ok:s.pack.length<packSlots()})}</div>`).join('')}</div>`,'')}
   if(id==='hr:belt'){const cons=Object.keys(s.inv).filter(k=>beltItem(k)&&has(k)&&!s.belt.includes(k));
     return card('Пояс',`${s.belt.length} з ${beltSlots()}`,`<p class="m">У бою можна взяти лише те, що на поясі.</p><div class="rlist">${s.belt.map(k=>`<div class="row"><span>${pimg(icoURL(k),20,20)} ${IT[k].n} × ${s.inv[k]||0}</span>${btn('Зняти','beltRem',k,{cls:'toggle'})}</div>`).join('')||'<p class="m">Поки порожньо.</p>'}${cons.map(k=>`<div class="row"><span class="m">${pimg(icoURL(k),20,20)} ${IT[k].n} × ${s.inv[k]}</span>${btn('Почепити','beltAdd',k,{ok:s.belt.length<beltSlots()})}</div>`).join('')}</div>`,'')}
-  if(id.startsWith('hr:s:')){const sl=id.slice(5),cur=s.eq[sl],alt=Object.keys(s.inv).filter(k=>s.inv[k]>0&&IT[k]&&IT[k].slot===sl&&k!==cur),nm=k=>WT[k]?wN(k):IT[k].n;
-    return card(SLOT[sl],cur?'вдягнено':'порожньо',`${cur?`<div class="row"><span>${pimg(WT[cur]?wIco(cur):icoURL(cur),24,24)} <b>${nm(cur)}</b><br><span class="m">${itemShort(cur)}</span></span></div>`:'<p class="m">Тут поки нічого.</p>'}
-      ${alt.length?`<p class="jh">Можна взяти</p><div class="rlist">${alt.map(k=>`<div class="row"><span>${pimg(WT[k]?wIco(k):icoURL(k),20,20)} ${nm(k)}</span>${btn('Взяти','equip',k)}</div>`).join('')}</div>`:''}`,cur&&!['weapon','ranged'].includes(sl)?btn('Зняти','unequip',sl,{cls:'toggle'}):'')}
+  if(id.startsWith('hr:s:')){const sl=id.slice(5),cur=s.eq[sl],alt=Object.keys(s.inv).filter(k=>s.inv[k]>0&&IT[k]&&IT[k].slot===sl&&k!==cur),nm=k=>isWeap(k)?wN(k):IT[k].n;
+    return card(SLOT[sl],cur?'вдягнено':'порожньо',`${cur?`<div class="row"><span>${pimg(isWeap(cur)?wIco(cur):icoURL(cur),24,24)} <b>${nm(cur)}</b><br><span class="m">${itemShort(cur)}</span></span></div>`:'<p class="m">Тут поки нічого.</p>'}
+      ${cur&&(sl==='weapon'||sl==='ranged')&&handW()!==sl?`<div class="act">${btn('Взяти в руки','hand')}</div>`:''}
+      ${alt.length?`<p class="jh">Можна взяти</p><div class="rlist">${alt.map(k=>`<div class="row"><span>${pimg(isWeap(k)?wIco(k):icoURL(k),20,20)} ${nm(k)}</span>${btn('Взяти','equip',k)}</div>`).join('')}</div>`:''}`,cur&&!['weapon','ranged'].includes(sl)?btn('Зняти','unequip',sl,{cls:'toggle'}):'')}
   return''}

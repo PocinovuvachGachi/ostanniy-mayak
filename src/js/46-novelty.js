@@ -26,8 +26,12 @@ function earlyToolTick(){if(!s.tabs.shore||!s.f.wreck||!novCan())return;
    Перші інструменти потрібні для сюжету; необов'язкові відкриття чергуємо. */
 function novPlanTick(essential=false){s.bdSeen=s.bdSeen||{};s.rcSeen=s.rcSeen||{};if(!(essential?novCan():novOptional()))return;
   const nb=BD.find(b=>!s.bdSeen[b.id]&&b.show0());let nr;
-  if(s.floors.work){RCOPEN=1;try{nr=RC.find(rc=>!s.rcSeen[rc.id]&&rcVisible(rc)&&(essential?['oar','sling'].includes(rc.id):!['oar','sling'].includes(rc.id)))}finally{RCOPEN=0}}
+  // Необов'язкове спорядження P4.8.4 (EQ_RC) поступається чергою решті рецептів, щоб не відсувати сюжетні інструменти.
+  if(s.floors.work){RCOPEN=1;try{const ok=rc=>!s.rcSeen[rc.id]&&rcVisible(rc)&&(essential?['oar','sling'].includes(rc.id):!['oar','sling'].includes(rc.id));nr=RC.find(rc=>ok(rc)&&!EQ_RC.includes(rc.id))||RC.find(ok)}finally{RCOPEN=0}}
   if(essential){if(!nr)return;const key='r:'+nr.id;s.rcSeen[nr.id]=1;novMark(key);rcDlg([nr]);dirty=1;return}
   if(nb&&(!nr||s.novFamily!=='b')){const key='b:'+nb.id;s.bdSeen[nb.id]=1;s.novFamily='b';novMark(key);bpDlg([nb]);dirty=1}
-  else if(nr){const key='r:'+nr.id;s.rcSeen[nr.id]=1;s.novFamily='r';novMark(key);rcDlg([nr]);dirty=1}
+  else if(nr){const key='r:'+nr.id;s.rcSeen[nr.id]=1;s.novFamily='r';novMark(key);
+    // Спорядження, яке відкрила одна й та сама подія (той самий гейт), приходить одним вікном — без черги з окремих сповіщень.
+    const gate=nr.req?String(nr.req):'',grp=[nr];if(gate&&(IT[nr.out]?.slot||IT[nr.out]?.mod)){RCOPEN=1;try{for(const rc of RC)if(rc!==nr&&!s.rcSeen[rc.id]&&String(rc.req||'')===gate&&rcVisible(rc)){s.rcSeen[rc.id]=1;grp.push(rc)}}finally{RCOPEN=0}}
+    rcDlg(grp);dirty=1}
 }

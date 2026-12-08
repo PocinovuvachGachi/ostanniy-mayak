@@ -217,10 +217,12 @@ if(PART.includes('I')){
   const shooter=(seed)=>{Math.random=rng(seed);let shots=0,hits=0,g=0;const w0=s.c.wins||0;
     while(s.cb&&g++<400){const c=s.cb;render();const al=alive(c).filter(x=>!x.hid);if(!al.length){act('c_end');continue}
       if(s.h.hp<maxHP()*.4&&c.ap>=1){const id=['ash_t','ash'].find(beltHas);if(id){act('c_item',id);continue}}
+      if(!rangedW()&&s.eq.ranged&&c.ap>=swAP()+shotAP()&&al.some(u=>canShootAny(u))&&!al.some(u=>dist(c.hx,c.hy,u.x,u.y)<=1)){act('c_hand');continue}
       const sh=al.filter(u=>canShoot(u)&&c.ap>=shotAP());
       if(sh.length){const u=sh.reduce((a,b)=>a.hp<=b.hp?a:b);c.sel=c.u.indexOf(u);const hp=u.hp;shots++;act('c_shoot');if(u.hp<hp)hits++;continue}
       let u=al.reduce((a,b)=>dist(c.hx,c.hy,a.x,a.y)<=dist(c.hx,c.hy,b.x,b.y)?a:b);c.sel=c.u.indexOf(u);
-      if(inReach(u)&&c.ap>=wAP()){act('c_atk');continue}
+      if(!meleeActive()&&inReach(u)&&c.ap>=swAP()+wAP()){act('c_hand');continue}
+      if(meleeActive()&&inReach(u)&&c.ap>=wAP()){act('c_atk');continue}
       if(HERO_STANCES.guard.open()&&c.ap>=1&&!c.guard){act('c_guard');continue}
       act('c_end')}
     Math.random=realRandom;return {won:(s.c.wins||0)>w0,endHP:round(s.h.hp),shots,hits}};
