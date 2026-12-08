@@ -15,7 +15,8 @@ const shieldGuard=()=>shieldOn()?IT[s.eq.shield].guard||0:0;
 // Важкі вороги (P4.8.4, рішення автора): нові прийоми їх не звалюють і не зсувають, лише збивають зосередження.
 // Старі механіки (талант «Підсічка», весло проти панцира, фази Панцирника) не змінюються.
 const HEAVY=['eel','brute','sentinel','crabking','shellback'];
-const heavyU=u=>!!u&&(!!EN[u.t].boss||!!EN[u.t].heavy||HEAVY.includes(u.t));
+// P4.8.5: ще й важка категорія опору профілю (утопленик, панцирний краб, загартовані) — лише для ворогів нової моделі.
+const heavyU=u=>!!u&&(!!EN[u.t].boss||!!EN[u.t].heavy||HEAVY.includes(u.t)||(!!u.ai&&foeCtl(u)==='heavy'));
 
 /* ---- шкода, точність, вага ---- */
 const modOf=id=>(s.mod||{})[id]||'';

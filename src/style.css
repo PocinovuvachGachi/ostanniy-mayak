@@ -1420,3 +1420,16 @@ button.nw[data-q="opt"]::after{display:none}
 .tac button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .cb-context[hidden]{display:none}
 .foe-focus{width:3rem;vertical-align:middle}
+/* P4.8.5: мораль (лише піктограма), еліта, план ворога */
+.grid button .fbad{position:absolute;left:-6%;bottom:14%;z-index:5;display:flex;gap:1px;pointer-events:none}
+.grid button .fbad i,.foes .mor,.foes .eli{display:inline-flex;font-style:normal;background:#11202a;border:1px solid #0b1418;padding:1px}
+.grid button .fbad img{width:9px!important;height:9px!important;scale:1!important;translate:none!important;image-rendering:pixelated}
+.foes .mor,.foes .eli{margin-left:4px;vertical-align:middle;cursor:help}
+.foes .mor img,.foes .eli img{width:14px;height:14px;image-rendering:pixelated}
+.gfx line.fplan{stroke:#e7d6a0;stroke-width:1.6;stroke-dasharray:3 3;opacity:.8}
+.gfx circle.fzone{fill:rgba(220,70,50,.25);stroke:#e05a3c;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.cb-lesson{border:1px solid #f0b84a;background:#2a2516;padding:6px 8px;margin:6px 0}
+.cb-lesson h3{margin:0 0 4px;font-size:14px}
+.terr-row{border-top:1px solid #33434d;padding:6px 0}
+.terr-row:first-of-type{border-top:0}
+.terr-row .st{font:600 12px/1.4 var(--mono)}
