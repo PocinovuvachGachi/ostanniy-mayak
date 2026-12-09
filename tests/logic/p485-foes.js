@@ -91,9 +91,10 @@ var strikeCount=0;
 
 /* 8. Сумісність: перший краб і вправи — чинна модель; бої II+ — чинний виконавець */
 {base();s.f.crab1=0;startFight('crab1','crab1');A(!s.cb.u[0].ai,'перший краб — без нової моделі');
-  base();startFight('hold','L:chaika.hold.down');A(s.cb.u.every(u=>!u.ai),'трюм «Чайки» (II) — чинний виконавець');
+  base();startFight('hold','L:chaika.hold.down');{const L=s.cb.u.filter(u=>!EN[u.t].obj&&!EN[u.t].ally&&!u.role);A(L.length&&L.every(u=>u.ai===2)&&L.every(u=>foeAP(u)===EN[u.t].mv+3),'трюм «Чайки» (II) — адаптер: профіль, ОД = рух + 3, дії — чинний виконавець');
+    A(L.every(u=>!foePlanned(u)&&uIntent(u)[0]!=='idle'||!foePlanned(u)),'адаптер у спокої — без планувальника')}
   base();s.f.zinovii=1;giveI('club');act('equip','club');s.tab='home';popB=ZINOVII_CARD;s.h.hp=maxHP();act('drill','blunt.0');A(s.cb&&s.cb.drill&&!s.cb.u.some(u=>u.ai),'вправи Зиновія — без нової моделі');act('c_flee');
-  base();startFight('gnat','test');A(!s.cb.u.some(u=>u.ai),'боси — чинні правила');
+  base();startFight('gnat','test');A(!s.cb.u.find(u=>u.t==='gnat').ai&&s.cb.u.filter(u=>u.t==='scout').every(u=>u.ai===2),'боси — чинні правила, їхня свита — адаптер');
   base();startFight('rats',MARTIN_RATS_WIN);A(s.cb.u.every(u=>u.ai),'сюжетні пацюки етапу I — нова модель')}
 
 /* 9. Території: гейти через сюжетні прапорці, пороги, відновлення, III один раз, поразка не рахується */
@@ -117,8 +118,14 @@ var strikeCount=0;
   // reload: лічильники й відновлення зберігаються
   save();const st=JSON.stringify(s.terr);load();A(JSON.stringify(s.terr)===st,'reload зберігає території');
   // повторний досвід ×0,35, перша спроба — повний
-  base();s.f.crab1=1;act('terrGo','pools:1');A(s.cb&&s.cb.xpk===1,'перша спроба — повний досвід');act('c_flee');s.dlg=[];s.cb=null;
-  terrS('pools').cyc=0;act('terrGo','pools:1');A(s.cb&&s.cb.xpk===.35,'повторна — ×0,35')}
+  // Повний досвід — за першу ПЕРЕМОГУ; поразка з частковими вбивствами не дає ні досвіду, ні обліку, ні матеріалів.
+  {base();s.f.crab1=1;let got=0;const X0=xp;xp=n=>{got+=n};const k0=JSON.stringify(s.kills),r0=JSON.stringify(s.inv);
+   act('terrGo','pools:1');let c=s.cb;const L=c.u.filter(u=>u.ai);dmgTo(L[0],999,1,1,'m');A(L[0].hp<=0&&got===0&&JSON.stringify(s.kills)===k0,'вбивство в бою території — облік і досвід відкладено');
+   s.h.hp=0;act('c_end');s.dlg=[];A(!s.cb&&got===0&&JSON.stringify(s.kills)===k0&&JSON.stringify(s.inv)===r0&&!terrS('pools').r1,'поразка: ні досвіду, ні обліку, ні матеріалів');
+   s.h.hp=maxHP();terrS('pools').cyc=-1;act('terrGo','pools:1');c=s.cb;const full=c.u.filter(u=>u.ai).reduce((a,u)=>a+foeXP(c,u),0);for(const u of c.u.filter(u=>u.ai))dmgTo(u,999,1,1,'m');if(s.cb)act('c_end');s.dlg=[];
+   A(!s.cb&&got===full&&(s.kills.crab||0)>0,'перша перемога — повний досвід ('+got+'/'+full+') і облік');
+   got=0;terrS('pools').cyc=-1;act('terrGo','pools:1');c=s.cb;for(const u of c.u.filter(u=>u.ai))dmgTo(u,999,1,1,'m');if(s.cb)act('c_end');s.dlg=[];
+   A(got===Math.round(full*.35),'повторна перемога — ×0,35 ('+got+')');xp=X0}}
 
 /* 10. Еліти лише після Горпини, у II/III */
 {base();s.f.zinovii=1;const o=terrS('nests');o.w1=3;o.w2=2;act('terrGo','nests:3');A(s.cb&&!s.cb.u.some(u=>u.trait),'до Горпини III — без еліти');if(s.cb){act('c_flee');s.cb=null;s.dlg=[]}
@@ -128,7 +135,7 @@ var strikeCount=0;
 
 /* 11. Уроки: до першого застосування, одна на старті, друга — з другого ходу */
 {base();act('terrGo','pools:1');A(s.cb&&s.cb.lesson==='foeAP'&&s.tutSeen.foeAP,'урок «Ходи ворогів» на старті першого бою з новою моделлю');
-  Math.random=()=>0.99;act('c_end');Math.random=RND0;A(!s.cb||s.cb.lessonN<=2,'не більше двох уроків за бій');
+  Math.random=()=>0.99;act('c_end');Math.random=RND0;A(!s.cb||!s.cb.lesson,'повний урок — лише один, на старті бою');
   A(tutIds().includes('foeAP'),'урок у довіднику');}
 
 /* 12. Бестіарій: зустріч → опис; перемога → дії; 3 перемоги → поведінка; дослідження → слабкі сторони */

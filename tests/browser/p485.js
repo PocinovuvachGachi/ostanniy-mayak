@@ -73,6 +73,14 @@ module.exports=async function enemies(page,assert){
         const B=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),out=[];
         for(const[a,r]of B)if(/^tz:/.test(a))for(const[o,q]of B)if(o!==a&&!(r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))out.push(a+'×'+o);return out},[raw,zone,ph]);
       assert(!bad.length,'точки територій не перекривають сцену ('+fx+', '+(zone||'берег')+', '+ph+') '+width+' '+bad.join(' '))}
+    // Візит Мирона: він уже перейшов брід і стоїть на сухому піску — не накладається ні на плиту Петрика, ні на інші точки.
+    {const raw=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'..','fixtures','new-home','open.json.gz'))).toString();
+      const r=await p.evaluate(raw=>{const d=JSON.parse(raw);Date.now=(n=>()=>n)(d.ts);localStorage.setItem(KEY,raw);load();popB='';MG=null;s.dlg=[];s.cb=null;s.tab='shore';s.localZone='';
+        s.tideEpoch=Date.now()-(TIDE*20+620)*1000;s.f.crab1=1;s.shf='myronvisit';s.shfCyc=null;render();
+        const B=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),out=[];
+        const m=B.find(x=>x[0]==='shf:myronvisit');if(m)for(const[o,q]of B){const r=m[1];if(o!==m[0]&&!(r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))out.push(o)}
+        const during=[!!m,!B.some(x=>x[0]==='pk:a'),out];s.shf=null;render();return[...during,!!document.querySelector('#stage [data-k="pk:a"]')]},raw);
+      assert(r[0]&&!r[1]&&!r[2].length,'Мирон на березі — без накладань, плита Петрика на місці '+width+' '+r[2].join(' '));assert(r[3],'після візиту плита Петрика знову доступна '+width)}
     // Покинуті сіті — у завалі уламків.
     await p.evaluate(()=>{s.localZone='debris';render()});assert(await p.locator('#stage [data-k="tz:nets"]').count()===1&&await p.locator('#stage [data-k="tz:o:tracks"]').count()===1,'сіті й сліди з води — у завалі уламків '+width);
     await p.close();

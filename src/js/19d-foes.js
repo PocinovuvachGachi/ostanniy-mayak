@@ -29,7 +29,7 @@ const FOE={
   crabArm:{ap:4,acc:85,mob:2,focus:10,ctl:'heavy',int:1,mor:80,atk:1,roles:['захисник'],
     a:{k:'hit',n:'Клешня',cost:3,dmg:4},sp:{clamp:{k:'clamp',n:'Подвійний затиск',cost:3,dmg:7,cd:3,tele:'power'}}},
   crabLong:{ap:4,acc:85,mob:2,focus:15,ctl:'normal',int:1,mor:72,atk:2,roles:['контролер'],
-    a:{k:'hit',n:'Довга клешня',cost:2,dmg:3,rng:2},sp:{grab:{k:'grab',n:'Захоплення',cost:3,dmg:4,rng:2,cd:3}}},
+    a:{k:'hit',n:'Довга клешня',cost:2,dmg:3,rng:2},sp:{grab:{k:'grab',n:'Захоплення',cost:3,dmg:4,cd:3}}},
   gull:{ap:6,acc:80,mob:4,focus:15,ctl:'light',int:2,mor:72,atk:1,roles:['рухливий'],hitRun:1,
     a:{k:'hit',n:'Наліт',cost:2,dmg:3}},
   gullDive:{ap:6,acc:80,mob:4,focus:15,ctl:'light',int:2,mor:76,atk:1,roles:['агресор'],hitRun:1,
@@ -45,7 +45,18 @@ const FOE={
   drownedNet:{ap:4,acc:85,mob:2,focus:20,ctl:'normal',int:1,mor:null,atk:1,roles:['контролер'],
     a:{k:'hit',n:'Мокрі руки',cost:3,dmg:6},sp:{net:{k:'net',n:'Кидок сітки',cost:3,rng:3,cd:3,dmg:0}}},
 };
-const foeProf=u=>u&&u.ai?FOE[u.t]:null;
+/* Адаптер (u.ai===2): звичайні види поза каталогом I (і види каталогу в боях II+) — профіль із чинних даних.
+   ОД = рух (стеля mv) + 3 на одну дію з чинного циклу; дія виконується чинним кодом (поведінка та сама), а нова модель
+   додає видимі ОД, мораль і втечу/здачу, категорії опору, резерв фокусу розумних (інтелект ≥ 3). */
+const FOE_AUTO={};
+const foeFearT=t=>{const T=EN[t];return!!(T.boss||T.mist||FAM_FOG.includes(t)||/drown|ghost|wraith|sentinel|spirit|fog|mla/i.test(t))};
+const FAM_FOG=['drowned','icedrowned','mistling','wraith'];
+function foeAuto(t){if(FOE_AUTO[t])return FOE_AUTO[t];const T=EN[t],hum=typeof HUMAN!=='undefined'&&!!HUMAN[t];
+  const hit=(T.p||[]).find(p=>p[1]>0),fear=foeFearT(t);
+  return FOE_AUTO[t]={ap:(T.mv||0)+3,acc:85,mob:T.mv||0,focus:hum?25:fear?20:15,ctl:HEAVY.includes(t)||T.heavy?'heavy':'normal',int:hum?3:fear?1:2,
+    mor:fear?null:hum?75:72,atk:1,roles:[hum?'людина':'звір'],a:{k:'hit',n:hit?hit[2]:'Удар',cost:3,dmg:hit?hit[1]:0},auto:1}}
+const foeP=u=>!u||!u.ai?null:u.ai===1?FOE[u.t]:foeAuto(u.t);
+const foeProf=foeP;
 // Еліти етапу I: одна властивість, видима назва, ознака на спрайті й окрема піктограма. Старий випадковий ELITE на I вимкнено.
 const TRAIT={
   hard:{n:'Загартований',d:'більше здоров’я; важче зрушити чи звалити'},
@@ -56,7 +67,8 @@ const TRAIT={
   wary:{n:'Обережний',d:'тримає дистанцію й прикривається'},
 };
 const CTL_STEP=['light','normal','heavy','super'];
-const foeCtl=u=>{const P=foeProf(u);if(!P)return heavyU(u)?'heavy':'normal';const i=CTL_STEP.indexOf(P.ctl)+(u.trait==='hard'?1:0);return CTL_STEP[Math.min(2,i)]};
+// Надважка категорія — лише з профілю (жоден вид I її не має); «загартований» обважнює на крок, але не до надважкої.
+const foeCtl=u=>{const P=foeProf(u);if(!P)return heavyU(u)?'heavy':'normal';if(P.ctl==='super')return'super';const i=CTL_STEP.indexOf(P.ctl)+(u.trait==='hard'?1:0);return CTL_STEP[Math.min(2,i)]};
 const foeAP=u=>{const P=foeProf(u);return P?P.ap+(u.trait==='vet'?1:0):0};
 const foeMob=u=>{const P=foeProf(u);return P?P.mob+(u.trait==='swift'?1:0):EN[u.t].mv};
 const foeEvaAdd=u=>(u.trait==='swift'?15:0)-(u.evaDn?15:0);

@@ -92,13 +92,14 @@ const terrVisible=id=>TERR[id].open();
 const terrHere=sc=>sc?s.tab==='shore'&&!s.at&&localCurrent()===sc:atShore();
 function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T||![1,2,3].includes(z)||s.cb||s.raid||terrWhy(id,z)||!localCanAct()||!terrHere(T.sc))return;
   const o=terrS(id),E0=ENC['t_'+id+z];
-  const fk='fx'+z,xpk=z===3||!o[fk]?1:.35;if(z<3)o[fk]=1;
-  popB='';s.h.hp=Math.max(s.h.hp,1);startFight('t_'+id+z,'T:'+id+':'+z);const c=s.cb;if(!c)return;c.xpk=xpk;c.title=`${T.n}: ${T.z[z-1]}`;
+  popB='';s.h.hp=Math.max(s.h.hp,1);startFight('t_'+id+z,'T:'+id+':'+z);const c=s.cb;if(!c)return;c.defer=1;c.title=`${T.n}: ${T.z[z-1]}`;
   // Еліта: лише після Горпини; II — кожна третя перемога там, III — завжди.
   const ep=z===3?TERR_ELITE[id]:z===2&&o.w2%3===2?TERR_ELITE2[id]:null;
   if(ep&&s.f.horpyna){const u=c.u.filter(v=>v.ai)[ep[0]];if(u&&!(ep[1]==='vet'&&/crab/.test(u.t))){u.trait=ep[1];foeInit(u,c.win);if(ep[1]==='hard')u.hp=u.max;cbLog(`Серед них — ${foeName(u).toLowerCase()}.`)}}
-  foePlanAll(c);foeLesson(c)}
-function terrWin(id,z){const T=TERR[id],o=terrS(id);let m='';
+  foePlanAll(c)}
+// Повний досвід — за першу ПЕРЕМОГУ зони; далі ×0,35. Поразки нічого не дають (облік, матеріали й досвід відкладено до перемоги).
+const terrXPK=(id,z)=>z===3||!terrS(id)['r'+z]?1:.35;
+function terrWin(id,z,c){const T=TERR[id],o=terrS(id);let m='';deferPay(c,terrXPK(id,z));
   if(z===3){if(o.done)return'';o.done=1;m=T.win3();chronRec({k:'find',n:`${T.n}: ${T.z[2]}`,d:m,img:{t:'scene',id:'shore'},ref:'terr3:'+id});return m}
   const k='w'+z,first=!o['r'+z];o[k]++;if(first){o['r'+z]=1;T.first[z-1]()}
   if(T.pop===TIDE_POP)o.cyc=tideCyc()+1;else o.next=Date.now()+T.pop*1000;
@@ -106,7 +107,7 @@ function terrWin(id,z){const T=TERR[id],o=terrS(id);let m='';
   if(z===1&&o.w1===2)m+=' Тепер можна піти глибше.';if(o.w1>=3&&o.w2>=2&&!o.done&&(z===1&&o.w1===3||z===2&&o.w2===2))m+=` Відкрилося: ${T.z[2]}.`;
   return m}
 function oneGo(id){const O=ONEOFF[id];if(!O||s.cb||s.raid||!O.ok()||(s.oneoff||{})[id]||!localCanAct()||!terrHere(O.sc))return;popB='';s.h.hp=Math.max(s.h.hp,1);
-  startFight('o_'+id,'O:'+id);if(s.cb){s.cb.title=O.n;foeLesson(s.cb)}}
+  startFight('o_'+id,'O:'+id);if(s.cb){s.cb.defer=1;s.cb.title=O.n}}
 function oneWin(id){s.oneoff=Object.assign(s.oneoff||{},{[id]:1});return ONEOFF[id].win()}
 
 /* ---- сцени: точки входу й картки ---- */

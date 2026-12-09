@@ -100,7 +100,10 @@ const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[
   if((s.b.hearth||0)<8)L.push(['bld','hearth',bCost(HEARTH)]);
   for(const b of BD)if((MARTIN!=='manual'||!['boom','pot'].includes(b.id))&&b.show()&&!(b.max&&(s.b[b.id]||0)>=b.max)&&(s.b[b.id]||0)<6)L.push(['bld',b.id,bCost(b)]);
   if(s.b.shipyard&&!s.f.schooner)L.unshift(['schooner','',SCHOONER]);
-  if(s.f.fordSeen&&!s.f.fordDone){const P=fordReady();if(P)L.unshift(['ford',P.id,P.c])}
+  // SIMTERR=3: маршрут «усі шість територій до броду» — останній крок броду лише після шести III (межа — 6 годин гри);
+  // попередні кроки броду й сюжет (облога) — як завжди.
+  const holdFord=${process.env.SIMTERR==='3'}&&+mins()<360&&fordN()===FORD.length-1&&Object.keys(TERR).some(id=>!terrS(id).done);
+  if(s.f.fordSeen&&!s.f.fordDone&&!holdFord){const P=fordReady();if(P)L.unshift(['ford',P.id,P.c])}
   /* провізія на походи: якщо є куди плисти, а нема з чим */
   for(const l in s.disc){const Lc=LOC[l];if(!Lc||!Lc.sea||l===s.at)continue;if(typeof locTodo==='function'&&!locTodo(l).length)continue;const need=seaCost(Lc)*2;if(s.r.prov<need){L.push(['trip',l,{prov:need}]);break}}
   return L};
@@ -207,18 +210,27 @@ function navigatorRoute(){
   rec('navigator',{zone:localCurrent(),hint:!!localState('hold').navTalk,reverse:!!localState('hold').navLog,
     opened:navDoorOpen(),sextant:s.inv.sextant||0,note:s.odd.navnote||0});
 }
-// P4.8.5 (SIMTERR=1): активний гравець шукає бої на територіях і одноразові сутички — лише з повним здоров’ям.
-// SIMTERR=2 — «боєць»: шукає їх раніше за інші справи (оцінка стелі боїв до броду).
+// P4.8.5 (SIMTERR=1): активний гравець шукає бої на територіях і одноразові сутички — з майже повним здоров’ям.
+// SIMTERR=2 — «боєць»: шукає їх раніше за інші справи; SIMTERR=3 — те саме, але брід лише після всіх шести III.
+// Бот проходить зони до кінця (I×3 → II×2 → III), а не фармить уже пройдені.
 function terrStep(){let d=0;
-  if(!s.at&&!s.cb&&!s.dlg.length&&s.h.hp>=maxHP()*.95){
-    const go=(sc,a,i)=>{if(sc){if(localCurrent()!==sc){act('tab','shore');act('zoneEnter',sc)}}else{if(localCurrent())act('zoneBack',localCurrent());act('tab','shore')}A(a,i,2);if(s.cb){TERRN[i]=(TERRN[i]||0)+1;if(!s.f.fordDone)TERRN.preFord=(TERRN.preFord||0)+1;fight()}};
-    let did=0;for(const id in ONEOFF)if(!did&&ONEOFF[id].ok()&&!(s.oneoff||{})[id]){go(ONEOFF[id].sc,'oneGo',id);did=1}
-    for(const id in TERR){const o=terrS(id);for(const z of o.w1<3?[1]:o.w2<2?[2,1]:[3,2,1])if(!did&&TERR[id].open()&&!terrWhy(id,z)&&!(z===3&&TERRFAIL[id]>=3)){const w=s.c.wins||0;go(TERR[id].sc,'terrGo',id+':'+z);if(z===3&&(s.c.wins||0)===w)TERRFAIL[id]=(TERRFAIL[id]||0)+1;did=1}}
+  if(!s.f.fordDone&&${!!process.env.SIMTERRDBG}){const k=s.at?'at':s.cb?'cb':s.dlg.length?'dlg':s.h.hp<maxHP()*.95?'hp':'ok';TERRWHY[k]=(TERRWHY[k]||0)+1}
+  // SIMTERR=1 — лише з майже повним здоров’ям, як раніше (порівнянність заміру); «боєць» (2, 3) — як у вилазках по
+  // локаціях: спершу поїсти, у бій — від 80% здоров’я.
+  const FIGHTER=${['2','3'].includes(process.env.SIMTERR)},hpMin=FIGHTER?.8:.95;
+  if(FIGHTER&&!s.at&&!s.cb&&!s.dlg.length&&s.h.hp<maxHP()*hpMin)heal();
+  if(!s.at&&!s.cb&&!s.dlg.length&&s.h.hp>=maxHP()*hpMin){
+    // Бій, що не почався (зона ще не відкрита, сцена зайнята), не блокує решту: пробуємо далі.
+    const go=(sc,a,i)=>{if(sc){if(localCurrent()!==sc){act('tab','shore');act('zoneEnter',sc)}}else{if(localCurrent())act('zoneBack',localCurrent());act('tab','shore')}A(a,i,2);if(${!!process.env.SIMTERRDBG})console.log('TGO',mins(),i,!!s.cb,s.h.lvl,s.f.fordDone?'F':'',JSON.stringify(s.terr));if(!s.cb)return 0;
+      TERRN[i]=(TERRN[i]||0)+1;if(!s.f.fordDone)TERRN.preFord=(TERRN.preFord||0)+1;fight();const tid=i.split(':')[0];
+      if(a==='terrGo'&&terrS(tid).done&&!TERRN['III:'+tid])TERRN['III:'+tid]=[+mins(),s.h.lvl,s.eq.weapon||'',s.eq.armor||'',s.f.fordDone?'після броду':'до броду'];return 1};
+    let did=0;for(const id in ONEOFF)if(!did&&ONEOFF[id].ok()&&!(s.oneoff||{})[id])did=go(ONEOFF[id].sc,'oneGo',id);
+    for(const id in TERR){const o=terrS(id);for(const z of o.w1<3?[1]:o.w2<2?[2]:o.done?[]:[3])if(!did&&TERR[id].open()&&!terrWhy(id,z)&&!(z===3&&TERRFAIL[id]>=3)){const w=s.c.wins||0;did=go(TERR[id].sc,'terrGo',id+':'+z);if(did&&z===3&&(s.c.wins||0)===w)TERRFAIL[id]=(TERRFAIL[id]||0)+1}}
     if(did)d=1;
   }
   return d}
 function misc(){let d=0;
-  if(${process.env.SIMTERR==='2'}&&terrStep())return 1;
+  if(${['2','3'].includes(process.env.SIMTERR)}&&terrStep())return 1;
   if(typeof firstCrabWaiting==='function'&&firstCrabWaiting()&&!s.at){
     heal();
     if(s.h.hp>=maxHP()*.8){if(!atShore())act('tab','shore');A('crabRetry');if(s.cb)fight();return 1}
@@ -284,7 +296,7 @@ function convs(){const lack=lackSet();const CV=Object.assign({hearth:{in:{wood:1
   const should=need||!eats;if(should!==on){togT[id]=T;acts++;act('tog',id);wait(1)}}}
 
 /* ===== «Новий дім» (SIMHOME): той самий гравець, лише через штатні дії й діалоги ===== */
-const TERRN={},TERRFAIL={};const HM={},HR={},ORDER=${JSON.stringify(process.env.SIMHOMEORDER||'')},SAVES=${!!process.env.SIMSAVES};const hmark=(k,label)=>{if(!HM[k]){HM[k]=+mins();mark('home:'+k,label,1);if(SAVES)console.log('SAVE '+k+' '+JSON.stringify(s))}};
+const TERRN={},TERRFAIL={},TERRWHY={};const HM={},HR={},ORDER=${JSON.stringify(process.env.SIMHOMEORDER||'')},SAVES=${!!process.env.SIMSAVES};const hmark=(k,label)=>{if(!HM[k]){HM[k]=+mins();mark('home:'+k,label,1);if(SAVES)console.log('SAVE '+k+' '+JSON.stringify(s))}};
 let ckFails=0;const CK=(ok,msg)=>{if(!ok&&CHECK){ckFails++;console.log('FAIL',mins(),'хв',msg)}};
 const HMX={};function hmx(){for(const k of['fordDone','signal','reunion','siege1','won'])if(s.f[k]&&HMX[k]==null)HMX[k]=+mins()}
 function homeWant(){const L=[],z=nh();
@@ -435,7 +447,8 @@ function looks(){s.nvU=s.nvU||{};for(const t in s.tabs)s.nvU[t]=1;if(s.tabs.hero
 while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();buy();convs();
   if(s.h.hp<maxHP()*.8)heal();
   if(!s.f.looked&&s.tot.ember>=10)A('look');
-  const _hr=tacticalRoute()||trialRoute()||fieldRoute()||(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
+  // SIMTERR=2: «боєць» ставить бої на територіях понад сюжетні справи — перевірка, що всі шість проходяться до броду.
+  const _hr=(${['2','3'].includes(process.env.SIMTERR)}&&terrStep()&&'terr')||tacticalRoute()||trialRoute()||fieldRoute()||(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
   if(!did)did=gatherFor();
   if(!did){if(s.h.hp<maxHP()*.8)heal();wait(P.idle)}
   if(${!!process.env.SIMLOG}&&Math.floor(T/600)!==Math.floor((T-P.idle)/600)){const L=want().map(([a,i,c,it])=>a+':'+i+'['+Object.keys(c).filter(k=>s.r[k]<c[k]).map(k=>k+' '+Math.floor(s.r[k])+'/'+c[k]).join(',')+']').filter(x=>!x.endsWith('[]'));const fl=flow(1,1);
@@ -470,7 +483,7 @@ if(HOME||CHECK)console.log('MILESTONES '+JSON.stringify(HMX));
 if(CHECK)console.log('fails',ckFails);
 if(SECRETS)secretReport();
 if(MASTERY_LOG)console.log('MASTERY '+JSON.stringify({ford:masteryFord,end:{t:+(+mins()).toFixed(1),wm:s.wm,sm:s.sm||0}}));
-if(${!!process.env.SIMTERR})console.log('TERR '+JSON.stringify({n:TERRN,fail:TERRFAIL,st:s.terr||{},one:s.oneoff||{},wins:s.c.wins||0}));
+if(${!!process.env.SIMTERR})console.log('TERR '+JSON.stringify({why:typeof TERRWHY!=='undefined'?TERRWHY:0,n:TERRN,fail:TERRFAIL,st:s.terr||{},one:s.oneoff||{},wins:s.c.wins||0}));
 console.log('SIMEND');
 if(${!!process.env.SIMJSON})console.log(JSON.stringify(ev));
 })();`);

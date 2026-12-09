@@ -594,8 +594,7 @@ async function settlement(page) {
         await ld('open',`s.tab='shore';s.dbgPh=GR='${ph}';s.tideEpoch=Date.now()-(TIDE*20+TIDE_LOW_START+90)*1000;s.f.seal=1;s.sealCyc=tideCyc();
           s.f.boat=1;s.ship={until:Date.now()+9e5,offers:OFFERS.slice(0,2),done:[]};giveI('rake');s.rakeSand.dry={id:91,kind:'dry',reward:{scrap:1}};s.rakeSand.wet={id:92,kind:'wet',reward:{scrap:1}};
           s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;s.f.crab1=1;
-          // P4.8.5: калюжі тепер територія, слот події вільний; візит Мирона тут поза темою (його збіг із плитою pk:a — окреме зауваження).
-          s.shfT=Object.assign(s.shfT||{},{myronvisit:Date.now()});`);
+`);
         const r=await check('берег, відплив, пошук + Бурштин + когг/граблі/плавун/краби, '+ph);
         A(r.n>=6,'на березі видно ділянки, Бурштина й Петрика · '+ph+' · '+width+' ('+r.n+')');
         if(ph==='y')await keys('берег, відплив',await p.evaluate(re=>[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>e.dataset.k).filter(k=>new RegExp(re).test(k)),NEW.source),'cl:amber');
