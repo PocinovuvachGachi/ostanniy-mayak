@@ -131,7 +131,7 @@ function spotBody(l,S,pre){const body=[];body.push(`<p class="m">${typeof S.d===
     if(A.riddle){body.push(`<p class="quote">${A.riddle.q}</p>${s.wrong[id]?`<p class="hint">${A.riddle.hint()}</p>`:''}<div class="act"><input id="${pre||'rd'}-${id.replace(/\./g,'-')}" data-rid="${id}" autocomplete="off" aria-label="Відповідь на загадку" placeholder="Твоя відповідь">${btn('Відповісти','riddle',id)}</div>`);continue}
     let lab=A.t;if(A.c||A.it)lab+=` (${costTxt(A.c,A.it)})`;if(A.fight)lab+=' — бій';
     const o={ok:()=>laOk(id)};if(A.cd){o.cd='la.'+id;o.cs=A.cd}
-    body.push(`<div class="act">${btn(lab,'la',id,o)}${fresh9('a:'+id)}${A.fight&&quickOk(A.fight)?btn('Швидкий бій','qf',id,{ok:()=>laOk(id)}):''}${A.chk?chk(A.chk[0],A.chk[1]):''}</div>`)}
+    body.push(`<div class="act">${btn(lab,'la',id,o)}${fresh9('a:'+id)}${A.fight&&quickOk(A.fight)?btn('Швидкий бій','qf',id,{ok:()=>laOk(id)})+artiQuickNote():''}${A.chk?chk(A.chk[0],A.chk[1]):''}</div>`)}
   return body.join('')}
 function spotNew(l,S){return(S.acts||[]).some(A=>{const id=`${l}.${S.id}.${A.id}`;return!(A.once&&s.done[id])&&(!A.show||A.show())&&!prev9['a:'+id]&&laOk(id)})}
 function locScene(){const l=s.at,L=LOC[l],C=LKS[l]||{sp:{}},W=LCW,H=LCH,dark=(L.dark||C.dark)&&!s.eq.light;

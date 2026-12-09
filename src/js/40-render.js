@@ -230,6 +230,7 @@ function rLens(){const{path,out,pos}=beam();let g='';
 function rWork(){const L=rWorkList(),i=L.indexOf('</section>')+10;return`<div class="wkmain">${L.slice(0,i)}</div>${L.length>i?`<section><details class="ledg"${s.ldOpen?' open':''}><summary>Кузня й розбір</summary>${L.slice(i)}</details></section>`:''}`}
 function rWorkList(){let h=`<section class="wkb"><h2>Креслення на верстаку</h2><p class="m">Що можна змайструвати з того, що є. Нові креслення приходять від людей, із записів і знахідок.</p>`+medBenchButton();const vis=RC.filter(rcVisible);
   if(rodHookReady())h+=`<div class="act">${btn('Оглянути старий гачок','rodReach','hook')}</div>`;
+  if(artiFuseReady())h+=`<div class="act">${btn('Вставити камінь у фрагмент панцира','artiFuseAsk','')}</div>`;
   if(!vis.length)h+=`<p class="m">Поки що нічого нового. Шукай креслення й вивчай записи.</p>`;
   h+=`<div class="bag">`;
   for(const rc of vis){const c=rcCost(rc),nm=rc.tool?rc.n:IT[rc.out].n,d=rc.tool?rc.d:itemShort(rc.out),cr=rc.craft||0,ik=rcImg(rc).id;
@@ -280,8 +281,10 @@ function rHero(){const H=s.h;
   const sub=[['gear','Спорядження','pack',0],['arms','Зброя','cleaver',0],['bag','Торба','crate',0],['grow','Характеристики','lore',H.pts+H.sp>0],['talents','Таланти','shard',H.fp>0&&FT.some(f=>tVis(f)&&featOk(f))]];
   if(HERO_STANCES.guard.open())sub.push(['stances','Стійки','bracers',0]);
   if(s.nv.grow)sub.push(['skills','Уміння','lore',H.sp>0]);
-  const NVK={skills:'grow',arms:'arms',bag:'bag',grow:'grow',talents:'tal'};const subv=sub.filter(x=>x[0]==='gear'||x[0]==='stances'||s.nv[NVK[x[0]]]).map(x=>[x[0],x[1],x[2],x[3]||(x[0]!=='gear'&&!s.nvU[x[0]])]);if(!subv.some(x=>x[0]===s.ht))s.ht='gear';s.nvU[s.ht]=1;
+  if(artiOpen())sub.push(['arti','Артефакти','a_mount',0]);
+  const NVK={skills:'grow',arms:'arms',bag:'bag',grow:'grow',talents:'tal'};const subv=sub.filter(x=>x[0]==='gear'||x[0]==='stances'||x[0]==='arti'||s.nv[NVK[x[0]]]).map(x=>[x[0],x[1],x[2],x[3]||(x[0]!=='gear'&&!s.nvU[x[0]])]);if(!subv.some(x=>x[0]===s.ht))s.ht='gear';s.nvU[s.ht]=1;
   let h=(willOpen()?`<p class="m">Воля ${willNow()} / ${willMax()}</p>`:'')+`<div class="sub2" role="tablist">${subv.map(x=>btn(`${pimg(icoURL(x[2]),18,18)}${x[1]}${x[3]?'<span class="dot"></span>':''}`,'ht',x[0],{cls:s.ht===x[0]?'on':''})).join('')}</div>`;
+  if(s.ht==='arti')h+=artiHeroHTML();
   if(s.ht==='stances')for(const [id,v] of Object.entries(HERO_STANCES)){
     if(!v.open())continue;
     const rank=stanceRank(id);
@@ -619,6 +622,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
     ${c.over?'':mW&&(!s.eq.ranged||mS)?`<p class="m cb-reason">${mW}</p>`:''}
     ${focusOpen()?combatFocusHTML(c):''}
     ${willOpen()?combatWillHTML(c,u0):''}
+    ${artiCombatHTML(c,u0)}
     <div class="cb-menu" role="group" aria-label="Інші дії">${menus.map(([name])=>btn(name,'c_menu',name,{cls:c.menu===name?'on':'',pressed:c.menu===name})).join('')}</div>
     ${menus.map(([name,body])=>`<div class="abar cb-context" role="group" aria-label="${name}"${c.menu===name?'':' hidden'}>${body}${name==='Вміння'?combatHelpButton(c,'tacWork') : ''}</div>`).join('')}
     ${s.eq.ranged==='sling'?combatHelpButton(c,'tacSling'):''}

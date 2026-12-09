@@ -12,7 +12,8 @@ const Z=(z,k)=>SA('zoneAct',z+':'+k);
 // Діалог новизни (наприклад, новий рецепт) може перекинути до майстерні — тоді вкладку обираємо ще раз.
 const VT=t=>{if(s.at)SA('leave');for(let k=0;k<4;k++){SA('tab',t);if(t==='tower')SA('tt','cut');if(s.tab===t||SUBT[t]&&s.tab==='tower')break}};
 const VE=z=>SA('zoneEnter',z);
-const VR=id=>{VT('journal');SA('artOpen',id);SA('artRead',id)};
+// Сторонній діалог (нове креслення тощо) може перевести вкладку між відкриттям і читанням — тоді повторити ті самі кроки.
+const VR=id=>{for(let k=0;k<3&&!s.oddRead[id];k++){VT('journal');SA('artOpen',id);SA('artRead',id)}};
 const SL=(x,y)=>{if(!xlActive())SA('xlTool','light');xlMove(x,y)};
 const SSay=(who,id)=>{VT('home');SAQ(who,id)};
 function SAQ(who,id){

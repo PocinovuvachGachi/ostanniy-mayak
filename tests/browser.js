@@ -1498,6 +1498,8 @@ async function exploration(page) {
       s.b.hearth=1;s.r.fish=30;s.r.wood=60;s.r.scrap=30;s.c.cook=2;s.rcp={ash:1,soup:1};
       Object.assign(s.tabs,{tower:1,kitchen:1,shore:1,chron:1});s.tab='tower';s.tt='kitchen';
       s.f.tracks=1;s.f.barrel=1;s.lastNov=-100;s.dbgPh=GR='d';
+      // P4.8.6: знак «Сили всередині» вже був (його пауза відкриттів — поза темою кухні).
+      s.arti={mounts:{},eq:[],q:{r1on:1},stone:'',heart:0};
       s.bts=Object.fromEntries(CH.flatMap(ch=>ch.beats.map(beat=>[beat[0],1])));
       s.chs=CH.map(ch=>ch.id);
       s.tutSeen=Object.fromEntries(Object.keys(TUT).filter(k=>k!=='kitchenOrder').map(k=>[k,1]));
@@ -1585,6 +1587,8 @@ async function exploration(page) {
       s.b.hearth=1;s.r.fish=40;s.r.wood=60;s.r.scrap=30;s.c.cook=3;s.rcp={ash:1,soup:1};s.f.kitchenEquipped=1;
       Object.assign(s.tabs,{tower:1,kitchen:1,shore:1,chron:1,hero:1});s.tab='tower';s.tt='kitchen';s.nv.bag=1;
       s.f.tracks=1;s.f.barrel=1;s.lastNov=-100;s.dbgPh=GR='d';
+      // P4.8.6: знак «Сили всередині» вже був (його пауза відкриттів — поза темою кухні).
+      s.arti={mounts:{},eq:[],q:{r1on:1},stone:'',heart:0};
       s.bts=Object.fromEntries(CH.flatMap(ch=>ch.beats.map(beat=>[beat[0],1])));s.chs=CH.map(ch=>ch.id);
       s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));
       s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));
@@ -3317,7 +3321,7 @@ async function secrets(page) {
 
 }
 
-const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)}};
+const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

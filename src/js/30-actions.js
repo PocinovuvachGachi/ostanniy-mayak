@@ -190,9 +190,10 @@ function act0(a,i){
     dlg({k:'story',title:`Відновлено: ${f.n}`,img:{t:'yard'},body:`<p>${f.d}</p>`,gains:[{work:'Майстерня відновлена',gallery:'З оглядової видно брід за протокою',study:'Відкрилися: дослідження, книги й скриня Остапа',lantern:'Відкрилося: налаштування дзеркал, щоб запалити маяк'}[i]]});
     break}
   case 'mirror':if(s.floors.lantern&&!F.won&&s.mirrors[i]){s.mirrors[i]=s.mirrors[i]==='/'?'\\':'/';if(beam().out){F.won=1;dlg({k:'story',title:'Маяк горить',img:{t:'yard'},body:'<p>Промінь пробиває вікно ліхтарні й лягає на воду. Великий вогонь маяка горить над шхерами, а Мла відступає.</p><p>Але це ще не кінець. Наступного ранку до Гнилого Причалу заходить чужий корабель.</p>',gains:['Кораблі платять мито: +2 монети щосекунди','У гавані Гнилого Причалу чекає капітанка: друга дія','Набіги Мли тривають, тож хранитель потрібен і далі']});say('Промінь пробиває вікно ліхтарні й лягає на воду. Великий вогонь маяка горить над шхерами!','story')}}break;
-  case 'craft':{const rc=RC.find(x=>x.id===i);if((i==='hookUp'||i==='rodUp'||i==='winchRestore')&&!atWorkshop())break;if(i==='winchRestore'&&!localCanAct())break;if(i==='lamp'&&(holdDarkSeen()||smallLightPath())&&!legacyLampPlan()&&(!atWorkshop()||!localCanAct()))break;if(!rc||(i==='rod'?!shoreRodReady():!rcVisible(rc)))break;const c=i==='rod'?rc.c:rcCost(rc);
+  case 'craft':{const rc=RC.find(x=>x.id===i);if((i==='hookUp'||i==='rodUp'||i==='winchRestore'||i==='artiMount')&&!atWorkshop())break;if(i==='winchRestore'&&!localCanAct())break;if(i==='lamp'&&(holdDarkSeen()||smallLightPath())&&!legacyLampPlan()&&(!atWorkshop()||!localCanAct()))break;if(!rc||(i==='rod'?!shoreRodReady():!rcVisible(rc)))break;const c=i==='rod'?rc.c:rcCost(rc);
     if((rc.craft||0)>st('craft')||!afford(c,rc.it))break;pay(c,rc.it);novUse('r:'+i);if(i!=='rod')s.f.craft1=1;
     if(rc.id==='winchRestore'){restoreWinch();break}
+    if(rc.id==='artiMount'){artiMountMade();break}
     if(rc.id==='rodUp'){
       F.rodUp=1;
       dlg({k:'find',title:rc.n,img:rcImg(rc),body:'<p>Дерев’яна котушка тихо обертається під пальцями. Волосінь сходить рівно, без ривків.</p>',gains:['Глибша вода доступна для закидання']});
@@ -211,6 +212,13 @@ function act0(a,i){
     }
     break;
   }
+  case 'artiEquip':artiEquip(i);break;
+  case 'artiUnequip':artiUnequip(i);break;
+  case 'artiRecord':artiRecordRead();break;
+  case 'artiSearch':artiSearch(i);break;
+  case 'artiTrial':artiTrialStart();break;
+  case 'artiFuseAsk':artiFuseAsk();break;
+  case 'artiFuse':artiFuse();break;
   case 'equip':if(!s.cb&&has(i)&&IT[i].slot){const sl=IT[i].slot;if(sl==='weapon'||sl==='ranged'){if(!packHas(i)){if(s.pack.length>=packSlots()){const old=s.eq[sl];if(!old||!packHas(old)){say('Рюкзак повний. Виклади щось із нього у вкладці «Спорядження».');break}s.pack[s.pack.indexOf(old)]=i;say(`${IT[old].n} лишається в маяку, а в рюкзак іде ${IT[i].n}.`)}else s.pack.push(i)}s.hand=sl}s.eq[sl]=i;s.h.hp=Math.min(s.h.hp,maxHP())}break;
   case 'packAdd':if(has(i)&&IT[i].slot&&(IT[i].slot==='weapon'||IT[i].slot==='ranged')&&!packHas(i)&&s.pack.length<packSlots())s.pack.push(i);break;
   case 'packRem':if(s.cb)break;s.pack=s.pack.filter(x=>x!==i);for(const sl of['weapon','ranged'])if(s.eq[sl]===i)s.eq[sl]='';break;
@@ -311,6 +319,7 @@ let RCOPEN=0;
 function rcVisible(rc){if(rc.id==='rod')return false;
   if(rc.id==='lamp'&&!legacyLampPlan()&&holdOwnedLight())return false;
   if(rc.id==='winchRestore')return !!winchRestoreReady();
+  if(rc.id==='artiMount')return artiMountReady();
   if(rc.id==='rodUp')return !!(s.floors.work&&s.f.rod&&s.f.rodLimitSeen&&!s.f.rodUp&&(RCOPEN||s.rcSeen?.rodUp));
   if(rc.id==='hookUp')return !!(s.floors.work&&s.f.hook&&s.f.hookLimitSeen&&!s.f.hookUp&&(RCOPEN||s.rcSeen?.hookUp));
   if(!noGap()&&!RCOPEN&&(!s.floors.work||!s.rcSeen||!s.rcSeen[rc.id]))return false;if(rc.req&&!rc.req())return false;if(rc.tool)return rc.id==='rod'?!s.f.rod:rc.id==='pack1'?!(s.f.pack>=1):rc.id==='pack2'?s.f.pack===1:rc.id==='belt1'?!s.f.belt:false;if(!rc.multi&&has(rc.out))return false;if(rc.id==='sling'&&!s.tabs.hero)return false;return true}

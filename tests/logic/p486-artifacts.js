@@ -1,0 +1,157 @@
+/* P4.8.6 (#221): бойові артефакти — рубежі Р1–Р3, місткість і безпечні місця, усі ефекти й межі в бойовому конвеєрі
+   (legacy, ai1, ai2), прогноз без зміни стану, заряди й reload, трансформація в обох порядках, швидкий бій. */
+require('../harness.js')(`
+let fails=0;const A=(ok,m)=>{if(!ok){fails++;console.log('FAIL',m)}};
+const RND0=Math.random,DH0=dodgeHit;
+function base(){s=fresh();Object.assign(s.f,{crab1:1,looked:1,tideSeen:1,zinovii:1});s.mst=s.mst||{};s.tabs.hero=1;s.floors.work=1;s.b.hearth=1;s.eq.weapon='oar';s.h.lvl=4;s.h.hp=maxHP();s.dlg=[];NOGAP=0;s.tab='home';s.tutSeen={foeAP:1};s.tutPending=[];tacticalProgress();s.h.stances=s.h.stances||{}}
+const give=(...ids)=>{const a=artiW();for(const id of ids){if(id==='resolve'||id==='unbreak')a.stone=id;else if(id==='heart')a.heart=1;else s.odd[ARTI[id].od]=1}};
+const mounts=n=>{const a=artiW();a.mounts={};for(let i=0;i<n;i++)a.mounts['t'+i]=1};
+function arena(units,hx=1,hy=3,ar='pools',eq=[]){ENC.p486x={a:ar,h:[hx,hy],e:[['crab',9,1]]};artiW().eq=eq.slice();startFight('p486x','T:test:1');const c=s.cb;c.u=units;setGrid(c);c.hx=hx;c.hy=hy;c.sel=0;c.lesson='';c.notes=[];foePlanAll(c);return c}
+const leg=(t,x,y,o={})=>Object.assign(mkUnit(t,x,y,1),o);
+const one485=(t,x,y,o={})=>{const u=mkUnit(t,x,y,1);foeInit(u,'T:test:1');return Object.assign(u,o)};
+const playNov=()=>{s.play=(s.play||0)+1000;s.lastNov=0;s.novLast='';s.lastAct=Date.now()};
+
+/* 1. Закрито від початку; порятунок Зиновія нічого не відкриває */
+{base();A(!artiOpen()&&artiCap()===0,'система закрита');artiTick();A(!arti().q.r1on,'одного порятунку Зиновія мало');
+  give('claw');artiEquip('claw');A(!artiSane().length,'без кріплення нічого не спорядиш');
+  s.tab='hero';A(!/Артефакти/.test(rHero()),'вкладки «Артефакти» ще немає');
+  const snap=JSON.stringify(s);questsHTML();rHero();A(JSON.stringify(s)===snap,'рендер не змінює стан')}
+
+/* 2. Р1 «Сила всередині»: після слідів — знак у світі, тема в розмові, скринька, кріплення, урок */
+{base();s.f.rats=1;s.f.tracks=1;playNov();s.raid=1;artiTick();A(!arti().q.r1on,'під час облоги — ні');s.raid=0;s.dlg=[{k:'x'}];artiTick();A(!arti().q.r1on,'поки відкрито діалог — ні');s.dlg=[];
+  artiTick();A(arti().q.r1on&&s.lastNov===s.play,'після слідів — знак у світі через паузу відкриттів');
+  const topics=zinoviiConversationTopics().map(t=>t.id);A(topics.filter(t=>t.startsWith('arti')).length===1&&topics.includes('arti1'),'у розмові — одна нова тема');
+  A(!artiChestReady()&&!LOCAL_ZONES.hold.objects.bosunChest.ready(),'скриньки ще не видно до розмови');
+  s.tab='home';act('zinoviiTalk');act('zinoviiAsk','arti1');A(arti().q.talk&&artiChestReady(),'розмова → скринька в трюмі');s.dlg=[];
+  playNov();artiTick();A(!arti().q.r2on,'наступний рубіж не стартує, поки цей не завершено');
+  artiChestOpen();s.dlg=[];A(arti().stone==='resolve'&&!artiOpen()&&artiOwned().join()==='resolve','камінь знайдено, але без кріплення комірок ще немає');
+  artiChestOpen();A(arti().stone==='resolve','друга спроба не дублює');
+  s.tab='work';const rc=RC.find(r=>r.id==='artiMount');A(rcVisible(rc),'у майстерні — креслення кріплення');s.r.wood=100;s.r.scrap=100;act('craft','artiMount');s.dlg=[];
+  A(artiOpen()&&artiCap()===1&&s.r.wood===96&&s.r.scrap===94,'кріплення: 4 плавника + 6 брухту, перша комірка');A((s.tutPending||[]).includes('artifacts'),'урок «Артефакти» — у черзі');
+  A(!rcVisible(rc),'кріплення одне');s.tab='hero';s.ht='arti';A(/Артефакти: 0 з 1/.test(rHero())&&(rHero().match(/arti-cell lock/g)||[]).length===6,'панель: 1 комірка й 6 закритих');
+  artiEquip('resolve');A(artiSane().join()==='resolve','споряджено в маяку');
+  save();const raw=localStorage.getItem(KEY);load();A(arti().mounts.inner&&artiSane().join()==='resolve','reload: стан Р1 збережено')}
+
+/* 3. Р2 «Спадщина вартового»: Оглядова + Р1; урок спершу; загадка; хибні кімнати без втрат; обойма */
+{base();s.f.rats=1;s.f.tracks=1;give('resolve');artiW().mounts={inner:1};artiW().q={r1on:1,talk:1,found:1};s.floors.gallery=1;s.tutPending=['artifacts'];playNov();artiTick();
+  A(!arti().q.r2on,'поки урок «Артефакти» не показано — Р2 чекає');s.tutPending=[];artiTick();A(arti().q.r2on,'після уроку — знак в оглядовій');
+  s.tab='tower';A(/Оглянути раму далекогляда/.test(flPopHTML('gallery')),'дія в картці оглядової');act('artiRecord');s.dlg=[];A(arti().q.record&&s.odd.keeperWatch,'вахтовий запис — в архіві');
+  A(/Пошукати схованку/.test(flPopHTML('hall'))&&/Пошукати схованку/.test(flPopHTML('work')),'пошук — у картках поверхів');
+  const inv=JSON.stringify(s.inv),r0=JSON.stringify(s.r);act('artiSearch','hall');act('artiSearch','gallery');A(artiCap()===1&&JSON.stringify(s.inv)===inv&&JSON.stringify(s.r)===r0,'не те місце — без втрат');
+  act('artiSearch','work');s.dlg=[];A(artiCap()===2&&arti().mounts.keeper,'майстерня: обойма, місткість 2');act('artiSearch','work');A(artiMounts()===2,'вдруге — нічого');
+  A(!/Пошукати схованку/.test(flPopHTML('work')),'дії пошуку зникли')}
+
+/* 4. Р3 «Камінь серед хвиль»: після Р2 й освоєння захисної стійки; базовий герой; ізоляція; нагорода раз */
+{base();s.f.rats=1;s.f.tracks=1;give('resolve');artiW().mounts={inner:1,keeper:1};artiW().q={r1on:1,talk:1,found:1,r2on:1,record:1,keeper:1};s.floors.gallery=1;playNov();artiTick();
+  A(!arti().q.r3on,'стійку не освоєно — вправи ще немає');s.h.practice={guard:20};artiTick();A(arti().q.r3on,'освоєна стійка → знак');
+  s.tab='home';act('zinoviiTalk');act('zinoviiAsk','arti3');s.dlg=[];A(arti().q.wall&&/Камінь серед хвиль/.test(zinoviiCardBody()),'тема «Про стіну» → вправа в «Знання»');
+  s.h.hp=Math.round(maxHP()*0.7);const pre=JSON.stringify([s.h.hp,s.h.xp,s.h.lvl,s.inv,s.r,s.kills,s.wm,s.h.stances,s.h.practice,s.will]);
+  act('artiTrial');let c=s.cb;A(c&&c.drill&&c.drill.trial,'вправа стартувала');let g=0;
+  while(s.cb&&g++<30){c=s.cb;Math.random=()=>0.5;act('c_guard');Math.random=RND0;if(s.cb&&s.cb.drill&&s.cb.drill.ok)break}
+  s.dlg=[];A(arti().heart===1&&!s.cb,'базовий герой у захисній стійці бере вправу ('+g+' ходів)');
+  A(JSON.stringify([s.h.hp,s.h.xp,s.h.lvl,s.inv,s.r,s.kills,s.wm,s.h.stances,s.h.practice,s.will])===pre,'ізоляція: здоров’я, досвід, ресурси, облік, майстерність, стійки, воля — без змін');
+  act('artiTrial');A(!s.cb,'вдруге вправа не починається');
+  // поразка/вихід — нічого не дає й не забирає
+  base();give('resolve');artiW().mounts={inner:1,keeper:1};artiW().q={r3on:1,wall:1};s.h.practice={guard:20};act('artiTrial');A(s.cb&&s.cb.drill.trial,'повтор після відкладення можливий');act('c_flee');s.dlg=[];A(!arti().heart&&!s.cb,'вихід — без нагороди')}
+
+/* 5. Місткість і безпечні місця */
+{base();give('resolve','claw','plume','heart','core');mounts(1);A(artiCap()===1,'1 кріплення');artiEquip('plume');A(!artiSane().length,'перо (2) в 1 не влазить');
+  mounts(2);artiEquip('claw');artiEquip('resolve');artiEquip('plume');A(artiSane().join()==='claw,resolve'&&artiUsed()===2,'2 комірки: без перевищення');
+  mounts(7);A(artiCap()===2,'етап I — не більше 2, скільки б кріплень');artiW().eq=['claw','resolve','plume','plume','zzz'];A(artiSane().join()==='claw,resolve','санітизація: дублі, незнайдене, понад місткість');
+  Object.assign(s.f,{fordDone:1,ostap:1,schooner:1});s.floors.study=1;A(stageNo()===5&&artiCap()===7,'етап V — 7');mounts(9);A(artiCap()===7,'понад 7 — ні');
+  artiW().eq=[];for(const id of ['core','heart','plume'])artiEquip(id);A(artiUsed()===7,'7 зайнято');artiEquip('resolve');A(artiUsed()===7&&!artiSane().includes('resolve'),'восьма комірка — ні');
+  artiUnequip('heart');artiEquip('resolve');artiEquip('claw');A(artiUsed()===7,'заміна в маяку');
+  const try1=(f,m)=>{artiW().eq=[];f();artiEquip('claw');const ok=artiSane().includes('claw');s.cb=null;s.raid=0;s.at='';s.localZone='';return ok};
+  A(!try1(()=>{s.cb={u:[]}}),'у бою — ні');A(!try1(()=>{s.raid=1}),'під час загрози — ні');A(!try1(()=>{s.at='bay'}),'на чужій локації — ні');
+  A(try1(()=>{s.at='village';s.fac=Object.assign(s.fac||{},{rot:20})}),'Причал із довірою ≥ 20 — так');A(!try1(()=>{s.at='village';s.fac.rot=10}),'Причал без довіри — ні');
+  s.localProgress.deck={openHatch:1};s.f.deckSeen=1;s.tabs.shore=1;s.tab='shore';A(localContext('deck')&&!try1(()=>{s.localZone='deck'}),'на палубі «Мартина» — ні');s.tab='home';
+  artiW().eq=['claw'];s.cb={u:[]};artiUnequip('claw');A(artiSane().includes('claw'),'зняти в бою — ні');s.cb=null}
+
+/* 6. Камінь рішучості й незламності: межі, нульова втрата, порядок */
+{base();give('resolve');mounts(1);let c=arena([leg('crab',8,3)],1,3,'pools',['resolve']);c.focus=10;A(heroFocusLoss(c,6)===3&&c.focus===7,'−6 → −3');heroFocusLoss(c,8);A(c.focus===2,'−8 → −5');
+  c.focus=2;heroFocusLoss(c,6);A(c.focus===0,'фактична — не більша за наявний фокус');heroFocusLoss(c,3);A(c.focus===0,'мінімум 0');
+  c.focus=10;focusAdd(c,-5);A(c.focus===5,'власні й загальні зміни фокусу — без зменшення');
+  base();give('unbreak');mounts(1);c=arena([leg('crab',8,3)],1,3,'pools',['unbreak']);c.focus=0;heroFocusLoss(c,6);A(c.arti.unb===1,'нульова фактична втрата заряд не витрачає');
+  c.focus=10;heroFocusLoss(c,4);A(c.focus===10&&c.arti.unb===1,'−4−5 ≤ 0: не витрачає');heroFocusLoss(c,8);A(c.focus===10&&c.arti.unb===0,'перша справжня втрата — анульована');heroFocusLoss(c,8);A(c.focus===7,'далі — −5');
+  // через справжній удар: стрибок вовка (legacy charge) з каменем рішучості
+  base();give('resolve');mounts(1);c=arena([leg('wolf',2,3,{step:0})],1,3,'pools',['resolve']);c.focus=12;const k=EN.wolf.p.findIndex(p=>p[0]==='charge');
+  if(k>=0){c.u[0].step=k;c.u[0].ai=0;s.h.hp=999;dodgeHit=()=>false;Math.random=()=>0.01;enemyAct(c,c.u[0]);Math.random=RND0;dodgeHit=DH0;A(c.focus===9,'стрибок: −6 → −3 через камінь ('+c.focus+')')}
+  base();c=arena([leg('crab',8,3)],1,3,'pools',[]);give('resolve');c.focus=10;heroFocusLoss(c,6);A(c.focus===4,'не споряджено — не діє')}
+
+/* 7. Клешня: контроль legacy/ai1, промах, ухилення, повторна атака, гарантія, інші захисти не витрачаються */
+{const clawFight=(units,o={})=>{base();give('claw');mounts(1);const c=arena(units,1,3,o.ar||'pools',['claw']);s.h.hp=999;return c};
+  let c=clawFight([leg('hound',2,3)]);const pg=EN.hound.p.findIndex(p=>['hit','cold'].includes(p[0]));c.u[0].step=Math.max(0,pg);c.guard=c.guard0=5;
+  const hp=s.h.hp;dodgeHit=()=>false;Math.random=()=>0.01;enemyAct(c,c.u[0]);Math.random=RND0;dodgeHit=DH0;
+  A(s.h.hp===hp&&!gripU(c)&&c.arti.claw===0&&c.guard===5,'хватка пса: ні шкоди, ні хватки; стійку не витрачено');
+  c.guard=0;c.u[0].step=Math.max(0,pg);dodgeHit=()=>false;Math.random=()=>0.01;enemyAct(c,c.u[0]);Math.random=RND0;dodgeHit=DH0;A(gripU(c),'друга атака — звичайна');
+  c=clawFight([leg('hound',2,3)]);c.u[0].step=Math.max(0,pg);Math.random=()=>0.999;enemyAct(c,c.u[0]);Math.random=RND0;A(c.arti.claw===1,'промах — заряд цілий');
+  c.dodges=1;c.u[0].step=Math.max(0,pg);Math.random=()=>0.01;enemyAct(c,c.u[0]);Math.random=RND0;A(c.arti.claw===1,'ухилення стійкою — заряд цілий');
+  c=clawFight([leg('hound',2,3)]);c.u[0].step=Math.max(0,pg);c.u[0].focus=20;c.u[0].focusMax=20;dodgeHit=()=>false;Math.random=()=>0.999;enemyAct(c,c.u[0]);Math.random=RND0;dodgeHit=DH0;A(c.arti.claw===0&&!gripU(c),'гарантоване влучання фокусом клешню не обходить');
+  // уже схоплений — контроль не застосувався б: клешня не витрачається
+  c=clawFight([leg('hound',2,3),leg('hound',2,4)]);c.grip=1;c.u[0].step=Math.max(0,pg);const h2=s.h.hp;dodgeHit=()=>false;Math.random=()=>0.01;enemyAct(c,c.u[0]);Math.random=RND0;dodgeHit=DH0;A(c.arti.claw===1&&s.h.hp<h2,'контроль уже діє — звичайна шкода, заряд цілий');
+  // звичайний удар краба — не контроль
+  c=clawFight([one485('crab',2,3)]);dodgeHit=()=>false;Math.random=()=>0.01;act('c_end');Math.random=RND0;dodgeHit=DH0;A(s.cb.arti.claw===1,'звичайний удар — заряд цілий');
+  // ai1: захоплення довгоклешневого, сітка, обвиття
+  c=clawFight([one485('crabLong',2,3)]);A(c.u[0].int0.a==='grab','намір: захоплення');const h3=s.h.hp;dodgeHit=()=>false;Math.random=()=>0.01;act('c_end');Math.random=RND0;dodgeHit=DH0;A(!gripU(s.cb)&&s.cb.arti.claw===0&&s.h.hp===h3,'ai1 захоплення — прийнято клешнею');
+  c=clawFight([one485('drownedNet',4,3)],{ar:'shore'});const h4=s.h.hp;dodgeHit=()=>false;Math.random=()=>0.01;act('c_end');Math.random=RND0;dodgeHit=DH0;A(!s.cb.heroNet&&s.cb.arti.claw===0,'сітка — прийнята клешнею');
+  c=clawFight([one485('drowned',2,3,{cdAt:{throat:99}})],{ar:'shore'});c.u[0].int0=null;foePlanAll(c);A(c.u[0].int0.a==='wrap','намір: обвиття');dodgeHit=()=>false;Math.random=()=>0.01;act('c_end');Math.random=RND0;dodgeHit=DH0;A(!s.cb.wrap&&s.cb.arti.claw===0,'обвиття — прийняте клешнею');
+  // гарпун (legacy, примусове переміщення)
+  c=clawFight([leg('harpooner',4,3,{step:0})],{ar:'store'});const hx=c.hx,hy=c.hy,h5=s.h.hp;dodgeHit=()=>false;enemyAct(c,c.u[0]);dodgeHit=DH0;
+  A(c.hx===hx&&c.hy===hy&&s.h.hp===h5&&c.arti.claw===0||!hookLanding(c,c.u[0]),'гарпун, що тягне: ні переміщення, ні шкоди');
+  // не споряджена — не діє
+  base();give('claw');mounts(1);c=arena([leg('hound',2,3)],1,3,'pools',[]);c.u[0].step=Math.max(0,pg);s.h.hp=999;dodgeHit=()=>false;Math.random=()=>0.01;enemyAct(c,c.u[0]);Math.random=RND0;dodgeHit=DH0;A(gripU(c),'клешня в колекції, але не споряджена — не діє')}
+
+/* 8. Сиве перо: ухилення стійкою й природне; промах/дим — ні; раз за фазу; разом із рангом 3 — до +2 ОД */
+{base();give('plume');mounts(2);let c=arena([one485('crab',2,3),one485('crab',2,4)],1,3,'pools',['plume']);s.h.hp=999;c.dodges=2;c.dodgeRank=0;const ap0=maxAP();
+  Math.random=()=>0.01;act('c_end');Math.random=RND0;c=s.cb;A(c.ap===ap0+1,'перше ухилення стійкою — +1 ОД наступного ходу ('+c.ap+'/'+ap0+')');
+  c.dodges=2;c.dodgeRank=3;Math.random=()=>0.01;act('c_end');Math.random=RND0;c=s.cb;A(c.ap===ap0+2,'з майстерною стійкою — +2 ('+c.ap+')');
+  // природне ухилення: кидок між шансом без ухилення й з ним
+  base();give('plume');mounts(2);s.h.a.dex=10;c=arena([leg('crab',2,3,{step:0})],1,3,'pools',['plume']);c.ePh=1;s.h.hp=999;const u=c.u[0],T=EN.crab;
+  const k0=T.p.findIndex(p=>p[0]==='hit');u.step=Math.max(0,k0);const ch=clamp(85-naturalDodge()-eqv('dodge'),5,95);
+  Math.random=()=>(ch+1)/100;legacyDo(c,u,'hit',3,'Удар','');Math.random=RND0;A(c.artiAP===1,'природне ухилення ('+ch+'..85) — перо спрацювало');
+  c.arti.ph={};c.artiAP=0;Math.random=()=>0.97;legacyDo(c,u,'hit',3,'Удар','');Math.random=RND0;A(!c.artiAP,'звичайний промах — ні');
+  c.arti.ph={};c.ePh=0;c.dodges=1;dodgeHit(c,false);A(!c.artiAP,'не у фазі ворогів — ні')}
+
+/* 9. Кам’яне серце: повне поглинання саме стійкою, раз за фазу; часткове й щит без стійки — ні */
+{base();give('heart');mounts(2);let c=arena([leg('crab',2,3)],1,3,'pools',['heart']);c.focus=0;c.ePh=1;const u=c.u[0];const {hurtHero}=foeKit(c,u,'hit','Удар');
+  c.guard=c.guard0=10;hurtHero(4,false,true);A(c.focus===5,'повне поглинання — +5');hurtHero(4,false,true);A(c.focus===5,'раз за фазу');
+  c.arti.ph={};c.guard=c.guard0=2;hurtHero(6,false,true);A(c.focus===5,'часткове — ні');
+  c.arti.ph={};c.guard=0;c.cover=9;s.eq.shield='wshield';s.inv.wshield=1;hurtHero(4,false,true);A(c.focus===5,'щит без стійки — ні')}
+
+/* 10. Холодна грудка Мли: на I не спорядити (3 > 2), тест архітектури — з тестовою місткістю */
+{base();give('core');mounts(2);artiEquip('core');A(!artiSane().length&&/Потрібно 3 комірки/.test(artiEquipWhy('core')),'на I не спорядити, з поясненням');
+  Object.assign(s.f,{fordDone:1});mounts(3);A(artiCap()===3,'етап II: 3');artiEquip('core');A(artiSane().join()==='core','спорядження з місткістю 3');
+  let c=arena([one485('crab',3,3),one485('crab',8,3)],1,3,'pools',['core']);const t=c.u[0];t.focus=8;c.focus=heroFocusMax()-5;c.sel=0;
+  act('c_core');A(t.focus===3&&c.focus===heroFocusMax()&&c.ap===maxAP()-1,'перенос min(10, фокус цілі, вільне) = 5');
+  act('c_core');A(t.focus===3,'перезарядка');A(/Перезарядка/.test(artiCoreWhy(c,t)),'пояснення перезарядки');
+  c.arti.coreR=0;c.focus=0;t.focus=0;act('c_core');A(c.ap===maxAP()-1,'нуль фокусу в цілі — дія недоступна, ОД не витрачено');
+  c.sel=1;c.u[1].focus=10;A(/до 3 клітинок/.test(artiCoreWhy(c,c.u[1])),'далі 3 клітинок — ні');
+  c.u[1].x=4;c.u[1].y=3;c.u[1].hid=1;A(artiCoreWhy(c,c.u[1]),'схованого — ні');c.u[1].hid=0;
+  c.round=(c.round||0);const w=willNow();c.sel=1;act('c_core');A(c.u[1].focus===0&&willNow()===w,'не витрачає волю й не створює фокус ('+c.focus+')')}
+
+/* 11. Прогноз не змінює стан, кістки й заряди; клешня робить удар із контролем умовним */
+{base();give('claw','resolve');mounts(2);const c=arena([one485('crabLong',3,3),one485('crab',2,4)],1,3,'pools',['claw','resolve']);
+  let calls=0;Math.random=()=>{calls++;return RND0()};const before=JSON.stringify(c.arti);foeSimC.delete(c);const r=foeSim(c);cbForecast(c);Math.random=RND0;
+  A(!calls&&JSON.stringify(c.arti)===before,'прогноз без кісток і без зміни зарядів');
+  const g=r.get(c.u[0]).hits.find(h=>h.k==='grab');A(g&&!g.sure&&g.claw,'удар із захопленням — умовний (клешня)')}
+
+/* 12. Заряди: reload зберігає поточні, новий бій скидає; без спорядження — нуль ефектів */
+{base();give('unbreak','claw');mounts(2);let c=arena([leg('crab',8,3)],1,3,'pools',['unbreak','claw']);c.arti.unb=0;c.arti.claw=0;save();load();
+  A(s.cb&&s.cb.arti.unb===0&&s.cb.arti.claw===0,'reload посеред бою — заряди ті самі');s.cb=null;c=arena([leg('crab',8,3)],1,3,'pools',['unbreak','claw']);A(c.arti.unb===1&&c.arti.claw===1,'новий бій — заряди відновлено');
+  artiW().eq=['claw'];s.cb=null;c=arena([leg('crab',8,3)],1,3,'pools',['claw']);artiW().eq=[];A(artiOn(c,'claw'),'знімок на старті: зміна поза боєм не впливає на поточний бій')}
+
+/* 13. Трансформація: обидва порядки, споряджений і ні, рівно раз, атомарно */
+for(const order of ['stone-first','fragment-first'])for(const equipped of [0,1]){base();s.tab='work';mounts(1);
+  if(order==='fragment-first'){giveI(SHELL_FRAGMENT);give('resolve')}else{give('resolve');giveI(SHELL_FRAGMENT)}if(equipped)artiW().eq=['resolve'];
+  A(artiFuseReady()&&/Вставити камінь/.test(rWorkList()),'майстерня пропонує ('+order+')');act('artiFuseAsk');A(s.dlg[0]&&s.dlg[0].btns.some(b=>b[1]==='artiFuse'),'підтвердження');
+  act('artiFuse');s.dlg=[];A(arti().stone==='unbreak'&&!has(SHELL_FRAGMENT)&&artiOwned().join()==='unbreak','камінь замінено, фрагмент витрачено ('+order+')');
+  A(equipped?artiSane().join()==='unbreak'&&artiUsed()===1:!artiSane().length,'споряджений лишається спорядженим, місткість та сама');
+  giveI(SHELL_FRAGMENT);A(!artiFuseReady(),'вдруге — ні (немає каменя рішучості)');act('artiFuse');A(arti().stone==='unbreak'&&has(SHELL_FRAGMENT),'без дублів');
+  A((s.mom||[]).some(m=>m.ref==='arti:unbreak'),'літопис')}
+
+/* 14. Трофеї, здобуті до відкриття, з’являються в колекції; швидкий бій попереджає */
+{base();s.odd.oldClaw=1;s.odd.rarePlume=1;A(!artiOpen(),'до відкриття — лише трофеї на полиці');mounts(1);A(artiOwned().join()==='claw,plume','після відкриття — у колекції, без копій');
+  artiEquip('claw');A(/Артефакти у швидкому бою не діють/.test(artiQuickNote()),'попередження про швидкий бій')}
+
+console.log('fails',fails);
+`);
