@@ -143,13 +143,13 @@ function cbForecast(c,opt={}){
   const L=[];let focusHits=0;
   for(const u of c.u){
     const f=foeForecast(c,u);focusHits+=f.focusHits;
-    if(f.hits){for(const h of f.hits)L.push({v:h.v,sure:h.sure,dodge:h.dodge});continue}
+    if(f.hits){for(const h of f.hits)L.push({v:h.v,sure:h.sure,dodge:h.dodge,ctl:h.ctl});continue}
     const v=f.certain+f.possible;
     if(v)L.push({v,sure:f.certain>0,dodge:!['wave','shellSweep'].includes(uIntent(u)[0])});
   }
   const loss=sureOnly=>{
     let left=dodges;const hits=[];
-    let cv=cover;for(const a of L){if(sureOnly&&!a.sure)continue;if(a.dodge&&left>0){left--;continue}let v=a.v;if(a.dodge&&cv){v=Math.max(0,v-cv);cv=0}hits.push(v)}
+    let cv=cover;for(const a of L){if(sureOnly&&!a.sure)continue;if(a.dodge&&left>0){left--;continue}if(a.ctl)continue;let v=a.v;if(a.dodge&&cv){v=Math.max(0,v-cv);cv=0}hits.push(v)}
     if(!hits.length)return 0;
     const sum=hits.reduce((x,y)=>x+y,0);
     // Для нижньої межі поріг знімає з першого влучання; для верхньої — обережно, з найменшого.
@@ -191,7 +191,8 @@ function envTurn(c){c.round=(c.round||0)+1;const E0=ENC[c.enc]||{};
       const nv={t:tp,x:q[0],y:q[1],hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};foeInit(nv,c.win);if(nv.ai)nv.intDirty=1;c.u.push(nv);s.seenE[tp]=1;add.push(E(T.n));fxP({t:'appear',x:q[0],y:q[1]},160)}
     if(add.length){cbLog(`Підмога: ${add.join(', ')}!`);for(const v of c.u)if(v.ai&&v.hp>0)morAdd(v,15,'прибуло підкріплення')}}}
 function cbLog(m){s.cb.log.unshift(m);if(s.cb.log.length>9)s.cb.log.length=9}
-function uIntent(u){if(u.ai&&foePlanned(u))return foeIntentTuple(u);if(u.t===SHELL_WIN&&own(SHELL_INTENTS,u.shellPhase))return SHELL_INTENTS[u.shellPhase];const T=EN[u.t];return T.p[u.step%T.p.length]}
+function uIntent(u){if(u.ai&&foePlanned(u))return foeIntentTuple(u);return uIntentL(u)}
+function uIntentL(u){if(u.t===SHELL_WIN&&own(SHELL_INTENTS,u.shellPhase))return SHELL_INTENTS[u.shellPhase];const T=EN[u.t];return T.p[u.step%T.p.length]}
 function uStance(u){const k=uIntent(u)[0];return STANCE[k]?k:''}
 function selU(){const c=s.cb;let u=c.u[c.sel];if(!validTarget(u)){c.sel=c.u.findIndex(x=>validTarget(x)&&!isObj(x));if(c.sel<0)c.sel=c.u.findIndex(validTarget);u=c.u[c.sel]}return u}
 const fadeEva=()=>s.rs.a_fog?0:(s.eq.light?20:40);
@@ -241,7 +242,8 @@ function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);ret
   if(c&&c.defer){foeXPGive(c,gx);cbLog(`${E(T.n)} переможено. +${gx} досвіду після перемоги.`)}else{xp(gx);cbLog(`${E(T.n)} переможено. +${gx} досвіду.`)}}
 function killPay(u){const T=EN[u.t];s.kills[u.t]=(s.kills[u.t]||0)+1;if(HUMAN[u.t]&&fac('silent')>-90)s.fac=Object.assign(s.fac||{},{silent:fac('silent')-1});if(T.loot)T.loot();if(u.trait&&T.loot)T.loot();if(u.el)add('coin',10)}
 // Виплата відкладеного після перемоги: облік і матеріали за кожного переможеного, досвід × коефіцієнт (перша перемога 1, повтор 0,35).
-function deferPay(c,k){if(!c||!c.defer)return;for(const i of c.pK||[])if(c.u[i])killPay(c.u[i]);const g=Math.round((c.pXP||0)*k);if(g)xp(g);c.pK=[];c.pXP=0;return g}
+// Ідемпотентно: виплата відкладеного — рівно раз на бій (c.paid), навіть якщо завершення викликали вдруге.
+function deferPay(c,k){if(!c||!c.defer||c.paid)return 0;c.paid=1;for(const i of c.pK||[])if(c.u[i])killPay(c.u[i]);const g=Math.round((c.pXP||0)*k);if(g)xp(g);c.pK=[];c.pXP=0;return g}
 function explode(u){const c=s.cb,d=10*(s.h.ft.fire?2:1);cbLog(`Бочка з олією вибухає: ${d} урону всім поруч! Розлита олія горить.`);fxP({t:'boom',x:u.x,y:u.y},150);addFire(c,u.x,u.y);
   for(const v of c.u)if(v!==u&&v.hp>0&&!EN[v.t].struct&&dist(v.x,v.y,u.x,u.y)<=1){const T=EN[v.t];const x=Math.max(1,d-T.arm);v.hp-=x;v.burn=2;if(!T.obj){cbLog(`${E(T.n)}: −${x}, горить.`);fxP({t:'txt',x:v.x,y:v.y,v:'−'+x,k:'hit'},40)}if(v.hp<=0)kill(v)}
   if(dist(c.hx,c.hy,u.x,u.y)<=1){const x=Math.max(1,Math.round(d/2)-armor());s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},0);cbLog(`Вибух зачепив і тебе: −${x} здоров’я.`)}}
@@ -473,7 +475,7 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(c.eAnim){if(Date.now()<f
   }else if(c.win===SHELL_WIN){say('Ти відступаєш на сухий уступ мілини.','fight');save()}
   else say('Ти виходиш із бою й повертаєшся до маяка.','fight');dirty=1;return}
   else if(a==='c_end'){endTurn();dirty=1;return}
-  if(s.cb)selU();
+  if(s.cb){selU();foeRefresh(s.cb)}
   dirty=1;
   if(s.cb&&s.cb.drill){if(s.cb.drill.ok)drillEnd(true);return}
   if(!surv()){cbEnd('lose');return}
@@ -494,7 +496,7 @@ function foeMovePlan(c,u,want,rng){
   }
   return {mode,best,attack:best&&meleeAt(c,...best)};
 }
-function moveUnit(c,u,want,rng){
+function moveUnit(c,u,want,rng){if(c.lockMv)return;
   const plan=foeMovePlan(c,u,want,rng);
   const best=plan?.best;
   if(best&&(best[0]!==u.x||best[1]!==u.y)){fxWalk(c,u,...best,plan.mode);[u.x,u.y]=best;trapCheck(u)}
@@ -562,15 +564,19 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;c.tok=(c.tok||0)+1;if(T.d
   if(u.role&&roleAct(c,u)){unitTurnDone(u);return}
   if(u.ai&&foePlanned(u)){foeTurn(c,u);unitTurnDone(u);return}
   if(c.hidden&&!(u.t===SHELL_WIN&&u.shellPhase)){moveUnit(c,u,'melee');if(dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(T.n)} помічає тебе!`)}else cbLog(`${E(T.n)} шукає тебе.`);unitTurnDone(u);return}
-  const[k,v,nm,rg]=uIntent(u);
+  const[k,v,nm,rg]=uIntentL(u);
+  if(u.t===SHELL_WIN){const {near,hurtHero,strike}=foeKit(c,u,k,nm);shellEnemyAct(c,u,k,v,near,strike,hurtHero);return}
+  legacyDo(c,u,k,v,nm,rg);unitTurnDone(u)}
+/* Дії ворогів чинного виконавця — і для старих правил, і як «руки» адаптера ai 2 (тоді рух уже зроблено планувальником:
+   c.lockMv вимикає власний рух дії). Кінець ходу (unitTurnDone) — завжди у викликача. D0 — відстань на початку ходу (стрибок «кидається»). */
+function legacyDo(c,u,k,v,nm,rg,D0){const T=EN[u.t],ld=()=>{};
   const {near,hurtHero,strike,pinc}=foeKit(c,u,k,nm);
-  if(u.t===SHELL_WIN){shellEnemyAct(c,u,k,v,near,strike,hurtHero);return}
   const al=adjacentAlly(c,u);
-  if(al&&FOE_MELEE.includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);unitTurnDone(u);return}
+  if(al&&FOE_MELEE.includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);ld(u);return}
   if(STANCE[k]){}
-  else if(k==='charge'){const d0=dist(u.x,u.y,c.hx,c.hy);if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;if(near()){const far=d0>=2;if(far)cbLog(`${E(T.n)} кидається стрибком!`);strike(v*(far?1.3:1))}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
+  else if(k==='charge'){const d0=D0??dist(u.x,u.y,c.hx,c.hy);if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;if(near()){const far=d0>=2;if(far)cbLog(`${E(T.n)} кидається стрибком!`);strike(v*(far?1.3:1))}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
   else if(k==='hook'){if(!near()&&rangedAt(c,u.x,u.y,rg)){fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);
-      if(dodgeHit(c,stanceSpecial(u,k))){unitTurnDone(u);return}
+      if(dodgeHit(c,stanceSpecial(u,k))){ld(u);return}
       const landing=hookLanding(c,u);
       if(landing){const [nx,ny]=landing;fxP({t:'mv',x0:c.hx,y0:c.hy,x1:nx,y1:ny,d:200},180);c.hx=nx;c.hy=ny;const x=hurtHero(4);cbLog(`${E(T.n)}: гарпун чіпляє тебе й підтягує впритул, −${x}.`)}else{const x=hurtHero(6);cbLog(`${E(T.n)}: гарпун, −${x}.`)}}
     else if(near()){strike(7)}else{moveUnit(c,u,'ranged',rg);cbLog(`${E(T.n)} заходить збоку.`)}}
@@ -597,7 +603,7 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;c.tok=(c.tok||0)+1;if(T.d
       else if(dodgeHit(c,stanceSpecial(u,k))){u.weak=0}
       else{const x=hurtHero(v*oarWard(),k==='bolt');cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я${k==='bolt'?', крізь броню':''}${k==='spit'&&!s.h.ft.iron?'. Отрута!':''}.`);if(x>0&&k==='spit'&&!s.h.ft.iron)c.poison=3}}}
   else if(k==='heal'){u.hp=Math.min(u.max,u.hp+v);fxP({t:'txt',x:u.x,y:u.y,v:'+'+v,k:'heal'},150);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, +${v} здоров’я.`)}
-  unitTurnDone(u)}
+  }
 // Кінець дії ворога: усі гілки зменшують знерухомлення однаково — pin (рух і ухилення) і snare (лише рух).
 function unitTurnDone(u){u.acted=1;if(u.pin>0)u.pin--;if(u.snare>0)u.snare--;if(u.stunImm>0)u.stunImm--;if(u.armDownT>0&&!--u.armDownT)u.armDown=0;u.step++}
 function surv(){const c=s.cb;if(s.h.hp>0)return true;if(c&&s.h.ft.unbreak&&!c.unb){c.unb=1;s.h.hp=1;cbLog('Незламний: смертельний удар лишає тебе на ногах з 1 здоров’ям!');return true}return false}
@@ -624,7 +630,7 @@ function finishWin(w){let m='';
     m=`${s.f.siege1?'':'Перша облога витримана. '}Мла відкочується від маяка. На піску лишилося те, що принесли нападники.${br.length?` Але зламано: ${br.map(b=>BD.find(x=>x.id===b).n.toLowerCase()).join(', ')}. Полагодь у вкладці «Вогнище».`:''}${c.stolen&&Object.keys(c.stolen).length?` Злодії винесли ${costTxt(c.stolen)}.`:''}`;raidEnd();say(m,'fight');s.c.raids=(s.c.raids||0)+1;if(s.c.raids===1||s.c.raids%5===0)mom('raid',s.c.raids===1?'Перша облога':`Відбито ${s.c.raids}-й набіг`,'Мла відкотилася від маяка, не взявши його.',{t:'scene',id:'shore'})}
   else if(w&&w.indexOf('S:')===0){m=shfWin(w.slice(2));say(m,'fight')}
   else if(w&&w.indexOf('T:')===0){const[,id,z]=w.split(':');m=terrWin(id,+z,lastCb);if(m)say(m,'fight')}
-  else if(w&&w.indexOf('O:')===0){deferPay(lastCb,1);m=oneWin(w.slice(2));say(m,'fight')}
+  else if(w&&w.indexOf('O:')===0){m=oneWin(w.slice(2),lastCb);say(m,'fight')}
   else if(w&&w.indexOf('L:')===0){const id=w.slice(2),A=findA(id);trustAct(id);const dr=thrOn()?thrDrop(A.fight,A.once||ENC[A.fight].boss):0;if(dr)s.threat=Math.max(0,(s.threat||0)-dr);if(A.once)s.done[id]=1;m=A.win&&A.win();if(dr&&(s.threat||0)>=0)m=(m||'')+` <span class="m">Мла відступила від маяка на ${dr}.</span>`;say(m,'find');relicFor(A.fight)}
   tacticalProgress();dirty=1;return m}
 function lose(persist=true){const c=s.cb,lost=Math.floor(s.r.coin*0.2);s.r.coin-=lost;s.h.hp=Math.max(1,Math.round(maxHP()*0.3));s.cb=null;s.at='';

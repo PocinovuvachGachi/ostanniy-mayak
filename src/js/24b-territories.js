@@ -99,8 +99,9 @@ function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T|
   foePlanAll(c)}
 // Повний досвід — за першу ПЕРЕМОГУ зони; далі ×0,35. Поразки нічого не дають (облік, матеріали й досвід відкладено до перемоги).
 const terrXPK=(id,z)=>z===3||!terrS(id)['r'+z]?1:.35;
-function terrWin(id,z,c){const T=TERR[id],o=terrS(id);let m='';deferPay(c,terrXPK(id,z));
-  if(z===3){if(o.done)return'';o.done=1;m=T.win3();chronRec({k:'find',n:`${T.n}: ${T.z[2]}`,d:m,img:{t:'scene',id:'shore'},ref:'terr3:'+id});return m}
+// Завершення ідемпотентне: уже пройдена III нічого не дає вдруге (ні нагороди, ні відкладеного досвіду).
+function terrWin(id,z,c){const T=TERR[id],o=terrS(id);let m='';if(z===3&&o.done)return'';deferPay(c,terrXPK(id,z));
+  if(z===3){o.done=1;m=T.win3();chronRec({k:'find',n:`${T.n}: ${T.z[2]}`,d:m,img:{t:'scene',id:'shore'},ref:'terr3:'+id});return m}
   const k='w'+z,first=!o['r'+z];o[k]++;if(first){o['r'+z]=1;T.first[z-1]()}
   if(T.pop===TIDE_POP)o.cyc=tideCyc()+1;else o.next=Date.now()+T.pop*1000;
   m=`${T.z[z-1]}: чисто.${first?' Знайдено дещо корисне.':''}`;
@@ -108,7 +109,7 @@ function terrWin(id,z,c){const T=TERR[id],o=terrS(id);let m='';deferPay(c,terrXP
   return m}
 function oneGo(id){const O=ONEOFF[id];if(!O||s.cb||s.raid||!O.ok()||(s.oneoff||{})[id]||!localCanAct()||!terrHere(O.sc))return;popB='';s.h.hp=Math.max(s.h.hp,1);
   startFight('o_'+id,'O:'+id);if(s.cb){s.cb.defer=1;s.cb.title=O.n}}
-function oneWin(id){s.oneoff=Object.assign(s.oneoff||{},{[id]:1});return ONEOFF[id].win()}
+function oneWin(id,c){if((s.oneoff||{})[id])return'';deferPay(c,1);s.oneoff=Object.assign(s.oneoff||{},{[id]:1});return ONEOFF[id].win()}
 
 /* ---- сцени: точки входу й картки ---- */
 // Невеликі піксельні значки (22×16): на березі мало вільного місця.

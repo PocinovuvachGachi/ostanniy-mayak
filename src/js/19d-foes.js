@@ -51,9 +51,12 @@ const FOE={
 const FOE_AUTO={};
 const foeFearT=t=>{const T=EN[t];return!!(T.boss||T.mist||FAM_FOG.includes(t)||/drown|ghost|wraith|sentinel|spirit|fog|mla/i.test(t))};
 const FAM_FOG=['drowned','icedrowned','mistling','wraith'];
+// Інтелект людей адаптера: 3 — резерв фокусу; 4 — стрілець тримає дистанцію й укриття, рукопашник бере в кліщі;
+// 5 — ще й координація: у ближній не вступає першим, доки союзник не дістане героя.
+const FOE_INT={brute:3,scout:4,harpooner:4,smuggler:4,medic:5};
 function foeAuto(t){if(FOE_AUTO[t])return FOE_AUTO[t];const T=EN[t],hum=typeof HUMAN!=='undefined'&&!!HUMAN[t];
   const hit=(T.p||[]).find(p=>p[1]>0),fear=foeFearT(t);
-  return FOE_AUTO[t]={ap:(T.mv||0)+3,acc:85,mob:T.mv||0,focus:hum?25:fear?20:15,ctl:HEAVY.includes(t)||T.heavy?'heavy':'normal',int:hum?3:fear?1:2,
+  return FOE_AUTO[t]={ap:(T.mv||0)+3,acc:85,mob:T.mv||0,focus:hum?25:fear?20:15,ctl:HEAVY.includes(t)||T.heavy?'heavy':'normal',int:hum?(FOE_INT[t]||3):fear?1:2,
     mor:fear?null:hum?75:72,atk:1,roles:[hum?'людина':'звір'],a:{k:'hit',n:hit?hit[2]:'Удар',cost:3,dmg:hit?hit[1]:0},auto:1}}
 const foeP=u=>!u||!u.ai?null:u.ai===1?FOE[u.t]:foeAuto(u.t);
 const foeProf=foeP;

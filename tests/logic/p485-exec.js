@@ -68,7 +68,7 @@ for(const [t,a,x,y] of [['crab','pools',3,3],['crab','pools',2,3],['rat','store'
 /* 11. Адаптер наступних етапів: усі звичайні види мають профіль; ОД = рух + 3; мораль/безстрашність; резерв фокусу */
 {base();for(const t of Object.keys(EN)){const T=EN[t];if(T.boss||T.ally||T.obj||T.struct||T.drill||FOE[t])continue;const P=foeAuto(t);
    A(P.ap===(T.mv||0)+3&&P.a.cost===3&&['normal','heavy'].includes(P.ctl)&&P.int>=1,'профіль адаптера '+t)}
-  A(foeAuto('wolf').mor==null&&foeAuto('scout').int===3,'туманні безстрашні, люди — інтелект 3');
+  A(foeAuto('wolf').mor==null&&foeAuto('brute').int===3&&foeAuto('scout').int===4&&foeAuto('medic').int===5,'туманні безстрашні, люди — інтелект 3–5');
   const u=one('scout',3,3);u.ai=2;u.focus=10;A(enemyFocusSpend(u)===0,'розумний ворог не витрачає фокус без гарантії');u.focus=FOCUS.guaranteeCost;A(enemyFocusSpend(u)===FOCUS.guaranteeCost,'витрачає на гарантоване влучання');
   const r=one('rat',3,3);r.focus=10;A(enemyFocusSpend(r)>0,'тварина витрачає одразу');
   A(foeCtl(Object.assign(one('rat',3,3),{}))!=='super'&&(()=>{const v=one('crab',3,3);v.ai=2;v.t='crab';return true})(),'категорії');

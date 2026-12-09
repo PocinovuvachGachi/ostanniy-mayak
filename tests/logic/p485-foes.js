@@ -92,7 +92,7 @@ var strikeCount=0;
 /* 8. Сумісність: перший краб і вправи — чинна модель; бої II+ — чинний виконавець */
 {base();s.f.crab1=0;startFight('crab1','crab1');A(!s.cb.u[0].ai,'перший краб — без нової моделі');
   base();startFight('hold','L:chaika.hold.down');{const L=s.cb.u.filter(u=>!EN[u.t].obj&&!EN[u.t].ally&&!u.role);A(L.length&&L.every(u=>u.ai===2)&&L.every(u=>foeAP(u)===EN[u.t].mv+3),'трюм «Чайки» (II) — адаптер: профіль, ОД = рух + 3, дії — чинний виконавець');
-    A(L.every(u=>!foePlanned(u)&&uIntent(u)[0]!=='idle'||!foePlanned(u)),'адаптер у спокої — без планувальника')}
+    A(L.every(u=>foePlanned(u)&&uIntent(u)[0]===uIntentL(u)[0]),'адаптер — через планувальник, дія виду — чинним правилом')}
   base();s.f.zinovii=1;giveI('club');act('equip','club');s.tab='home';popB=ZINOVII_CARD;s.h.hp=maxHP();act('drill','blunt.0');A(s.cb&&s.cb.drill&&!s.cb.u.some(u=>u.ai),'вправи Зиновія — без нової моделі');act('c_flee');
   base();startFight('gnat','test');A(!s.cb.u.find(u=>u.t==='gnat').ai&&s.cb.u.filter(u=>u.t==='scout').every(u=>u.ai===2),'боси — чинні правила, їхня свита — адаптер');
   base();startFight('rats',MARTIN_RATS_WIN);A(s.cb.u.every(u=>u.ai),'сюжетні пацюки етапу I — нова модель')}
