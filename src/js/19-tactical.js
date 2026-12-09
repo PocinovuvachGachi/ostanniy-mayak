@@ -51,7 +51,9 @@ function attackRoll(who,ch,spend){
   focusAdd(who,FOCUS.miss);
   return false;
 }
-const enemyFocusSpend=u=>focusOpen()?Math.min(FOCUS.guaranteeCost,Math.floor(focusValue(u)/FOCUS.step)*FOCUS.step):0;
+// P4.8.5: розумні вороги (інтелект ≥ 3) резервують фокус і витрачають лише на гарантоване влучання; решта — щойно можуть.
+function enemyFocusSpendV(u,f){if(!focusOpen())return 0;const n=Math.min(FOCUS.guaranteeCost,Math.floor(f/FOCUS.step)*FOCUS.step);return u&&u.ai&&foeInt(u)>=3&&n<FOCUS.guaranteeCost?0:n}
+const enemyFocusSpend=u=>enemyFocusSpendV(u,focusValue(u));
 function loadCombatFocus(c){
   const legacy=c.focusV!==FOCUS.saveVersion;
   for(const who of [c,...c.u]){

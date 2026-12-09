@@ -61,9 +61,10 @@ A(s.c.seal===1&&s.sealCyc===10&&!s.shf,'один дарунок незалежн
 
 // Повторна зустріч може зникнути, уже відкритий бій триває в будь-яку фазу.
 shore();s.tideEpoch=now;s.f.tideSeen=1;s.f.crab1=1;Math.random=()=>0;
-goTo(600);active();const firstCrab=shfActionId('poolcrab');
-goTo(860.4);act('shfgo',firstCrab);A(!s.cb&&!s.shf&&!s.shfDeferred.poolcrab,'краби ховаються, стара кнопка не починає бій');
-goTo(600,1);active();act('shfgo',shfActionId('poolcrab'));const battle=s.cb;
+// P4.8.5: калюжі — бойова територія: зона I доступна лише на відпливі, на повній воді кнопка не починає бій.
+goTo(600);active();A(!terrWhy('pools',1),'на відпливі калюжі доступні');
+goTo(860.4);act('terrGo','pools:1');A(!s.cb&&!!terrWhy('pools',1),'краби ховаються, кнопка не починає бій на повній воді');
+goTo(600,1);active();act('terrGo','pools:1');const battle=s.cb;
 goTo(860.4,1);active();A(battle&&s.cb===battle,'приплив не перериває розпочатий бій');
 
 shore();s.tideEpoch=now;s.f.tideSeen=1;s.f.reunion=1;

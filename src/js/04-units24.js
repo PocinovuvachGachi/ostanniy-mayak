@@ -182,6 +182,20 @@ const U24B={
   crabking:()=>{const R=SPR24.crab.map(r=>r.split(''));const m={j:'v',i:'t'};const g=R.map(r=>r.map(c=>m[c]||c));
     for(const[x,y]of[[7,9],[10,8],[13,8],[16,9],[19,10],[4,10]]){u24p(g,x,y,'H');u24p(g,x,y-1,'G')}for(const[x,y]of[[8,12],[13,13],[16,12],[6,14],[11,15],[18,14]])u24p(g,x,y,'u');
     for(const[x,y]of[[1,4],[22,4],[2,3],[21,3]])u24p(g,x,y,'w');u24p(g,10,8,'h');u24p(g,13,8,'h');return g},
+
+  /* P4.8.5: різновиди етапу I — окремий силует чи візерунок, не лише колір */
+  crabArm:()=>{const R=SPR24.crab.map(r=>r.split(''));const m={j:'v',i:'t'};const g=R.map(r=>r.map(c=>m[c]||c));
+    for(const[x,y]of[[7,11],[9,10],[11,10],[13,10],[15,11],[8,13],[12,13],[16,13]])u24p(g,x,y,'G');for(let x=7;x<17;x++)if(g[9]&&g[9][x]!=='.')u24p(g,x,9,'H');return g},
+  crabLong:()=>{const R=SPR24.crab.map(r=>r.split(''));const g=R.map(r=>r.slice());
+    u24ln(g,0,6,4,10,'j');u24ln(g,1,6,5,10,'i');u24ln(g,23,6,19,10,'j');u24ln(g,22,6,18,10,'i');u24p(g,0,5,'i');u24p(g,23,5,'i');return g},
+  gullDive:()=>u24bird({body:['8','9','a'],wing:['x','1','2'],tip:'x',extra:(g,dy)=>{u24ln(g,9,12+dy,16,12+dy,'x');u24p(g,6,10+dy,'i')}}),
+  ratSwift:()=>u24beast({fur:['c','d','e'],low:1,bodyRx:6.4,bodyRy:2.8,hx:4,snout:['d','e','e'],nose:'j',eye:'0',teeth:1,
+    ears:(g,hx,hy)=>{u24ell(g,hx+1.5,hy-2.6,1.2,1.6,['n','m','m'])},tail:(g,by)=>{u24ln(g,19,by+1,23,by+2,'n')}}),
+  ratBig:()=>u24beast({fur:['1','2','3'],low:0,bodyRx:8.6,bodyRy:4.4,hx:5,snout:['2','3','3'],nose:'j',eye:'i',teeth:1,
+    ears:(g,hx,hy)=>{u24ell(g,hx+1.5,hy-2.8,1.8,1.6,['n','m','m'])},tail:(g,by)=>{u24ln(g,20,by+1,23,by+4,'n');u24ln(g,23,by+4,23,by+7,'n')},
+    extra:(g,by)=>{for(const x of[9,11,13,15,17])u24p(g,x,by-3,'x')}}),
+  drownedNet:()=>u24human({skin:U24.pale,top:['s','Z','k'],legs:['x','1','2'],head:'hair',hat:['s','Z','k'],eye:'U',mouth:'1',boots:['x','1','2'],
+    extra:g=>{for(let y=9;y<22;y+=3)u24ln(g,5,y,18,y+2,'6');for(let x=6;x<19;x+=4)u24ln(g,x,9,x-2,21,'6')}})
 };
 for(const id in U24B)try{SPR24[id]=u24rows(U24B[id]())}catch(e){}
 

@@ -593,7 +593,8 @@ async function settlement(page) {
       for(const ph of['y','n']){
         await ld('open',`s.tab='shore';s.dbgPh=GR='${ph}';s.tideEpoch=Date.now()-(TIDE*20+TIDE_LOW_START+90)*1000;s.f.seal=1;s.sealCyc=tideCyc();
           s.f.boat=1;s.ship={until:Date.now()+9e5,offers:OFFERS.slice(0,2),done:[]};giveI('rake');s.rakeSand.dry={id:91,kind:'dry',reward:{scrap:1}};s.rakeSand.wet={id:92,kind:'wet',reward:{scrap:1}};
-          s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;s.f.crab1=1;s.shf='poolcrab';s.shfCyc=tideCyc();`);
+          s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;s.f.crab1=1;
+`);
         const r=await check('берег, відплив, пошук + Бурштин + когг/граблі/плавун/краби, '+ph);
         A(r.n>=6,'на березі видно ділянки, Бурштина й Петрика · '+ph+' · '+width+' ('+r.n+')');
         if(ph==='y')await keys('берег, відплив',await p.evaluate(re=>[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>e.dataset.k).filter(k=>new RegExp(re).test(k)),NEW.source),'cl:amber');
@@ -2745,12 +2746,13 @@ async function coast(page) {
           'мідії, калюжі, руни, дві вудки, сюжет і брід лишаються у сцені');
       }
     }
-    await p.evaluate(()=>{setSea(620);s.shf='poolcrab';s.shfCyc=0});
-    await stage.locator('[data-k="shf:poolcrab"]').waitFor();
+    await p.evaluate(()=>{setSea(620);s.f.crab1=1;render()});
+    await stage.locator('[data-k="tz:pools"]').waitFor();
     A(await stage.locator('[data-a="pool"]').evaluate(e=>{
       e.scrollIntoView({block:'nearest',inline:'center'});
-      const r=e.getBoundingClientRect(),crab=e.parentElement.querySelector('[data-k="shf:poolcrab"]').getBoundingClientRect();
-      return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&r.bottom<=crab.top;
+      const r=e.getBoundingClientRect(),crab=e.parentElement.querySelector('[data-k="tz:pools"]').getBoundingClientRect();
+      // P4.8.5: краби — точка території; головне — окремі, неперекриті точки.
+      return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&(r.bottom<=crab.top||crab.bottom<=r.top||r.right<=crab.left||crab.right<=r.left);
     }),'калюжа та краби мають окремі точки на відпливі');
     A(await stage.evaluate(e=>{
       s.f.horpyna=1;s.f.reunion=1;s.ship={until:Date.now()+180000,offers:[],done:[]};
@@ -3033,7 +3035,7 @@ async function coast(page) {
     const scene=p.locator('.scn.sh'),stone=scene.locator('[data-a="mussels"]');
     const fx=scene.locator('.mussel-pick'),list=p.locator('.shore-alist'),listPick=list.locator('[data-a="mussels"]');
     A(!await stone.count()&&!await listPick.count(),'мідії приховані на високій воді');
-    await p.evaluate(()=>{s.tideEpoch=Date.now()-620000;s.shf='poolcrab';s.shfCyc=0});
+    await p.evaluate(()=>{s.tideEpoch=Date.now()-620000;s.f.crab1=1;render()});
     await stone.waitFor();
     const separate=()=>stone.evaluate(e=>{
       e.scrollIntoView({block:'center'});
@@ -3048,7 +3050,7 @@ async function coast(page) {
     A(await separate(),'камінь окремо від калюж, крабів, уламків, руни, броду, вудок, багра й мокрого піску');
     await p.evaluate(()=>{s.shf='tracks';s.shfCyc=null;s.flot={k:'survivor',until:Date.now()+20000};render()});
     A(await separate(),'камінь окремо від слідів і сюжетного прибою');
-    await p.evaluate(()=>{s.shf='poolcrab';s.shfCyc=0;s.flot=null;render()});
+    await p.evaluate(()=>{s.shf='';s.f.crab1=1;s.flot=null;render()});
     await stone.focus();await p.keyboard.press('Enter');
     A(await fx.locator('.mussel-hand').evaluate(e=>getComputedStyle(e).animationName)==='mussel-reach',
       'збір зі сцени клавіатурою запускає анімацію руки');
@@ -3315,7 +3317,7 @@ async function secrets(page) {
 
 }
 
-const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)}};
+const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

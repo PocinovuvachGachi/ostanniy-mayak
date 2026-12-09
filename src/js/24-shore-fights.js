@@ -12,8 +12,6 @@ Object.assign(ENC,{
   drown1:{a:'shore',h:[1,3],e:[['drowned',7,1]]}});
 EN.rat.pack=1;EN.rat.d='Сірий, жирний і сміливий, поки їх багато: кожен сусід-пацюк додає йому зухвалості.';
 const SHF={
-  poolcrab:{n:'Краби в калюжах',d:'Між камінням ворушаться панцирі. Краби ховаються в них — бий, коли розкриються.',
-    lowWater:true,ok:()=>s.f.crab1&&!s.f.fordDone,gap:360,win(){add('fish',3);return'Краби лежать догори черевом. Буде юшка.'}},
   gullrack:{n:'Чайки над рибою',get d(){return (s.f.dryRack?'Зграя кружляє над сушарнею.':'Зграя кружляє над уловом на березі.')+' Чайки пікірують з усіх боків.'},once:1,
     ok:()=>s.f.crab1&&s.floors.work&&(s.f.dryHung||((noGap()||s.b.smoke||(s.bdSeen||{}).smoke)&&s.r.fish>=8))&&!!(s.eq||{}).weapon,win(){add('fish',6);xp(20);return'Зграя розлітається з криком. Риба ціла.'}},
   zinovii:{n:'Людина на уламку щогли',npc:1,d:'Хвилі несуть до берега уламок щогли, а на ньому хтось ворушиться. Живий!',once:1,
@@ -53,7 +51,6 @@ function shfTick(){
     if(F.once&&s.f[id]){if(returning)delete s.shfDeferred[id];continue}
     if(!returning&&F.gap&&now-(s.shfT[id]||0)<F.gap*1000)continue;
     if((!s.shfT[id]&&!returning&&!novCan())||!shfReady(id))continue;
-    if(id==='poolcrab'&&Math.random()>.15)continue;
     s.shf=id;s.shfCyc=F.lowWater?tideCyc(now):null;dirty=1;
     if(!returning&&!s.shfT[id])novMark();
     s.shfT[id]=now;

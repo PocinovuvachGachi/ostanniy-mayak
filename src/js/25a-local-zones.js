@@ -173,5 +173,5 @@ function rLocalZone(){
     const observation=p[k]&&o.text&&(!o.obsReady||o.obsReady(p))?'<p class="m">'+localObservation(o,p)+'</p>':'';
     if(action||observation)h+='<div class="tdet">'+action+observation+'</div>';
   }
-  return h+(z.extra?.(p)||'')+localEntryButtons()+'</section>';
+  return h+(z.extra?.(p)||'')+localEntryButtons()+terrList(id)+'</section>';
 }

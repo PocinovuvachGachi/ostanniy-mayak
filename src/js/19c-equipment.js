@@ -15,7 +15,8 @@ const shieldGuard=()=>shieldOn()?IT[s.eq.shield].guard||0:0;
 // Важкі вороги (P4.8.4, рішення автора): нові прийоми їх не звалюють і не зсувають, лише збивають зосередження.
 // Старі механіки (талант «Підсічка», весло проти панцира, фази Панцирника) не змінюються.
 const HEAVY=['eel','brute','sentinel','crabking','shellback'];
-const heavyU=u=>!!u&&(!!EN[u.t].boss||!!EN[u.t].heavy||HEAVY.includes(u.t));
+// P4.8.5: ще й важка категорія опору профілю (утопленик, панцирний краб, загартовані) — лише для ворогів нової моделі.
+const heavyU=u=>!!u&&(!!EN[u.t].boss||!!EN[u.t].heavy||HEAVY.includes(u.t)||(!!u.ai&&['heavy','super'].includes(foeCtl(u))));
 
 /* ---- шкода, точність, вага ---- */
 const modOf=id=>(s.mod||{})[id]||'';
@@ -105,7 +106,9 @@ function techPush(u,stunOnHit){const c=s.cb,T=EN[u.t];if(u.hp<=0)return;
   if(heavyU(u)){focusAdd(u,-FOCUS.stunLoss);cbLog(`${E(T.n)} не зрушив з місця, але збився з думки.`);return}
   const nx=u.x+sgn(u.x-c.hx),ny=u.y+sgn(u.y-c.hy),mode=T.swim?'swim':T.fly?'fly':'walk',o=unitAt(c,nx,ny);
   if(!canStand(c,nx,ny,mode)||o||(nx===c.hx&&ny===c.hy)){if(stunOnHit){cbLog(`${E(T.n)} врізається в перешкоду.`);techStun(u)}else cbLog(`${E(T.n)} упирається й не відступає.`);return}
-  fxP({t:'mv',x0:u.x,y0:u.y,x1:nx,y1:ny,d:180},120);u.x=nx;u.y=ny;cbLog(`${E(T.n)} відлітає назад.`);trapCheck(u)}
+  fxP({t:'mv',x0:u.x,y0:u.y,x1:nx,y1:ny,d:180},120);u.x=nx;u.y=ny;cbLog(`${E(T.n)} відлітає назад.`);trapCheck(u);
+  // P4.8.5: легка категорія опору — ще на клітинку далі, якщо вільно (без удару об перешкоду).
+  if(u.hp>0&&u.ai&&foeCtl(u)==='light'){const mx=u.x+sgn(u.x-c.hx),my=u.y+sgn(u.y-c.hy);if(canStand(c,mx,my,mode)&&!unitAt(c,mx,my)&&!(mx===c.hx&&my===c.hy)){fxP({t:'mv',x0:u.x,y0:u.y,x1:mx,y1:my,d:180},120);u.x=mx;u.y=my;trapCheck(u)}}}
 // Кровотечі не складаються: нове накладання бере більшу тривалість і більшу шкоду.
 function bleedSet(u,turns,dmg){if(isObj(u)||u.hp<=0)return;const prev=u.bleed>0?(u.bleedD||0):0;u.bleed=Math.max(u.bleed||0,turns);u.bleedD=Math.max(prev,dmg);cbLog(`${E(EN[u.t].n)} стікає кров’ю.`)}
 
