@@ -100,7 +100,8 @@ function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T|
 // Повний досвід — за першу ПЕРЕМОГУ зони; далі ×0,35. Поразки нічого не дають (облік, матеріали й досвід відкладено до перемоги).
 const terrXPK=(id,z)=>z===3||!terrS(id)['r'+z]?1:.35;
 // Завершення ідемпотентне: уже пройдена III нічого не дає вдруге (ні нагороди, ні відкладеного досвіду).
-function terrWin(id,z,c){const T=TERR[id],o=terrS(id);let m='';if(z===3&&o.done)return'';deferPay(c,terrXPK(id,z));
+// Завершення бою — рівно раз на об'єкт бою (c.terrDone): повторний виклик не рухає лічильники, відновлення й нагороди.
+function terrWin(id,z,c){const T=TERR[id],o=terrS(id);let m='';if(z===3&&o.done||c&&c.terrDone)return'';if(c)c.terrDone=1;deferPay(c,terrXPK(id,z));
   if(z===3){o.done=1;m=T.win3();chronRec({k:'find',n:`${T.n}: ${T.z[2]}`,d:m,img:{t:'scene',id:'shore'},ref:'terr3:'+id});return m}
   const k='w'+z,first=!o['r'+z];o[k]++;if(first){o['r'+z]=1;T.first[z-1]()}
   if(T.pop===TIDE_POP)o.cyc=tideCyc()+1;else o.next=Date.now()+T.pop*1000;

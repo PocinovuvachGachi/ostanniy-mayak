@@ -65,7 +65,7 @@ for(const[t,x,y,step,a]of[['brute',6,3,1,'store'],['scout',8,3,0,'store'],['harp
   for(const[dx,dy]of[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){const x=5+dx,y=3+dy;c.map[y]=c.map[y].slice(0,x)+'#'+c.map[y].slice(x+1)}setGrid(c);
   u.mor=5;foePlanAll(c);const pl=foeSim(c).get(u).plan;A(pl.steps.some(q=>q.t==='cower'),'замкнений далеко від героя — забивається в куток');
   const m0=u.mor;s.h.hp=999;end(0.99);A(u.mor>m0&&!u.gone,'оговтується, а не стоїть вічно ('+m0+'→'+u.mor+')');
-  const c2=arena([one('rat',3,3),one('rat',2,3)],5,5,'store');const ex=foeExitMap(c2,c2.u[0],foeV(c2));A(ex[3][2]===Infinity||true,'карта виходів');
+  const c2=arena([one('rat',3,3),one('rat',2,3)],5,5,'store');const ex=foeExitMap(c2,c2.u[0],foeV(c2));A(isFinite(ex[3][3])&&ex[3][2]===Infinity,'відкрита комора: до виходу є шлях; клітинка союзника — не прохід');
   const E=[];for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(tileAt(c2.a,x,y)==='E')E.push([x,y]);const[ex0,ey0]=E[0];const blk=one('rat',ex0,ey0);c2.u.push(blk);setGrid(c2);
   const M=foeExitMap(c2,c2.u[0],foeV(c2));A(M[ey0][ex0]===Infinity,'зайнятий вхід — не вихід')}
 
@@ -73,9 +73,33 @@ for(const[t,x,y,step,a]of[['brute',6,3,1,'store'],['scout',8,3,0,'store'],['harp
 {base();let got=0;const X0=xp;xp=n=>{got+=n};act('terrGo','pools:1');let c=s.cb;const L=c.u.filter(u=>u.ai);dmgTo(L[0],999,1,1,'m');
   save();const sv=localStorage.getItem(KEY);load();c=s.cb;A(c&&c.pK&&c.pK.length===1&&got===0,'reload: відкладене збережено, не виплачено');
   for(const u of c.u.filter(u=>u.ai&&u.hp>0))dmgTo(u,999,1,1,'m');if(s.cb)act('c_end');s.dlg=[];const g1=got;A(g1>0,'перемога після reload — виплата');
-  A(terrWin('pools',1,lastCb)!==undefined&&got===g1,'повторне завершення — без другої виплати');
+  {const o=terrS('pools'),st0=JSON.stringify(o),inv0=JSON.stringify(s.inv),kl0=JSON.stringify(s.kills);
+   A(terrWin('pools',1,lastCb)===''&&got===g1&&JSON.stringify(o)===st0&&JSON.stringify(s.inv)===inv0&&JSON.stringify(s.kills)===kl0,'повторне завершення — без виплати, лічильників, відновлення й нагород');
+   // і після reload той самий бій не завершується вдруге (позначка в об'єкті бою зберігається разом з ним)
+   const c9=JSON.parse(JSON.stringify(lastCb));A(terrWin('pools',1,c9)===''&&JSON.stringify(o)===st0,'копія бою після reload — теж без повтору');
+   // новий справжній бій — лічильник іде далі один раз
+   o.cyc=-1;act('terrGo','pools:1');for(const u of s.cb.u.filter(u=>u.ai&&u.hp>0))dmgTo(u,999,1,1,'m');if(s.cb)act('c_end');s.dlg=[];A(o.w1===JSON.parse(st0).w1+1,'наступна перемога — +1 рівно раз')}
   terrS('pools').done=1;const inv=JSON.stringify(s.inv),od=JSON.stringify(s.odd);A(terrWin('pools',3,lastCb)===''&&JSON.stringify(s.inv)===inv&&JSON.stringify(s.odd)===od,'пройдена III — нічого вдруге');
-  s.oneoff={rift:1};A(oneWin('rift',lastCb)===''&&got===g1,'одноразова — нічого вдруге');xp=X0}
+  s.oneoff={rift:1};const g2=got;A(oneWin('rift',lastCb)===''&&got===g2,'одноразова — нічого вдруге');xp=X0}
+
+/* 10. Призвані в бою — та сама модель (поклик чайок, поклик утоплених, ріг, «до мене» боса), позначка sum зберігається */
+{const c=arena([two('brute',8,3)],1,3,'shore');const u=c.u[0];legacyDo(c,u,'call2',0,'Скликає','');legacyDo(c,u,'call',0,'Кличе','');
+  const sm=c.u.filter(v=>v.sum);A(sm.length===2&&sm.every(v=>v.ai&&v.intDirty),'поклик: призвані з моделлю й позначкою sum ('+sm.map(v=>v.t+':'+v.ai).join(',')+')');
+  u.horn=1;hornAct(c,u);const h=c.u.filter(v=>v.t==='scout');A(h.length===1&&h[0].ai===2,'ріг: підмога з адаптером');
+  const g=two('gnat',5,1);g.hp=1;c.u.push(g);gnatPhase(c,g);A(!g.ai&&c.u.filter(v=>v.t==='scout').every(v=>v.ai===2)&&c.u.filter(v=>v.t==='scout').length>=2,'бос лишається на своїх правилах, його свита — адаптер');
+  foePlanAll(c);A(c.u.filter(v=>v.ai&&v.hp>0).every(v=>v.int0),'призвані отримують намір на початку ходу героя')}
+
+/* 11. Ціль — з плану: союзник героя поруч не перехоплює удар, коли герой досяжний; шкода = прогнозу */
+{const c=arena([two('brute',2,3,{step:1})],1,3,'store');const m=mkUnit('militia',2,2,1);c.u.push(m);setGrid(c);const u=c.u[0];u.focus=25;
+  foeSimC.delete(c);const hits=foeSim(c).get(u).hits;A(hits.length===1&&hits[0].sure,'прогноз: один певний удар по героєві');
+  s.h.hp=999;const mh=m.hp,hp=s.h.hp;dodgeHit=()=>false;end(0.01);dodgeHit=DH0;A(m.hp===mh,'союзник героя не постраждав (без випадкової зміни цілі)');A(hp-s.h.hp===hits[0].v,'шкода героєві = прогнозу ('+(hp-s.h.hp)+'/'+hits[0].v+')');
+  const c2=arena([two('brute',5,1,{step:1})],1,5,'store');const m2=mkUnit('militia',5,3,1);c2.u.push(m2);setGrid(c2);const p2=foeSim(c2).get(c2.u[0]).plan;
+  const al=p2.steps.find(q=>q.ally!=null);A(!!al,'герой недосяжний, союзник поруч — план «по союзнику»');const mh2=m2.hp,hh=s.h.hp=999;end(0.01);A(m2.hp<mh2&&s.h.hp===hh,'план «по союзнику» виконано саме по ньому, герой не постраждав')}
+
+/* 12. Інтелект 5 у природному бою: випадкова еліта II+ (u.el) — без створення нових еліт */
+{base();s.f.fordDone=1;A(stageNo()>1,'етап II');Math.random=()=>0;startFight('mine1','T:test:1');Math.random=RND0;const c=s.cb;const h=c.u.find(v=>v.t==='harpooner');
+  A(h&&h.el&&!h.trait&&h.ai===2&&foeInt(h)===5,'еліта II+ гарпунник — інтелект 5');s.cb=null;
+  base();Math.random=()=>0;startFight('p485x','T:pools:1');Math.random=RND0;A(s.cb.u.every(v=>!v.el),'етап I — без старих випадкових еліт');s.cb=null}
 
 console.log('fails',fails);
 `);

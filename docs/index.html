@@ -6082,7 +6082,8 @@ function enemyAct(c,u){const T=EN[u.t];if(T.obj)return;c.tok=(c.tok||0)+1;if(T.d
    c.lockMv вимикає власний рух дії). Кінець ходу (unitTurnDone) — завжди у викликача. D0 — відстань на початку ходу (стрибок «кидається»). */
 function legacyDo(c,u,k,v,nm,rg,D0){const T=EN[u.t],ld=()=>{};
   const {near,hurtHero,strike,pinc}=foeKit(c,u,k,nm);
-  const al=adjacentAlly(c,u);
+  // Випадкова зміна цілі на союзника героя — лише в старому виконавці; для планувальника ціль обрано в плані.
+  const al=!c.lockMv&&adjacentAlly(c,u);
   if(al&&FOE_MELEE.includes(k)&&(!near()||Math.random()<0.35)){fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);const d=Math.max(1,Math.round(v*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);cbLog(`${E(T.n)} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);ld(u);return}
   if(STANCE[k]){}
   else if(k==='charge'){const d0=D0??dist(u.x,u.y,c.hx,c.hy);if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;if(near()){const far=d0>=2;if(far)cbLog(`${E(T.n)} кидається стрибком!`);strike(v*(far?1.3:1))}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
@@ -6093,7 +6094,7 @@ function legacyDo(c,u,k,v,nm,rg,D0){const T=EN[u.t],ld=()=>{};
     else if(near()){strike(7)}else{moveUnit(c,u,'ranged',rg);cbLog(`${E(T.n)} заходить збоку.`)}}
   else if(k==='horn')hornAct(c,u);
   else if(k==='ward'){const tg=c.u.filter(v=>v!==u&&v.hp>0&&!isObj(v)&&!EN[v.t].ally).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(tg){tg.ward=1;cbLog(`${E(T.n)} прикриває щитом: ${E(EN[tg.t].n)} +2 броні.`)}else cbLog(`${E(T.n)} чекає.`)}
-  else if(k==='call2'){const n=c.u.filter(v=>v.hp>0&&v.t==='gull').length;if(n<3){const q=freeNear(c,u.x,u.y);if(q){const nu=mkUnit('gull',q[0],q[1],c.mult||1);nu.sum=1;c.u.push(nu);s.seenE.gull=1;fxP({t:'appear',x:q[0],y:q[1]},160);cbLog(`${E(T.n)} скликає зграю: прилітає ${E('чайка')}.`)}}else cbLog(`${E(T.n)} кружляє над зграєю.`)}
+  else if(k==='call2'){const n=c.u.filter(v=>v.hp>0&&v.t==='gull').length;if(n<3){const q=freeNear(c,u.x,u.y);if(q){const nu=foeSummon(c,mkUnit('gull',q[0],q[1],c.mult||1),1);c.u.push(nu);s.seenE.gull=1;fxP({t:'appear',x:q[0],y:q[1]},160);cbLog(`${E(T.n)} скликає зграю: прилітає ${E('чайка')}.`)}}else cbLog(`${E(T.n)} кружляє над зграєю.`)}
   else if(k==='hit'||k==='cold'||k==='wrap'){if(!near())moveUnit(c,u,'melee');if(u.hp<=0)return;
     const pk=packBonus(c,u);if(pk&&near())cbLog(`${E(T.n)} сміливішає поруч зі своїми: +${pk}.`);
     if(near()){const ok=strike((k==='cold'&&s.rs.a_fog?Math.ceil(v/2):v)+pk,k==='cold');if(ok&&k==='wrap'){c.wrap=1;cbLog(`${E(T.n)} обвиває тебе: наступного ходу −${trainedFour('con')?1:2} ОД.`)}}else foeConcentrate(u,`${E(T.n)} не дістає до тебе.`)}
@@ -6102,7 +6103,7 @@ function legacyDo(c,u,k,v,nm,rg,D0){const T=EN[u.t],ld=()=>{};
   else if(k==='mend'){const tg=c.u.filter(v=>v.hp>0&&!isObj(v)&&v.hp<v.max).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(tg){const h=Math.round(v*(c.mult||1));tg.hp=Math.min(tg.max,tg.hp+h);fxP({t:'txt',x:tg.x,y:tg.y,v:'+'+h,k:'heal'},150);cbLog(`${E(T.n)}: ${nm.toLowerCase()}, ${E(EN[tg.t].n)} +${h}.`)}else cbLog(`${E(T.n)} чекає.`)}
   else if(k==='wave'){fxP({t:'boom',x:u.x,y:u.y,r:rg,cold:1},200);if(dist(u.x,u.y,c.hx,c.hy)<=rg){const x=hurtHero(v*oarWard());cbLog(`${E(T.n)}: ${nm.toLowerCase()}, −${x} здоров’я.`)}else cbLog(`${E(T.n)}: ${nm.toLowerCase()} не дістає до тебе.`)}
   else if(k==='call'){const n=c.u.filter(v=>v.hp>0&&v.t==='drowned').length;if(n<3){const spots=[];for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(dist(x,y,u.x,u.y)===2&&canStand(c,x,y,'walk')&&tileAt(c.a,x,y)!=='~'&&!unitAt(c,x,y)&&!(x===c.hx&&y===c.hy))spots.push([x,y]);
-      if(spots.length){const[x,y]=spots[Math.floor(Math.random()*spots.length)],hp=Math.round(EN.drowned.hp*(c.mult||1)*DIFF_HP);fxP({t:'appear',x,y},160);c.u.push({t:'drowned',x,y,hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0,sum:1});cbLog(`${E(T.n)}: з води підводиться ${E('Утопленик')}.`)}}else cbLog(`${E(T.n)} пульсує.`)}
+      if(spots.length){const[x,y]=spots[Math.floor(Math.random()*spots.length)],hp=Math.round(EN.drowned.hp*(c.mult||1)*DIFF_HP);fxP({t:'appear',x,y},160);c.u.push(foeSummon(c,{t:'drowned',x,y,hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0},1));cbLog(`${E(T.n)}: з води підводиться ${E('Утопленик')}.`)}}else cbLog(`${E(T.n)} пульсує.`)}
   else if(k==='shoot'||k==='aim'||k==='sand'||k==='bolt'||k==='spit'){const r=rg||1;const ok=()=>rangedAt(c,u.x,u.y,r);
     if(!ok())moveUnit(c,u,'ranged',r);if(u.hp<=0)return;
     if(!ok())foeConcentrate(u,`${E(T.n)} не бачить тебе.`);
@@ -6268,7 +6269,10 @@ const foeAct=(u,a)=>{const P=foeP(u);if(a==='a')return u.ai===2?foeLegAct(u):P.a
 const cdReady=(u,a)=>(u.step||0)>=((u.cdAt||{})[a]||0);
 const inRangeOf=(c,act,x,y,tx,ty)=>{if(act.leg&&(act.self||act.near))return true;if(act.leg&&act.ranged)return act.lk==='hook'&&dist(x,y,tx,ty)<=1||rangedAt(c,x,y,act.rng,tx,ty);const r=act.rng||1,d=dist(x,y,tx,ty);return d<=1||(d<=r&&los(c,x,y,tx,ty))};
 // Інтелект: профіль виду (люди адаптера 3–5); ознака-еліта людини додає 1 (до 5).
-const foeInt=u=>{const P=foeP(u);return P?Math.min(5,P.int+(u.trait&&foeHuman(u)?1:0)):0};
+// Еліта будь-якого покоління (ознака етапу I `trait` чи випадкова еліта II+ `el`) — та сама, що вже є в бою.
+const foeInt=u=>{const P=foeP(u);return P?Math.min(5,P.int+((u.trait||u.el)&&foeHuman(u)?1:0)):0};
+// Призвані в бою звичайні вороги (поклик, ріг, «до мене») — та сама модель, що й на старті; позначка sum зберігається.
+function foeSummon(c,v,sum){if(sum)v.sum=1;foeInit(v,c.win);if(v.ai)v.intDirty=1;return v}
 // Бонус зграї: +1 за кожного іншого пацюка поруч із героєм, до межі профілю (замінює чинний pack, не разом).
 const foePackV=(c,u,V,x,y)=>{const P=foeP(u);if(!P.pack)return 0;let n=0;for(const[v,p]of V.pos)if(v!==u&&v.ai&&foeP(v)?.pack&&dist(p[0],p[1],V.hx,V.hy)<=1)n++;return dist(x,y,V.hx,V.hy)<=1?Math.min(P.pack,n):0};
 const foeHuman=u=>!!HUMAN[u.t];
@@ -6459,11 +6463,11 @@ function foeTurn(c,u){const P=foeP(u);
   if(I&&I.a==='search'&&c.hidden&&dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(foeName(u))} помічає тебе!`)}
   else if(I&&I.a==='search')cbLog(`${E(foeName(u))} шукає тебе.`)}
 function foeDo(c,u,st,act){const nm=act.n,V=foeV(c);
-  // Адаптер: дія — чинне правило виду, вже з позиції, куди привів план (власний рух дії вимкнено).
-  if(act.leg){c.lockMv=1;try{legacyDo(c,u,act.lk,act.lv,act.n,act.lrg,st.d0)}finally{c.lockMv=0}return}
   if(st.ally!=null){const al=c.u[st.ally];if(!al||al.hp<=0)return;fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);
     const d=Math.max(1,Math.round(act.dmg*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);
     cbLog(`${E(foeName(u))} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);return}
+  // Адаптер: дія — чинне правило виду, вже з позиції, куди привів план (власний рух і випадкова зміна цілі вимкнені).
+  if(act.leg){c.lockMv=1;try{legacyDo(c,u,act.lk,act.lv,act.n,act.lrg,st.d0)}finally{c.lockMv=0}return}
   // Зона: без кидка влучання й без ухилення (треба покинути зону); броня, стійка й щит — як для будь-якого удару.
   if(st.a==='dive'){fxP({t:'boom',x:st.tx,y:st.ty,r:0},150);u.evaDn=1;
     if(c.hx===st.tx&&c.hy===st.ty){const {hurtHero}=foeKit(c,u,'dive',nm);const x=hurtHero(act.dmg,false,false);cbLog(`${E(foeName(u))}: пікірування, −${x} здоров’я.`)}
@@ -7145,7 +7149,8 @@ function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T|
 // Повний досвід — за першу ПЕРЕМОГУ зони; далі ×0,35. Поразки нічого не дають (облік, матеріали й досвід відкладено до перемоги).
 const terrXPK=(id,z)=>z===3||!terrS(id)['r'+z]?1:.35;
 // Завершення ідемпотентне: уже пройдена III нічого не дає вдруге (ні нагороди, ні відкладеного досвіду).
-function terrWin(id,z,c){const T=TERR[id],o=terrS(id);let m='';if(z===3&&o.done)return'';deferPay(c,terrXPK(id,z));
+// Завершення бою — рівно раз на об'єкт бою (c.terrDone): повторний виклик не рухає лічильники, відновлення й нагороди.
+function terrWin(id,z,c){const T=TERR[id],o=terrS(id);let m='';if(z===3&&o.done||c&&c.terrDone)return'';if(c)c.terrDone=1;deferPay(c,terrXPK(id,z));
   if(z===3){o.done=1;m=T.win3();chronRec({k:'find',n:`${T.n}: ${T.z[2]}`,d:m,img:{t:'scene',id:'shore'},ref:'terr3:'+id});return m}
   const k='w'+z,first=!o['r'+z];o[k]++;if(first){o['r'+z]=1;T.first[z-1]()}
   if(T.pop===TIDE_POP)o.cyc=tideCyc()+1;else o.next=Date.now()+T.pop*1000;
@@ -12058,10 +12063,10 @@ Object.assign(ENC,{fortpier:{a:'fort',h:[1,3],e:[['scout',8,2],['scout',8,4],['s
 /* ріг: друге сурмління — підмога (не більше двох на бій) */
 function hornAct(c,u){u.horn=(u.horn||0)+1;if(u.horn<2){cbLog(`${E(EN[u.t].n)} сурмить у ріг! Ще раз — і прибіжить підмога.`);return}
   if((c.reinf||0)>=2){cbLog(`${E(EN[u.t].n)} сурмить, але ніхто вже не біжить.`);return}c.reinf=(c.reinf||0)+1;u.horn=0;const q=freeNear(c,GW-1,u.y);if(!q){cbLog('Ріг лунає, та підмоги не видно.');return}
-  const v=mkUnit('scout',q[0],q[1],c.mult||1);c.u.push(v);fxP({t:'appear',x:v.x,y:v.y},140);cbLog(`На поклик рогу прибігає ${E(EN.scout.n)}!`)}
+  const v=foeSummon(c,mkUnit('scout',q[0],q[1],c.mult||1));c.u.push(v);fxP({t:'appear',x:v.x,y:v.y},140);cbLog(`На поклик рогу прибігає ${E(EN.scout.n)}!`)}
 /* Гнат на половині сил кличе своїх (раз) */
 function gnatPhase(c,u){if(u.t!=='gnat'||u.ph||u.hp>u.max/2)return;u.ph=1;cbLog(`${E(EN.gnat.n)} реве: «До мене, мовчуни!»`);
-  for(const[x,y]of[[GW-2,1],[GW-2,GH-2]]){const q=freeNear(c,x,y);if(!q)continue;const v=mkUnit('scout',q[0],q[1],c.mult||1);c.u.push(v);fxP({t:'appear',x:v.x,y:v.y},140)}}
+  for(const[x,y]of[[GW-2,1],[GW-2,GH-2]]){const q=freeNear(c,x,y);if(!q)continue;const v=foeSummon(c,mkUnit('scout',q[0],q[1],c.mult||1));c.u.push(v);fxP({t:'appear',x:v.x,y:v.y},140)}}
 /* Зошит Остапа */
 Object.assign(PG,{
   6:'Мовчуни взяли не мене — вони взяли лінзу. Я розколов її на три частини, і тепер вони думають, що мене можна змусити її скласти. Хай думають. — О.',

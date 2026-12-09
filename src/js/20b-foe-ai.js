@@ -59,7 +59,10 @@ const foeAct=(u,a)=>{const P=foeP(u);if(a==='a')return u.ai===2?foeLegAct(u):P.a
 const cdReady=(u,a)=>(u.step||0)>=((u.cdAt||{})[a]||0);
 const inRangeOf=(c,act,x,y,tx,ty)=>{if(act.leg&&(act.self||act.near))return true;if(act.leg&&act.ranged)return act.lk==='hook'&&dist(x,y,tx,ty)<=1||rangedAt(c,x,y,act.rng,tx,ty);const r=act.rng||1,d=dist(x,y,tx,ty);return d<=1||(d<=r&&los(c,x,y,tx,ty))};
 // Інтелект: профіль виду (люди адаптера 3–5); ознака-еліта людини додає 1 (до 5).
-const foeInt=u=>{const P=foeP(u);return P?Math.min(5,P.int+(u.trait&&foeHuman(u)?1:0)):0};
+// Еліта будь-якого покоління (ознака етапу I `trait` чи випадкова еліта II+ `el`) — та сама, що вже є в бою.
+const foeInt=u=>{const P=foeP(u);return P?Math.min(5,P.int+((u.trait||u.el)&&foeHuman(u)?1:0)):0};
+// Призвані в бою звичайні вороги (поклик, ріг, «до мене») — та сама модель, що й на старті; позначка sum зберігається.
+function foeSummon(c,v,sum){if(sum)v.sum=1;foeInit(v,c.win);if(v.ai)v.intDirty=1;return v}
 // Бонус зграї: +1 за кожного іншого пацюка поруч із героєм, до межі профілю (замінює чинний pack, не разом).
 const foePackV=(c,u,V,x,y)=>{const P=foeP(u);if(!P.pack)return 0;let n=0;for(const[v,p]of V.pos)if(v!==u&&v.ai&&foeP(v)?.pack&&dist(p[0],p[1],V.hx,V.hy)<=1)n++;return dist(x,y,V.hx,V.hy)<=1?Math.min(P.pack,n):0};
 const foeHuman=u=>!!HUMAN[u.t];
@@ -250,11 +253,11 @@ function foeTurn(c,u){const P=foeP(u);
   if(I&&I.a==='search'&&c.hidden&&dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(foeName(u))} помічає тебе!`)}
   else if(I&&I.a==='search')cbLog(`${E(foeName(u))} шукає тебе.`)}
 function foeDo(c,u,st,act){const nm=act.n,V=foeV(c);
-  // Адаптер: дія — чинне правило виду, вже з позиції, куди привів план (власний рух дії вимкнено).
-  if(act.leg){c.lockMv=1;try{legacyDo(c,u,act.lk,act.lv,act.n,act.lrg,st.d0)}finally{c.lockMv=0}return}
   if(st.ally!=null){const al=c.u[st.ally];if(!al||al.hp<=0)return;fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);
     const d=Math.max(1,Math.round(act.dmg*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);
     cbLog(`${E(foeName(u))} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);return}
+  // Адаптер: дія — чинне правило виду, вже з позиції, куди привів план (власний рух і випадкова зміна цілі вимкнені).
+  if(act.leg){c.lockMv=1;try{legacyDo(c,u,act.lk,act.lv,act.n,act.lrg,st.d0)}finally{c.lockMv=0}return}
   // Зона: без кидка влучання й без ухилення (треба покинути зону); броня, стійка й щит — як для будь-якого удару.
   if(st.a==='dive'){fxP({t:'boom',x:st.tx,y:st.ty,r:0},150);u.evaDn=1;
     if(c.hx===st.tx&&c.hy===st.ty){const {hurtHero}=foeKit(c,u,'dive',nm);const x=hurtHero(act.dmg,false,false);cbLog(`${E(foeName(u))}: пікірування, −${x} здоров’я.`)}
