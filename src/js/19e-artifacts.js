@@ -143,9 +143,12 @@ function artiTrialEnd(ok){const c=s.cb,x=c&&c.drill;s.cb=null;if(x&&x.snap)drill
 // Трансформація: майстерня, є камінь рішучості й фрагмент панцира (будь-який порядок). Атомарно, з підтвердженням.
 const artiFuseReady=()=>arti().stone==='resolve'&&(s.inv[SHELL_FRAGMENT]||0)>=1;
 function artiFuseAsk(){if(!artiFuseReady()||!atWorkshop()||!localCanAct()||s.dlg.length)return;
-  dlg({k:'info',title:'Вставити камінь у панцир',img:{t:'icon',id:'a_unbreak'},body:'<p>Камінь рішучості ляже в шари спірального панцира назавжди. Фрагмент піде на оправу, а камінь стане іншим.</p>',
+  dlg({k:'info',id:'artiFuseConfirm',title:'Вставити камінь у панцир',img:{t:'icon',id:'a_unbreak'},body:'<p>Камінь рішучості ляже в шари спірального панцира назавжди. Фрагмент піде на оправу, а камінь стане іншим.</p>',
     btns:[['Вставити','artiFuse','yes'],['Не зараз','dlgok']]})}
-function artiFuse(){if(!artiFuseReady()||!atWorkshop())return;if(s.dlg[0]&&s.dlg[0].btns?.some(b=>b[1]==='artiFuse'))s.dlg.shift();
+// Дія виконується лише як відповідь на власне підтвердження: верхній діалог — це підтвердження, гравець у майстерні,
+// камінь і фрагмент на місці. Прямий виклик без діалогу, після скасування чи з іншого місця нічого не робить.
+const artiFuseConfirmOpen=()=>!!(s.dlg&&s.dlg[0]&&s.dlg[0].id==='artiFuseConfirm');
+function artiFuse(){if(!artiFuseConfirmOpen())return;if(!artiFuseReady()||!atWorkshop()||s.cb||s.raid){s.dlg.shift();dirty=1;return}s.dlg.shift();
   const a=artiW();s.inv[SHELL_FRAGMENT]--;if(s.inv[SHELL_FRAGMENT]<=0)delete s.inv[SHELL_FRAGMENT];
   a.stone='unbreak';a.eq=a.eq.map(id=>id==='resolve'?'unbreak':id);a.q.fused=1;
   chronRec({k:'find',n:ARTI.unbreak.n,d:'Камінь рішучості вправлено у фрагмент панцира Панцирника.',img:{t:'icon',id:'a_unbreak'},ref:'arti:unbreak'});
@@ -159,7 +162,7 @@ function artiTopics(){const L=[];
     text:'Ти вже навчився ставати в стійку. А тепер — інше: щоб удар не дійшов зовсім. Хвиля б’є, а камінь стоїть. Як будеш готовий — покажу.'});
   return L}
 function artiQuests(){return[{id:'side.arti',cat:'side',t:()=>'Обереги',final:()=>!!arti().heart&&!!arti().mounts.keeper,
-  d:()=>arti().heart?'Три обереги вже тримаються на тобі, а Зиновій віддав свій.':arti().mounts.keeper?'Обойма хранителя тримає два обереги.':arti().mounts.inner?'Камінь рішучості носиш при собі.':'Зиновій розповів про обереги моряків «Мартина».',
+  d:()=>arti().heart?'Зиновій віддав свій оберіг — Кам’яне серце тепер твоє.':arti().mounts.keeper?'Обойма хранителя дає місце ще одному оберегу.':arti().mounts.inner?'Для каменя з боцманської скриньки є кріплення.':'Зиновій розповів про обереги моряків «Мартина».',
   parts:[{id:'p',obj:[
     {id:'q.arti.find',t:()=>'Пошукати боцманську скриньку в трюмі «Мартина».',vis:()=>!!arti().q.talk,done:()=>!!arti().q.found,need:'opt',to:[{a:'zoneEnter',i:'deck'},{a:'zoneEnter',i:'hold'}]},
     {id:'q.arti.mount',t:()=>'Зробити кріплення для каменя в майстерні.',vis:()=>!!arti().q.found,done:()=>!!arti().mounts.inner,need:'opt',to:[{a:'tab',i:'work'}]},

@@ -439,9 +439,26 @@ function artiRoute(){if(!${!!process.env.SIMARTI}||${process.env.SIMARTI==='late
   if(artiRecordReady()){act('tab','tower');A('artiRecord');dialogs();artiMark('record','вахтовий запис');return 'arti'}
   if(artiSearchOn()){act('tab','tower');A('artiSearch','hall');wait(P.think||5);A('artiSearch','work');dialogs();if(a.mounts.keeper){artiMark('keeper','друга комірка');return 'arti'}}
   if(artiR3Talk()&&zinoviiPresent()){act('tab','home');if(zinoviiCardContext()){A('zinoviiTalk');A('zinoviiAsk','arti3');s.dlg=[];artiMark('wall','стіна: розмова');return 'arti'}}
+  if(artiFuseReady()&&artiOpen()){act('tab','work');A('artiFuseAsk');A('artiFuse');dialogs();if(arti().stone==='unbreak'){artiMark('fuse','камінь незламності');return 'arti'}}
   if(a.q.wall&&!a.heart&&!artiTrialWhy()&&s.h.hp>=maxHP()*.5){A('artiTrial');let g=0;while(s.cb&&g++<40){A('c_guard',null,2)}dialogs();if(arti().heart)artiMark('heart','кам’яне серце');return 'arti'}
   if(artiOpen()&&!artiWhy()){const want=['unbreak','resolve','claw','heart','plume'].filter(artiHas);for(const id of want)if(!artiSane().includes(id)&&!artiEquipWhy(id)){A('artiEquip',id);artiMark('eq:'+id,'споряджено: '+ARTI[id].n);return 'arti'}}
   return false}
+/* SIMARTI=shell: живий шлях до фрагмента Панцирника ДО броду — мушлі з калюж, огляд на полиці, Горпина, смуга на відпливі, бій.
+   Без debug і без підстановки стану: лише дії гравця; бій — штатний botFight, поразка допустима, повтор за повного здоров’я. */
+let shellTries=0;
+function shellRoute(){if(${process.env.SIMARTI==='shell'}!==true||s.f.shellbackWon||s.at||s.cb||s.dlg.length||s.raid||!s.tabs.shore)return false;
+  const ids=Object.keys(SHELL_OBSERVATIONS);
+  const look=ids.find(id=>s.odd[id]&&!shellStudied(id));
+  if(look){act('tab','journal');act('jt','shelf');act('artOpen',look);A('shellInspect',look);dialogs();if(shellStudied(look)){artiMark('shell:'+look,'мушля оглянута');return 'shell'}return false}
+  if(ids.some(id=>!s.odd[id])){if(!poolFindReady())return false;if(localCurrent())act('zoneBack',localCurrent());act('tab','shore');A('pool');dialogs();return 'shell'}
+  if(!s.f.shellHint){if(!s.f.horpyna)return false;act('tab','home');A('nhTalk','horpyna');A('nhAsk','horpyna:shells');while(s.dlg.length)A('dlgok');if(s.f.shellHint){artiMark('hint','підказка Горпини');return 'shell'}return false}
+  if(!s.f.shellShoal){if(!tideLow())return false;act('tab','shore');A('shellPassLook');dialogs();if(s.f.shellShoal){artiMark('shoal','Мушлева мілина');return 'shell'}return false}
+  if(s.h.hp<maxHP()*.8||shellTries>=6||!LOCAL_ZONES.shellShoal.ready())return false;
+  act('tab','shore');if(localCurrent()!=='shellShoal')act('zoneEnter','shellShoal');if(localCurrent()!=='shellShoal')return false;
+  if(!s.localProgress.shellShoal?.lair){A('zoneAct','shellShoal:lair');dialogs()}
+  shellTries++;A('zoneAct','shellShoal:fight');if(s.cb)fight();dialogs();
+  if(s.f.shellbackWon){artiMark('shellback','Панцирник: фрагмент');if(localCurrent())act('zoneBack',localCurrent());return 'shell'}
+  if(localCurrent())act('zoneBack',localCurrent());return 'shell'}
 function tacticalRoute(){
   if(!TACTICAL||s.at||s.cb||s.dlg.length)return false;
   if(willOpen()&&!s.f.willBrothCooked&&s.r.fish>=2&&s.r.wood>=1){
@@ -466,7 +483,7 @@ while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();bu
   if(s.h.hp<maxHP()*.8)heal();
   if(!s.f.looked&&s.tot.ember>=10)A('look');
   // SIMTERR=2: «боєць» ставить бої на територіях понад сюжетні справи — перевірка, що всі шість проходяться до броду.
-  const _hr=(${['2','3'].includes(process.env.SIMTERR)}&&terrStep()&&'terr')||artiRoute()||tacticalRoute()||trialRoute()||fieldRoute()||(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
+  const _hr=(${['2','3'].includes(process.env.SIMTERR)}&&terrStep()&&'terr')||artiRoute()||shellRoute()||tacticalRoute()||trialRoute()||fieldRoute()||(SECRETS&&secretRouteStep())||homeRoute();if(_hr){HR[_hr]=(HR[_hr]||0)+1}let did=_hr||buy()||misc();homeCheck();hmx();if(!did&&(s.h.hp>=maxHP()*.8||!Object.keys(s.disc).length))did=explore();
   if(!did)did=gatherFor();
   if(!did){if(s.h.hp<maxHP()*.8)heal();wait(P.idle)}
   if(${!!process.env.SIMLOG}&&Math.floor(T/600)!==Math.floor((T-P.idle)/600)){const L=want().map(([a,i,c,it])=>a+':'+i+'['+Object.keys(c).filter(k=>s.r[k]<c[k]).map(k=>k+' '+Math.floor(s.r[k])+'/'+c[k]).join(',')+']').filter(x=>!x.endsWith('[]'));const fl=flow(1,1);

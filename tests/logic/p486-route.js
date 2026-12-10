@@ -3,7 +3,7 @@
    без артефактів. Кожен рубіж — reload із перевіркою стану (у pace). */
 const {spawnSync}=require('child_process'),path=require('path');
 let fails=0;const A=(ok,m)=>{if(!ok){fails++;console.log('FAIL',m)}};
-const run=(env,min)=>{const r=spawnSync('node',[path.join(__dirname,'..','sim','pace.js'),'active',String(min)],{encoding:'utf8',timeout:300000,maxBuffer:64<<20,env:{...process.env,TZ:'UTC',SEED:'1',SIMCHECK:'1',...env}});
+const run=(env,min,seed='1')=>{const r=spawnSync('node',[path.join(__dirname,'..','sim','pace.js'),'active',String(min)],{encoding:'utf8',timeout:300000,maxBuffer:64<<20,env:{...process.env,TZ:'UTC',SEED:seed,SIMCHECK:'1',...env}});
   const out=(r.stdout||'')+(r.stderr||'');A(r.status===0&&/^SIMEND$/m.test(out),'pace завершився '+JSON.stringify(env));
   for(const l of out.split('\n'))if(/^FAIL/.test(l))A(false,JSON.stringify(env)+' '+l);const fl=out.match(/^fails (\d+)$/m);A(fl&&fl[1]==='0','інваріанти SIMCHECK');
   const get=k=>{const m=out.match(new RegExp('^'+k+' (.*)$','m'));return m?JSON.parse(m[1]):null};
@@ -24,4 +24,12 @@ const ord=(m,a,b,msg)=>A(m[a]!=null&&m[b]!=null&&m[a]<=m[b],msg+` (${a} ${m[a]} 
 
 /* 3. Пропуск: сюжет до броду без артефактів. */
 {const {MS,AR}=run({},70);A(MS.fordDone!=null,'без артефактів брід пройдено');A(AR&&!Object.keys(AR.m).length&&!AR.eq.length&&AR.cap===0&&!AR.q.talk,'без участі гравця — лише тихий знак, нічого не відкрито ('+JSON.stringify(AR&&AR.q)+')')}
+/* 4. Фрагмент Панцирника — штатним ланцюгом (калюжі → полиця → Горпина → смуга на відпливі → бій), без debug.
+   Мушлі з калюж випадкові, тож порядок залежить від кісток: SEED 2 — фрагмент і трансформація ДО броду; SEED 4 — після.
+   Обидва порядки працюють: камінь перетворюється, споряджений лишається спорядженим, місткість не змінюється. */
+for(const [seed,before] of [['2',true],['4',false]]){const {MS,AR}=run({SIMARTI:'shell'},75,seed),m=AR.m;
+  A(m.shellback!=null&&m.fuse!=null&&m.fuse>=m.shellback&&AR.eq.includes('unbreak')&&AR.cap===2&&AR.q.fused,'SEED '+seed+': фрагмент і трансформація ('+JSON.stringify(m)+')');
+  A(MS.fordDone!=null&&(before?m.shellback<MS.fordDone&&m.fuse<MS.fordDone:m.shellback>MS.fordDone),'SEED '+seed+': Панцирник '+(before?'до':'після')+' броду ('+m.shellback+' / брід '+MS.fordDone+')');
+  for(const[a,b]of[['hint','shoal'],['shoal','shellback']])ord(m,a,b,'SEED '+seed+' ланцюг');
+  console.log('ROUTE shell seed',seed,JSON.stringify(m),'ford',MS.fordDone)}
 console.log('fails',fails);
