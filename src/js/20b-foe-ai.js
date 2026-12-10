@@ -186,17 +186,18 @@ function foeLegHits(c,u,act,pos,d0,sp,cond,moved){const k=act.lk,v=act.lv,rg=act
 /* Прогноз: послідовна симуляція всіх ворогів у порядку ходів. Нічого не змінює й не кидає кістки. Ворог, якого до дії
    доб'ють горіння чи кровотеча, не діє (як у чинному прогнозі); удар після того, як хтось раніше може зрушити героя
    (гарпун), — умовний. */
-function foeSimAll(c){const V=foeV(c),out=new Map();let shift=false,claw=typeof artiOn==='function'&&artiOn(c,'claw')&&c.arti.claw;
-  /* P4.8.6: за готової клешні КОЖЕН удар, що може накласти контроль, — умовний: котрий із них прийме клешня, залежить від
-     кісток (перший може промахнутися, і тоді клешня візьме наступний). Обвиття й сітку endTurn знімає до ходу ворогів, тож
-     для них «уже діє» не перевіряємо; гарпун — лише якщо тягне. Хватка й обвиття накладаються, лише коли удар завдав шкоди:
-     якщо навіть у найгіршому разі (усі попередні удари влучили й з’їли захист) стійка, щит і міцність поглинуть його повністю,
-     клешня його не візьме — такий удар лишається, яким був. Сітка й обвиття legacy від шкоди не залежать. */
-  // Хватка вже тримає — як gripU, але без побічних змін (індекс 0 — теж хватка).
-  const gu=c.grip!=null?c.u[c.grip]:null,held=!!(gu&&gu.hp>0&&dist(gu.x,gu.y,V.hx,V.hy)<=1);
-  const prot=(c.guard||0)+(shieldOn()?c.cover||0:0)+(c.shield||0);let taken=0;
-  const ctlMark=(h,isCtl,dmgDep)=>{if(claw&&isCtl&&h&&(!dmgDep||h.v>prot-taken)){h.sure=false;h.claw=1}};
-  const took=hs=>{for(const h of hs)taken+=h.v||0};
+/* P4.8.6: спільний умовний контракт клешні для прогнозу — і для ворогів нової моделі (foeSimAll), і для legacy (foeForecast).
+   За готової клешні КОЖЕН удар, що може накласти контроль, — умовний: котрий прийме клешня, вирішують кістки (перший може
+   схибити — тоді вона візьме наступний). Залежність хватки від шкоди НЕ використовуємо для «гарантованого поглинання»:
+   одноразове прикриття щитом, удари legacy й зон між ними роблять таку оцінку ненадійною, тож лишаємо обережну нижню межу.
+   Обвиття й сітку endTurn знімає до ходу ворогів — «уже діє» для них не буває. Гарпун — лише якщо тягне. */
+const foeClawReady=c=>typeof artiOn==='function'&&artiOn(c,'claw')&&!!c.arti.claw;
+/* Хватка вже тримає й гарантовано триматиме, коли дійде черга атакувального u: ворог хватки живий після свого горіння й
+   кровотечі, поруч, і діє не раніше за u (інакше міг би відійти). Без побічних змін (на відміну від gripU); індекс 0 — теж. */
+function foeGripHeld(c,u,hx=c.hx,hy=c.hy){const gu=c.grip!=null?c.u[c.grip]:null;
+  return !!(gu&&gu.hp>0&&gu.hp>turnStatusDamage(gu)&&dist(gu.x,gu.y,hx,hy)<=1&&(gu===u||c.u.indexOf(gu)>c.u.indexOf(u)))}
+function foeSimAll(c){const V=foeV(c),out=new Map();let shift=false;const claw=foeClawReady(c);
+  const ctlMark=(h,isCtl)=>{if(claw&&isCtl&&h){h.sure=false;h.claw=1}};
   for(const u of c.u){if(u.hp<=0||u.gone||!u.ai||!foePlanned(u))continue;
     if(u.hp<=turnStatusDamage(u)){out.set(u,{plan:{steps:[],I:null,end:[u.x,u.y],fb:''},hits:[],cond:false,ctl:[],dies:1});V.pos.delete(u);continue}
     const I=foeI(c,u,V),pl=foePlan(c,u,V,I);
@@ -206,13 +207,13 @@ function foeSimAll(c){const V=foeV(c),out=new Map();let shift=false,claw=typeof 
     for(const st of pl.steps){if(st.t==='mv'){pos=[st.x,st.y];moved=true;continue}if(st.t!=='atk'||st.ally!=null)continue;
       const act=foeAct(u,st.a);if(!act)continue;
       if(act.leg){const sp=FOE_MELEE.includes(act.lk)||FOE_SHOTS.includes(act.lk)||act.lk==='hook'?spendF():0;const lh=foeLegHits(c,u,act,pos,st.d0,sp,cond,moved);hits.push(...lh);
-        const lgrip=FOE_MELEE.includes(act.lk)&&!!EN[u.t].grip&&!held;ctlMark(lh[0],act.lk==='wrap'||lgrip||act.lk==='hook'&&!!(lh[0]&&lh[0].pull),lgrip&&act.lk!=='wrap');took(lh);if(act.lk==='hook')shift=true;continue}
-      if(st.a==='dive'){if(V.hx===st.tx&&V.hy===st.ty){const dh={v:foeDamage(c,u,act.dmg,false,false),sure:true,dodge:false,k:'dive'};hits.push(dh);took([dh])}continue}
+        ctlMark(lh[0],act.lk==='wrap'||FOE_MELEE.includes(act.lk)&&!!EN[u.t].grip&&!foeGripHeld(c,u,V.hx,V.hy)||act.lk==='hook'&&!!(lh[0]&&lh[0].pull));if(act.lk==='hook')shift=true;continue}
+      if(st.a==='dive'){if(V.hx===st.tx&&V.hy===st.ty)hits.push({v:foeDamage(c,u,act.dmg,false,false),sure:true,dodge:false,k:'dive'});continue}
       const sp=spendF();
       // Сітка: контроль без шкоди — ухилення витрачає, укриття щита не чіпає; гарантована, якщо фокус гарантує влучання.
-      if(st.a==='net'){ctl.push('net');const nh={v:0,sure:guaranteedFocus(sp)&&!cond,dodge:true,ctl:1,k:'net'};hits.push(nh);ctlMark(nh,true,false);continue}
+      if(st.a==='net'){ctl.push('net');const nh={v:0,sure:guaranteedFocus(sp)&&!cond,dodge:true,ctl:1,k:'net'};hits.push(nh);ctlMark(nh,true);continue}
       const base=act.dmg+(st.a==='a'?foePackV(c,u,V,pos[0],pos[1]):0),mel=(act.rng||1)<=1||dist(pos[0],pos[1],V.hx,V.hy)<=1;
-      const ah={v:foeDamage(c,u,base,false,true),sure:guaranteedFocus(sp)&&!cond&&!(mel&&(wolfInterceptor(c)||heroCanParry())),dodge:true,k:st.a};hits.push(ah);ctlMark(ah,st.a==='grab'&&!held||st.a==='wrap',true);took([ah])}
+      const ah={v:foeDamage(c,u,base,false,true),sure:guaranteedFocus(sp)&&!cond&&!(mel&&(wolfInterceptor(c)||heroCanParry())),dodge:true,k:st.a};hits.push(ah);ctlMark(ah,st.a==='grab'&&!foeGripHeld(c,u,V.hx,V.hy)||st.a==='wrap')}
     V.pos.set(u,pos);out.set(u,{plan:pl,hits,cond,ctl})}
   return out}
 // Кеш — окремо для кожного бою (WeakMap за об'єктом c) і за повним станом бою й героя: після reload новий c — новий кеш.

@@ -92,8 +92,10 @@ function foeForecast(c,u){
   if(u.role==='thief'&&u.loot||stock&&!near)return nil;
   const earlierActor=c.u.slice(0,c.u.indexOf(u)).some(v=>v.hp>0&&!isObj(v));
   const conditional=earlierActor||stock||u.hid&&!ambushRevealsNearby(c,u);
+  // P4.8.6: той самий умовний контракт клешні, що й у foeSimAll — удар із можливим контролем за готової клешні не гарантований.
+  const clawCtl=foeClawReady(c)&&(k==='hook'&&!near&&rangedAt(c,u.x,u.y,rg)&&!!hookLanding(c,u)||FOE_MELEE.includes(k)&&(k==='wrap'||!!T.grip&&!foeGripHeld(c,u)));
   const damageForecast=(damage,accurate,depends=false,focus=false)=>{
-    const certain=accurate&&!conditional&&!depends;
+    const certain=accurate&&!conditional&&!depends&&!clawCtl;
     return {possible:certain?0:damage,certain:certain?damage:0,focusHits:Number(focus&&!u.hid)};
   };
   const fullFocus=guaranteedFocus(enemyFocusSpend(u));

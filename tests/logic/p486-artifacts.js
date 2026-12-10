@@ -184,12 +184,22 @@ const playNov=()=>{s.play=(s.play||0)+1000;s.lastNov=0;s.novLast='';s.lastAct=Da
   A(g1.sure&&!g1.claw,'без клешні друге захоплення гарантоване (повний фокус)');const plain=cbForecast(c);
   c=two(['claw']);[g0,g1]=grabs(c);A(!g0.sure&&g0.claw&&!g1.sure&&g1.claw,'з клешнею умовні обидва: перше може схибити, і клешня візьме друге');
   const withClaw=cbForecast(c);A(withClaw.certain<plain.certain&&withClaw.certain+withClaw.possible===plain.certain+plain.possible,'підсумок: гарантована шкода не включає удар, який може взяти клешня ('+withClaw.certain+' < '+plain.certain+'), максимум той самий');
-  // повне поглинання навіть у найгіршому разі — клешня не візьме, удар лишається, яким був
-  c=two(['claw'],{pre:c=>{c.guard=c.guard0=200}});[g0,g1]=grabs(c);A(!g0.claw&&!g1.claw&&g1.sure,'стійка гарантовано поглинає все — клешні в прогнозі немає');
-  // стійка поглине лише перше в найгіршому разі — друге лишається умовним
-  {const v=foeDamage(c,c.u[0],foeAct(c.u[0],'grab').dmg,false,true);c=two(['claw'],{pre:c=>{c.guard=c.guard0=v}});[g0,g1]=grabs(c);A(!g0.claw&&g1.claw&&!g1.sure,'захист на один удар: перше — без клешні, друге — умовне')}
+  // захист у прогнозі не робить удар «гарантовано поглинутим»: обережна нижня межа (рев'ю 6276125752)
+  c=two(['claw'],{pre:c=>{c.guard=c.guard0=200}});[g0,g1]=grabs(c);A(g0.claw&&g1.claw&&!g1.sure,'велика стійка — захоплення все одно умовні (без ризикованої оцінки поглинання)');
+  // одноразове прикриття щитом: малий удар його витрачає, наступне гарантоване захоплення завдає шкоди — клешня може взяти його
+  base();give('claw');mounts(1);s.eq.weapon='club';s.inv.club=1;s.eq.shield='wshield';s.inv.wshield=1;c=arena([one485('crab',2,4),one485('crabLong',2,3)],1,3,'pools',['claw']);s.h.hp=999;
+  for(const u of c.u)u.int0=null;foePlanAll(c);c.u[1].focus=c.u[1].focusMax=30;
+  // прикриття набагато більше за всі удари: «загальний запас» сказав би «поглине все», але прикриття одноразове — його з’їсть перший малий удар
+  c.cover=50;foeSimC.delete(c);
+  {const r=foeSim(c),gb=r.get(c.u[1]).hits.find(h=>h.k==='grab');A(c.u[0].int0.a==='a'&&c.u[1].int0.a==='grab'&&shieldOn()&&gb&&gb.claw&&!gb.sure,'прикриття щитом + малий удар перед захопленням — захоплення умовне');
+  // реальний бій підтверджує: малий удар з’їдає прикриття цілком, захоплення далі ранить — і клешня його приймає
+  {const {hurtHero}=foeKit(c,c.u[0],'hit','Удар');c.ePh=1;const h0=s.h.hp;hurtHero(foeAct(c.u[0],'a').dmg,false,true);A(c.cover===0&&s.h.hp===h0,'малий удар повністю прийнято прикриттям, прикриття вичерпано');
+    const k2=foeKit(c,c.u[1],'hit','Захоплення');dodgeHit=()=>false;Math.random=()=>0.01;k2.strike(foeAct(c.u[1],'grab').dmg,false,'grab');Math.random=RND0;dodgeHit=DH0;
+    A(c.arti.claw===0&&k2.res().clawed&&!gripU(c),'наступне захоплення ранило б — клешня справді його приймає')}}
   // хватка вже тримає (індекс 0) — захоплення не накладе контролю
-  c=two(['claw'],{pre:c=>{c.grip=0}});[g0,g1]=grabs(c);A(!g0.claw&&!g1.claw,'хватка вже діє (у тому числі ворог № 0) — клешні в прогнозі немає');
+  c=two(['claw'],{pre:c=>{c.grip=0}});[g0,g1]=grabs(c);A(!g0.claw&&g1.claw,'хватку тримає ворог № 0: його власне захоплення — без клешні; другий діє пізніше, а тримач міг відійти — умовне');
+  c=two(['claw'],{pre:c=>{c.grip=1}});[g0,g1]=grabs(c);A(!g0.claw&&!g1.claw,'хватку тримає ворог, що діє пізніше (№ 1), — контролю не буде, клешні немає');
+  c=two(['claw'],{pre:c=>{c.grip=1;c.u[1].burn=2;c.u[1].hp=3}});[g0,g1]=grabs(c);A(g0.claw,'тримач згорить до своєї черги — хватку не вважаємо чинною');
   // обвиття з попереднього ходу endTurn знімає — прогноз його не враховує
   base();give('claw');mounts(1);c=arena([one485('drowned',2,3,{cdAt:{throat:99}})],1,3,'shore',['claw']);c.u[0].int0=null;foePlanAll(c);c.wrap=1;foeSimC.delete(c);
   {const w=foeSim(c).get(c.u[0]).hits.find(h=>h.k==='wrap');A(c.u[0].int0.a==='wrap'&&w&&w.claw&&!w.sure,'обвиття з минулого ходу не скасовує умовності')}
@@ -198,6 +208,20 @@ const playNov=()=>{s.play=(s.play||0)+1000;s.lastNov=0;s.novLast='';s.lastAct=Da
   {const hk=foeSim(c).get(c.u[0]).hits.find(h=>h.k==='hook');A(hk&&hk.pull&&hk.claw&&!hk.sure,'гарпун, що тягне — умовний')}
   base();give('claw');mounts(1);c=arena([one485('harpooner',4,3,{snare:2}),leg('crab',3,3,{step:0})],1,3,'pools',['claw']);foeSimC.delete(c);
   {const r=foeSim(c).get(c.u[0]),hk=r.hits.find(h=>h.k==='hook');A(!hookLanding(c,c.u[0])&&!r.plan.steps.some(x=>x.t==='mv')&&hk&&!hk.pull&&!hk.claw,'гарпун без посадки (стоїть на місці, посадку зайнято) — клешні немає')}
+  // legacy: гарантована перша хватка пса й гарпун, що тягне, — у кінцевому cbForecast без клешні гарантовані, з клешнею умовні
+  const legF=(eq,units,pre)=>{base();give('claw');mounts(1);const c=arena(units,1,3,'pools',eq);s.h.hp=999;if(pre)pre(c);foeSimC.delete(c);return cbForecast(c)};
+  {const pg=EN.hound.p.findIndex(p=>['hit','cold'].includes(p[0])),mk=()=>[leg('hound',2,3,{step:pg,focus:30,focusMax:30})];
+    const p0=legF([],mk()),p1=legF(['claw'],mk());A(p0.certain>0&&p1.certain===0&&p1.possible===p0.certain,'legacy хватка: без клешні гарантовано '+p0.certain+', з клешнею — умовно ('+p1.certain+'/'+p1.possible+')');
+    const h0=legF([],[leg('harpooner',4,3,{step:0})]),h1=legF(['claw'],[leg('harpooner',4,3,{step:0})]);A(h0.certain>0&&h1.certain===0&&h1.possible===h0.certain,'legacy гарпун, що тягне: умовний з клешнею ('+h0.certain+' → '+h1.certain+')');
+    const n0=legF(['claw'],[leg('harpooner',4,3,{step:0}),leg('crab',3,3,{step:0})]);A(n0.certain>0,'legacy гарпун без посадки — гарантований і з клешнею');
+    const w=EN.drowned.p.findIndex(p=>p[0]==='wrap'),wr=legF(['claw'],[leg('drowned',2,3,{step:w,focus:30,focusMax:30})],c=>{c.wrap=1});A(wr.certain===0&&wr.possible>0,'legacy обвиття (навіть із c.wrap минулого ходу) — умовне');
+    // хватку вже тримає інший пес, що діє пізніше — новий контроль неможливий, удар гарантований
+    const held=legF(['claw'],[leg('hound',2,3,{step:pg,focus:30,focusMax:30}),leg('hound',1,4,{step:pg})],c=>{c.grip=1});A(held.certain>0,'хватка вже діє (тримач діє пізніше) — legacy удар гарантований');
+    // змішана група: legacy пес першим, за ним ai1 захоплення з повним фокусом — обидва умовні
+    base();give('claw');mounts(1);let cm=arena([leg('hound',2,3,{step:pg,focus:30,focusMax:30}),one485('crabLong',1,4)],1,3,'pools',['claw']);s.h.hp=999;cm.u[1].int0=null;foePlanAll(cm);cm.u[1].focus=cm.u[1].focusMax=30;foeSimC.delete(cm);
+    const gm=foeSim(cm).get(cm.u[1]).hits.find(h=>h.k==='grab'),fm=cbForecast(cm);
+    artiW().eq=[];cm.arti.eq=[];foeSimC.delete(cm);const fm0=cbForecast(cm);
+    A(gm&&gm.claw&&!gm.sure&&fm.certain<fm0.certain&&fm.certain+fm.possible===fm0.certain+fm0.possible,'змішана група: legacy + ai1 — контроль умовний, гарантована шкода нижча ('+fm.certain+' < '+fm0.certain+'), максимум той самий')}
   // прогноз нічого не змінює
   c=two(['claw']);const snap=JSON.stringify(c);let calls=0;Math.random=()=>{calls++;return RND0()};foeSim(c);cbForecast(c);Math.random=RND0;A(!calls&&JSON.stringify(c)===snap,'прогноз кількох атак — без кісток і змін стану')}
 
