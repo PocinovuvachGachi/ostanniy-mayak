@@ -33,7 +33,7 @@ function dodgeHit(c,special){
   if(!c.dodges)return false;
   // Майстерний бонус залежить від рівня на момент прийняття стійки, а не від покращення посеред фази.
   c.dodges--;if(c.dodgeRank===3&&!c.dodgeAP)c.dodgeAP=1;
-  learnStance(c,'evade',1,special);cbLog('Ти ухиляєшся від удару.');return true;
+  learnStance(c,'evade',1,special);cbLog('Ти ухиляєшся від удару.');if(typeof artiDodged==='function')artiDodged(c);return true;
 }
 function stanceEnd(c,id){
   if(!HERO_STANCES[id].open()||c.ap<=0)return;

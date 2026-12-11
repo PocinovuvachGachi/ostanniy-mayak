@@ -209,6 +209,9 @@ function flPopHTML(id){const nm=FLN[id],built=floorBuilt(id),U2=FLU[id]||[],tr=f
     if(nx&&nx.req()){ex+=`<p class="m"><b>${nx.n}.</b> ${nx.d}</p>`;bt+=`${btn('Збудувати','flu',id,{ok:()=>afford(nx.c),cls:'main'})}<span class="ccs">${costChips(nx.c)}</span>`}
     else if(nx)ex+=`<p class="hand bph2">${tr?'Згодом тут можна буде зробити ще краще.':'Згодом цей поверх можна буде облаштувати краще.'}</p>`;else ex+=`<p class="hand bph2">Поверх облаштовано повністю.</p>`;
     const tb=FLTAB[id];if(tb&&s.tabs[tb]&&tb!=='home')bt+=btn('Зайти','tab',tb,{cls:'toggle'});
+    // P4.8.6 «Спадщина вартового»: запис під рамою далекогляда й пошук схованки — тихі дії в картках поверхів.
+    if(id==='gallery'&&artiRecordReady())bt+=btn('Оглянути раму далекогляда','artiRecord','',{cls:'toggle'});
+    if(artiSearchOn()&&['hall','work','gallery'].includes(id))bt+=btn('Пошукати схованку хранителя','artiSearch',id,{cls:'toggle'});
     // Нижня зала зблизька (P4.7.4): звичайний огляд кімнати, без назви секрету.
     if(id==='hall'&&localEntries().includes('hall'))bt+=btn(LOCAL_ZONES.hall.entry,'zoneEnter','hall',{cls:'toggle'})}
   const lp=id==='lantern'?lanternPart():'';

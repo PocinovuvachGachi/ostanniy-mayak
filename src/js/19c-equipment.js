@@ -162,6 +162,8 @@ Object.assign(EN,{
   dummyArm:{n:'Оббите опудало',ch:'о',hp:300,arm:3,eva:0,mv:0,xp:0,drill:1,exact:1,d:'Обшите залізом. Броня 3.',p:[['shell',0,'Стоїть']]},
   dummyFly:{n:'«Чайка» на жердині',ch:'ч',hp:300,arm:0,eva:20,mv:0,xp:0,drill:1,fly:1,exact:1,d:'Набита пір’ям торба, що гойдається над головою.',p:[['shell',0,'Гойдається']]},
   trainer:{n:'Зиновій',ch:'З',hp:300,arm:0,eva:0,mv:1,xp:0,drill:1,trainer:1,exact:1,d:'Навчальний бій. Б’є обережно.',p:[['hit',2,'Навчальний удар'],['hit',3,'Замах']]},
+  // P4.8.6, оборонна вправа «Камінь серед хвиль»: замах (оголошення) → удар із розмаху 6 (3 × 2 після замаху).
+  trainerWall:{n:'Зиновій',ch:'З',hp:300,arm:0,eva:0,mv:1,xp:0,drill:1,trainer:1,exact:1,d:'Навчальний бій. Перед кожним сильним ударом замахується.',p:[['wind',0,'Важкий замах'],['hit',3,'Удар із розмаху']]},
 });
 Object.assign(ENC,{
   drill:{a:'shore',h:[3,3],e:[['dummy',5,3]],fixed:1,noElite:1},
@@ -170,8 +172,9 @@ Object.assign(ENC,{
   drillFar:{a:'shore',h:[2,3],e:[['dummy',7,3]],fixed:1,noElite:1},
   drillFly:{a:'shore',h:[2,3],e:[['dummyFly',6,3]],fixed:1,noElite:1},
   drillSpar:{a:'shore',h:[2,3],e:[['trainer',6,3]],fixed:1,noElite:1},
+  drillWall:{a:'shore',h:[2,3],e:[['trainerWall',4,3]],fixed:1,noElite:1,noQuick:1},
 });
-if(typeof SPR24!=='undefined'){SPR24.trainer=SPR24.fisher;SPR24.dummy=SPR24.dummyQuick=SPR24.dummyArm=SPR24.dummyFly=SPR24.scout}
+if(typeof SPR24!=='undefined'){SPR24.trainer=SPR24.trainerWall=SPR24.fisher;SPR24.dummy=SPR24.dummyQuick=SPR24.dummyArm=SPR24.dummyFly=SPR24.scout}
 const drillFamOwned=F=>F==='shield'?['wshield','cshield'].some(has):WEAP.some(id=>IT[id].fam===F&&has(id));
 const drillDone=(F,i)=>!!(s.drill||{})[F+i];
 const drillsOpen=()=>!!s.f.zinovii&&!!s.tabs.hero;
@@ -199,12 +202,12 @@ function drillStart(arg){const[F,si]=String(arg).split('.'),i=+si,D=DRILLS[F]?.[
   const snap=drillSnap();startFight(D.enc,'drill');const c=s.cb;if(!c)return;
   c.drill={F,i,n:0,hp0:snap.hp,turnN:0,snap};c.hidden=0;c.title=`Вправа: ${D.n}`;c.log=[`Зиновій: ${Q(D.d)}`];dirty=1}
 // Подія вправи: hit/heavy/r/d/dmg/shield. Лічильник «за один хід» (turn) скидається на кожному новому ході.
-function drillEvent(e){const c=s.cb,x=c&&c.drill;if(!x)return;const D=DRILLS[x.F][x.i];
+function drillEvent(e){const c=s.cb,x=c&&c.drill;if(!x||x.trial)return;const D=DRILLS[x.F][x.i];
   if(x.F==='shield'){if(e.shield){x.shielded=c.round||0;if(x.i===0)x.n++}
     else if(e.hit&&x.shielded!==undefined&&(c.round||0)>x.shielded&&shieldOn()){e.afterShield=1;x.n++}}
   else if((e.r?IT[rangedW()]:IT[meleeW()])?.fam===x.F&&D.ok(e)){if(D.turn&&x.turnN!==(c.round||0)){x.turnN=c.round||0;x.n=0}x.n++}
   if(x.n>=D.need)x.ok=1}
-function drillEnd(ok){const c=s.cb,x=c&&c.drill;if(!x)return;const D=DRILLS[x.F][x.i];s.cb=null;
+function drillEnd(ok){const c=s.cb,x=c&&c.drill;if(!x)return;if(x.trial){artiTrialEnd(ok);return}const D=DRILLS[x.F][x.i];s.cb=null;
   if(x.snap)drillRestore(x.snap);else s.h.hp=Math.min(maxHP(),x.hp0);
   if(!ok||drillDone(x.F,x.i)){say(`Вправу «${D.n}» відкладено.`,'world');save();dirty=1;return}
   s.drill=s.drill||{};s.drill[x.F+x.i]=1;

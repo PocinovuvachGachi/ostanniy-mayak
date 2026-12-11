@@ -60,7 +60,8 @@ const DOC_GROUPS=[
   {id:'martin',n:'Папери з «Мартина»',ids:['logpage','navnote','mrecipes','mdiary']},
   {id:'sea',n:'Принесене морем',ids:['letter1']},
   {id:'keeper',n:'Записи хранителя',ids:['keeperbook']},
-  {id:'legacy',n:'Спадщина хранителів',ids:['kdiary','kreg','kobs','kdraw']}
+  {id:'legacy',n:'Спадщина хранителів',ids:['kdiary','kreg','kobs','kdraw']},
+  {id:'watch',n:'Вахтові записи',ids:['keeperWatch']}
 ];
 const DOC_OTHER={id:'other',n:'Інші записи'};
 const isDoc=id=>!!OD[id]?.doc;

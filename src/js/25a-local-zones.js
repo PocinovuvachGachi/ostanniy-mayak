@@ -43,6 +43,8 @@ const LOCAL_ZONES={
     objects:{
       rats:{label:'Стати до бою з пацюками',ready:martinRatsReady,x:197,y:85,art:()=>holdRatsArt(),run:()=>startFight('rats',MARTIN_RATS_WIN)},
       quickRats:{label:'Швидкий бій із пацюками',ready:()=>martinRatsReady()&&quickOk('rats'),run:()=>quickFight('rats',MARTIN_RATS_WIN)},
+      // P4.8.6 «Сила всередині»: боцманська скринька з’являється лише після розмови із Зиновієм про обереги.
+      bosunChest:{label:'Відкрити боцманську скриньку',ready:()=>artiChestReady(),x:150,y:96,art:()=>artiChestArt(),run:()=>artiChestOpen()},
       barrels:{label:'Оглянути бочки',x:204,y:77,art:seen=>holdBarrelArt(seen),ready:()=>!!s.f.rats,
         text:'Обручі проїла сіль. На дні бочок осіла тільки волога потерть.'},
       ribs:{label:'Оглянути шпангоут',x:104,y:32,art:seen=>holdRibArt(seen),

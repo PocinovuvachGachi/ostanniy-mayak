@@ -45,9 +45,11 @@ function stunUnit(u){
 const focusMode=c=>focusOpen()?(c.focusSpend||0):0;
 const focusEnough=c=>focusMode(c)<=focusValue(c);
 const focusChance=(base,spend,cap)=>guaranteedFocus(spend)?100:clamp(base+focusBonus(spend),5,cap);
+// attackRoll.r — останній кидок (P4.8.6: відрізнити природне ухилення героя від промаху тим самим кидком, без зміни ймовірностей).
 function attackRoll(who,ch,spend){
   focusAdd(who,-spend);
-  if(Math.random()*100<ch)return true;
+  const r=Math.random()*100;attackRoll.r=r;
+  if(r<ch)return true;
   focusAdd(who,FOCUS.miss);
   return false;
 }

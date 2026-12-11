@@ -178,7 +178,7 @@ function foeLegHits(c,u,act,pos,d0,sp,cond,moved){const k=act.lk,v=act.lv,rg=act
   u.x=pos[0];u.y=pos[1];try{const near=meleeAt(c,u.x,u.y),fullF=guaranteedFocus(sp),dm=(b,ign,mel)=>foeDamage(c,u,b,ign,mel);
     if(k==='wave')return dist(u.x,u.y,c.hx,c.hy)<=rg?[{v:dm(v*oarWard(),false,false),sure:!cond,dodge:false,k}]:[];
     if(k==='hook'){if(near)return[{v:dm(7*(u.wind?2:1),false,true),sure:fullF&&!cond&&!wolfInterceptor(c)&&!heroCanParry(),dodge:true,k}];
-      if(!rangedAt(c,u.x,u.y,rg))return[];return[{v:hookLanding(c,u)?dm(4,false,false):dm(6,false,false),sure:!cond,dodge:true,k}]}
+      if(!rangedAt(c,u.x,u.y,rg))return[];const pull=!!hookLanding(c,u);return[{v:pull?dm(4,false,false):dm(6,false,false),sure:!cond,dodge:true,k,pull}]}
     if(FOE_MELEE.includes(k)){if(!near)return[];const base=k==='charge'?v*(d0>=2?1.3:1):(k==='cold'&&s.rs.a_fog?Math.ceil(v/2):v)+packBonus(c,u);
       return[{v:dm(base*(u.wind?2:1),k==='cold',true),sure:fullF&&!cond&&!wolfInterceptor(c)&&!heroCanParry(),dodge:true,k}]}
     if(FOE_SHOTS.includes(k)&&!c.smoke&&rangedAt(c,u.x,u.y,rg||1))return[{v:dm(v*oarWard(),k==='bolt',false),sure:fullF&&!cond&&!moved,dodge:true,k}];
@@ -186,7 +186,18 @@ function foeLegHits(c,u,act,pos,d0,sp,cond,moved){const k=act.lk,v=act.lv,rg=act
 /* Прогноз: послідовна симуляція всіх ворогів у порядку ходів. Нічого не змінює й не кидає кістки. Ворог, якого до дії
    доб'ють горіння чи кровотеча, не діє (як у чинному прогнозі); удар після того, як хтось раніше може зрушити героя
    (гарпун), — умовний. */
-function foeSimAll(c){const V=foeV(c),out=new Map();let shift=false;
+/* P4.8.6: спільний умовний контракт клешні для прогнозу — і для ворогів нової моделі (foeSimAll), і для legacy (foeForecast).
+   За готової клешні КОЖЕН удар, що може накласти контроль, — умовний: котрий прийме клешня, вирішують кістки (перший може
+   схибити — тоді вона візьме наступний). Залежність хватки від шкоди НЕ використовуємо для «гарантованого поглинання»:
+   одноразове прикриття щитом, удари legacy й зон між ними роблять таку оцінку ненадійною, тож лишаємо обережну нижню межу.
+   Обвиття й сітку endTurn знімає до ходу ворогів — «уже діє» для них не буває. Гарпун — лише якщо тягне. */
+const foeClawReady=c=>typeof artiOn==='function'&&artiOn(c,'claw')&&!!c.arti.claw;
+/* Хватка вже тримає й гарантовано триматиме, коли дійде черга атакувального u: ворог хватки живий після свого горіння й
+   кровотечі, поруч, і діє не раніше за u (інакше міг би відійти). Без побічних змін (на відміну від gripU); індекс 0 — теж. */
+function foeGripHeld(c,u,hx=c.hx,hy=c.hy){const gu=c.grip!=null?c.u[c.grip]:null;
+  return !!(gu&&gu.hp>0&&gu.hp>turnStatusDamage(gu)&&dist(gu.x,gu.y,hx,hy)<=1&&(gu===u||c.u.indexOf(gu)>c.u.indexOf(u)))}
+function foeSimAll(c){const V=foeV(c),out=new Map();let shift=false;const claw=foeClawReady(c);
+  const ctlMark=(h,isCtl)=>{if(claw&&isCtl&&h){h.sure=false;h.claw=1}};
   for(const u of c.u){if(u.hp<=0||u.gone||!u.ai||!foePlanned(u))continue;
     if(u.hp<=turnStatusDamage(u)){out.set(u,{plan:{steps:[],I:null,end:[u.x,u.y],fb:''},hits:[],cond:false,ctl:[],dies:1});V.pos.delete(u);continue}
     const I=foeI(c,u,V),pl=foePlan(c,u,V,I);
@@ -195,13 +206,14 @@ function foeSimAll(c){const V=foeV(c),out=new Map();let shift=false;
     const spendF=()=>{const sp=focusOpen()?enemyFocusSpendV(u,f):0;f-=sp;return sp};
     for(const st of pl.steps){if(st.t==='mv'){pos=[st.x,st.y];moved=true;continue}if(st.t!=='atk'||st.ally!=null)continue;
       const act=foeAct(u,st.a);if(!act)continue;
-      if(act.leg){const sp=FOE_MELEE.includes(act.lk)||FOE_SHOTS.includes(act.lk)||act.lk==='hook'?spendF():0;hits.push(...foeLegHits(c,u,act,pos,st.d0,sp,cond,moved));if(act.lk==='hook')shift=true;continue}
+      if(act.leg){const sp=FOE_MELEE.includes(act.lk)||FOE_SHOTS.includes(act.lk)||act.lk==='hook'?spendF():0;const lh=foeLegHits(c,u,act,pos,st.d0,sp,cond,moved);hits.push(...lh);
+        ctlMark(lh[0],act.lk==='wrap'||FOE_MELEE.includes(act.lk)&&!!EN[u.t].grip&&!foeGripHeld(c,u,V.hx,V.hy)||act.lk==='hook'&&!!(lh[0]&&lh[0].pull));if(act.lk==='hook')shift=true;continue}
       if(st.a==='dive'){if(V.hx===st.tx&&V.hy===st.ty)hits.push({v:foeDamage(c,u,act.dmg,false,false),sure:true,dodge:false,k:'dive'});continue}
       const sp=spendF();
       // Сітка: контроль без шкоди — ухилення витрачає, укриття щита не чіпає; гарантована, якщо фокус гарантує влучання.
-      if(st.a==='net'){ctl.push('net');hits.push({v:0,sure:guaranteedFocus(sp)&&!cond,dodge:true,ctl:1,k:'net'});continue}
+      if(st.a==='net'){ctl.push('net');const nh={v:0,sure:guaranteedFocus(sp)&&!cond,dodge:true,ctl:1,k:'net'};hits.push(nh);ctlMark(nh,true);continue}
       const base=act.dmg+(st.a==='a'?foePackV(c,u,V,pos[0],pos[1]):0),mel=(act.rng||1)<=1||dist(pos[0],pos[1],V.hx,V.hy)<=1;
-      hits.push({v:foeDamage(c,u,base,false,true),sure:guaranteedFocus(sp)&&!cond&&!(mel&&(wolfInterceptor(c)||heroCanParry())),dodge:true,k:st.a})}
+      const ah={v:foeDamage(c,u,base,false,true),sure:guaranteedFocus(sp)&&!cond&&!(mel&&(wolfInterceptor(c)||heroCanParry())),dodge:true,k:st.a};hits.push(ah);ctlMark(ah,st.a==='grab'&&!foeGripHeld(c,u,V.hx,V.hy)||st.a==='wrap')}
     V.pos.set(u,pos);out.set(u,{plan:pl,hits,cond,ctl})}
   return out}
 // Кеш — окремо для кожного бою (WeakMap за об'єктом c) і за повним станом бою й героя: після reload новий c — новий кеш.
@@ -262,18 +274,20 @@ function foeDo(c,u,st,act){const nm=act.n,V=foeV(c);
   if(st.a==='dive'){fxP({t:'boom',x:st.tx,y:st.ty,r:0},150);u.evaDn=1;
     if(c.hx===st.tx&&c.hy===st.ty){const {hurtHero}=foeKit(c,u,'dive',nm);const x=hurtHero(act.dmg,false,false);cbLog(`${E(foeName(u))}: пікірування, −${x} здоров’я.`)}
     else cbLog(`${E(foeName(u))} пікірує в порожнє місце.`);return}
-  if(st.a==='net'){const ch=clamp(70-naturalDodge()-eqv('dodge')-cover(c,c.hx,c.hy,u.x,u.y),5,95),spend=enemyFocusSpend(u);fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);
-    if(!attackRoll(u,focusChance(ch,spend,95),spend)||dodgeHit(c,false)){cbLog(`${E(foeName(u))}: сітка пролітає мимо.`);return}
+  if(st.a==='net'){const ch=clamp(70-naturalDodge()-eqv('dodge')-cover(c,c.hx,c.hy,u.x,u.y),5,95),ch0=clamp(70-cover(c,c.hx,c.hy,u.x,u.y),5,95),spend=enemyFocusSpend(u);fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);
+    if(!attackRoll(u,focusChance(ch,spend,95),spend)){const nat=attackRoll.r<focusChance(ch0,spend,95);cbLog(`${E(foeName(u))}: сітка ${nat?'— ти ухиляєшся':'пролітає мимо'}.`);if(nat)artiDodged(c);return}
+    if(dodgeHit(c,false)){cbLog(`${E(foeName(u))}: сітка пролітає мимо.`);return}
+    if(!c.heroNet&&artiClaw(c,'net'))return;
     c.heroNet=1;cbLog(`${E(foeName(u))}: сітка обплутує тебе — наступного ходу не зрушиш з місця.`);return}
   const kit=foeKit(c,u,'hit',nm);
   const base=act.dmg+(st.a==='a'?foePackV(c,u,V,u.x,u.y):0);
   if(st.a==='a'&&base>act.dmg)cbLog(`${E(foeName(u))} сміливішає поруч зі своїми.`);
-  kit.strike(base,false);const r=kit.res();
+  kit.strike(base,false,st.a==='grab'&&!gripU(c)?'grab':st.a==='wrap'&&!c.wrap?'wrap':'');const r=kit.res();
   if(st.a==='clamp'){u.openT=1;cbLog(`${E(foeName(u))} розкрився після затиску: панцир на мить не захищає.`)}
   // Стан від удару — лише коли удар справді дійшов: не промах, не ухилення, не перехоплення вовком і не повне поглинання.
   if(!r.landed)return;
   if(st.a==='grab'&&!gripU(c)){c.grip=c.u.indexOf(u);cbLog(`${E(foeName(u))} вхопив тебе клешнею: не відійдеш, доки не вдариш його.`)}
-  if(st.a==='maul')focusAdd(c,-5);
+  if(st.a==='maul')heroFocusLoss(c,5);
   if(st.a==='wrap'){c.wrap=1;cbLog(`${E(foeName(u))} обвиває тебе: наступного ходу −${trainedFour('con')?1:2} ОД.`)}}
 
 /* Втеча й здача: не вбивство — без kills, без матеріалів із тіла; досвід 50% (з тими самими коефіцієнтами). */
