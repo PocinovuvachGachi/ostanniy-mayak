@@ -25,7 +25,7 @@ function wolfTick(){const w=s.wolf;if(!w)return;const now=Date.now(),dt=Math.min
     gains:k1===1?['Вовк ходить із тобою в бій']:['Вовк сильніший у бою']})}
 /* у бою: стає поруч із героєм */
 function wolfJoin(c){const k=wolfSt();if(k<1||Date.now()<(s.wolf.hurt||0))return;for(const[dx,dy]of[[0,1],[0,-1],[1,0],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=c.hx+dx,y=c.hy+dy;
-    if(x<0||y<0||x>=GW||y>=GH||solid(tileAt(c.a,x,y))||tileAt(c.a,x,y)==='~'||unitAt(c,x,y))continue;const u=mkUnit('wolfpet',x,y,1);u.hp=u.max=WST[k].hp+(wHas('alpha')?12:0);u.p0=WST[k].bite+(wHas('alpha')?2:0);u.nm=wcap(wolfNm());c.u.push(u);c.log.push(`${u.nm} стає поруч і шкірить зуби.`);return}}
+    if(x<0||y<0||x>=c.map[0].length||y>=c.map.length||solid(tileAt(c,x,y))||tileAt(c,x,y)==='~'||unitAt(c,x,y))continue;const u=mkUnit('wolfpet',x,y,1);u.hp=u.max=WST[k].hp+(wHas('alpha')?12:0);u.p0=WST[k].bite+(wHas('alpha')?2:0);u.nm=wcap(wolfNm());c.u.push(u);c.log.push(`${u.nm} стає поруч і шкірить зуби.`);return}}
 function wolfDown(u){if(u.t!=='wolfpet'||!s.wolf)return;if(wHas('brave')&&!u.brave){u.brave=1;const c=s.cb,tg=c&&alive(c).find(v=>dist(v.x,v.y,u.x,u.y)<=1);if(tg){const d=Math.max(1,(u.p0||4)+2);tg.hp-=d;cbLog(`${u.nm} з останніх сил кусає: ${E(EN[tg.t].n)} −${d}.`);if(tg.hp<=0)kill(tg)}}s.wolf.hurt=Date.now()+5*60000;cbLog(`${u.nm||'Вовк'} скавчить і відповзає з бою — до маяка, до вогню.`)}
 /* сцена: вовк у нижній залі біля вогнища */
 function wolfScene3(k){const b=pbuf(30,18),S=[.62,.8,1][k],cx=15,cy=12.5;

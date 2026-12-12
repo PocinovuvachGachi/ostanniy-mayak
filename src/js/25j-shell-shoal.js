@@ -118,7 +118,7 @@ function shellCombatSanitize(){
   if(!own(SHELL_INTENTS,u.shellPhase))delete u.shellPhase;
   const p=u.shellTarget;
   if(u.shellPhase==='sweep'&&(!Array.isArray(p)||p.length!==2||
-    !p.every((n,i)=>Number.isInteger(n)&&n>=0&&n<(i?ARENA.shellback.length:ARENA.shellback[0].length)))){
+    !inBounds(c,...p))){
     delete u.shellTarget;u.shellPhase='guard';
   }
   if(u.shellPhase!=='sweep')delete u.shellTarget;

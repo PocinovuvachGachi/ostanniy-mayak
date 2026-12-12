@@ -30,7 +30,7 @@ if(art)fs.mkdirSync(art,{recursive:true});
       await p.goto(url);
       const restore = snapshot=>p.evaluate(data=>{
         // Вставляємо бойовий зріз діагностики. raid спеціально не відновлюється через load().
-        s=data;s.dlg=[];s.lastAct=Date.now();auS().on=0;setGrid(s.cb);render();
+        s=data;s.dlg=[];s.lastAct=Date.now();auS().on=0;render();
       },snapshot);
       const activate=async loc=>{
         if(width===360){await loc.focus();await p.keyboard.press('Enter')}

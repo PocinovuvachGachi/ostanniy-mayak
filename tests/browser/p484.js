@@ -39,7 +39,7 @@ module.exports=async function equipment(page,assert){
     await fits('майстерня');
     // Бій: удар палицею, зміна на пращу за 2 ОД, прийом «Відштовхування», прикриття щитом.
     await p.evaluate(()=>{s.tab='hero';startFight('rats','test');const c=s.cb;c.map=['.......','.......','.......'];c.hx=1;c.hy=1;c.hidden=0;
-      c.u=[mkUnit('rat',2,1,1),mkUnit('rat',6,1,1)];for(const u of c.u){u.hp=u.max=200;u.focus=0}setGrid(c);c.sel=0;c.ap=5;s.dlg=[];fxBusy=0;render()});
+      c.u=[mkUnit('rat',2,1,1),mkUnit('rat',6,1,1)];for(const u of c.u){u.hp=u.max=200;u.focus=0}c.sel=0;c.ap=5;s.dlg=[];fxBusy=0;render()});
     for(const label of ['Вміння','Пояс і ранець','Герой'])if(await get('c_menu',label).count())assert(true,'');
     const menu=get('c_menu','Вміння');if(await menu.count())await press(menu);
     const push=get('c_ab','f_push');assert(await push.count()===1,'прийом сімейства в меню '+width);
@@ -50,7 +50,7 @@ module.exports=async function equipment(page,assert){
     await fits('бій');await shot('combat');
     // Важкий панцир: перший крок за хід +1 ОД — видно в рядку стану й у ціні клітинки, далі звичайна ціна.
     await p.evaluate(()=>{s.cb=null;giveI('carapace');act('equip','carapace');s.tab='hero';startFight('rats','test');const c=s.cb;c.map=['.......','.......','.......'];c.hx=1;c.hy=1;c.hidden=0;
-      c.u=[mkUnit('rat',6,1,1)];c.u[0].hp=c.u[0].max=200;setGrid(c);c.sel=0;c.ap=5;s.dlg=[];fxBusy=0;render()});
+      c.u=[mkUnit('rat',6,1,1)];c.u[0].hp=c.u[0].max=200;c.sel=0;c.ap=5;s.dlg=[];fxBusy=0;render()});
     assert(/перший крок/.test(await p.locator('#top').innerText())&&await p.evaluate(()=>moveTax(s.cb)===1),'важкий обладунок: доплата за перший крок '+width);
     await press(get('c_cell','2,1'));assert(await p.evaluate(()=>s.cb.ap===3&&s.cb.hx===2),'перший крок у панцирі — 2 ОД '+width);
     await p.evaluate(()=>{fxBusy=0;render()});await press(get('c_cell','3,1'));assert(await p.evaluate(()=>s.cb.ap===2&&s.cb.hx===3),'другий крок — 1 ОД '+width);

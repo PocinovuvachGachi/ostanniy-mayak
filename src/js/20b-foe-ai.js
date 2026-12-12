@@ -9,9 +9,9 @@ const foeMode=u=>EN[u.t].fly?'fly':EN[u.t].swim?'swim':'walk';
 // Прохідність — та сама, що в чинному русі ворогів (canStand по полю бою); зайняті клітинки — усі живі юніти й герой.
 const foeOkT=(c,mode,x,y)=>canStand(c,x,y,mode);
 // Прохід (як у costMap): літуни пролітають над перешкодами в межах поля, але зупиняються лише там, де можна стати.
-const foePassT=(c,mode,x,y)=>mode==='fly'?x>=0&&y>=0&&x<GW&&y<GH:canStand(c,x,y,mode);
+const foePassT=(c,mode,x,y)=>mode==='fly'?inBounds(c,x,y):canStand(c,x,y,mode);
 // Суша 1 ОД, вода 2 пішим (плавцям і літунам — 1); вогонь ворог обходить (+3, як у чинній мапі вартостей).
-const foeStepC=(c,mode,x,y)=>(mode==='walk'&&tileAt(c.a,x,y)==='~'?2:1)+(c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
+const foeStepC=(c,mode,x,y)=>(mode==='walk'&&tileAt(c,x,y)==='~'?2:1)+(c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
 const pkey=(x,y)=>x+','+y;
 // Віртуальний стан для прогнозу: позиції всіх живих (після запланованих кроків попередніх), герой.
 function foeV(c){const pos=new Map();for(const v of c.u)if(v.hp>0&&!v.gone)pos.set(v,[v.x,v.y]);return{pos,hx:c.hx,hy:c.hy}}
@@ -36,12 +36,12 @@ function foeReach(c,u,V,from,ap,maxSteps){
 const cellsOf=R=>[...R.values()].sort((a,b)=>a.y-b.y||a.x-b.x);
 
 // Вихід із поля: клітинки входу (E), прохідний край поля; крабам і утопленим — ще й вода.
-const foeExit=(c,u,x,y)=>foeOkT(c,foeMode(u),x,y)&&(tileAt(c.a,x,y)==='E'||x===0||y===0||x===GW-1||y===GH-1||(foeMode(u)==='walk'&&/crab|drown/i.test(u.t)&&tileAt(c.a,x,y)==='~'));
+const foeExit=(c,u,x,y)=>foeOkT(c,foeMode(u),x,y)&&(tileAt(c,x,y)==='E'||x===0||y===0||x===c.map[0].length-1||y===c.map.length-1||(foeMode(u)==='walk'&&/crab|drown/i.test(u.t)&&tileAt(c,x,y)==='~'));
 // Відстань до найближчого виходу по прохідних клітинках (без урахування юнітів) — щоб утеча вела до виходу за кілька ходів.
 // Відстань до найближчого виходу законними кроками (ті самі правила кутів), зайняті живими клітинки — непрохідні
 // (крім самого ворога): так утеча не «проходить» крізь союзників і героя.
 function foeExitMap(c,u,V){const mode=foeMode(u),D=[],q=[],occ=(x,y)=>V?vOcc(V,u,x,y):!!unitAt(c,x,y)&&unitAt(c,x,y)!==u||x===c.hx&&y===c.hy;
-  for(let y=0;y<GH;y++){D.push(Array(GW).fill(Infinity));for(let x=0;x<GW;x++)if(foeExit(c,u,x,y)&&!occ(x,y)){D[y][x]=0;q.push([x,y])}}
+  for(let y=0;y<c.map.length;y++){D.push(Array(c.map[0].length).fill(Infinity));for(let x=0;x<c.map[0].length;x++)if(foeExit(c,u,x,y)&&!occ(x,y)){D[y][x]=0;q.push([x,y])}}
   while(q.length){const[x,y]=q.shift();for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;
     if((!dx&&!dy)||!foePassT(c,mode,nx,ny)||occ(nx,ny)||D[ny][nx]<=D[y][x]+1)continue;
     if(dx&&dy&&mode!=='fly'&&(!foeOkT(c,mode,nx,y)||!foeOkT(c,mode,x,ny)))continue;
@@ -354,7 +354,7 @@ function foePlanTxt(c,u){const r=foeSim(c).get(u);if(!r)return'';const st=r.plan
   return`наприкінці ходу: ${L.join(', ')}${r.cond?' (≈ план змінився слідом за тобою)':''}.${tele}`}
 function foeApTxt(u){return u.ai&&foeUIOpen('foeAP')?`ОД ${foeAP(u)}`:''}
 // Шлях і зона на полі (svg): пунктир руху, коло на оголошеній клітинці пікірування.
-function foePlanSvg(c,VX,VY){let h='';if(!foeUIOpen('foeAP'))return h;for(const[u,r]of foeSim(c)){let x0=u.x,y0=u.y;
+function foePlanSvg(c,VX,VY){let h='';if(!foeUIOpen('foeAP'))return h;for(const[u,r]of foeSim(c)){if(u.hid)continue;let x0=u.x,y0=u.y;
   for(const st of r.plan.steps){if(st.t==='mv'){h+=`<line class="fplan" x1="${VX(x0)}" y1="${VY(y0)}" x2="${VX(st.x)}" y2="${VY(st.y)}"/>`;x0=st.x;y0=st.y}
     if(st.t==='atk'&&st.a==='dive')h+=`<circle class="fzone" cx="${VX(st.tx)}" cy="${VY(st.ty)}" r="4.2"/>`}}return h}
 

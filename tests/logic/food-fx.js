@@ -115,9 +115,9 @@ s.cb=null;fxTidy();
 // Перший крок і влучність через стан бою.
 setup();fxAdd({id:'step',left:1,w:2,p:1});fxAdd({id:'aim',left:1,w:2,p:10});startFight('rats','x');
 A(s.cb.freeStep===1&&s.cb.aim===10,'перший крок і влучність увімкнено на бій');
-{const c=s.cb,ap=c.ap,D=costMap(c,c.hx,c.hy,'walk');let cell=null;for(let y=0;y<GH&&!cell;y++)for(let x=0;x<GW;x++)if(D[y][x]===2&&canStand(c,x,y,'walk')&&!unitAt(c,x,y)){cell=[x,y];break}
+{const c=s.cb,ap=c.ap,D=costMap(c,c.hx,c.hy,'walk');let cell=null;for(let y=0;y<c.map.length&&!cell;y++)for(let x=0;x<c.map[0].length;x++)if(D[y][x]===2&&canStand(c,x,y,'walk')&&!unitAt(c,x,y)){cell=[x,y];break}
  if(cell){heroMove(cell[0],cell[1]);A(c.ap===ap-1&&!c.freeStep,'перший хід на 2 клітинки коштує 1 ОД');}else A(false,'немає клітинки для перевірки ходу');
- const ap2=c.ap;const D2=costMap(c,c.hx,c.hy,'walk');let cell2=null;for(let y=0;y<GH&&!cell2;y++)for(let x=0;x<GW;x++)if(D2[y][x]===1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y)){cell2=[x,y];break}
+ const ap2=c.ap;const D2=costMap(c,c.hx,c.hy,'walk');let cell2=null;for(let y=0;y<c.map.length&&!cell2;y++)for(let x=0;x<c.map[0].length;x++)if(D2[y][x]===1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y)){cell2=[x,y];break}
  if(cell2){heroMove(cell2[0],cell2[1]);A(c.ap===ap2-1,'другий хід без знижки')}}
 const u=s.cb.u.find(v=>!isObj(v)&&!EN[v.t].ally);const ch1=shotCh(u);s.cb.aim=0;A(shotCh(u)===Math.max(5,ch1-10)||ch1===95,'влучність +10 в. п. у формулі');
 s.cb=null;fxTidy();

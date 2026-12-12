@@ -6,7 +6,7 @@ let fails=0;const A=(ok,m)=>{if(!ok){fails++;console.log('FAIL',m)}};
 const RND0=Math.random;
 function base(){s=fresh();Object.assign(s.f,{crab1:1,looked:1,tideSeen:1});s.tabs.hero=1;s.floors.work=1;s.eq.weapon='oar';s.h.lvl=4;s.h.hp=maxHP();s.dlg=[];NOGAP=1;s.tab='shore';s.dbgTide='low';s.tideEpoch=Date.now()-(TIDE_LOW_START+30)*1000}
 const one=(t,x,y,o={})=>{const u=mkUnit(t,x,y,1);if(o.trait)u.trait=o.trait;foeInit(u,'T:test:1');Object.assign(u,o);return u};
-function arena(units,hx=1,hy=3,a='pools',map){base();ENC.p485x={a,h:[hx,hy],e:[['crab',9,1]]};startFight('p485x','T:test:1');const c=s.cb;if(map)c.map=map.slice();c.u=units;setGrid(c);c.hx=hx;c.hy=hy;c.sel=0;c.lesson='';c.notes=[];foePlanAll(c);return c}
+function arena(units,hx=1,hy=3,a='pools',map){base();ENC.p485x={a,h:[hx,hy],e:[['crab',9,1]]};startFight('p485x','T:test:1');const c=s.cb;if(map)c.map=map.slice();c.u=units;c.hx=hx;c.hy=hy;c.sel=0;c.lesson='';c.notes=[];foePlanAll(c);return c}
 const end=(r=0.5)=>{Math.random=()=>r;act('c_end');Math.random=RND0};
 
 /* 1. Пастка на проміжній клітинці зупиняє решту плану */

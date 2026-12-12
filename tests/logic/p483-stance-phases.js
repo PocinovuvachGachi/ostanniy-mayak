@@ -8,7 +8,7 @@ function fight(n=1,focus=20){
   s=fresh();s.f.crab1=1;startFight('rats','test');const c=s.cb;
   c.hx=2;c.hy=1;c.map=['.......','.......','.......'];c.hidden=0;
   c.u=[[1,1],[3,1],[2,0],[2,2]].slice(0,n).map(([x,y])=>{const u=mkUnit('crab',x,y,1);u.focus=focus;u.step=0;return u});
-  setGrid(c);c.sel=0;return c;
+  c.sel=0;return c;
 }
 const hit=c=>foeDamage(c,c.u[0],uIntent(c.u[0])[1],false,true);
 
@@ -60,7 +60,7 @@ const hit=c=>foeDamage(c,c.u[0],uIntent(c.u[0])[1],false,true);
  check(lost>=f.certain&&lost<=f.certain+f.possible,'дві атаки з порогом і щитом — у межах прогнозу');}
 // 6. Неминуча зона Панцирника: щит поглинає, ухилення не витрачається (справжній хід ворога).
 {s=fresh();s.f.crab1=1;startFight('rats','test');const c=s.cb;c.hidden=0;
- c.hx=2;c.hy=1;c.map=['.......','.......','.......'];const u=mkUnit(SHELL_WIN,4,1,1);c.u=[u];setGrid(c);
+ c.hx=2;c.hy=1;c.map=['.......','.......','.......'];const u=mkUnit(SHELL_WIN,4,1,1);c.u=[u];
  u.shellTarget=[2,1];u.shellPhase='sweep';
  check(uIntent(u)[0]==='shellSweep','намір — удар по зоні');
  c.dodges=2;c.guard=99;const hp0=s.h.hp;const f=cbForecast(c);enemyAct(c,u);
@@ -95,7 +95,7 @@ const hit=c=>foeDamage(c,c.u[0],uIntent(c.u[0])[1],false,true);
    c.hx=2;c.hy=1;c.map=['.......','.......','.......'];
    const kinds=['crab','gull','rat','drowned'];
    c.u=[[1,1],[3,1],[2,0],[2,2]].slice(0,1+n%4).map(([x,y],i)=>{const u=mkUnit(kinds[(n+i)%4],x,y,1);u.focus=[0,5,20][(n+i)%3];u.step=0;return u});
-   setGrid(c);s.h.hp=s.h.max=999;s.h.ft.breath=n%2;c.guard=n%5;c.dodges=n%3;c.dodgeRank=0;s.h.a.dex=4;
+   s.h.hp=s.h.max=999;s.h.ft.breath=n%2;c.guard=n%5;c.dodges=n%3;c.dodgeRank=0;s.h.a.dex=4;
    const f=cbForecast(c),hp0=s.h.hp;
    // Лише ті, хто атакує з місця: рух змінив би модель.
    if(c.u.some(u=>uIntent(u)[0]!=='hit'))continue;

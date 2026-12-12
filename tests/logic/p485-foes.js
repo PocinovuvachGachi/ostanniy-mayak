@@ -8,7 +8,7 @@ const RND0=Math.random;let seed=1;const lcg=()=>{seed=(seed*1103515245+12345)%21
 function base(){s=fresh();Object.assign(s.f,{crab1:1,looked:1,tideSeen:1});s.tabs.hero=1;s.floors.work=1;s.eq.weapon='oar';s.h.lvl=4;s.h.hp=maxHP();s.dlg=[];NOGAP=1;s.tab='shore';s.dbgTide='low';s.tideEpoch=Date.now()-(TIDE_LOW_START+30)*1000}
 function fightOf(enc,win){startFight(enc,win);const c=s.cb;c.ap=maxAP();return c}
 const one=(t,x,y,o={})=>{const u=mkUnit(t,x,y,1);if(o.trait)u.trait=o.trait;foeInit(u,'T:test:1');Object.assign(u,o);return u};
-function arena(units,hx=1,hy=3,a='pools'){base();ENC.p485t={a,h:[hx,hy],e:[['crab',9,1]]};startFight('p485t','T:test:1');const c=s.cb;c.u=units;setGrid(c);c.hx=hx;c.hy=hy;c.sel=0;foePlanAll(c);return c}
+function arena(units,hx=1,hy=3,a='pools'){base();ENC.p485t={a,h:[hx,hy],e:[['crab',9,1]]};startFight('p485t','T:test:1');const c=s.cb;c.u=units;c.hx=hx;c.hy=hy;c.sel=0;foePlanAll(c);return c}
 const stateJSON=c=>JSON.stringify([c.u.map(u=>[u.t,u.x,u.y,u.hp,u.focus,u.mor,u.step,u.int0,u.cdAt]),c.hx,c.hy,s.h.hp,c.ap]);
 
 /* 1. Профілі й каталог */
@@ -30,10 +30,10 @@ A(FOE.drowned.ctl==='heavy'&&FOE.crabArm.ctl==='heavy'&&FOE.drownedNet.ctl==='no
   c=arena([one('drowned',8,3)],1,3,'shore');const pd=foeSim(c).get(c.u[0]).plan;const mv=pd.steps.filter(x=>x.t==='mv');
   A(mv.length===1&&mv[0].path.length-1<=2,'утопленик: стеля руху 2 клітинки');
   // вода коштує 2 ОД для пішого
-  c=arena([one('crab',6,2)],1,3,'pools');const R=foeReach(c,c.u[0],foeV(c),[6,2],4,2);const w=[...R.values()].find(n=>n.x===5&&n.y===2&&tileAt('pools',5,2)==='~');
+  c=arena([one('crab',6,2)],1,3,'pools');const R=foeReach(c,c.u[0],foeV(c),[6,2],4,2);const w=[...R.values()].find(n=>n.x===5&&n.y===2&&tileAt(c,5,2)==='~');
   A(!w||w.cost===2,'вода 2 ОД для пішого');
   // літун: 1 ОД і над водою
-  c=arena([one('gull',6,1)],1,3,'pools');const Rg=foeReach(c,c.u[0],foeV(c),[6,1],6,4);A([...Rg.values()].some(n=>tileAt('pools',n.x,n.y)==='~'&&n.cost===n.steps),'літун: 1 ОД за клітинку й над водою');
+  c=arena([one('gull',6,1)],1,3,'pools');const Rg=foeReach(c,c.u[0],foeV(c),[6,1],6,4);A([...Rg.values()].some(n=>tileAt(c,n.x,n.y)==='~'&&n.cost===n.steps),'літун: 1 ОД за клітинку й над водою');
   // CD: після затиску — не раніше ніж через 3 власні ходи
   c=arena([one('crabArm',2,3)],1,3);A(c.u[0].int0.a==='clamp','намір: подвійний затиск');Math.random=()=>0.99;act('c_end');Math.random=RND0;
   A(c.u[0].cdAt.clamp===c.u[0].step+3,'перезарядка затиску 3 власні ходи');A(s.cb&&c.u[0].int0.a!=='clamp','наступного ходу затиску не буде');

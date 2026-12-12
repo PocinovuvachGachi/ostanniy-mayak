@@ -24,7 +24,7 @@ async function settlement(page) {
     A((await p.locator('#dlg h2').innerText())==='Жарина','повторне читання уроку');
     await p.close();
   }
-  
+
   // Зиновій у дворі й на кухні. На телефоні є також справжня touch-активація.
   for(const width of [390,1280]){
     const mobile=width===390,p=await page(width,900,{hasTouch:mobile});
@@ -1663,7 +1663,7 @@ async function exploration(page) {
     A(await salt.count()===1&&await p.locator('#main [data-a="saltwort"]').count()===1,'солонець на відпливі — у сцені й у списку дій · '+width);
     await salt.click();A(await p.evaluate(()=>s.inv.saltwort===1&&saltCycle()===null),'солонець зірвано раз за відплив · '+width);
     await p.evaluate(()=>{s.h.fx={step:{left:1,w:2,p:1}};startFight('rats','x');render()});
-    A(await p.evaluate(()=>{const c=s.cb,D=heroMoveMap(c),raw=costMap(c,c.hx,c.hy,'walk');for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(raw[y][x]===c.ap+1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y))return D[y][x]===c.ap&&!!document.querySelector(`#main [data-a="c_cell"][data-i="${x},${y}"].re`);return true}),'клітинка за знижкою першого кроку підсвічена · '+width);
+    A(await p.evaluate(()=>{const c=s.cb,D=heroMoveMap(c),raw=costMap(c,c.hx,c.hy,'walk');for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++)if(raw[y][x]===c.ap+1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y))return D[y][x]===c.ap&&!!document.querySelector(`#main [data-a="c_cell"][data-i="${x},${y}"].re`);return true}),'клітинка за знижкою першого кроку підсвічена · '+width);
     await p.evaluate(()=>{s.cb.shield=6;s.cb.aim=10;render()});await p.waitForTimeout(300);
     const cbf=p.locator('#top .cb-food');
     A(await cbf.count()===1&&(await cbf.innerText()).includes('захист 6')&&(await cbf.innerText()).includes('легкий крок')&&(await cbf.innerText()).includes('+10%'),'бойовий рядок страв · '+width);
@@ -3321,7 +3321,7 @@ async function secrets(page) {
 
 }
 
-const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)}};
+const suites = {camera:async page=>{await require('./browser/p4871.js')(page,A)},settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

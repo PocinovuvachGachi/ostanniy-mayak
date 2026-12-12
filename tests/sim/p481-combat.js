@@ -36,7 +36,7 @@ console.log('REPRO '+JSON.stringify({id:'smoke-hides-sweep-warning',predicted,lo
 const strategies=['heavy','mobile','ranged','tactical'], seeds=[1,5,17,42,101];
 const distTo=(u,x,y)=>dist(u.x,u.y,x,y);
 function prep(snap, food, sling){
-  s=JSON.parse(JSON.stringify(snap.s));s.dlg=[];setGrid(s.cb);
+  s=JSON.parse(JSON.stringify(snap.s));s.dlg=[];
   // pace може будувати оборону через обробник дії ще до появи панелі.
   // Чисту першу облогу створюємо штатним ініціалізатором без цих поліпшень.
   if(s.cb.enc==='raid'){
@@ -109,7 +109,7 @@ function attempt(id, strategy, seed, food=false, sling=false){
     let best, score=0;
     const D=heroMoveMap(c);
     const here=distTo(target,c.hx,c.hy);
-    for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++){
       const cost=D[y][x];
       if(cost<=0||cost>c.ap||unitAt(c,x,y))continue;
       const dist=distTo(target,x,y);

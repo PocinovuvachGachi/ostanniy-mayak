@@ -42,7 +42,7 @@ module.exports.actions=async function actions(page,assert){
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.tabs.hero=1;s.tabs.journal=1;s.nv.grow=1;s.h.bg='cabin';s.f.crab1=1;s.f.drown1=1;s.h.a.dex=4;s.h.a.con=4;s.h.a.per=4;s.h.trials={per:2};
       s.tutPending=[];startFight('rats','test');const c=s.cb;c.hx=2;c.hy=1;c.map=['.......','.......','.......'];c.hidden=0;
-      c.u=[mkUnit('crab',1,1,1),mkUnit('crab',3,1,1)];for(const u of c.u)u.focus=0;setGrid(c);c.sel=0;c.ap=3;s.dlg=[];fxBusy=0;render();
+      c.u=[mkUnit('crab',1,1,1),mkUnit('crab',3,1,1)];for(const u of c.u)u.focus=0;c.sel=0;c.ap=3;s.dlg=[];fxBusy=0;render();
     });
     const guard=get('c_guard'),evade=get('c_evade');
     assert(await guard.isEnabled()&&!await evade.isEnabled(),'захист доступний, ухилення за 3 ОД — ні '+width);

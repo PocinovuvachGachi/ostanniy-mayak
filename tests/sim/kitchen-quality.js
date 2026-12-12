@@ -172,7 +172,7 @@ if(PART.includes('G')){
     for(const [name,kit] of Object.entries(KITS)){
       const rows=[];let hpLost=0;
       for(let seed=1;seed<=SEEDS;seed++){
-        s=JSON.parse(JSON.stringify(S.s));setGrid(s.cb);
+        s=JSON.parse(JSON.stringify(S.s));
         if(kit==='ash')belt([['ash',1]]);
         else if(kit.length){s.h.fx={};for(const [id,p] of kit)fxAdd({id,p,left:1,w:1});const cb=s.cb;s.cb=null;const l=fxFightStart(cb);s.cb=cb;}
         const hp0=s.h.hp;const r=fight(seed);rows.push({...r,eaten});if(r.won)hpLost+=hp0-r.endHP;
@@ -245,7 +245,7 @@ if(PART.includes('I')){
           act('use',id);while(s.dlg.length)act('dlgok');
           const fx=itemFx(id);if(!fx||s.h.fx[fx.id]?.p!==fx.p||s.h.fx[fx.id]?.left!==fx.left)miss=miss||'не активувався: '+id+' (ситість '+satietyUsed()+'/'+satietyCap()+')'}
         if(miss){rows.push({won:false,endHP:0,eaten:0,rounds:0,miss});continue}
-        s.h.hp=S.s.h.hp;s.cb=cb;setGrid(s.cb);const ap0=s.cb.ap,hadAp=!!s.h.fx.ap1;const log=fxFightStart(s.cb);if(hadAp&&s.cb.ap!==ap0+1)throw Error('Бадьорість не додала ОД');
+        s.h.hp=S.s.h.hp;s.cb=cb;const ap0=s.cb.ap,hadAp=!!s.h.fx.ap1;const log=fxFightStart(s.cb);if(hadAp&&s.cb.ap!==ap0+1)throw Error('Бадьорість не додала ОД');
         for(const id of kit){const fx=itemFx(id);if(fx.id==='guard'&&s.cb.shield!==fx.p||fx.id==='aim'&&s.cb.aim!==fx.p||fx.id==='step'&&!s.cb.freeStep)throw Error('ефект не застосовано в бою: '+id)}
         const r=shooter(seed);rows.push({...r,eaten:0,rounds:0});shots+=r.shots;hits+=r.hits;
       }
@@ -265,7 +265,7 @@ if(PART.includes('E')){
     for(const kit of [[],[['ash',1]],[['ash_t',1]],[['ash',2]],[['ash_t',2]]]){
       const rows=[];
       for(let seed=1;seed<=SEEDS;seed++){
-        s=JSON.parse(JSON.stringify(S.s));setGrid(s.cb);belt(kit);rows.push({...fight(seed),eaten});
+        s=JSON.parse(JSON.stringify(S.s));belt(kit);rows.push({...fight(seed),eaten});
       }
       console.log(JSON.stringify({route:S.route,enc:S.enc,min:round(S.t/60),lvl:h.lvl,hp:round(h.hp)+'/'+maxHP(),fish:Math.round(S.s.r.fish),
         belt:kit.map(k=>k[1]+'×'+k[0]).join('+')||'—',...summary(rows)}));

@@ -115,18 +115,18 @@ function shoveSquare(c,u){
   return canStand(c,x,y,EN[u.t].swim?'swim':'walk')&&!unitAt(c,x,y)?[x,y]:null;
 }
 function canVault(c,x,y){
-  if(gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
+  if(!inBounds(c,x,y)||gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
   const mx=(x+c.hx)/2,my=(y+c.hy)/2;
-  return Number.isInteger(mx)&&Number.isInteger(my)&&tileAt(c.a,mx,my)==='+'&&!unitAt(c,mx,my);
+  return Number.isInteger(mx)&&Number.isInteger(my)&&tileAt(c,mx,my)==='+'&&!unitAt(c,mx,my);
 }
 
 // DEX7 акробатика: стрибок через сусіднє низьке укриття або видимого ворога на вільну клітинку за ним.
 function canLeap(c,x,y){
-  if(gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
+  if(!inBounds(c,x,y)||gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
   const mx=(x+c.hx)/2,my=(y+c.hy)/2;
   if(!Number.isInteger(mx)||!Number.isInteger(my))return false;
   const mid=unitAt(c,mx,my);
-  return tileAt(c.a,mx,my)==='+'||!!mid&&mid.hp>0&&!mid.hid&&!EN[mid.t].ally&&!EN[mid.t].struct;
+  return tileAt(c,mx,my)==='+'||!!mid&&mid.hp>0&&!mid.hid&&!EN[mid.t].ally&&!EN[mid.t].struct;
 }
 // CON7 фізична стійкість: отрута пече на 1 замість 2.
 const poisonTick=()=>trainedThreshold('con',7)?1:2;

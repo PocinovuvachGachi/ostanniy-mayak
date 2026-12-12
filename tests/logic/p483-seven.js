@@ -4,7 +4,7 @@ require('../harness.js')(`(()=>{
 let fails=0;
 function check(ok,label){if(!ok){fails++;console.log('FAIL',label)}}
 function hero(){s=fresh();s.f.zinovii=1;s.f.looked=1;s.nv.grow=1;s.tabs.shore=1;s.f.deckSeen=1;s.f.tideSeen=1;s.tideEpoch=Date.now()-3*TIDE*1000;s.localProgress.deck={planks:1};s.h.trials={};return s.h}
-function fight(map){s.f.crab1=1;startFight('rats','test');const c=s.cb;c.hx=2;c.hy=1;c.map=map||['.......','.......','.......'];c.hidden=0;setGrid(c);return c}
+function fight(map){s.f.crab1=1;startFight('rats','test');const c=s.cb;c.hx=2;c.hy=1;c.map=map||['.......','.......','.......'];c.hidden=0;return c}
 // Вправи 7: межа 6/7, потрібне опанування 4, місце, два кроки, журнал.
 const sites={str:()=>{s.tab='shore';s.localZone='deck'},dex:()=>{s.tab='shore';s.localZone='ledge'},con:()=>{s.tab='shore';s.localZone='';s.dbgTide='high'},
   per:()=>{s.tab='shore';s.localZone='';s.dbgTide='low'},int:()=>{s.tab='tower';s.tt='work';s.tabs.work=1;s.floors.work=1;s.localZone=''}};
@@ -19,22 +19,22 @@ for(const k of ['str','dex','con','per','int']){
   s.h.a[k]=6;check(!trainedThreshold(k,7)&&s.h.trials[k+'7']===2,k+': нижче 7 — призупинено, факт збережено');
 }
 // DEX7 стрибок через ворога; DEX4 переступання — лише через укриття.
-{hero();s.h.a.dex=7;s.h.trials={dex:2,dex7:2};const c=fight();c.u=[mkUnit('crab',3,1,1)];setGrid(c);c.ap=8;
+{hero();s.h.a.dex=7;s.h.trials={dex:2,dex7:2};const c=fight();c.u=[mkUnit('crab',3,1,1)];c.ap=8;
  check(abList().includes('leap')&&canLeap(c,4,1)&&!canVault(c,4,1),'стрибок через ворога, переступання — ні');
  c.mode='leap';useCellAb('leap',4,1);check(c.hx===4&&c.ap===6,'стрибок: позиція й 2 ОД');
  c.grip=0;s.h.a.dex=6;check(!abList().includes('leap'),'нижче 7 стрибка немає');}
 // CON7: отрута пече на 1.
-{hero();const c=fight();c.u=[mkUnit('crab',6,2,1)];setGrid(c);c.poison=2;s.h.hp=50;s.h.a.con=7;s.h.trials={con:2,con7:2};
+{hero();const c=fight();c.u=[mkUnit('crab',6,2,1)];c.poison=2;s.h.hp=50;s.h.a.con=7;s.h.trials={con:2,con7:2};
  endTurn();check(s.h.hp===49||s.cb===null,'CON7: отрута −1');
  s.h.a.con=6;const hp=s.h.hp;if(s.cb){endTurn();check(s.h.hp===hp-2,'нижче 7 — знову −2')}}
 // PER7: засідка в межах 3 клітинок помічена на початку ходу.
-{hero();s.h.a.per=7;s.h.trials={per:2,per7:2};const c=fight();const u=mkUnit('crab',5,1,1);u.hid=1;const far=mkUnit('crab',6,0,1);far.hid=1;c.u=[u,far];setGrid(c);
+{hero();s.h.a.per=7;s.h.trials={per:2,per7:2};const c=fight();const u=mkUnit('crab',5,1,1);u.hid=1;const far=mkUnit('crab',6,0,1);far.hid=1;c.u=[u,far];
  foresight(c);check(!u.hid&&far.hid,'PER7: близька засідка видна, дальня — ні');
  s.h.a.per=6;u.hid=1;foresight(c);check(u.hid,'нижче 7 — без передбачення');}
 // INT7: підручна пастка з укриття, раз за бій; ворог на пастці — шкода й оглушення.
-{hero();s.h.a.int=7;s.h.trials={int:2,int7:2};const c=fight(['.......','...+...','.......']);c.u=[mkUnit('crab',6,1,1)];setGrid(c);c.ap=8;
+{hero();s.h.a.int=7;s.h.trials={int:2,int7:2};const c=fight(['.......','...+...','.......']);c.u=[mkUnit('crab',6,1,1)];c.ap=8;
  check(abList().includes('rigTrap')&&cellOk('rigTrap',3,1)&&!cellOk('rigTrap',1,1),'пастка лише з сусіднього укриття');
- c.mode='rigTrap';useCellAb('rigTrap',3,1);check(tileAt(c.a,3,1)==='.'&&c.traps.some(t=>t.x===3&&t.y===1)&&c.ap===6,'укриття стало пасткою');
+ c.mode='rigTrap';useCellAb('rigTrap',3,1);check(tileAt(c,3,1)==='.'&&c.traps.some(t=>t.x===3&&t.y===1)&&c.ap===6,'укриття стало пасткою');
  check(!abOk('rigTrap',null),'раз за бій');
  const v=c.u[0];const hp=v.hp;v.x=3;v.y=1;trapCheck(v);check(v.hp<hp&&!c.traps.length,'ворог потрапив у пастку');}
 // Небойові застосування 7 відкриваються лише після опанування.

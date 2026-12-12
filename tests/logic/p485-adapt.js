@@ -8,7 +8,7 @@ const RND0=Math.random,DH0=dodgeHit;
 function base(){s=fresh();Object.assign(s.f,{crab1:1,looked:1,tideSeen:1});s.tabs.hero=1;s.floors.work=1;s.eq.weapon='oar';s.h.lvl=6;s.h.hp=maxHP();s.dlg=[];NOGAP=1;s.tab='shore';s.dbgTide='low';s.tideEpoch=Date.now()-(TIDE_LOW_START+30)*1000;s.tutSeen={foeAP:1}}
 const one=(t,x,y,o={},win='T:test:1')=>{const u=mkUnit(t,x,y,1);if(o.trait)u.trait=o.trait;foeInit(u,win);Object.assign(u,o);return u};
 const two=(t,x,y,o={})=>one(t,x,y,o,'L:test');
-function arena(units,hx=1,hy=3,a='pools'){base();ENC.p485x={a,h:[hx,hy],e:[['crab',9,1]]};startFight('p485x','T:test:1');const c=s.cb;c.u=units;setGrid(c);c.hx=hx;c.hy=hy;c.sel=0;c.lesson='';c.notes=[];foePlanAll(c);return c}
+function arena(units,hx=1,hy=3,a='pools'){base();ENC.p485x={a,h:[hx,hy],e:[['crab',9,1]]};startFight('p485x','T:test:1');const c=s.cb;c.u=units;c.hx=hx;c.hy=hy;c.sel=0;c.lesson='';c.notes=[];foePlanAll(c);return c}
 const end=(r=0.5)=>{Math.random=()=>r;act('c_end');Math.random=RND0};
 const atkN=pl=>pl.steps.filter(x=>x.t==='atk').length;
 const apUse=pl=>pl.steps.reduce((a,x)=>a+(x.t==='mv'?(x.dash?2:x.cost):x.t==='atk'?3:x.t==='focus'?1:x.t==='guard'?x.v*2:0),0);
@@ -60,13 +60,13 @@ for(const[t,x,y,step,a]of[['brute',6,3,1,'store'],['scout',8,3,0,'store'],['harp
 
 /* 8. Утеча в замкнених конфігураціях: шлях до виходу не крізь союзників; звір у глухому куті далеко від героя оговтується */
 {const c=arena([one('rat',5,3),one('rat',1,4)],9,3,'store');const u=c.u[0];
-  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(tileAt(c.a,x,y)==='E'){c.map[y]=c.map[y].slice(0,x)+'#'+c.map[y].slice(x+1)}setGrid(c);
+  for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++)if(tileAt(c,x,y)==='E'){c.map[y]=c.map[y].slice(0,x)+'#'+c.map[y].slice(x+1)}
   // закрили входи: виходом лишається край поля; оточимо пацюка непрохідним
-  for(const[dx,dy]of[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){const x=5+dx,y=3+dy;c.map[y]=c.map[y].slice(0,x)+'#'+c.map[y].slice(x+1)}setGrid(c);
+  for(const[dx,dy]of[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){const x=5+dx,y=3+dy;c.map[y]=c.map[y].slice(0,x)+'#'+c.map[y].slice(x+1)}
   u.mor=5;foePlanAll(c);const pl=foeSim(c).get(u).plan;A(pl.steps.some(q=>q.t==='cower'),'замкнений далеко від героя — забивається в куток');
   const m0=u.mor;s.h.hp=999;end(0.99);A(u.mor>m0&&!u.gone,'оговтується, а не стоїть вічно ('+m0+'→'+u.mor+')');
   const c2=arena([one('rat',3,3),one('rat',2,3)],5,5,'store');const ex=foeExitMap(c2,c2.u[0],foeV(c2));A(isFinite(ex[3][3])&&ex[3][2]===Infinity,'відкрита комора: до виходу є шлях; клітинка союзника — не прохід');
-  const E=[];for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(tileAt(c2.a,x,y)==='E')E.push([x,y]);const[ex0,ey0]=E[0];const blk=one('rat',ex0,ey0);c2.u.push(blk);setGrid(c2);
+  const E=[];for(let y=0;y<c2.map.length;y++)for(let x=0;x<c2.map[0].length;x++)if(tileAt(c2,x,y)==='E')E.push([x,y]);const[ex0,ey0]=E[0];const blk=one('rat',ex0,ey0);c2.u.push(blk);
   const M=foeExitMap(c2,c2.u[0],foeV(c2));A(M[ey0][ex0]===Infinity,'зайнятий вхід — не вихід')}
 
 /* 9. Ідемпотентні відкладені нагороди: повторне завершення не платить; reload посеред бою — виплата раз */
@@ -90,10 +90,10 @@ for(const[t,x,y,step,a]of[['brute',6,3,1,'store'],['scout',8,3,0,'store'],['harp
   foePlanAll(c);A(c.u.filter(v=>v.ai&&v.hp>0).every(v=>v.int0),'призвані отримують намір на початку ходу героя')}
 
 /* 11. Ціль — з плану: союзник героя поруч не перехоплює удар, коли герой досяжний; шкода = прогнозу */
-{const c=arena([two('brute',2,3,{step:1})],1,3,'store');const m=mkUnit('militia',2,2,1);c.u.push(m);setGrid(c);const u=c.u[0];u.focus=25;
+{const c=arena([two('brute',2,3,{step:1})],1,3,'store');const m=mkUnit('militia',2,2,1);c.u.push(m);const u=c.u[0];u.focus=25;
   foeSimC.delete(c);const hits=foeSim(c).get(u).hits;A(hits.length===1&&hits[0].sure,'прогноз: один певний удар по героєві');
   s.h.hp=999;const mh=m.hp,hp=s.h.hp;dodgeHit=()=>false;end(0.01);dodgeHit=DH0;A(m.hp===mh,'союзник героя не постраждав (без випадкової зміни цілі)');A(hp-s.h.hp===hits[0].v,'шкода героєві = прогнозу ('+(hp-s.h.hp)+'/'+hits[0].v+')');
-  const c2=arena([two('brute',5,1,{step:1})],1,5,'store');const m2=mkUnit('militia',5,3,1);c2.u.push(m2);setGrid(c2);const p2=foeSim(c2).get(c2.u[0]).plan;
+  const c2=arena([two('brute',5,1,{step:1})],1,5,'store');const m2=mkUnit('militia',5,3,1);c2.u.push(m2);const p2=foeSim(c2).get(c2.u[0]).plan;
   const al=p2.steps.find(q=>q.ally!=null);A(!!al,'герой недосяжний, союзник поруч — план «по союзнику»');const mh2=m2.hp,hh=s.h.hp=999;end(0.01);A(m2.hp<mh2&&s.h.hp===hh,'план «по союзнику» виконано саме по ньому, герой не постраждав')}
 
 /* 12. Інтелект 5 у природному бою: випадкова еліта II+ (u.el) — без створення нових еліт */
