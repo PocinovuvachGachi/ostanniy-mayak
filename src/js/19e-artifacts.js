@@ -80,7 +80,7 @@ const artiCoreAmount=(c,u)=>Math.max(0,Math.min(10,focusValue(u),focusMax(c)-foc
 function artiCoreWhy(c,u){if(!artiOn(c,'core'))return'Не споряджено.';if(!focusOpen())return'Фокус ще не відкрито.';if((c.round||0)<(c.arti.coreR||0))return`Перезарядка: ще ${c.arti.coreR-(c.round||0)} хід.`;
   if(c.ap<1)return'Потрібно 1 ОД.';if(!artiCoreTarget(c,u))return'Обери видимого ворога до 3 клітинок.';if(!artiCoreAmount(c,u))return focusValue(u)?'Твій фокус і так повний.':'У цілі немає фокусу.';return''}
 function artiCore(c){const u=selU();if(artiCoreWhy(c,u))return;const n=artiCoreAmount(c,u);c.ap-=1;c.arti.coreR=(c.round||0)+3;
-  focusAdd(u,-n);focusAdd(c,n);fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:1},150);cbLog(`Холодна грудка Мли тягне зосередження: ${E(EN[u.t].n)} −${n}, ти +${n}.`)}
+  focusAdd(u,-n);focusAdd(c,n);fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:1},150,u);cbLog(`Холодна грудка Мли тягне зосередження: ${E(EN[u.t].n)} −${n}, ти +${n}.`)}
 
 /* ---- піктограми (12×12, палітра PAL) ---- */
 Object.assign(ICO,{

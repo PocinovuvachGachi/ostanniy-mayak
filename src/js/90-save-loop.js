@@ -1,8 +1,14 @@
 /* ============ SAVE / LOOP ============ */
-function save(){s.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+let invalidBattleSave=false;
+function save(){if(invalidBattleSave)return;s.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=JSON.parse(raw),f=fresh();
   for(const k in d){if(f[k]&&typeof f[k]==='object'&&!Array.isArray(f[k])&&d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))f[k]=Object.assign(f[k],d[k]);else f[k]=d[k]}
-  s=f;if(s.cb&&!s.cb.u)s.cb=null;
+  if(f.cb)try{
+    // Фіксовані сценарії (зокрема еталон Панцирника) мають сталий розклад.
+    if(!f.cb.scenario&&f.cb.win!=='raid'&&own(ENC,f.cb.enc))f.cb.scenario=arenaScenario(ENC[f.cb.enc]);
+    validateArena(f.cb);
+  }catch(err){invalidBattleSave=true;console.error(err);return}
+  invalidBattleSave=false;s=f;
   const migratedHold=migrateMartinHold();
   zhSanitize();
   nhSanitize();
@@ -55,7 +61,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(d.chv!==2){s.chv=2;s.chs=[];s.bts={};storyCheck(true)}
   if(!d.seenK){s.seenK={};for(const tb of TABS)markSeen(tb[0])}
   if(!d.fac){s.fac={rot:(s.f.herbsDone?15:0)+(s.f.netsDone?10:0)+(s.f.crateDone?10:0)+(s.mst.olesya?10:0)+(s.f.medDone?15:0),cape:(s.f.millSafe?20:0)+(s.f.motrya?10:0)+(s.f.coveDone?12:0),sails:(s.met.marta?10:0)+Math.min(40,5*(s.saved||0)),silent:-50+(s.f.gnat?(has('sabre')?-10:30):0)}}
-  if(d.threat===undefined&&s.floors.gallery)s.threat=30;if(s.cb&&s.cb.win==='raid'){s.cb=null;s.raid=0}
+  if(d.threat===undefined&&s.floors.gallery)s.threat=30;
   if(!d.rel){s.rel={};for(const l in LOC)for(const S of LOC[l].spots)for(const A of S.acts||[])if(s.done[`${l}.${S.id}.${A.id}`])relicFor(A.fight,1)}
   if(!d.nv){s.nv={};s.nvU={};if(s.tabs.hero){for(const k of['bag','arms','grow','tal'])s.nv[k]=1;for(const k of['hero','gear','bag','arms','grow','talents','map'])s.nvU[k]=1}
     if(s.floors.gallery&&s.tabs.hero){s.nv.mla=1;s.f.mlaNote=1;s.f.siege1=1;if(!s.pages.includes('m'))s.pages.push('m')}if(s.floors.work)s.f.craft1=1}
@@ -65,12 +71,12 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(!d.rcSeen){s.rcSeen={};RCOPEN=1;for(const rc of RC)if(rcVisible(rc))s.rcSeen[rc.id]=1;RCOPEN=0}
   if(!d.seenI){s.seenI={};for(const k in s.inv)s.seenI[k]=1}
   if(!d.nv&&s.tabs.hero&&!s.h.bg)s.h.bg='old';delete s.tabs.talents;if(s.tab==='talents'){s.tab='hero';s.ht='talents'}
-  if(s.cb){if(!s.cb.map)s.cb.map=ARENA[s.cb.a].slice();setGrid(s.cb)}
-  const resolvedLocalFight=[MARTIN_RATS_WIN,SHELL_WIN].includes(s.cb?.win)&&!!s.cb.over;
+
+  const resolvedLocalFight=!!s.cb?.over;
   if(s.cb&&s.cb.over){const k=s.cb.over;s.cb.over=0;if(k==='lose')lose(false);else win(false)}
   if(d.wup&&!d.wf){for(const k in d.wup)if(d.wup[k]>=1&&WF[famOf(k)])s.wf[k]=1}delete s.wup;
   equipLoad(d);
-  if(s.cb&&s.cb.win==='raid')s.cb=null;s.raid=0;s.log=s.log.map(logOf);logIds();if(s.eq.ranged===undefined)s.eq.ranged='';
+  if(s.cb?.win!=='raid')s.raid=0;s.log=s.log.map(logOf);logIds();if(s.eq.ranged===undefined)s.eq.ranged='';
   loadKitchenOrder();loadNhOrder();loadTrapCatch();loadPk();loadAmber();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
   if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
@@ -93,7 +99,7 @@ document.addEventListener('focusin',e=>{
   }
 });
 document.addEventListener('focusout',e=>{if(e.target===tipEl)hideTip()});
-document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const el=e.target.closest&&e.target.closest('[data-tip]');if(!el)return;
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.target.closest?.('#arena-view'))return;const el=e.target.closest&&e.target.closest('[data-tip]');if(!el)return;
   if(!el.closest('button')){showTip(el,e.clientX,e.clientY);setTimeout(hideTip,4000);return}
   clearTimeout(lpT);lpF=0;const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{lpF=1;showTip(el,x,y)},450)});
 document.addEventListener('pointerup',()=>clearTimeout(lpT));

@@ -88,7 +88,7 @@ c=fight();
 const spend=()=>[c.ap,s.inv.snare].join();
 let b0=spend();c.u[0].x=6;c.u[0].y=3;act('c_snare');A(spend()===b0&&!c.u[0].snare,'далі 3 клітинок — нічого не витрачено');
 c.u[0].x=4;c.u[0].y=3;c.map=c.map.slice();const wall=c.map.findIndex((v,i)=>false);
-setGrid(c);const blockedLos=(()=>{for(let x=2;x<4;x++){const k=3*GW+x;const was=c.map[k];c.map[k]='#';setGrid(c);if(!los(c,c.hx,c.hy,4,3)){return true}c.map[k]=was;setGrid(c)}return false})();
+const blockedLos=(()=>{for(let x=2;x<4;x++){const was=c.map[3];arenaWrite(c,x,3,'#');if(!los(c,c.hx,c.hy,4,3))return true;c.map[3]=was}return false})();
 if(blockedLos){b0=spend();act('c_snare');A(spend()===b0&&!c.u[0].snare,'без лінії видимості — нічого не витрачено')}
 c=fight();c.ap=0;b0=spend();act('c_snare');A(spend()===b0&&!c.u[0].snare,'без ОД — нічого не витрачено');
 c=fight();s.belt=[];b0=spend();act('c_snare');A(spend()===b0&&!c.u[0].snare,'не на поясі — не використати');

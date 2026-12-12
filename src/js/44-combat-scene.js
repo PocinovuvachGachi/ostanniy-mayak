@@ -64,5 +64,5 @@ function arenaBuf(a,m){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].len
   for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){if(wallish(Math.floor(x/C),Math.floor(y/C)))continue;const e=Math.min(x,y,PW-1-x,PH-1-y)-(ind?C:0),R=(ind?14:12)*q;if(e>=R)continue;const f=Math.max(0,1-Math.max(0,e)/R)*(ind?.8:.7);
     if(bay(x,y)<f)pset(b,x,y,arDk(pget(b,x,y),f>.75?2:1))}
   if(ind)b.ng=1;else b.k=SK;return b}
-const arenaURL=c=>{const m=(c&&c.map)||ARENA[c.a];return pxURL('ar3:'+c.a+':'+m.join('/'),()=>arenaBuf(c.a,m))};
+const arenaURL=c=>{const m=c.map;return pxURL('ar3:'+c.a+':'+m.join('/'),()=>arenaBuf(c.a,m))};
 const arenaIn=a=>!!(ARK[a]&&ARK[a].in);

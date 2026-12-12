@@ -1,0 +1,55 @@
+/* Координати бою — від нуля. Поза полем сусідство бачить скелю. */
+const gridSize=c=>({w:c.map[0].length,h:c.map.length});
+const inBounds=(c,x,y)=>Number.isSafeInteger(x)&&Number.isSafeInteger(y)&&x>=0&&y>=0&&y<c.map.length&&x<c.map[0].length;
+const tileAt=(c,x,y)=>inBounds(c,x,y)?c.map[y][x]:'#';
+function arenaWrite(c,x,y,t){
+  if(!inBounds(c,x,y)||!arenaRow(t)||t.length!==1)throw RangeError('Клітинка поза картою');
+  c.map[y]=c.map[y].slice(0,x)+t+c.map[y].slice(x+1);
+}
+const arenaRow=r=>typeof r==='string'&&/^[.~f+#E]+$/.test(r);
+function validateArena(c){
+  if(!Array.isArray(c.map)||!c.map.length||!c.map.every(r=>arenaRow(r)&&r.length===c.map[0].length))
+    throw Error('Некоректна карта бою');
+  const check=(x,y)=>{if(!inBounds(c,x,y))throw RangeError('Координати арени '+x+','+y)};
+  check(c.hx,c.hy);
+  for(const u of c.u){if(!own(EN,u.t))throw Error('Невідомий учасник '+u.t);check(u.x,u.y)}
+  for(const p of [...c.traps,...c.fire])check(p.x,p.y);
+  for(const [round,wave] of c.scenario.waves){
+    if(!Number.isSafeInteger(round)||round<1)throw Error('Невідома хвиля');
+    for(const [t,x,y] of wave){if(!own(EN,t))throw Error('Невідоме підкріплення');check(x,y)}
+  }
+  for(const e of c.fx||[]){
+    if(e.x!=null)check(e.x,e.y);
+    if(e.x0!=null){check(e.x0,e.y0);check(e.x1,e.y1)}
+    for(const p of e.p||[])check(...p);
+  }
+}
+// Єдиний постачальник розкладки цього етапу. Порядок e визначає зустріч.
+function arenaScenario(enc){
+  return {tide:!!enc.tide,waves:JSON.parse(JSON.stringify(enc.waves||[]))};
+}
+function fixedLayout(enc){
+  return {a:enc.a,map:ARENA[enc.a],h:enc.h.slice(),positions:enc.e.map(([,x,y])=>[x,y]),
+    palis:enc.palis||[],traps:enc.traps||[],scenario:arenaScenario(enc)};
+}
+// Діагностика даних окрема від структури. Чинні винятки зафіксовано тестами.
+function arenaConflicts(c){
+  const occupied=new Set(),issues=[];
+  for(const {t,x,y} of [{t:'hero',x:c.hx,y:c.hy},...c.u]){
+    const key=x+','+y,tile=tileAt(c,x,y);
+    if(solid(tile)||occupied.has(key))issues.push([t,x,y,occupied.has(key)?'occupied':tile]);
+    occupied.add(key);
+  }
+  return issues;
+}
+function prepareArena(enc,provided){
+  const layout=provided||fixedLayout(enc);
+  const {a,map,h:[hx,hy],positions,palis,traps,scenario}=layout;
+  if(positions.length!==enc.e.length)throw Error('Неповна розкладка');
+  const e=enc.e.map(([t,,, ...rest],i)=>[t,...positions[i],...rest]);
+  const c={map,hx,hy,scenario,u:e.map(([t,x,y])=>({t,x,y})),fire:[],traps:traps.map(([x,y])=>({x,y}))};
+  validateArena(c);
+  for(const [x,y] of palis)if(!inBounds(c,x,y))throw RangeError('Частокіл поза картою');
+  if(provided&&arenaConflicts(c).length)throw Error('Конфлікт стартових позицій');
+  return {...enc,a,map:map.slice(),h:[hx,hy],e,palis,traps,scenario};
+}

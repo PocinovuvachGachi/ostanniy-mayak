@@ -9,7 +9,7 @@ function base(){s=fresh();s.f.crab1=1;s.f.looked=1;s.tabs.hero=1;s.floors.work=1
 function arena(t='crab',hp=500,enc='rats'){
   s.dlg=[];startFight(enc,'test');const c=s.cb;
   c.map=['.........','.........','.........','.........','.........'];c.hx=1;c.hy=2;
-  c.u=[mkUnit(t,2,2,1)];c.u[0].hp=c.u[0].max=hp;c.sel=0;setGrid(c);beltStart(c);return [c,c.u[0]];
+  c.u=[mkUnit(t,2,2,1)];c.u[0].hp=c.u[0].max=hp;c.sel=0;beltStart(c);return [c,c.u[0]];
 }
 const setA=(o)=>{for(const k in o)s.h.a[k]=o[k]};
 
@@ -179,14 +179,14 @@ s.cb=null;[c,u]=arena('crab',500);c.smPend=0;c.guard=c.guard0=12;c.guardSh=0;Mat
 A(c.smPend===0&&c.guard<12,'стійка без щита — без майстерності щита');c.guard=c.guard0=12;c.guardSh=4;c.shAcc=0;u.step=0;Math.random=()=>.0;enemyAct(c,u);Math.random=RND0;
 A(c.smPend===1&&c.shAcc>=1,'частка щита накопичилася до 1 — +1, раз за удар');
 base();setA({str:6});giveI('harpoon');act('equip','harpoon');s.wm={pole:380};[c,u]=arena('rat',500);
-const eel=mkUnit('eel',4,2,1);eel.hp=eel.max=500;eel.focus=15;c.u=[eel];c.sel=0;c.map=['.........','.........','.........','.........','.........'];setGrid(c);
+const eel=mkUnit('eel',4,2,1);eel.hp=eel.max=500;eel.focus=15;c.u=[eel];c.sel=0;c.map=['.........','.........','.........','.........','.........'];
 Math.random=()=>.0;c.ap=9;c.cds={};act('c_ab','pull');Math.random=RND0;A(eel.x===4&&focusValue(eel)===5,'линва не тягне важкого вугра, лише збиває зосередження');
 base();setA({str:6});giveI('spear');act('equip','spear');s.wm={pole:380};[c,u]=arena('rat',500);
-const t1=mkUnit('rat',3,3,1),t2=mkUnit('rat',4,4,1),t3=mkUnit('rat',4,3,1);for(const x of[t1,t2,t3])x.hp=x.max=500;c.u=[t1,t2,t3];c.hx=1;c.hy=2;c.sel=0;setGrid(c);
+const t1=mkUnit('rat',3,3,1),t2=mkUnit('rat',4,4,1),t3=mkUnit('rat',4,3,1);for(const x of[t1,t2,t3])x.hp=x.max=500;c.u=[t1,t2,t3];c.hx=1;c.hy=2;c.sel=0;
 Math.random=()=>.0;c.ap=9;act('c_ab','f_pierce');Math.random=RND0;A(t2.hp===500&&t3.hp===500&&t1.hp<500,'ціль не на прямій — позаду нікого не прошиває');
-s.cb=null;[c,u]=arena('rat',500);c.map=['.........','.........','....#....','.........','.........'];const a1=mkUnit('rat',3,2,1),a2=mkUnit('rat',5,2,1);a1.hp=a1.max=a2.hp=a2.max=500;c.u=[a1,a2];c.sel=0;setGrid(c);
+s.cb=null;[c,u]=arena('rat',500);c.map=['.........','.........','....#....','.........','.........'];const a1=mkUnit('rat',3,2,1),a2=mkUnit('rat',5,2,1);a1.hp=a1.max=a2.hp=a2.max=500;c.u=[a1,a2];c.sel=0;
 Math.random=()=>.0;c.ap=9;act('c_ab','f_pierce');Math.random=RND0;A(a2.hp===500,'скеля за ціллю зупиняє прошивання');
-s.cb=null;[c,u]=arena('rat',500);const b1=mkUnit('rat',2,2,1),b2=mkUnit('rat',3,2,1);b1.hp=b1.max=b2.hp=b2.max=500;c.u=[b1,b2];c.sel=0;setGrid(c);
+s.cb=null;[c,u]=arena('rat',500);const b1=mkUnit('rat',2,2,1),b2=mkUnit('rat',3,2,1);b1.hp=b1.max=b2.hp=b2.max=500;c.u=[b1,b2];c.sel=0;
 Math.random=()=>.0;c.ap=9;act('c_ab','f_pierce');Math.random=RND0;A(b2.hp<500,'на прямій без перешкоди — прошиває');
 base();giveI('oar');giveI('sling');act('equip','sling');act('equip','oar');s.h.ft.aimed=1;s.h.ft.whirl=1;[c,u]=arena('rat',500);
 A(!abOk('aimed',u)&&/дальня зброя в руках/.test(abWhy('aimed',u)),'постріл із неактивною пращею недоступний і пояснено');

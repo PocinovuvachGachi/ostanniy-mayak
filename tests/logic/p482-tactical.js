@@ -10,7 +10,7 @@ function arena(){
   c.map=['.......','.......','.......'];
   c.hx=1;c.hy=1;c.u=[mkUnit('crab',2,1,1)];c.sel=0;
   c.u[0].hp=c.u[0].max=500;
-  setGrid(c);
+
   return [c,c.u[0]];
 }
 s=fresh();
@@ -112,7 +112,7 @@ A(u.focus===3,'ворог накопичує фокус після промах�
 
 [c,u]=arena();
 c.map=['..#....','..#....','..#....'];
-c.hx=1;c.hy=1;c.u=[mkUnit('harpooner',4,1,1)];u=c.u[0];setGrid(c);
+c.hx=1;c.hy=1;c.u=[mkUnit('harpooner',4,1,1)];u=c.u[0];
 u.pin=1;
 A(cbThreat(c)===0,'укриття блокує стрільця');
 u.t='scout';u.step=0;u.focus=20;
