@@ -82,7 +82,10 @@ module.exports=async(page,A)=>{
       continue;
     }
     if(kind==='pan'){
+      // Палець зупиняється перед відпусканням. Без цього миттєвий відрив у русі Chromium трактує як fling, а наступний tap,
+      // що його гасить, не породжує click зовсім (5 з 15 прогонів; з утриманням — 0 з 15). Гра в цьому випадку click не отримує.
       await touch('touchStart',[mx,my]);await touch('touchMove',[mx+28,my+12]);
+      await p.waitForTimeout(80);await touch('touchMove',[mx+28,my+12]);await p.waitForTimeout(80);
     }else{
       await touch('touchStart',[mx-36,my],[mx+36,my]);await touch('touchMove',[mx-45,my],[mx+45,my]);
     }
@@ -96,8 +99,19 @@ module.exports=async(page,A)=>{
       const b=document.elementFromPoint(x,y).closest('[data-i]'),q=b.getBoundingClientRect();
       return [q.x+q.width/2,q.y+q.height/2,b.dataset.i];
     });
+    // Діагностика нестабільного збою в PR CI e2ab1f1: журнал вводу від tap до перевірки. При збої — той самий знімок
+    // ще раз через 500 мс, щоб відрізнити запізнілий click від заблокованого чи втраченого. Асерт лишається негайним.
+    await p.evaluate(()=>{const L=window.__tapLog=[],t0=performance.now(),T=()=>Math.round(performance.now()-t0);window.__g=$('gwrap');
+      const k=e=>e?.closest?.('[data-i]')?.dataset.i||e?.id||e?.tagName||'?';
+      for(const ev of ['pointerdown','pointerup','pointercancel','lostpointercapture','gotpointercapture','touchstart','touchend','touchcancel','click','contextmenu'])
+        document.addEventListener(ev,e=>L.push([T(),ev,k(e.target),e.pointerType||'',e.detail??'',Math.round(e.timeStamp)]),true);
+      document.addEventListener('click',e=>L.push([T(),'click-bubble',k(e.target),e.defaultPrevented]));
+      window.__dirtyAt=dirty;});
     await p.touchscreen.tap(cell[0],cell[1]);
-    A(await p.evaluate(id=>actions.length===1&&actions[0]===id,cell[2]),'перший tap після '+kind);
+    const snap=()=>p.evaluate(()=>({actions:[...actions],log:window.__tapLog,v:{...arenaCamera.v},fxLeft:fxBusy-Date.now(),dirty,sameG:window.__g===$('gwrap'),tip:!!tipEl}));
+    const s0=await snap(),okTap=s0.actions.length===1&&s0.actions[0]===cell[2];
+    A(okTap,'перший tap після '+kind);
+    if(!okTap){await p.waitForTimeout(500);console.log('DIAG tap-after-'+kind,JSON.stringify({cell,now:s0,later:await snap()}))}
   }
   await p.close();
 };
