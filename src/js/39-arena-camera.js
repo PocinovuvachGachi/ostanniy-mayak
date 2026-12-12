@@ -10,9 +10,9 @@ function cameraCell(c,v,x,y){
   return inBounds(c,i,j)?i+','+j:null;
 }
 function mountCamera(c){
-  const old=arenaCamera;
+  const old=arenaCamera,box=c&&$('arena-view');
+  if(old&&old.c===c&&old.box===box)return;
   old?.dispose();arenaCamera=null;
-  const box=$('arena-view');
   if(!c||!box?.addEventListener)return;
   const world=$('gwrap'),panel=box.closest('.tac'),tools=panel.querySelector('.cam-tools');
   const {w,h}=gridSize(c),v=old?.c===c?old.v:{mode:'auto'};
@@ -20,12 +20,27 @@ function mountCamera(c){
   const on=(el,t,f,options={})=>el.addEventListener(t,f,{...options,signal:ctl.signal});
   let raf=0,hold=0,start=null,pinch=null,blocked=false,allow=null,drag=false;
   const limit=(off,n,size)=>n<=size?(size-n)/2:clamp(off,size-n,0);
+  const transform=()=>`translate(${v.x}px,${v.y}px) scale(${v.p/48})`;
+  // CSS інтерполює зсув і масштаб. На початку вводу підхоплюємо
+  // показаний кадр, у тому числі коли наступний ще чекає в rAF.
+  let following=false;
+  function freeze(){
+    if(!following)return;
+    following=false;
+    cancelAnimationFrame(raf);
+    const css=getComputedStyle(world).transform;
+    const m=css==='none'?new DOMMatrixReadOnly():new DOMMatrixReadOnly(css);
+    v.x=m.e;v.y=m.f;v.p=48*m.a;
+    world.style.transition='none';
+    world.style.transform=transform();
+  }
   function paint(smooth=false){
+    following=smooth&&!RM();
     v.x=limit(v.x,w*v.p,v.a);v.y=limit(v.y,h*v.p,v.b);
     cancelAnimationFrame(raf);
     raf=requestAnimationFrame(()=>{
-      world.style.transition=smooth&&!RM()?'transform 150ms ease-out':'none';
-      world.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.p/48})`;
+      world.style.transition=following?'transform 150ms ease-out':'none';
+      world.style.transform=transform();
     });
   }
   function frame(x,y,p,smooth=false){
@@ -67,6 +82,7 @@ function mountCamera(c){
   }
   const arrows={left:[1,0],right:[-1,0],up:[0,1],down:[0,-1]};
   function command(id){
+    freeze();
     if(id==='hero'){v.mode='auto';frame(c.hx,c.hy,48)}
     else if(id==='fit'){v.mode='fit';frame(0,0,v.fit)}
     else if(arrows[id]){const [x,y]=arrows[id];pan(x*v.p,y*v.p)}
@@ -82,7 +98,7 @@ function mountCamera(c){
   const local=e=>{const r=box.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   on(box,'wheel',e=>{
     if(!box.contains(document.activeElement)||e.ctrlKey||e.metaKey||!e.deltaY)return;
-    e.preventDefault();zoom(v.p*(e.deltaY<0?1.25:.8),...local(e));
+    e.preventDefault();freeze();zoom(v.p*(e.deltaY<0?1.25:.8),...local(e));
   },{passive:false});
   function fingers(){
     const [[x,y],[X,Y]]=points.values();
@@ -91,6 +107,7 @@ function mountCamera(c){
   function block(){clearTimeout(hold);blocked=true;hideTip()}
   on(box,'pointerdown',e=>{
     if(e.button!==0)return;
+    freeze();
     const [x,y]=local(e),cell=e.target.closest('[data-a="c_cell"]');
     (cell||box).setPointerCapture(e.pointerId);
     points.set(e.pointerId,[x,y]);allow=null;
@@ -140,6 +157,7 @@ function mountCamera(c){
   }
   on(box,'keydown',e=>{
     if(!e.key.startsWith('Arrow')||e.shiftKey||!e.target.dataset.i)return;
+    freeze();
     const [x,y]=e.target.dataset.i.split(',').map(Number),[dx,dy]=arrows[e.key.slice(5).toLowerCase()];
     const next=world.querySelector(`[data-i="${x-dx},${y-dy}"]`);
     e.stopPropagation();e.preventDefault();
@@ -164,7 +182,7 @@ function mountCamera(c){
   const ro=new ResizeObserver(resize);ro.observe(box);
   resize();paint();
   if(v.mode==='auto'&&(!c.fx?.length||RM())&&outside(c.hx,c.hy,0))frame(c.hx,c.hy,v.p);
-  arenaCamera={v,c,follow,dispose(){
+  arenaCamera={v,c,box,follow,dispose(){
     cancel();ro.disconnect();ctl.abort();cancelAnimationFrame(raf);timers.forEach(clearTimeout);
   }};
 }

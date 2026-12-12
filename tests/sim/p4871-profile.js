@@ -28,9 +28,23 @@ async function profile(){
     if(typeof setGrid==='function')setGrid(c);
     foePlanAll(c);
     function draw(){box.innerHTML=rCombat();return box.offsetHeight}
+    // Старий вимір з повною заміною DOM лишаємо. Додатково виконуємо
+    // фактичний шлях оновлення з перемиканням панелі та без змін.
+    const live=$('main');
+    function update(){
+      if(typeof commitCombat==='function')commitCombat(live,combatParts());
+      else live.innerHTML=rCombat();
+      if(typeof mountCamera==='function')mountCamera(c);
+      return live.offsetHeight;
+    }
     output[a]={units:c.u.length,path:measure(()=>costMap(c,c.hx,c.hy,'walk'),20),
       cached:measure(()=>cbForecast(c),20),forecast:measure(()=>{foeSimC.delete(c);cbForecast(c)},10),
       render:measure(draw,1),cold:measure(()=>{for(const key in PXC)if(key.startsWith('ar3:'))delete PXC[key];draw()},1)};
+    box.innerHTML='';
+    output[a].menu=measure(()=>{c.menu=c.menu?'':'Хід';update()},1);
+    output[a].same=measure(update,1);
+    if(typeof mountCamera==='function')mountCamera(null);
+    live.innerHTML='';
   }
   box.remove();
   return output;

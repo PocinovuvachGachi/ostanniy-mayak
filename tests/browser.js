@@ -3321,7 +3321,7 @@ async function secrets(page) {
 
 }
 
-const suites = {camera:async page=>{await require('./browser/p4871.js')(page,A)},settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)}};
+const suites = {camera:async page=>{await require('./browser/p4871.js')(page,A);await require('./browser/p4871-review.js')(page,A)},settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

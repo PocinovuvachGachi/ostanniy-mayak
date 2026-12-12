@@ -98,7 +98,7 @@ function shellEnemyAct(c,u,k,v,near,strike,hurtHero){
     cbLog('Панцирник ховається в панцир. Позначені клітини накриє сильний удар наприкінці наступного ходу.');
   }else if(k==='shellSweep'){
     const [x,y]=u.shellTarget;
-    fxP({t:'boom',x,y,r:1},200);
+    fxP({t:'boom',x,y,r:1},200,u);
     if(shellZoneHas(u,c.hx,c.hy))cbLog('Сильний удар Панцирника: −'+hurtHero(v)+' здоров’я.');
     else cbLog('Панцирник б’є в позначену зону. Ти поза нею.');
     delete u.shellTarget;u.shellPhase='open';
