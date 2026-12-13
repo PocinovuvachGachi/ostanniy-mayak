@@ -2030,8 +2030,13 @@ async function coast(page) {
     const beam=deck.locator('[data-sk="deck-beam"]');
     const beamBefore=await beam.getAttribute('style');
     await install.focus();await p.keyboard.press('Enter');
-    A(await pull.evaluate(e=>e===document.activeElement)&&await checkPoints(deck)
-      &&await deck.locator('[data-sk="deck-rope"]').count()===1,'фокус, натягнута линва та точки після монтажу · '+width);
+    {// Діагностика (#228): яка з трьох умов не виконалась і що перекриває точку.
+      const focused=await pull.evaluate(e=>e===document.activeElement),points=await checkPoints(deck),rope=await deck.locator('[data-sk="deck-rope"]').count();
+      const why=focused&&points&&rope===1?'':' ['+[focused?'':'фокус: '+await p.evaluate(()=>{const a=document.activeElement;return a?a.tagName+'.'+a.className+' '+(a.dataset.a||'')+':'+(a.dataset.i||''):'немає'}),
+        points?'':'точки: '+await deck.evaluate(e=>[...e.querySelectorAll('button[data-a]')].map(b=>{b.scrollIntoView({block:'nearest',inline:'center'});const r=b.getBoundingClientRect(),f=e.getBoundingClientRect(),o=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+          return r.left>=f.left&&r.right<=f.right&&b.contains(o)?'':(b.dataset.i||b.dataset.a)+'→'+(o?o.tagName+'#'+o.id+'.'+String(o.className).slice(0,40):'null')+' '+[r.left,r.right,f.left,f.right].map(Math.round)}).filter(Boolean).join('; ')),
+        rope===1?'':'линва: '+rope].filter(Boolean).join(' | ')+']';
+      A(focused&&points&&rope===1,'фокус, натягнута линва та точки після монтажу · '+width+why)}
     await p.reload();await deck.waitFor();
     A(await deck.locator('[data-sk="deck-rope"]').count()===1&&await p.evaluate(()=>s.portableWinch.mountedAt==='deck:mount'),
       'монтаж збережено після reload · '+width);
