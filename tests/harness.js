@@ -16,6 +16,10 @@ const ctx={els,console,Math:M,JSON,Date:FD,String,Object,Array,Number,Infinity,
  localStorage:{getItem:()=>null,setItem(){}},setInterval:()=>0,
  /* симулятор живого гравця пересуває годинник на реальні секунди */
  __adv:ms=>{fakeNow+=ms},
+ /* справжній час для профілювання (не впливає на логіку гри) */
+ __perf:()=>performance.now(),
+ /* незалежні перевірки з tests/logic/lib */
+ __req:p=>require(p),
  /* сценарні тести не чекають пауз між відкриттями (симулятор темпу вмикає їх: NOGAP=0) */
  NOGAP:1};
 vm.createContext(ctx);

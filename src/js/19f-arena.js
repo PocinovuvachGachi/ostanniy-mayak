@@ -53,3 +53,5 @@ function prepareArena(enc,provided){
   if(provided&&arenaConflicts(c).length)throw Error('Конфлікт стартових позицій');
   return {...enc,a,map:map.slice(),h:[hx,hy],e,palis,traps,scenario};
 }
+// Край поля з клітинкою виходу — для підказки «Втекти» (фіксовані арени: завжди лівий).
+function arenaExitEdge(c){const{w,h}=gridSize(c);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(c.map[y][x]==='E')return x===0?'лівому':x===w-1?'правому':y===0?'верхньому':y===h-1?'нижньому':'лівому';return'лівому'}

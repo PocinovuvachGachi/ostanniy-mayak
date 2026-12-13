@@ -613,7 +613,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   G.push(['Герой',gh]);
   const ex=tileAt(c,c.hx,c.hy)==='E';
   const endButton=ib('c_end','',{ic:'a_end',ok:!c.over,cls:'endt',txt:'Кінець ходу',lab:'Завершити хід',tip:tip('Завершити хід',0,['Вороги діють, після чого твої ОД відновлюються.'],'')});
-  const fleeButton=ib('c_flee','',{ic:'a_flee',ok:!c.boss&&ex,lab:'Втекти',tip:tip('Втекти з бою',0,[c.win==='raid'?'Нападники розтягнуть частину припасів.':c.win===MARTIN_RATS_WIN&&s.localZone==='hold'?'Повернешся на палубу.':'Повернешся до маяка без здобичі.'],c.boss?'З цього бою не втекти.':!ex?'Стань на клітинку виходу: стрілка на лівому краю поля.':'')});
+  const fleeButton=ib('c_flee','',{ic:'a_flee',ok:!c.boss&&ex,lab:'Втекти',tip:tip('Втекти з бою',0,[c.win==='raid'?'Нападники розтягнуть частину припасів.':c.win===MARTIN_RATS_WIN&&s.localZone==='hold'?'Повернешся на палубу.':'Повернешся до маяка без здобичі.'],c.boss?'З цього бою не втекти.':!ex?`Стань на клітинку виходу: стрілка на ${arenaExitEdge(c)} краю поля.`:'')});
   const gt=ib('c_leg','',{ic:'a_leg',ok:true,on:!!s.legOpen,lab:'Як читати поле бою',tip:tip('Як читати поле бою',0,[s.legOpen?'Сховати пояснення під полем.':'Показати під полем, що означають лінії, щити й клітинки.'],'')});
   G.push(['Хід',gt]);
   const menus=G.slice(1).filter(g=>g[1]);

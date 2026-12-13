@@ -18,6 +18,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   grotSanitize();
   medSanitize();
   shellCombatSanitize();
+  arenaSanitize();
   if(!s.will||typeof s.will!=='object'||Array.isArray(s.will))s.will=null;
   tacticalProgress();
   if(s.cb)loadCombatFocus(s.cb);
