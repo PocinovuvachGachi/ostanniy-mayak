@@ -115,25 +115,25 @@ function shoveSquare(c,u){
   return canStand(c,x,y,EN[u.t].swim?'swim':'walk')&&!unitAt(c,x,y)?[x,y]:null;
 }
 function canVault(c,x,y){
-  if(gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
+  if(!inBounds(c,x,y)||gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
   const mx=(x+c.hx)/2,my=(y+c.hy)/2;
-  return Number.isInteger(mx)&&Number.isInteger(my)&&tileAt(c.a,mx,my)==='+'&&!unitAt(c,mx,my);
+  return Number.isInteger(mx)&&Number.isInteger(my)&&tileAt(c,mx,my)==='+'&&!unitAt(c,mx,my);
 }
 
 // DEX7 акробатика: стрибок через сусіднє низьке укриття або видимого ворога на вільну клітинку за ним.
 function canLeap(c,x,y){
-  if(gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
+  if(!inBounds(c,x,y)||gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
   const mx=(x+c.hx)/2,my=(y+c.hy)/2;
   if(!Number.isInteger(mx)||!Number.isInteger(my))return false;
   const mid=unitAt(c,mx,my);
-  return tileAt(c.a,mx,my)==='+'||!!mid&&mid.hp>0&&!mid.hid&&!EN[mid.t].ally&&!EN[mid.t].struct;
+  return tileAt(c,mx,my)==='+'||!!mid&&mid.hp>0&&!mid.hid&&!EN[mid.t].ally&&!EN[mid.t].struct;
 }
 // CON7 фізична стійкість: отрута пече на 1 замість 2.
 const poisonTick=()=>trainedThreshold('con',7)?1:2;
 // PER7 передбачення: на початку ходу героя засідки в межах 3 клітинок помічено заздалегідь.
 function foresight(c){
   if(!trainedThreshold('per',7))return;
-  for(const u of c.u)if(u.hp>0&&u.hid&&dist(u.x,u.y,c.hx,c.hy)<=3){u.hid=0;cbLog(`Ти помічаєш засідку: ${E(EN[u.t].n)}.`);fxP({t:'appear',x:u.x,y:u.y},140)}
+  for(const u of c.u)if(u.hp>0&&u.hid&&dist(u.x,u.y,c.hx,c.hy)<=3){u.hid=0;cbLog(`Ти помічаєш засідку: ${E(EN[u.t].n)}.`);fxP({t:'appear',x:u.x,y:u.y},140,u)}
 }
 function practiceLesson(id){
   if(!Object.hasOwn(HERO_STANCES,id)||!zinoviiCardContext()||!localCanAct()||s.dlg.length||!HERO_STANCES[id].open())return;

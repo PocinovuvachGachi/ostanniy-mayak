@@ -24,7 +24,7 @@ async function settlement(page) {
     A((await p.locator('#dlg h2').innerText())==='Жарина','повторне читання уроку');
     await p.close();
   }
-  
+
   // Зиновій у дворі й на кухні. На телефоні є також справжня touch-активація.
   for(const width of [390,1280]){
     const mobile=width===390,p=await page(width,900,{hasTouch:mobile});
@@ -1279,10 +1279,29 @@ async function exploration(page) {
       const path=await p.evaluate(()=>{const k=r=>r.join(''),D={'000':[]},Q=[[0,0,0]];while(Q.length){const r=Q.shift();for(let i=0;i<3;i++)for(const d of[1,-1]){const n=klStep(r,i,d);if(!(k(n) in D)){D[k(n)]=[...D[k(r)],i+':'+(d>0?'cw':'ccw')];Q.push(n)}}}return D['231']});
       for(const st of path)await hit(p.locator(`#main [data-a="klTurn"][data-i="${st}"]`));
       A(await rings()==='231'&&await p.evaluate(()=>!s.localProgress.hall.open),'кільця на хвилі, зірці й вогні — засувка чекає перевірки'+tag);
+      // Діагностика (рев'ю #224): журнал подій від натискання «Перевірити засувку» до перевірки. Пише лише в window.__klDiag,
+      // стану гри не змінює; при першому ж збої друкує знімок, щоб причину було видно без повторного прогону.
+      await p.evaluate(()=>{const L=window.__klDiag=[],t0=performance.now(),T=()=>Math.round(performance.now()-t0),
+        k=e=>!e||e===document.body?'body':e.dataset?.a?e.dataset.a+':'+(e.dataset.i||''):e.id||e.tagName;
+        const wrap=n=>{const f=window[n];window[n]=function(...a){L.push([T(),n,n==='act'?a.join(':'):'',k(document.activeElement),JN.focus||'',s.dlg.length]);return f.apply(this,a)}};
+        for(const n of ['render','jnRestore','act'])wrap(n);
+        for(const ev of ['focusin','focusout'])document.addEventListener(ev,e=>L.push([T(),ev,k(e.target),k(e.relatedTarget)]),true);
+        for(const ev of ['pointerdown','pointerup','pointercancel','touchstart','touchend','mousedown','click'])document.addEventListener(ev,e=>L.push([T(),ev,k(e.target.closest?.('[data-a]')||e.target)]),true)});
       await hit(p.locator('#main [data-a="klCheck"]'));
       A(await p.evaluate(()=>s.localProgress.hall.open===1&&s.mom.filter(m=>m.ref==='zone:keeper').length===1),'прохід відкрито, запис у літописі один'+tag);
       await calm();
-      A(!await p.locator('#main .kl').count()&&await onTop('zone:enter:keeper')==='ok'&&await foc()==='zoneEnter:keeper','механізм більше не керується; прохід у сцені, фокус на вході'+tag);
+      {const klN=await p.locator('#main .kl').count(),top=await onTop('zone:enter:keeper'),fc=await foc();
+        A(!klN,'механізм більше не керується (.kl: '+klN+')'+tag);
+        A(top==='ok','прохід у сцені, вхід не перекрито ('+top+')'+tag);
+        A(fc==='zoneEnter:keeper','фокус на вході ('+fc+')'+tag);
+        if(klN||top!=='ok'||fc!=='zoneEnter:keeper')console.log('DIAG kl-open'+tag,JSON.stringify(await p.evaluate(()=>{
+          const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();return[r.left,r.top,r.width,r.height].map(Math.round)},ae=document.activeElement;
+          return{loc:localCurrent(),tab:s.tab,popB,dlg:s.dlg.length,JNfocus:JN.focus,dirty,ptr,scroll:[scrollX,scrollY,innerWidth,innerHeight],
+            active:ae&&ae!==document.body?{a:ae.dataset?.a,i:ae.dataset?.i,id:ae.id,tag:ae.tagName,conn:ae.isConnected,vis:ae.offsetParent!==null,r:R(ae)}:'body',
+            toastHidden:getComputedStyle(document.getElementById('toast')).display==='none',
+            toasts:[...document.querySelectorAll('#toast .tst')].map(e=>({c:e.className,r:R(e)})),
+            enters:[...document.querySelectorAll('[data-a="zoneEnter"]')].map(e=>({i:e.dataset.i,k:e.dataset.k,in:e.closest('#stage')?'stage':e.closest('#main')?'main':'?',vis:e.offsetParent!==null,r:R(e)})),
+            log:window.__klDiag}})))}
       await hit(p.locator('#main [data-a="zoneEnter"][data-i="keeper"]'));
       A(await p.evaluate(()=>localCurrent()==='keeper'),'поріг за стіною'+tag);
       await hit(p.locator('#main [data-a="zoneAct"][data-i="keeper:door"]'));
@@ -1655,15 +1674,19 @@ async function exploration(page) {
     await p.evaluate(()=>{giveI('broth');giveI('breakfast');s.h.fx={catch:{left:3,w:3,p:1},salvage:{left:3,w:3,p:1}};s.tab='hero';s.ht='bag';render()});
     A(!await p.evaluate(()=>s.belt.includes('broth'))&&(await p.locator('#main').innerText()).includes('Бракує ситості'),'страва без лікування не в поясі, причину видно · '+width);
     await p.evaluate(()=>{s.h.fx={};render()});
-    const use=p.locator('#main [data-a="use"][data-i="broth"]');await use.focus();await p.keyboard.press('Enter');
-    A(await p.evaluate(()=>s.h.fx.guard?.p===6&&!has('broth')&&s.h.hp===maxHP()),'бульйон з’їдено за повного HP · '+width);
+    const use=p.locator('#main [data-a="use"][data-i="broth"]');await use.focus();
+    const brothFoc=await p.evaluate(()=>{const e=document.activeElement;return [e?.dataset?.a+':'+e?.dataset?.i,e?.isConnected]});
+    await p.keyboard.press('Enter');
+    // Діагностика (рев'ю #224): при збої видно, чи кнопка мала фокус, чи страву з'їдено і що з HP.
+    {const st=await p.evaluate(()=>({guard:s.h.fx.guard||null,broth:has('broth'),hp:s.h.hp,max:maxHP(),ae:document.activeElement?.dataset?.a||document.activeElement?.tagName,dlg:s.dlg.length}));
+      A(st.guard?.p===6&&!st.broth&&st.hp===st.max,'бульйон з’їдено за повного HP · '+width+' '+JSON.stringify({...st,before:brothFoc}))}
     A((await p.locator('#top').innerText()).length>0,'верхня панель малюється з бонусом · '+width);
     await p.evaluate(()=>{s.f.rod=1;s.tab='shore';s.tideEpoch=Date.now()-599600;while(s.dlg.length)act('dlgok');render()});await p.waitForTimeout(300);await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});
     const salt=p.locator('#stage [data-k="saltwort"]');
     A(await salt.count()===1&&await p.locator('#main [data-a="saltwort"]').count()===1,'солонець на відпливі — у сцені й у списку дій · '+width);
     await salt.click();A(await p.evaluate(()=>s.inv.saltwort===1&&saltCycle()===null),'солонець зірвано раз за відплив · '+width);
     await p.evaluate(()=>{s.h.fx={step:{left:1,w:2,p:1}};startFight('rats','x');render()});
-    A(await p.evaluate(()=>{const c=s.cb,D=heroMoveMap(c),raw=costMap(c,c.hx,c.hy,'walk');for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(raw[y][x]===c.ap+1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y))return D[y][x]===c.ap&&!!document.querySelector(`#main [data-a="c_cell"][data-i="${x},${y}"].re`);return true}),'клітинка за знижкою першого кроку підсвічена · '+width);
+    A(await p.evaluate(()=>{const c=s.cb,D=heroMoveMap(c),raw=costMap(c,c.hx,c.hy,'walk');for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++)if(raw[y][x]===c.ap+1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y))return D[y][x]===c.ap&&!!document.querySelector(`#main [data-a="c_cell"][data-i="${x},${y}"].re`);return true}),'клітинка за знижкою першого кроку підсвічена · '+width);
     await p.evaluate(()=>{s.cb.shield=6;s.cb.aim=10;render()});await p.waitForTimeout(300);
     const cbf=p.locator('#top .cb-food');
     A(await cbf.count()===1&&(await cbf.innerText()).includes('захист 6')&&(await cbf.innerText()).includes('легкий крок')&&(await cbf.innerText()).includes('+10%'),'бойовий рядок страв · '+width);
@@ -3321,7 +3344,7 @@ async function secrets(page) {
 
 }
 
-const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)}};
+const suites = {camera:async page=>{await require('./browser/p4871.js')(page,A);await require('./browser/p4871-review.js')(page,A)},settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

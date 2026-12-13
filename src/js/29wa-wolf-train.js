@@ -38,15 +38,15 @@ function wolfAct(c,u){const foes=alive(c).filter(v=>!v.hid);if(!foes.length)retu
   if(!tg&&wHas('guard')&&c.win==='raid')tg=foes.find(v=>v.role==='thief')||null;
   if(!tg)tg=foes.reduce((a,b)=>dist(u.x,u.y,a.x,a.y)<=dist(u.x,u.y,b.x,b.y)?a:b);
   if(dist(u.x,u.y,tg.x,tg.y)>1)moveTo(c,u,tg.x,tg.y);if(dist(u.x,u.y,tg.x,tg.y)>1)return;wolfBite(c,u,tg)}
-function wolfBite(c,u,tg){fxP({t:'bump',x0:u.x,y0:u.y,x1:tg.x,y1:tg.y},110);if(Math.random()<.2){cbLog(`${u.nm} хапає повітря.`);return}
+function wolfBite(c,u,tg){fxP({t:'bump',x0:u.x,y0:u.y,x1:tg.x,y1:tg.y},110,u,tg);if(Math.random()<.2){cbLog(`${u.nm} хапає повітря.`);return}
   let d=Math.max(1,Math.round(((u.p0||4)+s.h.lvl*0.5)*(wHas('flank')&&dist(tg.x,tg.y,c.hx,c.hy)<=1?2:1))-uArm(tg));tg.hp-=d;gripFree(c,tg);
-  fxP({t:'txt',x:tg.x,y:tg.y,v:'−'+d,k:'hit'},130);cbLog(`${u.nm} кусає: ${E(EN[tg.t].n)} −${d}.`);
+  fxP({t:'txt',x:tg.x,y:tg.y,v:'−'+d,k:'hit'},130,tg);cbLog(`${u.nm} кусає: ${E(EN[tg.t].n)} −${d}.`);
   if(c.wcmd==='grab'&&wHas('grab')&&tg.hp>0&&!EN[tg.t].boss){tg.pin=Math.max(tg.pin||0,1);cbLog(`${u.nm} притискає ${E(EN[tg.t].n.toLowerCase())} до землі!`)}
   if(tg.hp<=0)kill(tg)}
 /* «До ноги!»: частину ударів по героєві бере вовк */
 const wolfInterceptor=c=>c.wcmd==='heel'&&wHas('heel')&&c.u.find(v=>v.t==='wolfpet'&&v.hp>0&&dist(v.x,v.y,c.hx,c.hy)<=1);
 function wolfBlock(c,u,dmg){const w=wolfInterceptor(c);if(!w||Math.random()>.35)return false;
-  const d=Math.max(1,Math.round(dmg));w.hp-=d;fxP({t:'txt',x:w.x,y:w.y,v:'−'+d,k:'hurt'},130);cbLog(`${w.nm} кидається між тобою й ${E(EN[u.t].n.toLowerCase())}: −${d}.`);if(w.hp<=0)kill(w);return true}
+  const d=Math.max(1,Math.round(dmg));w.hp-=d;fxP({t:'txt',x:w.x,y:w.y,v:'−'+d,k:'hurt'},130,w);cbLog(`${w.nm} кидається між тобою й ${E(EN[u.t].n.toLowerCase())}: −${d}.`);if(w.hp<=0)kill(w);return true}
 function wolfCmdHTML(c){const w=c.u.find(v=>v.t==='wolfpet'&&v.hp>0);if(!w||!(wHas('grab')||wHas('heel')))return'';
   const L=[['','сам'],...(wHas('grab')?[['grab','хапай мою ціль']]:[]),...(wHas('heel')?[['heel','до ноги']]:[])];
   return`<p class="m"><b>${w.nm}:</b> ${L.map(([k,n])=>btn(n,'c_wcmd',k,{cls:(c.wcmd||'')===k?'on':''})).join(' ')}</p>`}

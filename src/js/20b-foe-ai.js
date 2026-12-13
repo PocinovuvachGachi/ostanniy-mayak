@@ -9,9 +9,9 @@ const foeMode=u=>EN[u.t].fly?'fly':EN[u.t].swim?'swim':'walk';
 // Прохідність — та сама, що в чинному русі ворогів (canStand по полю бою); зайняті клітинки — усі живі юніти й герой.
 const foeOkT=(c,mode,x,y)=>canStand(c,x,y,mode);
 // Прохід (як у costMap): літуни пролітають над перешкодами в межах поля, але зупиняються лише там, де можна стати.
-const foePassT=(c,mode,x,y)=>mode==='fly'?x>=0&&y>=0&&x<GW&&y<GH:canStand(c,x,y,mode);
+const foePassT=(c,mode,x,y)=>mode==='fly'?inBounds(c,x,y):canStand(c,x,y,mode);
 // Суша 1 ОД, вода 2 пішим (плавцям і літунам — 1); вогонь ворог обходить (+3, як у чинній мапі вартостей).
-const foeStepC=(c,mode,x,y)=>(mode==='walk'&&tileAt(c.a,x,y)==='~'?2:1)+(c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
+const foeStepC=(c,mode,x,y)=>(mode==='walk'&&tileAt(c,x,y)==='~'?2:1)+(c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
 const pkey=(x,y)=>x+','+y;
 // Віртуальний стан для прогнозу: позиції всіх живих (після запланованих кроків попередніх), герой.
 function foeV(c){const pos=new Map();for(const v of c.u)if(v.hp>0&&!v.gone)pos.set(v,[v.x,v.y]);return{pos,hx:c.hx,hy:c.hy}}
@@ -36,12 +36,12 @@ function foeReach(c,u,V,from,ap,maxSteps){
 const cellsOf=R=>[...R.values()].sort((a,b)=>a.y-b.y||a.x-b.x);
 
 // Вихід із поля: клітинки входу (E), прохідний край поля; крабам і утопленим — ще й вода.
-const foeExit=(c,u,x,y)=>foeOkT(c,foeMode(u),x,y)&&(tileAt(c.a,x,y)==='E'||x===0||y===0||x===GW-1||y===GH-1||(foeMode(u)==='walk'&&/crab|drown/i.test(u.t)&&tileAt(c.a,x,y)==='~'));
+const foeExit=(c,u,x,y)=>foeOkT(c,foeMode(u),x,y)&&(tileAt(c,x,y)==='E'||x===0||y===0||x===c.map[0].length-1||y===c.map.length-1||(foeMode(u)==='walk'&&/crab|drown/i.test(u.t)&&tileAt(c,x,y)==='~'));
 // Відстань до найближчого виходу по прохідних клітинках (без урахування юнітів) — щоб утеча вела до виходу за кілька ходів.
 // Відстань до найближчого виходу законними кроками (ті самі правила кутів), зайняті живими клітинки — непрохідні
 // (крім самого ворога): так утеча не «проходить» крізь союзників і героя.
 function foeExitMap(c,u,V){const mode=foeMode(u),D=[],q=[],occ=(x,y)=>V?vOcc(V,u,x,y):!!unitAt(c,x,y)&&unitAt(c,x,y)!==u||x===c.hx&&y===c.hy;
-  for(let y=0;y<GH;y++){D.push(Array(GW).fill(Infinity));for(let x=0;x<GW;x++)if(foeExit(c,u,x,y)&&!occ(x,y)){D[y][x]=0;q.push([x,y])}}
+  for(let y=0;y<c.map.length;y++){D.push(Array(c.map[0].length).fill(Infinity));for(let x=0;x<c.map[0].length;x++)if(foeExit(c,u,x,y)&&!occ(x,y)){D[y][x]=0;q.push([x,y])}}
   while(q.length){const[x,y]=q.shift();for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;
     if((!dx&&!dy)||!foePassT(c,mode,nx,ny)||occ(nx,ny)||D[ny][nx]<=D[y][x]+1)continue;
     if(dx&&dy&&mode!=='fly'&&(!foeOkT(c,mode,nx,y)||!foeOkT(c,mode,x,ny)))continue;
@@ -265,16 +265,16 @@ function foeTurn(c,u){const P=foeP(u);
   if(I&&I.a==='search'&&c.hidden&&dist(u.x,u.y,c.hx,c.hy)<=1&&Math.random()<Math.max(0.15,0.6-0.06*st('stealth'))){c.hidden=0;cbLog(`${E(foeName(u))} помічає тебе!`)}
   else if(I&&I.a==='search')cbLog(`${E(foeName(u))} шукає тебе.`)}
 function foeDo(c,u,st,act){const nm=act.n,V=foeV(c);
-  if(st.ally!=null){const al=c.u[st.ally];if(!al||al.hp<=0)return;fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110);
-    const d=Math.max(1,Math.round(act.dmg*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130);
+  if(st.ally!=null){const al=c.u[st.ally];if(!al||al.hp<=0)return;fxP({t:'bump',x0:u.x,y0:u.y,x1:al.x,y1:al.y},110,u,al);
+    const d=Math.max(1,Math.round(act.dmg*(c.mult||1)*DIFF_DMG)-1);al.hp-=d;fxP({t:'txt',x:al.x,y:al.y,v:'−'+d,k:'hurt'},130,al);
     cbLog(`${E(foeName(u))} б’є: ${E(EN[al.t].n.toLowerCase())} −${d}.`);if(al.hp<=0)kill(al);return}
   // Адаптер: дія — чинне правило виду, вже з позиції, куди привів план (власний рух і випадкова зміна цілі вимкнені).
   if(act.leg){c.lockMv=1;try{legacyDo(c,u,act.lk,act.lv,act.n,act.lrg,st.d0)}finally{c.lockMv=0}return}
   // Зона: без кидка влучання й без ухилення (треба покинути зону); броня, стійка й щит — як для будь-якого удару.
-  if(st.a==='dive'){fxP({t:'boom',x:st.tx,y:st.ty,r:0},150);u.evaDn=1;
+  if(st.a==='dive'){fxP({t:'boom',x:st.tx,y:st.ty,r:0},150,u);u.evaDn=1;
     if(c.hx===st.tx&&c.hy===st.ty){const {hurtHero}=foeKit(c,u,'dive',nm);const x=hurtHero(act.dmg,false,false);cbLog(`${E(foeName(u))}: пікірування, −${x} здоров’я.`)}
     else cbLog(`${E(foeName(u))} пікірує в порожнє місце.`);return}
-  if(st.a==='net'){const ch=clamp(70-naturalDodge()-eqv('dodge')-cover(c,c.hx,c.hy,u.x,u.y),5,95),ch0=clamp(70-cover(c,c.hx,c.hy,u.x,u.y),5,95),spend=enemyFocusSpend(u);fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150);
+  if(st.a==='net'){const ch=clamp(70-naturalDodge()-eqv('dodge')-cover(c,c.hx,c.hy,u.x,u.y),5,95),ch0=clamp(70-cover(c,c.hx,c.hy,u.x,u.y),5,95),spend=enemyFocusSpend(u);fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy},150,u);
     if(!attackRoll(u,focusChance(ch,spend,95),spend)){const nat=attackRoll.r<focusChance(ch0,spend,95);cbLog(`${E(foeName(u))}: сітка ${nat?'— ти ухиляєшся':'пролітає мимо'}.`);if(nat)artiDodged(c);return}
     if(dodgeHit(c,false)){cbLog(`${E(foeName(u))}: сітка пролітає мимо.`);return}
     if(!c.heroNet&&artiClaw(c,'net'))return;
@@ -292,7 +292,7 @@ function foeDo(c,u,st,act){const nm=act.n,V=foeV(c);
 
 /* Втеча й здача: не вбивство — без kills, без матеріалів із тіла; досвід 50% (з тими самими коефіцієнтами). */
 function foeXP(c,u){const T=EN[u.t];return Math.round(T.xp*((c&&c.mult)||1)*(u.el?1.6:u.trait?1.5:1)*((c&&ENC[c.enc]&&ENC[c.enc].xpm)||1))}
-function foeGone(c,u,msg){u.gone=1;u.fled=1;u.hp=0;fxP({t:'die',x:u.x,y:u.y,spr:u.t},0);const g=Math.round(foeXP(c,u)*.5);foeXPGive(c,g);
+function foeGone(c,u,msg){u.gone=1;u.fled=1;u.hp=0;fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);const g=Math.round(foeXP(c,u)*.5);foeXPGive(c,g);
   cbLog(`${E(foeName(u))} ${msg}.${g?(c.defer?` +${g} досвіду після перемоги.`:` +${g} досвіду.`):''}`);c.fled=(c.fled||0)+1}
 const foeFlee=(c,u)=>foeGone(c,u,'тікає з поля бою');
 const foeYield=(c,u)=>foeGone(c,u,'кидає зброю й здається');
@@ -330,7 +330,7 @@ function foeEliteIcon(u,big){if(!u.trait)return'';const T=TRAIT[u.trait];return`
 const foeBadges=u=>u.ai?`<span class="fbad">${foeMorIcon(u)}${foeEliteIcon(u)}</span>`:'';
 const ACT_V={a:'вдарить',clamp:'подвійний затиск',grab:'захопить клешнею',maul:'сильний укус',wrap:'обвиття',throat:'схопить за горло',net:'кине сітку',dive:'пікірує в позначену клітинку'};
 // Опис плану для гравця: рух, дії (з назвою й шкодою), умовність. Без чисел моралі.
-function foePlanTxt(c,u){const r=foeSim(c).get(u);if(!r)return'';const st=r.plan.steps,act=r.plan.I;if(!act)return'';
+function foePlanTxt(c,u,plans){const r=(plans||foeSim(c)).get(u);if(!r)return'';const st=r.plan.steps,act=r.plan.I;if(!act)return'';
   if(u.stun)return'оговтується й пропустить дію';
   const mv=st.filter(x=>x.t==='mv'),at=st.filter(x=>x.t==='atk'),P=foeP(u),L=[];
   if(act.a==='flee')return st.some(x=>x.t==='flee')?'тікатиме з поля бою':'відступатиме подалі, шукаючи виходу';
@@ -354,7 +354,7 @@ function foePlanTxt(c,u){const r=foeSim(c).get(u);if(!r)return'';const st=r.plan
   return`наприкінці ходу: ${L.join(', ')}${r.cond?' (≈ план змінився слідом за тобою)':''}.${tele}`}
 function foeApTxt(u){return u.ai&&foeUIOpen('foeAP')?`ОД ${foeAP(u)}`:''}
 // Шлях і зона на полі (svg): пунктир руху, коло на оголошеній клітинці пікірування.
-function foePlanSvg(c,VX,VY){let h='';if(!foeUIOpen('foeAP'))return h;for(const[u,r]of foeSim(c)){let x0=u.x,y0=u.y;
+function foePlanSvg(c,VX,VY,plans){let h='';if(!foeUIOpen('foeAP'))return h;for(const[u,r]of plans||foeSim(c)){if(u.hid)continue;let x0=u.x,y0=u.y;
   for(const st of r.plan.steps){if(st.t==='mv'){h+=`<line class="fplan" x1="${VX(x0)}" y1="${VY(y0)}" x2="${VX(st.x)}" y2="${VY(st.y)}"/>`;x0=st.x;y0=st.y}
     if(st.t==='atk'&&st.a==='dive')h+=`<circle class="fzone" cx="${VX(st.tx)}" cy="${VY(st.ty)}" r="4.2"/>`}}return h}
 

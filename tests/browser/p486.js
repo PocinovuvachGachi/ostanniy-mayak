@@ -71,7 +71,7 @@ module.exports=async function artifacts(page,assert){
     assert(await trial.count()===1,'вправа в «Знання» '+width);await fits('картка Зиновія');
     await press(trial);assert(await p.evaluate(()=>!!s.cb&&s.cb.drill&&s.cb.drill.trial),'вправа почалася '+width);
     // Вихід із вправи — як із будь-якого бою: зі входу на край поля.
-    await p.evaluate(()=>{const c=s.cb;for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(tileAt(c.a,x,y)==='E'&&!unitAt(c,x,y)){c.hx=x;c.hy=y}render()});
+    await p.evaluate(()=>{const c=s.cb;for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++)if(tileAt(c,x,y)==='E'&&!unitAt(c,x,y)){c.hx=x;c.hy=y}render()});
     await press(get('c_flee'));assert(await p.evaluate(()=>!s.cb&&!arti().heart),'вихід із вправи — без нагороди '+width);
     await p.close();
   }

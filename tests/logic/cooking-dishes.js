@@ -67,7 +67,7 @@ fxAdd({id:'ap1',p:1,left:2,w:0});let ok=true;try{s.tab='hero';render();s.tab='to
 startFight('rats','x');
 A(s.cb.shield===6&&s.cb.freeStep===1&&!s.cb.aim&&s.h.fx.catch.left===6,'бій: захист і перший крок; дослідницький бонус не витрачено');
 const ap=s.cb.ap,D=heroMoveMap(s.cb),raw0=costMap(s.cb,s.cb.hx,s.cb.hy,'walk');let cell=null;
-for(let y=0;y<GH&&!cell;y++)for(let x=0;x<GW;x++)if(raw0[y][x]===ap+1&&canStand(s.cb,x,y,'walk')&&!unitAt(s.cb,x,y)){cell=[x,y];break}
+for(let y=0;y<s.cb.map.length&&!cell;y++)for(let x=0;x<s.cb.map[0].length;x++)if(raw0[y][x]===ap+1&&canStand(s.cb,x,y,'walk')&&!unitAt(s.cb,x,y)){cell=[x,y];break}
 if(cell){A(D[cell[1]][cell[0]]===ap,'підказка й дія бачать ту саму знижку');heroMove(cell[0],cell[1]);A(s.cb.ap===0&&!s.cb.freeStep,'хід на ap+1 клітинок за ap ОД');
   A(heroMoveMap(s.cb)[cell[1]][cell[0]]===0,'після кроку знижки немає')}
 save();load();A(s.cb&&s.h.fx.guard?.left===0&&satietyUsed()===7,'reload бою: вага бойових бонусів тримається');

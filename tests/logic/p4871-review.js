@@ -1,0 +1,37 @@
+/* Видимість визначається в момент події, до зміни позиції або загибелі. */
+require('../harness')(`(()=>{
+let fails=0;
+const A=(ok,m)=>{if(!ok){fails++;console.log('FAIL',m)}};
+s=fresh();s.h.lvl=4;s.h.hp=maxHP();s.eq.weapon='oar';
+startFight('t_pools1','T:pools:1');
+const c=s.cb,amb=mkUnit('leech',5,2,1),barrel=mkUnit('barrel',5,3,1),seen=mkUnit('crab',6,3,1);
+c.u=[amb,barrel,seen];c.fx=[];c.fxt=0;amb.hp=1;seen.hp=100;
+explode(barrel);
+A(amb.hp===0&&amb.hid&&seen.hp<100,'групова шкода не змінена');
+A(c.fx.some(e=>e.t==='boom')&&c.fx.some(e=>e.t==='txt'&&e.x===6),'видимі частини вибуху збережені');
+A(c.fx.every(e=>e.y!==2)&&!c.fx.some(e=>e.t==='die'),'вибух не показує приховану смерть');
+c.fx=[];c.fxt=0;
+const u=mkUnit('leech',4,4,1);c.u=[u,seen];
+const hp=u.hp;c.fire=[{x:4,y:4,t:1}];envTurn(c);
+A(u.hp===hp-3&&u.hid&&!c.fx.length&&!c.fxt,'вогонь без витоку й паузи');
+fxP({t:'shot',x0:6,y0:3,x1:4,y1:4},170,seen,u);
+fxP({t:'mv',x0:4,y0:4,x1:3,y1:3},170,u);
+fxP({t:'appear',x:4,y:4},100,u);
+u.hid=0;fxP({t:'appear',x:4,y:4},100,u);
+A(c.fx.length===1&&c.fx[0].at===0&&c.fx[0].t==='appear','поява не відкриває події до неї');
+c.fx=[];c.fxt=0;u.hid=1;u.hp=1;seen.x=u.x;seen.y=u.y;
+kill(u);fxP({t:'txt',x:seen.x,y:seen.y,v:'тест'},20,seen);
+A(c.fx.length===1&&c.fx[0].v==='тест','видимість прив’язана до юніта, а не до клітинки');
+s=fresh();startFight('t_pools1','T:pools:1');
+const sim=foeSim,route=costMap;
+let sims=0,paths=0;
+foeSim=(...a)=>{sims++;return sim(...a)};
+costMap=(...a)=>{paths++;return route(...a)};
+s.cb.mode='roll';rCombat();
+A(sims===1,'одна симуляція на всі наміри й прогноз');
+A(paths<=2,'вартість перекату не обчислюється на кожну клітинку');
+cbForecast(s.cb);const n=sims;
+s.cb.u.forEach(v=>v.hp=0);
+A(cbForecast(s.cb).possible===0&&cbForecast(s.cb).certain===0&&sims===n,'не використовуємо попередній прогноз для нового стану');
+console.log('fails',fails);
+})()`);

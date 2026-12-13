@@ -6,7 +6,7 @@ const RND0=Math.random,DH0=dodgeHit;
 function base(){s=fresh();Object.assign(s.f,{crab1:1,looked:1,tideSeen:1,zinovii:1});s.mst=s.mst||{};s.tabs.hero=1;s.floors.work=1;s.b.hearth=1;s.eq.weapon='oar';s.h.lvl=4;s.h.hp=maxHP();s.dlg=[];NOGAP=0;s.tab='home';s.tutSeen={foeAP:1};s.tutPending=[];tacticalProgress();s.h.stances=s.h.stances||{}}
 const give=(...ids)=>{const a=artiW();for(const id of ids){if(id==='resolve'||id==='unbreak')a.stone=id;else if(id==='heart')a.heart=1;else s.odd[ARTI[id].od]=1}};
 const mounts=n=>{const a=artiW();a.mounts={};for(let i=0;i<n;i++)a.mounts['t'+i]=1};
-function arena(units,hx=1,hy=3,ar='pools',eq=[]){ENC.p486x={a:ar,h:[hx,hy],e:[['crab',9,1]]};artiW().eq=eq.slice();startFight('p486x','T:test:1');const c=s.cb;c.u=units;setGrid(c);c.hx=hx;c.hy=hy;c.sel=0;c.lesson='';c.notes=[];foePlanAll(c);return c}
+function arena(units,hx=1,hy=3,ar='pools',eq=[]){ENC.p486x={a:ar,h:[hx,hy],e:[['crab',9,1]]};artiW().eq=eq.slice();startFight('p486x','T:test:1');const c=s.cb;c.u=units;c.hx=hx;c.hy=hy;c.sel=0;c.lesson='';c.notes=[];foePlanAll(c);return c}
 const leg=(t,x,y,o={})=>Object.assign(mkUnit(t,x,y,1),o);
 const one485=(t,x,y,o={})=>{const u=mkUnit(t,x,y,1);foeInit(u,'T:test:1');return Object.assign(u,o)};
 const playNov=()=>{s.play=(s.play||0)+1000;s.lastNov=0;s.novLast='';s.lastAct=Date.now()};
