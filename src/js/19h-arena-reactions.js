@@ -86,6 +86,39 @@ function arenaQueueWind(c){
   for(const [x,y] of pair)(c.reactions??=[]).push({kind:'windRise',x,y,due:2});
   cbLog('Насувається порив. Позначена смуга коштуватиме на 1 ОД більше після цього ходу.');
 }
+const ARENA_CARGO_HIT=3;
+const arenaCargoHull=c=>c.gen?.zone==='wrecks'&&c.gen.rank===2&&c.gen.comp==='wrecks_hull';
+const arenaCargoZone=(c,e,x,y)=>{
+  const t=tileAt(c,x,y);
+  return Math.abs(e.x-x)+Math.abs(e.y-y)<=1&&t!=='E'&&!solid(t);
+};
+const arenaCargoWarning=(c,x,y)=>c.reactions?.find(e=>e.kind==='cargo'&&arenaCargoZone(c,e,x,y));
+function arenaQueueCargo(c){
+  if(c.round!==2||!arenaCargoHull(c))return;
+  const u=c.u.find(u=>u.t==='arenaCargo'&&u.hp>0);
+  if(!u)return;
+  (c.reactions??=[]).push({kind:'cargo',x:u.x,y:u.y,due:3});
+  cbLog('Стропи тріщать. Відійди з позначеної зони або переріж їх, доки вантаж не впав сам.');
+}
+function arenaCancelCargo(c,u){
+  if(c.reactions)c.reactions=c.reactions.filter(e=>e.kind!=='cargo'||e.x!==u.x||e.y!==u.y);
+}
+function arenaDropCargo(c,e){
+  const obj=unitAt(c,e.x,e.y);
+  if(obj?.t!=='arenaCargo')return;
+  kill(obj);
+  for(const u of c.u){
+    if(u.hp<=0||isObj(u)||!arenaCargoZone(c,e,u.x,u.y))continue;
+    u.hp-=ARENA_CARGO_HIT;
+    fxP({t:'txt',x:u.x,y:u.y,v:'−'+ARENA_CARGO_HIT,k:'hit'},80,u);
+    if(u.hp<=0)kill(u);
+  }
+  if(arenaCargoZone(c,e,c.hx,c.hy)){
+    s.h.hp-=ARENA_CARGO_HIT;
+    fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+ARENA_CARGO_HIT,k:'hurt'},80);
+    cbLog('Тебе зачепили уламки вантажу: −'+ARENA_CARGO_HIT+' здоров’я.');
+  }
+}
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
   if(c.reactions==null)return;
@@ -101,7 +134,8 @@ function arenaValidateReactions(c){
       e?.kind==='fogClear'&&(c.round===3||c.round===4)&&e.due===5&&tileAt(c,e.x,e.y)==='f'&&arenaFogEdge(c,e.x,e.y);
     const wind=arenaWindSpot(c,e?.x,e?.y)&&(e.kind==='windRise'&&c.round===1&&e.due===2||e.kind==='windOn'&&c.round===2&&e.due===3);
     if(wind)winds.push(e);
-    if(!(plank||oil||tide||fog||wind)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1||fog&&++fogCount>1)
+    const cargo=e?.kind==='cargo'&&arenaCargoHull(c)&&c.round===2&&e.due===3&&inBounds(c,e.x,e.y)&&unitAt(c,e.x,e.y)?.t==='arenaCargo';
+    if(!(plank||oil||tide||fog||wind||cargo)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1||fog&&++fogCount>1)
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
@@ -120,7 +154,9 @@ function arenaResolveReactions(c){
   c.reactions=c.reactions.filter(e=>e.due>c.round);
   if(due.some(e=>e.kind==='windRise'))cbLog('Порив вітру: крок у позначену смугу дорожчий на 1 ОД протягом цього ходу.');
   if(due.some(e=>e.kind==='windOn'))cbLog('Порив ущух. Ціна руху відновилася.');
-  for(const {kind,x,y,sx,sy} of due){
+  for(const e of due){
+    const {kind,x,y,sx,sy}=e;
+    if(kind==='cargo'){arenaDropCargo(c,e);continue;}
     if(kind==='windRise'){c.reactions.push({kind:'windOn',x,y,due:3});continue;}
     if(kind==='windOn')continue;
     if(kind==='fogRise'){

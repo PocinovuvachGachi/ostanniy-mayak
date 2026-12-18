@@ -232,7 +232,7 @@ function envTurn(c){c.round=(c.round||0)+1;const E0=c.scenario;
   if(E0.tide&&c.round%3===0&&(c.tides||0)<3){c.tides=(c.tides||0)+1;const m=c.map.map(r=>r.split(''));let n=0;
     for(let y=0;y<m.length;y++)for(let x=0;x<m[0].length;x++)if(c.map[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>(c.map[y+dy]||'')[x+dx]==='~')){m[y][x]='~';n++}
     c.map=m.map(r=>r.join(''));if(n)cbLog('Приплив: вода наступає на мілину. Ходити стає важче.')}
-  arenaQuenchOil(c);arenaResolveReactions(c);arenaQueueTide(c);arenaQueueFog(c);arenaQueueWind(c);
+  arenaQuenchOil(c);arenaResolveReactions(c);arenaQueueTide(c);arenaQueueFog(c);arenaQueueWind(c);arenaQueueCargo(c);
   for(const w of E0.waves||[])if(w[0]===c.round){const add=[];for(const[tp,x,y]of w[1]){const q=freeNear(c,x,y);if(!q)continue;const T=EN[tp],hp=Math.round(T.hp*(c.mult||1)*DIFF_HP);
       const nv={t:tp,x:q[0],y:q[1],hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};foeInit(nv,c.win);if(nv.ai)nv.intDirty=1;c.u.push(nv);s.seenE[tp]=1;add.push(E(T.n));fxP({t:'appear',x:q[0],y:q[1]},160,nv)}
     if(add.length){cbLog(`Підмога: ${add.join(', ')}!`);for(const v of c.u)if(v.ai&&v.hp>0)morAdd(v,15,'прибуло підкріплення')}}}
@@ -280,7 +280,7 @@ function dmgTo(u,base,mult,pierce,src,o={}){const T=EN[u.t],c=s.cb;gripFree(c,u)
   if(u.ai&&u.hp>0){if(!u.lowMor&&u.hp<u.max*.25){u.lowMor=1;morAdd(u,-15,'тяжко поранений')}if(crit)morAdd(u,-5,'потужний удар')}
   if(u.hp<=0){kill(u);if(F==='long'&&src==='m'&&wmLv(w)>=5&&!T.obj){c.ap+=2;cbLog('Танець клинка: +2 ОД.')}}
   return d}
-function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);return}u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){if(u.t==='barrel')explode(u);else cbLog(u.t==='arenaCargo'?'Стропи обірвалися. Вантаж упав і розсипався.':E(T.n)+': зруйновано.');return}
+function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);return}u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){if(u.t==='arenaCargo'&&c)arenaCancelCargo(c,u);if(u.t==='barrel')explode(u);else cbLog(u.t==='arenaCargo'?'Стропи обірвалися. Вантаж упав і розсипався.':E(T.n)+': зруйновано.');return}
   if(u.loot&&c){c.recov=(c.recov||0)+1;cbLog('Награбоване повернуто!')}
   if(T.burst&&c&&dist(u.x,u.y,c.hx,c.hy)<=1){const x=Math.max(1,Math.round(6*DIFF_DMG)-armor());s.h.hp-=x;fxP({t:'boom',x:u.x,y:u.y,cold:1},100,u);fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},80);cbLog(`${E(T.n)} розсипається крижаним вибухом: −${x} здоров’я.`)}
   // P4.8.5: у боях територій і одноразових сцен облік, матеріали й досвід — лише після перемоги (поразки не фармляться).

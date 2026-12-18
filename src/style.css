@@ -1462,6 +1462,7 @@ button.nw[data-q="opt"]::after{display:none}
 .terr-look figcaption{margin-top:4px}
 
 /* Пошкоджений настил: попередження не накриває спрайт і не перехоплює дотик. */
+.grid .cargo-warning{outline:2px dashed #ffd07f;outline-offset:-2px}
 .grid .wind-warning,.grid .wind-active{outline:2px dashed #ead8a5;outline-offset:-2px}
 .grid .wind-active{outline-style:solid}
 .grid :is(.wind-warning,.wind-active) .plank-mark{background:#ead8a5}

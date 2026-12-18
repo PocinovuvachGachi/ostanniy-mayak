@@ -432,6 +432,36 @@ module.exports=async function arenas(page,assert){
     assert(await p.locator('.wind-active').count()===0,'390: вітер ущух за один хід');
     await p.close();
   }
+  // .4: видимий прогноз падіння вантажу, збереження і вільний прохід.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='knife';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'wrecks',rank:2,enc:ENC.t_wrecks2,seed:123,comp:'wrecks_hull'});
+      startFight('t_wrecks2','T:wrecks:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const b=c.u.find(u=>u.t==='arenaCargo');
+      for(const v of c.u)if(v!==b)v.stun=8;
+      foePlanAll(c);render();
+      return {x:b.x,y:b.y};
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    await next(1);await next(2);
+    const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+    assert((await cell.getAttribute('data-tip')).includes('Вантаж упаде наприкінці цього ходу')&&await p.locator('.cargo-warning').count()>1,'390: позначено вантаж і сусідню зону');
+    await p.reload();
+    assert((await cell.getAttribute('class')).includes('cargo-warning'),'390: відлік падіння збережено');
+    await next(3);
+    assert(await p.evaluate(({x,y})=>!unitAt(s.cb,x,y)&&canStand(s.cb,x,y,'walk'),T)&&await p.locator('.cargo-warning').count()===0,'390: вантаж упав, прогноз зник, прохід вільний');
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

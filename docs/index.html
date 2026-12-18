@@ -1476,6 +1476,7 @@ button.nw[data-q="opt"]::after{display:none}
 .terr-look figcaption{margin-top:4px}
 
 /* Пошкоджений настил: попередження не накриває спрайт і не перехоплює дотик. */
+.grid .cargo-warning{outline:2px dashed #ffd07f;outline-offset:-2px}
 .grid .wind-warning,.grid .wind-active{outline:2px dashed #ead8a5;outline-offset:-2px}
 .grid .wind-active{outline-style:solid}
 .grid :is(.wind-warning,.wind-active) .plank-mark{background:#ead8a5}
@@ -6334,6 +6335,39 @@ function arenaQueueWind(c){
   for(const [x,y] of pair)(c.reactions??=[]).push({kind:'windRise',x,y,due:2});
   cbLog('Насувається порив. Позначена смуга коштуватиме на 1 ОД більше після цього ходу.');
 }
+const ARENA_CARGO_HIT=3;
+const arenaCargoHull=c=>c.gen?.zone==='wrecks'&&c.gen.rank===2&&c.gen.comp==='wrecks_hull';
+const arenaCargoZone=(c,e,x,y)=>{
+  const t=tileAt(c,x,y);
+  return Math.abs(e.x-x)+Math.abs(e.y-y)<=1&&t!=='E'&&!solid(t);
+};
+const arenaCargoWarning=(c,x,y)=>c.reactions?.find(e=>e.kind==='cargo'&&arenaCargoZone(c,e,x,y));
+function arenaQueueCargo(c){
+  if(c.round!==2||!arenaCargoHull(c))return;
+  const u=c.u.find(u=>u.t==='arenaCargo'&&u.hp>0);
+  if(!u)return;
+  (c.reactions??=[]).push({kind:'cargo',x:u.x,y:u.y,due:3});
+  cbLog('Стропи тріщать. Відійди з позначеної зони або переріж їх, доки вантаж не впав сам.');
+}
+function arenaCancelCargo(c,u){
+  if(c.reactions)c.reactions=c.reactions.filter(e=>e.kind!=='cargo'||e.x!==u.x||e.y!==u.y);
+}
+function arenaDropCargo(c,e){
+  const obj=unitAt(c,e.x,e.y);
+  if(obj?.t!=='arenaCargo')return;
+  kill(obj);
+  for(const u of c.u){
+    if(u.hp<=0||isObj(u)||!arenaCargoZone(c,e,u.x,u.y))continue;
+    u.hp-=ARENA_CARGO_HIT;
+    fxP({t:'txt',x:u.x,y:u.y,v:'−'+ARENA_CARGO_HIT,k:'hit'},80,u);
+    if(u.hp<=0)kill(u);
+  }
+  if(arenaCargoZone(c,e,c.hx,c.hy)){
+    s.h.hp-=ARENA_CARGO_HIT;
+    fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+ARENA_CARGO_HIT,k:'hurt'},80);
+    cbLog('Тебе зачепили уламки вантажу: −'+ARENA_CARGO_HIT+' здоров’я.');
+  }
+}
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
   if(c.reactions==null)return;
@@ -6349,7 +6383,8 @@ function arenaValidateReactions(c){
       e?.kind==='fogClear'&&(c.round===3||c.round===4)&&e.due===5&&tileAt(c,e.x,e.y)==='f'&&arenaFogEdge(c,e.x,e.y);
     const wind=arenaWindSpot(c,e?.x,e?.y)&&(e.kind==='windRise'&&c.round===1&&e.due===2||e.kind==='windOn'&&c.round===2&&e.due===3);
     if(wind)winds.push(e);
-    if(!(plank||oil||tide||fog||wind)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1||fog&&++fogCount>1)
+    const cargo=e?.kind==='cargo'&&arenaCargoHull(c)&&c.round===2&&e.due===3&&inBounds(c,e.x,e.y)&&unitAt(c,e.x,e.y)?.t==='arenaCargo';
+    if(!(plank||oil||tide||fog||wind||cargo)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1||fog&&++fogCount>1)
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
@@ -6368,7 +6403,9 @@ function arenaResolveReactions(c){
   c.reactions=c.reactions.filter(e=>e.due>c.round);
   if(due.some(e=>e.kind==='windRise'))cbLog('Порив вітру: крок у позначену смугу дорожчий на 1 ОД протягом цього ходу.');
   if(due.some(e=>e.kind==='windOn'))cbLog('Порив ущух. Ціна руху відновилася.');
-  for(const {kind,x,y,sx,sy} of due){
+  for(const e of due){
+    const {kind,x,y,sx,sy}=e;
+    if(kind==='cargo'){arenaDropCargo(c,e);continue;}
     if(kind==='windRise'){c.reactions.push({kind:'windOn',x,y,due:3});continue;}
     if(kind==='windOn')continue;
     if(kind==='fogRise'){
@@ -6649,7 +6686,7 @@ function envTurn(c){c.round=(c.round||0)+1;const E0=c.scenario;
   if(E0.tide&&c.round%3===0&&(c.tides||0)<3){c.tides=(c.tides||0)+1;const m=c.map.map(r=>r.split(''));let n=0;
     for(let y=0;y<m.length;y++)for(let x=0;x<m[0].length;x++)if(c.map[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>(c.map[y+dy]||'')[x+dx]==='~')){m[y][x]='~';n++}
     c.map=m.map(r=>r.join(''));if(n)cbLog('Приплив: вода наступає на мілину. Ходити стає важче.')}
-  arenaQuenchOil(c);arenaResolveReactions(c);arenaQueueTide(c);arenaQueueFog(c);arenaQueueWind(c);
+  arenaQuenchOil(c);arenaResolveReactions(c);arenaQueueTide(c);arenaQueueFog(c);arenaQueueWind(c);arenaQueueCargo(c);
   for(const w of E0.waves||[])if(w[0]===c.round){const add=[];for(const[tp,x,y]of w[1]){const q=freeNear(c,x,y);if(!q)continue;const T=EN[tp],hp=Math.round(T.hp*(c.mult||1)*DIFF_HP);
       const nv={t:tp,x:q[0],y:q[1],hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};foeInit(nv,c.win);if(nv.ai)nv.intDirty=1;c.u.push(nv);s.seenE[tp]=1;add.push(E(T.n));fxP({t:'appear',x:q[0],y:q[1]},160,nv)}
     if(add.length){cbLog(`Підмога: ${add.join(', ')}!`);for(const v of c.u)if(v.ai&&v.hp>0)morAdd(v,15,'прибуло підкріплення')}}}
@@ -6697,7 +6734,7 @@ function dmgTo(u,base,mult,pierce,src,o={}){const T=EN[u.t],c=s.cb;gripFree(c,u)
   if(u.ai&&u.hp>0){if(!u.lowMor&&u.hp<u.max*.25){u.lowMor=1;morAdd(u,-15,'тяжко поранений')}if(crit)morAdd(u,-5,'потужний удар')}
   if(u.hp<=0){kill(u);if(F==='long'&&src==='m'&&wmLv(w)>=5&&!T.obj){c.ap+=2;cbLog('Танець клинка: +2 ОД.')}}
   return d}
-function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);return}u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){if(u.t==='barrel')explode(u);else cbLog(u.t==='arenaCargo'?'Стропи обірвалися. Вантаж упав і розсипався.':E(T.n)+': зруйновано.');return}
+function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);return}u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){if(u.t==='arenaCargo'&&c)arenaCancelCargo(c,u);if(u.t==='barrel')explode(u);else cbLog(u.t==='arenaCargo'?'Стропи обірвалися. Вантаж упав і розсипався.':E(T.n)+': зруйновано.');return}
   if(u.loot&&c){c.recov=(c.recov||0)+1;cbLog('Награбоване повернуто!')}
   if(T.burst&&c&&dist(u.x,u.y,c.hx,c.hy)<=1){const x=Math.max(1,Math.round(6*DIFF_DMG)-armor());s.h.hp-=x;fxP({t:'boom',x:u.x,y:u.y,cold:1},100,u);fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},80);cbLog(`${E(T.n)} розсипається крижаним вибухом: −${x} здоров’я.`)}
   // P4.8.5: у боях територій і одноразових сцен облік, матеріали й досвід — лише після перемоги (поразки не фармляться).
@@ -14248,13 +14285,13 @@ function combatParts(){
     else if(t==='v'){ch='≋';lab='Водорості'}
     else if(t==='E'){ch='<';cls='ex';lab='Вихід'}
     if(t==='f')cls+=' fogc';const fire=fireAt(x,y);if(fire){cls+=' firec';lab=(lab?lab+' · ':'')+'Вогонь'}if(me&&c.smoke)cls+=' smk';
-    const warn=arenaReactionAt(c,x,y),oil=warn?.kind==='oilWood',tide=warn?.kind==='tide',fog=warn?.kind==='fogRise',clearing=warn?.kind==='fogClear',gust=warn?.kind==='windRise',windy=warn?.kind==='windOn';
-    const warnLabel=gust?'Насувається порив':windy?'Сильний вітер':fog?'Насувається туман':tide?'Підступає вода':oil?'Дошка димить':'Настил тріщить';
+    const warn=arenaCargoWarning(c,x,y)||arenaReactionAt(c,x,y),cargo=warn?.kind==='cargo',oil=warn?.kind==='oilWood',tide=warn?.kind==='tide',fog=warn?.kind==='fogRise',clearing=warn?.kind==='fogClear',gust=warn?.kind==='windRise',windy=warn?.kind==='windOn';
+    const warnLabel=cargo?'Зона падіння вантажу':gust?'Насувається порив':windy?'Сильний вітер':fog?'Насувається туман':tide?'Підступає вода':oil?'Дошка димить':'Настил тріщить';
     const warnWhen=warn?.due>(c.round||0)+1?'наприкінці наступного ходу':'наприкінці цього ходу';
-    const warning=clearing?'<br>Туман розвіється '+warnWhen+'.':warn?'<br><b>'+warnLabel+'.</b> '+(gust?'Після цього ходу на один хід: +1 ОД за крок пішки або в польоті.':windy?'До кінця цього ходу: +1 ОД за крок пішки або в польоті.':fog?'Перекриє огляд '+warnWhen+' на два ходи. Крок не дорожчає.':tide?'Заллє '+warnWhen+'. Після цього крок пішки коштує 2 ОД.':oil
+    const warning=clearing?'<br>Туман розвіється '+warnWhen+'.':warn?'<br><b>'+warnLabel+'.</b> '+(cargo?'Вантаж упаде '+warnWhen+' і завдасть '+ARENA_CARGO_HIT+' шкоди в цій зоні. Відійди або переріж стропи.':gust?'Після цього ходу на один хід: +1 ОД за крок пішки або в польоті.':windy?'До кінця цього ходу: +1 ОД за крок пішки або в польоті.':fog?'Перекриє огляд '+warnWhen+' на два ходи. Крок не дорожчає.':tide?'Заллє '+warnWhen+'. Після цього крок пішки коштує 2 ОД.':oil
       ?'Може зайнятися '+warnWhen+'. Першу шкоду завдасть наприкінці ходу вже після займання.'
       :'Проламається '+warnWhen+'. Хто лишиться на дошках, втратить '+ARENA_PLANK_HIT+' здоров’я.'):'';
-    if(warn&&!clearing){cls+=gust?' wind-warning':windy?' wind-active':fog?' fog-warning':tide?' tide-warning':oil?' oil-warning':' plank-warning';lab+=(lab?' · ':'')+warnLabel}
+    if(warn&&!clearing){cls+=cargo?' cargo-warning':gust?' wind-warning':windy?' wind-active':fog?' fog-warning':tide?' tide-warning':oil?' oil-warning':' plank-warning';lab+=(lab?' · ':'')+warnLabel}
     if(c.mode){if(cellOk(c.mode,x,y,rollMap))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
     const inner=(warn&&!clearing?'<span class="plank-mark" aria-hidden="true">'+(gust||windy?'≈':'!')+'</span>':'')+(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+foeBadges(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
