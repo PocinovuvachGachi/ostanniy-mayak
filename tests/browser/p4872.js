@@ -317,6 +317,43 @@ module.exports=async function arenas(page,assert){
     }
     await p.close();
   }
+  // .4: приплив на окремій композиції, доступний прогноз і нова ціна клітинки.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'pools',rank:2,enc:ENC.t_pools2,seed:123,comp:'pools_flood'});
+      startFight('t_pools2','T:pools:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=6;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    assert(await p.locator('.tide-warning').count()===0,'390: перед першою фазою ще немає підтоплення');
+    await next(1);
+    const T=await p.evaluate(()=>s.cb.reactions?.find(r=>r.kind==='tide'));
+    assert(!!T,'390: після реального ходу з’явився прогноз на одну клітинку');
+    if(T){
+      const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      const tip=await cell.getAttribute('data-tip');
+      assert(await cell.locator('.plank-mark').isVisible()&&tip.includes('Підступає вода')&&tip.includes('наприкінці цього ходу')&&tip.includes('2 ОД'),'390: видно час і майбутню ціну кроку');
+      await p.reload();
+      assert((await cell.getAttribute('class')).includes('tide-warning'),'390: прогноз припливу відновлено після reload');
+      await next(2);
+      await p.waitForFunction(({x,y})=>tileAt(s.cb,x,y)==='~',T,{timeout:4000});
+      assert((await cell.getAttribute('aria-label')).includes('Вода')&&!((await cell.getAttribute('class')).includes('tide-warning')),'390: вода замінила попередження');
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='~'&&arenaStepCost(s.cb,'walk',false,x,y)===2&&foeStepC(s.cb,'walk',x,y)===2,T),'390: збережено затоплення й ціну кроку для героя та ШІ');
+    }
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

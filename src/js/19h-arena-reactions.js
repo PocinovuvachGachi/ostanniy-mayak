@@ -1,12 +1,12 @@
 /* Реакції належать бою й відраховують раунди, не реальний час. */
 const ARENA_PLANK_HIT=3;
 const arenaOilHold=c=>c.gen?.zone==='wrecks'&&c.gen.rank===2&&c.gen.comp==='wrecks_hold';
-const ARENA_FIRE_STEPS=[[0,-1],[-1,0],[1,0],[0,1]];
+const ARENA_REACTION_STEPS=[[0,-1],[-1,0],[1,0],[0,1]];
 const arenaOilDry=(c,x,y)=>tileAt(c,x,y)==='.';
 const arenaOilTarget=(c,x,y)=>arenaOilDry(c,x,y)&&!!c.gen?.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4;
 const arenaOilSource=(c,x,y)=>c.fire?.some(f=>f.x===x&&f.y===y&&f.oil===1&&f.t>0);
 function arenaOilNeighbor(c,x,y){
-  return ARENA_FIRE_STEPS.map(([dx,dy])=>[x+dx,y+dy]).find(([tx,ty])=>arenaOilTarget(c,tx,ty)&&
+  return ARENA_REACTION_STEPS.map(([dx,dy])=>[x+dx,y+dy]).find(([tx,ty])=>arenaOilTarget(c,tx,ty)&&
     !c.fire?.some(f=>f.x===tx&&f.y===ty)&&!arenaReactionAt(c,tx,ty));
 }
 function arenaOilSpill(c,x,y){
@@ -24,17 +24,45 @@ function arenaQuenchOil(c){
   if(c.reactions)c.reactions=c.reactions.filter(e=>e.kind!=='oilWood'||
     arenaOilTarget(c,e.x,e.y)&&arenaOilSource(c,e.sx,e.sy));
 }
+const arenaTidePool=c=>c.gen?.zone==='pools'&&c.gen.rank===2&&c.gen.comp==='pools_flood';
+function arenaTideSafe(c,x,y){
+  if(!arenaTidePool(c)||tileAt(c,x,y)!=='.'||!c.gen.entry||dist(x,y,c.gen.entry.x,c.gen.entry.y)<4)return false;
+  const near=ARENA_REACTION_STEPS.map(([dx,dy])=>[x+dx,y+dy]);
+  if(!near.some(([tx,ty])=>tileAt(c,tx,ty)==='~'))return false;
+  const dry=(tx,ty)=>['.','v','E'].includes(tileAt(c,tx,ty));
+  const exits=near.filter(([tx,ty])=>dry(tx,ty));
+  if(exits.length<2)return false;
+  // Суха обхідна стежка в кільці 3×3: жоден сухий вихід клітинки не відрізається.
+  const q=[exits[0]],seen=new Set([exits[0].join(',')]);
+  for(const [px,py] of q)for(const [dx,dy] of ARENA_REACTION_STEPS){
+    const tx=px+dx,ty=py+dy,k=tx+','+ty;
+    if(dist(x,y,tx,ty)!==1||seen.has(k)||!dry(tx,ty))continue;
+    seen.add(k);q.push([tx,ty]);
+  }
+  return exits.every(v=>seen.has(v.join(',')));
+}
+function arenaQueueTide(c){
+  if(c.round!==1||!arenaTidePool(c))return;
+  const list=[];
+  for(let y=1;y<c.map.length-1;y++)for(let x=1;x<c.map[y].length-1;x++)
+    if(arenaTideSafe(c,x,y)&&!arenaReactionAt(c,x,y))list.push([x,y]);
+  if(!list.length)return;
+  const [x,y]=list[agHash(c.gen.seed,'arena-tide')%list.length];
+  (c.reactions??=[]).push({kind:'tide',x,y,due:2});
+  cbLog('Приплив підступає. Позначену клітинку заллє наприкінці цього ходу.');
+}
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
   if(c.reactions==null)return;
   if(!Array.isArray(c.reactions))throw Error('Некоректні реакції арени');
-  const keys=new Set();let oilCount=0;
+  const keys=new Set();let oilCount=0,tideCount=0;
   for(const e of c.reactions){
     const k=e?.x+','+e?.y;
     const plank=e?.kind==='plank'&&tileAt(c,e.x,e.y)==='p';
     const oil=e?.kind==='oilWood'&&arenaOilHold(c)&&arenaOilTarget(c,e.x,e.y)&&
       arenaOilDry(c,e.sx,e.sy)&&Math.abs(e.x-e.sx)+Math.abs(e.y-e.sy)===1&&arenaOilSource(c,e.sx,e.sy);
-    if(!(plank||oil)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1)
+    const tide=e?.kind==='tide'&&e.due===2&&c.round===1&&arenaTideSafe(c,e.x,e.y);
+    if(!(plank||oil||tide)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1)
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
@@ -49,6 +77,13 @@ function arenaResolveReactions(c){
   const due=c.reactions.filter(e=>e.due<=c.round);
   c.reactions=c.reactions.filter(e=>e.due>c.round);
   for(const {kind,x,y,sx,sy} of due){
+    if(kind==='tide'){
+      if(arenaTideSafe(c,x,y)){
+        arenaWrite(c,x,y,'~');c.fire=c.fire.filter(f=>f.x!==x||f.y!==y);
+        cbLog('Приплив залив позначену клітинку. Пішки крок коштує 2 ОД.');
+      }
+      continue;
+    }
     if(kind==='oilWood'){
       if(arenaOilTarget(c,x,y)&&arenaOilSource(c,sx,sy)&&!c.fire.some(f=>f.x===x&&f.y===y)){
         c.fire.push({x,y,t:2,oil:2}); // Не джерело нового поширення.
