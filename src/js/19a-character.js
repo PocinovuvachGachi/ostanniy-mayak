@@ -185,7 +185,7 @@ function movableCover(c){
 }
 function coverDestination(c,u,x,y){
   if(!u||!canStand(c,x,y,'walk')||dist(x,y,u.x,u.y)!==1||unitAt(c,x,y)||c.hx===x&&c.hy===y)return false;
-  if(arenaObjectDef(u)&&tileAt(c,x,y)!=='.')return false;
+  if((c.gen||arenaObjectDef(u))&&tileAt(c,x,y)!=='.')return false;
   // Кожна ділянка, до якої можна було дістатись до перенесення,
   // має лишитися досяжною. Саму нову клітинку бочки не порівнюємо.
   const before=costMap(c,c.hx,c.hy,'walk'),ox=u.x,oy=u.y;

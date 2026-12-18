@@ -147,6 +147,46 @@ module.exports=async function arenas(page,assert){
     }
     await p.close();
   }
+  // Окремі композиції .3: сіті не горять від зламу, бочка залишає чинний вогонь.
+  for(const [zone,comp,t,label] of [
+    ['nets','nets_cluster','arenaNet','Сплутані сіті'],
+    ['wrecks','wrecks_hold','barrel','Бочка з олією'],
+  ]){
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(({zone,comp,t})=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='knife';s.h.hp=maxHP();s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const id='t_'+zone+'2',L=arenaGenerate({zone,rank:2,enc:ENC[id],seed:123,comp});
+      startFight(id,'T:'+zone+':2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const u=c.u.find(v=>v.t===t);if(!u)return null;
+      const D=heroMoveMap(c);
+      for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++){
+        if(!Number.isFinite(D[y][x])||dist(x,y,u.x,u.y)!==1||tileAt(c,x,y)!=='.')continue;
+        c.hx=x;c.hy=y;c.ap=6;u.hp=t==='barrel'?3:4;Math.random=()=>0;foePlanAll(c);render();
+        return{x:u.x,y:u.y,hp:u.hp,heroHP:s.h.hp};
+      }
+      return null;
+    },{zone,comp,t});
+    assert(!!T,'390: є досяжний об’єкт: '+label);
+    if(T){
+      const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      await cell.locator('img.px').evaluate(img=>img.decode());
+      const tip=await cell.getAttribute('data-tip');
+      assert(tip.includes(label)&&tip.includes('Міцність '+T.hp+'/')&&(t==='barrel'?tip.includes('Вибухає'):tip.includes('−10%')),'390: властивості об’єкта в підказці: '+label);
+      await cell.tap();
+      await p.waitForFunction(({x,y})=>s.cb?.u[s.cb.sel]===unitAt(s.cb,x,y),T,{timeout:4000});
+      await p.locator('[data-a="c_atk"]').tap();
+      await p.waitForFunction(({x,y})=>s.cb&&!unitAt(s.cb,x,y),T,{timeout:4000});
+      const aftermath=({x,y,heroHP,t})=>!!s.cb&&!unitAt(s.cb,x,y)&&(t==='barrel'?
+        s.cb.fire.some(f=>f.x===x&&f.y===y)&&s.h.hp<heroHP:!s.cb.fire.length&&s.h.hp===heroHP);
+      assert(await p.evaluate(aftermath,{...T,t}),'390: правильний наслідок удару: '+label);
+      await p.reload();
+      assert(await p.evaluate(aftermath,{...T,t}),'390: наслідок удару збережено: '+label);
+    }
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

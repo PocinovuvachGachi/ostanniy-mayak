@@ -404,7 +404,7 @@ function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||!abList().includes(id)||c.ap<A
   if(id==='s_cover')return !c.cover;
   if(id==='shiftCover')return movableCover(c).length>0;
   if(A.tgt==='cell')return true;if(A.tgt==='none')return id==='vanish'?!c.hidden:id!=='whirl'||alive(c).some(v=>!v.hid&&dist(v.x,v.y,c.hx,c.hy)<=1);
-  if(A.tgt==='object')return !!u&&isObj(u)&&!u.hid&&u.hp>0&&!u.reinforced&&arenaObjectCover(u)<25&&dist(c.hx,c.hy,u.x,u.y)===1;
+  if(A.tgt==='object')return !!u&&isObj(u)&&!u.hid&&u.hp>0&&!u.reinforced&&arenaObjectDef(u)?.brace!==false&&arenaObjectCover(u)<25&&dist(c.hx,c.hy,u.x,u.y)===1;
   if(!validTarget(u)||isObj(u))return false;const d=dist(c.hx,c.hy,u.x,u.y);
   if(id==='lightPush')return !!shoveSquare(c,u);
   if(A.tgt==='adj')return d<=1;if(A.tgt==='reach')return inReach(u);if(A.tgt==='line3')return lineClear(c,u);if(A.tgt==='far')return canShoot(u,2);if(A.tgt==='ray4')return d>1&&d<=4&&los(c,c.hx,c.hy,u.x,u.y);

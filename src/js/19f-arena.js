@@ -55,13 +55,13 @@ function arenaConflicts(c){
 }
 const arenaObjectDef=u=>u&&own(ARENA_OBJECTS,u.t)?ARENA_OBJECTS[u.t]:null;
 const ARENA_OBJECT_COVER={low:20,high:40};
-const arenaObjectCover=u=>Math.max(u?.reinforced?25:0,ARENA_OBJECT_COVER[arenaObjectDef(u)?.height]||0);
+const arenaObjectCover=u=>Math.max(u?.reinforced?25:0,arenaObjectDef(u)?.cover??ARENA_OBJECT_COVER[arenaObjectDef(u)?.height]??0);
 function arenaObjectUnits(L,c){
   if(L.objects==null)return [];
   if(!Array.isArray(L.objects)||L.objects.length>1)throw Error('Некоректні об’єкти арени');
   const used=new Set(c.u.map(u=>u.x+','+u.y));
   return L.objects.map(o=>{
-    if(!arenaObjectDef(o)||!inBounds(c,o.x,o.y)||tileAt(c,o.x,o.y)!=='.'||dist(c.hx,c.hy,o.x,o.y)<3||used.has(o.x+','+o.y))
+    if(!(o?.t==='barrel'||arenaObjectDef(o))||!inBounds(c,o.x,o.y)||tileAt(c,o.x,o.y)!=='.'||dist(c.hx,c.hy,o.x,o.y)<3||used.has(o.x+','+o.y))
       throw Error('Конфлікт позиції об’єкта');
     return {t:o.t,x:o.x,y:o.y,hp:EN[o.t].hp};
   });

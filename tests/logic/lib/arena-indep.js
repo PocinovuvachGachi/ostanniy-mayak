@@ -28,7 +28,7 @@ function check(L, foes, opt = {}) {
   const objects = new Set(),opaqueObjects=new Set();
   for (const {t,x,y} of L.objects || []) {
     const k=x+','+y;
-    if(!['arenaCrate','arenaBoulder'].includes(t)||at(x,y)!=='.'||cheb(x,y,hx,hy)<3||occ.has(k))bad.push('некоректний об’єкт');
+    if(!['arenaCrate','arenaBoulder','arenaNet','barrel'].includes(t)||at(x,y)!=='.'||cheb(x,y,hx,hy)<3||occ.has(k))bad.push('некоректний об’єкт');
     occ.add(k);objects.add(k);if(t==='arenaBoulder')opaqueObjects.add(k);
   }
   if (bad.length) return bad;

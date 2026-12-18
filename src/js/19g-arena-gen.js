@@ -280,7 +280,9 @@ function agAttempt(o,comp,seed,size){const R=agRng(seed),P=AGEN_PROF[o.zone],n=o
 function agAddObjects(L,o){
   if(o.rank!==2)return L;
   const t=o.zone==='stash'&&L.meta.comp==='stash_cargo'?'arenaCrate':
-    o.zone==='nests'&&L.meta.comp==='nests_boulders'?'arenaBoulder':null;
+    o.zone==='nests'&&L.meta.comp==='nests_boulders'?'arenaBoulder':
+    o.zone==='nets'&&L.meta.comp==='nets_cluster'?'arenaNet':
+    o.zone==='wrecks'&&L.meta.comp==='wrecks_hold'?'barrel':null;
   if(!t)return L;
   const C=[],[hx,hy]=L.h;
   for(let y=1;y<L.map.length-1;y++)for(let x=1;x<L.map[y].length-1;x++)
