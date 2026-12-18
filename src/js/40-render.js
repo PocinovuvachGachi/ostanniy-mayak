@@ -539,16 +539,16 @@ function combatParts(){
     else if(t==='v'){ch='≋';lab='Водорості'}
     else if(t==='E'){ch='<';cls='ex';lab='Вихід'}
     if(t==='f')cls+=' fogc';const fire=fireAt(x,y);if(fire){cls+=' firec';lab=(lab?lab+' · ':'')+'Вогонь'}if(me&&c.smoke)cls+=' smk';
-    const warn=arenaReactionAt(c,x,y),oil=warn?.kind==='oilWood',tide=warn?.kind==='tide';
-    const warnLabel=tide?'Підступає вода':oil?'Дошка димить':'Настил тріщить';
+    const warn=arenaReactionAt(c,x,y),oil=warn?.kind==='oilWood',tide=warn?.kind==='tide',fog=warn?.kind==='fogRise',clearing=warn?.kind==='fogClear';
+    const warnLabel=fog?'Насувається туман':tide?'Підступає вода':oil?'Дошка димить':'Настил тріщить';
     const warnWhen=warn?.due>(c.round||0)+1?'наприкінці наступного ходу':'наприкінці цього ходу';
-    const warning=warn?'<br><b>'+warnLabel+'.</b> '+(tide?'Заллє '+warnWhen+'. Після цього крок пішки коштує 2 ОД.':oil
+    const warning=clearing?'<br>Туман розвіється '+warnWhen+'.':warn?'<br><b>'+warnLabel+'.</b> '+(fog?'Перекриє огляд '+warnWhen+' на два ходи. Крок не дорожчає.':tide?'Заллє '+warnWhen+'. Після цього крок пішки коштує 2 ОД.':oil
       ?'Може зайнятися '+warnWhen+'. Першу шкоду завдасть наприкінці ходу вже після займання.'
       :'Проламається '+warnWhen+'. Хто лишиться на дошках, втратить '+ARENA_PLANK_HIT+' здоров’я.'):'';
-    if(warn){cls+=tide?' tide-warning':oil?' oil-warning':' plank-warning';lab+=(lab?' · ':'')+warnLabel}
+    if(warn&&!clearing){cls+=fog?' fog-warning':tide?' tide-warning':oil?' oil-warning':' plank-warning';lab+=(lab?' · ':'')+warnLabel}
     if(c.mode){if(cellOk(c.mode,x,y,rollMap))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
-    const inner=(warn?'<span class="plank-mark" aria-hidden="true">!</span>':'')+(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+foeBadges(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
+    const inner=(warn&&!clearing?'<span class="plank-mark" aria-hidden="true">!</span>':'')+(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+foeBadges(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
     if(warned){cls+=' shell-danger';lab=(lab?lab+' · ':'')+'Зона сильного удару';}
     g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${x===c.hx&&y===c.hy?0:-1}"${validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap)+warning+(fire?'<br><b>Вогонь:</b> 3 шкоди наприкінці ходу ворогів.':''))}${bg}>${inner}</button>`}
   const pad=[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,''],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].map(([dx,dy,a])=>dx||dy?btn(a,'c_mv',`${dx},${dy}`,{lab:'Крок'}):btn('кінець','c_end','',{lab:'Завершити хід',cls:'toggle'})).join('');

@@ -51,18 +51,40 @@ function arenaQueueTide(c){
   (c.reactions??=[]).push({kind:'tide',x,y,due:2});
   cbLog('Приплив підступає. Позначену клітинку заллє наприкінці цього ходу.');
 }
+const arenaFogCorridor=c=>c.gen?.zone==='mist'&&c.gen.rank===2&&c.gen.comp==='mist_corr';
+function arenaFogEdge(c,x,y){
+  return arenaFogCorridor(c)&&!!c.gen.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4&&
+    ARENA_REACTION_STEPS.some(([dx,dy])=>tileAt(c,x+dx,y+dy)==='m');
+}
+function arenaFogSpot(c,x,y){
+  if(x<1||y<1||x>=c.map[0].length-1||y>=c.map.length-1||tileAt(c,x,y)!=='.'||!arenaFogEdge(c,x,y))return false;
+  const clear=(tx,ty)=>{const t=arenaTileTraits(tileAt(c,tx,ty));return !t.opaque&&!t.blocked};
+  return [[1,0],[0,1]].some(([dx,dy])=>clear(x-dx,y-dy)&&clear(x+dx,y+dy));
+}
+function arenaQueueFog(c){
+  if(c.round!==2||!arenaFogCorridor(c))return;
+  const spots=[];
+  for(let y=1;y<c.map.length-1;y++)for(let x=1;x<c.map[y].length-1;x++)
+    if(arenaFogSpot(c,x,y)&&!arenaReactionAt(c,x,y))spots.push([x,y]);
+  if(!spots.length)return;
+  const [x,y]=spots[agHash(c.gen.seed,'arena-fog')%spots.length];
+  (c.reactions??=[]).push({kind:'fogRise',x,y,due:3});
+  cbLog('Туман насувається. Наприкінці цього ходу він перекриє огляд крізь позначену клітинку.');
+}
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
   if(c.reactions==null)return;
   if(!Array.isArray(c.reactions))throw Error('Некоректні реакції арени');
-  const keys=new Set();let oilCount=0,tideCount=0;
+  const keys=new Set();let oilCount=0,tideCount=0,fogCount=0;
   for(const e of c.reactions){
     const k=e?.x+','+e?.y;
     const plank=e?.kind==='plank'&&tileAt(c,e.x,e.y)==='p';
     const oil=e?.kind==='oilWood'&&arenaOilHold(c)&&arenaOilTarget(c,e.x,e.y)&&
       arenaOilDry(c,e.sx,e.sy)&&Math.abs(e.x-e.sx)+Math.abs(e.y-e.sy)===1&&arenaOilSource(c,e.sx,e.sy);
     const tide=e?.kind==='tide'&&e.due===2&&c.round===1&&arenaTideSafe(c,e.x,e.y);
-    if(!(plank||oil||tide)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1)
+    const fog=e?.kind==='fogRise'&&c.round===2&&e.due===3&&arenaFogSpot(c,e.x,e.y)||
+      e?.kind==='fogClear'&&(c.round===3||c.round===4)&&e.due===5&&tileAt(c,e.x,e.y)==='f'&&arenaFogEdge(c,e.x,e.y);
+    if(!(plank||oil||tide||fog)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1||fog&&++fogCount>1)
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
@@ -77,6 +99,19 @@ function arenaResolveReactions(c){
   const due=c.reactions.filter(e=>e.due<=c.round);
   c.reactions=c.reactions.filter(e=>e.due>c.round);
   for(const {kind,x,y,sx,sy} of due){
+    if(kind==='fogRise'){
+      if(arenaFogSpot(c,x,y)){
+        arenaWrite(c,x,y,'f');c.reactions.push({kind:'fogClear',x,y,due:5});
+        cbLog('Туман перекрив огляд на два ходи. Клітинкою можна пройти.');
+      }
+      continue;
+    }
+    if(kind==='fogClear'){
+      if(tileAt(c,x,y)==='f'){
+        arenaWrite(c,x,y,'.');cbLog('Туман розвіявся. Огляд відновлено.');
+      }
+      continue;
+    }
     if(kind==='tide'){
       if(arenaTideSafe(c,x,y)){
         arenaWrite(c,x,y,'~');c.fire=c.fire.filter(f=>f.x!==x||f.y!==y);

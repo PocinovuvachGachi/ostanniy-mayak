@@ -354,6 +354,44 @@ module.exports=async function arenas(page,assert){
     }
     await p.close();
   }
+  // .4: туман тимчасово перекриває огляд, але не рух.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'mist',rank:2,enc:ENC.t_mist2,seed:123,comp:'mist_corr'});
+      startFight('t_mist2','T:mist:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    await next(1);await next(2);
+    const T=await p.evaluate(()=>s.cb.reactions?.find(r=>r.kind==='fogRise'));
+    assert(!!T,'390: прогноз туману з’явився після двох ходів');
+    if(T){
+      const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      assert(await cell.locator('.plank-mark').isVisible()&&(await cell.getAttribute('data-tip')).includes('Перекриє огляд наприкінці цього ходу'),'390: прогноз повідомляє про втрату огляду, не про заборону руху');
+      await p.reload();
+      assert((await cell.getAttribute('class')).includes('fog-warning'),'390: прогноз збережено');
+      await next(3);
+      const fogTip=await cell.getAttribute('data-tip');
+      assert((await cell.getAttribute('class')).includes('fogc')&&fogTip.includes('розвіється наприкінці наступного ходу'),'390: туман і строк дії видно');
+      await p.reload();
+      await next(4);
+      assert((await cell.getAttribute('data-tip')).includes('розвіється наприкінці цього ходу'),'390: залишився рівно один хід');
+      await next(5);
+      assert(!(await cell.getAttribute('class')).includes('fogc')&&await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='.',T),'390: туман сам розсіявся');
+    }
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});
