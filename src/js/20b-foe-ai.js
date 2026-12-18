@@ -11,7 +11,7 @@ const foeOkT=(c,mode,x,y)=>canStand(c,x,y,mode);
 // Прохід (як у costMap): літуни пролітають над перешкодами в межах поля, але зупиняються лише там, де можна стати.
 const foePassT=(c,mode,x,y)=>mode==='fly'?inBounds(c,x,y):canStand(c,x,y,mode);
 // Суша 1 ОД, вода 2 пішим (плавцям і літунам — 1); вогонь ворог обходить (+3, як у чинній мапі вартостей).
-const foeStepC=(c,mode,x,y)=>(mode==='walk'&&tileAt(c,x,y)==='~'?2:1)+(c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
+const foeStepC=(c,mode,x,y)=>arenaStepCost(c,mode,true,x,y);
 const pkey=(x,y)=>x+','+y;
 // Віртуальний стан для прогнозу: позиції всіх живих (після запланованих кроків попередніх), герой.
 function foeV(c){const pos=new Map();for(const v of c.u)if(v.hp>0&&!v.gone)pos.set(v,[v.x,v.y]);return{pos,hx:c.hx,hy:c.hy}}

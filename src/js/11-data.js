@@ -455,6 +455,19 @@ Object.assign(EN,{
   bld:{n:'Будівля',ch:'Б',hp:40,arm:1,eva:0,mv:0,xp:0,obj:1,struct:1,d:'Будівля господарства. Якщо її зламають, вона не працюватиме, поки не полагодиш.',p:[['idle',0,'Стоїть']]},
 });
 EN.crabking.enr=1;
+// Висота, міцність та рухомість визначаються окремо.
+const ARENA_OBJECTS={
+  arenaCrate:{height:'low',movable:true,opaque:false,durability:12,weakTo:'chop'},
+  arenaCargo:{height:'mid',movable:false,brace:false,opaque:false,durability:10,weakTo:'short'},
+  arenaRack:{height:'low',cover:15,movable:false,breakable:true,opaque:false,durability:8,weakTo:'chop'},
+  arenaNet:{height:'low',cover:10,movable:false,brace:false,opaque:false,durability:6,weakTo:'short'},
+  arenaBoulder:{height:'high',movable:false,opaque:true,durability:28,weakTo:'blunt'},
+};
+EN.arenaCrate={n:'Дерев’яний ящик',ch:'Я',hp:ARENA_OBJECTS.arenaCrate.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Низьке укриття. Можна розбити.',p:[['idle',0,'Стоїть']]};
+EN.arenaCargo={n:'Підвішений вантаж',ch:'В',hp:ARENA_OBJECTS.arenaCargo.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Висить низько над проходом. Під ним не пройти; коротке лезо швидше переріже стропи.',p:[['idle',0,'Стоїть']]};
+EN.arenaRack={n:'Хитка рама',ch:'Р',hp:ARENA_OBJECTS.arenaRack.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Низька розхитана рама. Її можна закріпити, перестрибнути або розібрати.',p:[['idle',0,'Стоїть']]};
+EN.arenaNet={n:'Сплутані сіті',ch:'С',hp:ARENA_OBJECTS.arenaNet.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Натягнуті на кілках: загороджують прохід, але не огляд. Коротке лезо легко ріже мотузки.',p:[['idle',0,'Стоїть']]};
+EN.arenaBoulder={n:'Кам’яна брила',ch:'Б',hp:ARENA_OBJECTS.arenaBoulder.durability,arm:2,eva:0,mv:0,xp:0,obj:1,d:'Важка й нерухома. Перекриває пряму лінію огляду.',p:[['idle',0,'Стоїть']]};
 EN.barrel={n:'Бочка з олією',ch:'О',hp:3,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Вибухає від удару чи вогню.',p:[['idle',0,'Стоїть']]};
 const STANCE={stone:'урон по ньому −50%',shell:'урон по ньому −75%{oar:; весло перевертає|}{cleaver:, тесак розрубує|}',dive:'ухилення +60%{harpoon:; гарпун дістає|}',fade:'ухилення +40%; світло допомагає'};
 const ARENA={

@@ -33,7 +33,7 @@ function arenaBuf(a,m,G){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].l
       let c=R[Math.max(0,Math.min(3,Math.floor(dep+(w-.5)*.8)))];if(near<=2*q&&hh2(x,y)<.7-near/q*.25)c='u';else if(near<=4*q&&bay(x,y)<.35)c=fl==='ice'?'G':'T';
       else if(w>.7&&(y%4===0)&&hh2(x>>2,y)<.5)c=fl==='ice'?'C':'T';pset(b,x,y,c);continue}
     let wet=0;if(fl==='sand'){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(T(cx+dx,cy+dy)==='~'){const fx=x%C,fy=y%C,dd=dx>0?C-fx:dx<0?fx+1:dy>0?C-fy:fy+1;if(dd<=5*q)wet=1}}
-    pset(b,x,y,arFloor(fl,x,y,wet))}
+    pset(b,x,y,arFloor(fl,x,y,wet||t==='v'))}
   /* 2. вихід: стежка й світлі стрілки */
   for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++)if(T(cx,cy)==='E'){const x0=cx*C,y0=cy*C;for(let y=2;y<C-2;y++)for(let x=0;x<C;x++)if(hh2(x0+x,y0+y)<.45)pset(b,x0+x,y0+y,arLt(pget(b,x0+x,y0+y)));
     // Стрілки дивляться назовні: ліворуч (усі фіксовані арени), або до свого краю у згенерованих.
@@ -42,6 +42,13 @@ function arenaBuf(a,m,G){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].l
       if(dir==='L'){pset(b,x0+a,y0+p1,'u');pset(b,x0+a,y0+p2,'u')}else if(dir==='R'){pset(b,x0+C-1-a,y0+p1,'u');pset(b,x0+C-1-a,y0+p2,'u')}
       else if(dir==='T'){pset(b,x0+p1,y0+a,'u');pset(b,x0+p2,y0+a,'u')}else{pset(b,x0+p1,y0+C-1-a,'u');pset(b,x0+p2,y0+C-1-a,'u')}}}
   if(G)arenaDeco(b,m,G,C,q,T);
+  // Намальовані пасма є саме на клітинці з підвищеною ціною руху.
+  for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++)if(T(cx,cy)==='v'){
+    const x0=cx*C,y0=cy*C;
+    for(const [x,y,n] of [[4,9,4],[8,13,5],[12,8,4],[12,13,3]]){
+      pline(b,x0+P(x),y0+P(y),x0+P(x+1),y0+P(y-n),'Z');
+      pset(b,x0+P(x+1),y0+P(y-n),'r')}}
+
   /* 3. тіні від валунів і ящиків */
   for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){const t=T(cx,cy);if((t!=='#'||wallish(cx,cy))&&t!=='+')continue;const x0=cx*C+P(4),y0=cy*C+P(9);
     for(let y=0;y<P(10);y++)for(let x=0;x<C;x++){if(((x/q-8)/8)**2+((y/q-5)/4.2)**2>1)continue;const px=x0+x,py=y0+y;if(px>=PW||py>=PH)continue;const tt=T(Math.floor(px/C),Math.floor(py/C));if(tt==='~'||tt==='#')continue;if(bay(px,py)<.7)pset(b,px,py,arDk(pget(b,px,py)))}}
@@ -55,6 +62,19 @@ function arenaBuf(a,m,G){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].l
         else{const v=vnz(X*.7,Y*1.5,5,23)*.65+vnz(X,Y,1.8,11)*.35;c=v<.28?'x':v<.62?'D':v<.8?'E':'F'}
         if(lip&&y>=C-3)c=y===C-1?'x':(wt==='hull'||wt==='barn'?(y===C-3?'Y':'X'):wt==='brick'?'F':hh2(X,Y)<.5?'E':'F');
         pset(b,X,Y,c)}continue}
+    if(t==='m'){ // низькі острівці Мли: темний контур і холодні світлі крапки
+      for(const [sx,sy,r] of [[5,11,3],[9,7,4],[12,11,2]])for(let y=0;y<C;y++)for(let x=0;x<C;x++){
+        const d=((x/q-sx)/r)**2+((y/q-sy)/(r*.66))**2;
+        if(d<=1)pset(b,x0+x,y0+y,d>.7?'D':hh2(x0+x,y0+y)<.19?'H':'F')
+      }
+      continue}
+    if(t==='p'){ // поперечні дошки зі щілинами та діагональною тріщиною
+      for(let y=P(2);y<C-P(2);y++)for(let x=P(2);x<C-P(2);x++){const ix=Math.floor(x/q),iy=Math.floor(y/q),seam=(iy-2)%4;
+        let c=seam===3||ix===2||ix===13?'x':seam===0?'Y':woodC(x0+x,y0+y,WD,.2,5);
+        if(iy>=4&&iy<=9&&ix===8+(iy%3))c='x';
+        if((ix===3||ix===12)&&seam===1)c='E';
+        pset(b,x0+x,y0+y,c)}
+      continue}
     if(t==='#'&&G&&G.zone==='wrecks'){arenaHullChunk(b,x0,y0,C,q,cx,cy,T);continue}
     if(t==='#'){const pillar=ind||K.wall==='arch';const rk=fl==='rock'||fl==='flag'||fl==='ice'?'G':'H';
       if(pillar&&(K.wall==='hull'||K.wall==='barn')){prect(b,x0+P(5),y0,P(6),C,'W');prect(b,x0+P(5),y0,P(2),C,'X');prect(b,x0+P(10),y0,P(1),C,'V');prect(b,x0+P(3),y0+C-P(3),P(10),P(3),'V');continue}

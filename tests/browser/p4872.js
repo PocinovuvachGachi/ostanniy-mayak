@@ -28,6 +28,232 @@ module.exports=async function arenas(page,assert){
     }
     await p.close();
   }
+  // Перша поверхня .3: візуальний шар, підказка, дотик і reload на 390 px.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'pools',rank:2,enc:ENC.t_pools2,seed:123,comp:'pools_branch'});
+      startFight('t_pools2','T:pools:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const y=c.map.findIndex(r=>r.includes('v'));if(y<0)return null;
+      const x=c.map[y].indexOf('v'),cost=heroMoveMap(c)[y][x];c.ap=cost;
+      const plain=c.map.slice();plain[y]=plain[y].replace('v','.');
+      const d=costMap({...c,map:plain},c.hx,c.hy,'walk')[y][x];
+      // arenaBuf позначає масштаб PNG окремо; порівнюємо пікселі сирого растра.
+      const withWeed=arenaBuf(c.a,c.map,c.gen),bare=arenaBuf(c.a,plain,c.gen),C=24;
+      let pixels=0;for(let j=0;j<C;j++)for(let i=0;i<C;i++)if(withWeed.p[(y*C+j)*withWeed.W+x*C+i]!==bare.p[(y*C+j)*bare.W+x*C+i])pixels++;
+      render();return{x,y,cost,d,pixels};
+    });
+    assert(T&&Number.isFinite(T.cost)&&T.cost===T.d+1&&T.pixels>0,'390: водорості видно і враховано у вартості маршруту');
+    if(T){
+      const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      assert((await cell.getAttribute('aria-label')).startsWith('Водорості')&&(await cell.getAttribute('data-tip')).includes('Дійдеш за '+T.cost+' ОД'),'390: назва і правильна ціна в підказці');
+      await cell.tap();
+      await p.waitForFunction(({x,y})=>s.cb&&s.cb.hx===x&&s.cb.hy===y&&s.cb.ap===0,T,{timeout:4000});
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>s.cb&&s.cb.hx===x&&s.cb.hy===y&&s.cb.ap===0&&tileAt(s.cb,x,y)==='v',T),'390: позиція, ОД і водорості після reload');
+    }
+    await p.close();
+  }
+  // Рухоме укриття .3: окремий спрайт, ціна дії та реальне збереження з браузера.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      s.h.a.int=4;s.h.trials={int:2};
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'stash',rank:2,enc:ENC.t_stash2,seed:123,comp:'stash_cargo'});
+      startFight('t_stash2','T:stash:2',L);
+      const c=s.cb,u=c.u.find(u=>u.t==='arenaCrate');c.lesson='';s.dlg=[];
+      if(!u)return null;
+      const D=heroMoveMap(c),x=u.x,y=u.y;u.hp-=3;c.ap=6;
+      for(let hy=0;hy<c.map.length;hy++)for(let hx=0;hx<c.map[0].length;hx++){
+        if(D[hy][hx]===Infinity||dist(hx,hy,x,y)!==1||tileAt(c,hx,hy)!=='.')continue;
+        c.hx=hx;c.hy=hy;
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+          const sx=x+dx,sy=y+dy;
+          if(!coverDestination(c,u,sx,sy)||dist(hx,hy,sx,sy)!==1)continue;
+          foePlanAll(c);render();return{x,y,sx,sy};
+        }
+      }
+      return null;
+    });
+    assert(!!T,'390: у схованці є досяжний ящик і безпечна клітинка для зміщення');
+    if(T){
+      const cell=(x,y)=>p.locator('#arena-view button[data-i="'+x+','+y+'"]');
+      const box=cell(T.x,T.y),dest=cell(T.sx,T.sy);
+      await box.locator('img.px').evaluate(img=>img.decode());
+      assert((await box.getAttribute('aria-label')).includes('Дерев’яний ящик, міцність 9')&&(await box.getAttribute('data-tip')).includes('−20%'),'390: міцність і захист видно в підказці ящика');
+      await p.locator('[data-a="c_menu"][data-i="Вміння"]').tap();
+      await p.locator('[data-a="c_ab"][data-i="shiftCover"]').tap({timeout:5000});
+      await p.waitForFunction(()=>s.cb?.mode==='shiftCover');
+      assert((await dest.getAttribute('class')).split(' ').includes('re'),'390: легальна клітинка зміщення підсвічена');
+      await dest.tap();
+      const moved=({sx,sy})=>s.cb?.ap===4&&unitAt(s.cb,sx,sy)?.hp===9&&!!unitAt(s.cb,sx,sy)?.reinforced;
+      await p.waitForFunction(moved,T,{timeout:4000});
+      assert((await dest.getAttribute('data-tip')).includes('−25%'),'390: після зміщення показано закріплене укриття');
+      await p.reload();
+      assert(await p.evaluate(moved,T),'390: міцність, місце, захист та витрачені ОД після reload');
+    }
+    await p.close();
+  }
+  // Настил і брила в різних місцях: підказки, графіка, мобільний дотик та save.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const init=async mode=>p.evaluate(mode=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const zone=mode==='plank'?'wrecks':'nests',id='t_'+zone+'2';
+      const L=arenaGenerate({zone,rank:2,enc:ENC[id],seed:123,comp:mode==='plank'?'wrecks_deck':'nests_boulders'});
+      startFight(id,'T:'+zone+':2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      if(mode==='plank'){
+        const y=c.map.findIndex(r=>r.includes('p'));if(y<0)return null;
+        const x=c.map[y].indexOf('p'),cost=heroMoveMap(c)[y][x];c.ap=cost;
+        const D=c.map.slice();D[y]=D[y].replace('p','.');
+        const a=arenaBuf(c.a,c.map,c.gen),b=arenaBuf(c.a,D,c.gen),C=24;
+        let pixels=0;for(let j=0;j<C;j++)for(let i=0;i<C;i++)if(a.p[(y*C+j)*a.W+x*C+i]!==b.p[(y*C+j)*b.W+x*C+i])pixels++;
+        render();return{x,y,cost,pixels};
+      }
+      const u=c.u.find(v=>v.t==='arenaBoulder');if(!u)return null;
+      render();return{x:u.x,y:u.y};
+    },mode);
+    const cell=({x,y})=>p.locator('#arena-view button[data-i="'+x+','+y+'"]');
+    const T=await init('plank');
+    assert(T&&Number.isFinite(T.cost)&&T.pixels>0,'390: настил видно на карті');
+    if(T){
+      const tip=await cell(T).getAttribute('data-tip');
+      assert(tip.includes('крок коштує 3 ОД')&&tip.includes('Дійдеш за '+T.cost+' ОД'),'390: ціна настилу й повного маршруту');
+      await cell(T).tap();
+      await p.waitForFunction(({x,y})=>s.cb?.hx===x&&s.cb?.hy===y&&s.cb.ap===0,T,{timeout:4000});
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>s.cb?.hx===x&&s.cb?.hy===y&&tileAt(s.cb,x,y)==='p',T),'390: позиція і настил збережені');
+    }
+    const B=await init('boulder');
+    assert(!!B,'390: брила у Скелястих гніздах');
+    if(B){
+      const rock=cell(B);await rock.locator('img.px').evaluate(img=>img.decode());
+      const tip=await rock.getAttribute('data-tip');
+      assert(tip.includes('Міцність 28/28')&&tip.includes('Перекриває пряму')&&tip.includes('−40%'),'390: спрайт і фактичні властивості брили');
+      await rock.tap();
+      await p.waitForFunction(({x,y})=>s.cb?.u[s.cb.sel]===unitAt(s.cb,x,y),B,{timeout:4000});
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>unitAt(s.cb,x,y)?.t==='arenaBoulder'&&unitAt(s.cb,x,y).hp===28,B),'390: брила збережена в активному бою');
+    }
+    await p.close();
+  }
+  // Окремі композиції .3: сіті не горять від зламу, бочка залишає чинний вогонь.
+  for(const [zone,comp,t,label] of [
+    ['nets','nets_cluster','arenaNet','Сплутані сіті'],
+    ['wrecks','wrecks_hold','barrel','Бочка з олією'],
+  ]){
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(({zone,comp,t})=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='knife';s.h.hp=maxHP();s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const id='t_'+zone+'2',L=arenaGenerate({zone,rank:2,enc:ENC[id],seed:123,comp});
+      startFight(id,'T:'+zone+':2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const u=c.u.find(v=>v.t===t);if(!u)return null;
+      const D=heroMoveMap(c);
+      for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++){
+        if(!Number.isFinite(D[y][x])||dist(x,y,u.x,u.y)!==1||tileAt(c,x,y)!=='.')continue;
+        c.hx=x;c.hy=y;c.ap=6;u.hp=t==='barrel'?3:4;Math.random=()=>0;foePlanAll(c);render();
+        return{x:u.x,y:u.y,hp:u.hp,heroHP:s.h.hp};
+      }
+      return null;
+    },{zone,comp,t});
+    assert(!!T,'390: є досяжний об’єкт: '+label);
+    if(T){
+      const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      await cell.locator('img.px').evaluate(img=>img.decode());
+      const tip=await cell.getAttribute('data-tip');
+      assert(tip.includes(label)&&tip.includes('Міцність '+T.hp+'/')&&(t==='barrel'?tip.includes('Вибухає'):tip.includes('−10%')),'390: властивості об’єкта в підказці: '+label);
+      await cell.tap();
+      await p.waitForFunction(({x,y})=>s.cb?.u[s.cb.sel]===unitAt(s.cb,x,y),T,{timeout:4000});
+      await p.locator('[data-a="c_atk"]').tap();
+      await p.waitForFunction(({x,y})=>s.cb&&!unitAt(s.cb,x,y),T,{timeout:4000});
+      const aftermath=({x,y,heroHP,t})=>!!s.cb&&!unitAt(s.cb,x,y)&&(t==='barrel'?
+        s.cb.fire.some(f=>f.x===x&&f.y===y)&&s.h.hp<heroHP:!s.cb.fire.length&&s.h.hp===heroHP);
+      assert(await p.evaluate(aftermath,{...T,t}),'390: правильний наслідок удару: '+label);
+      if(t==='barrel')assert((await cell.getAttribute('aria-label')).includes('Вогонь')&&
+        (await cell.getAttribute('data-tip')).includes('3 шкоди наприкінці ходу ворогів'),'390: вогонь має окреме попередження про шкоду');
+      await p.reload();
+      assert(await p.evaluate(aftermath,{...T,t}),'390: наслідок удару збережено: '+label);
+    }
+    await p.close();
+  }
+  // Завершальні поверхні й об’єкти .3: Мла, вантаж і рама.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const init=(zone,comp,t)=>p.evaluate(({zone,comp,t})=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='knife';s.tabs.hero=1;
+      s.h.a.str=7;s.h.trials={str:2,str7:2};
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const id='t_'+zone+'2',L=arenaGenerate({zone,rank:2,enc:ENC[id],seed:123,comp});
+      startFight(id,'T:'+zone+':2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const D=heroMoveMap(c);
+      if(t==='m'){
+        const y=c.map.findIndex(r=>r.includes('m'));if(y<0)return null;
+        const x=c.map[y].indexOf('m'),cost=D[y][x],plain=c.map.slice();plain[y]=plain[y].replace('m','.');
+        const a=arenaBuf(c.a,c.map,c.gen),b=arenaBuf(c.a,plain,c.gen),C=24;
+        let pixels=0;
+        for(let j=0;j<C;j++)for(let i=0;i<C;i++)if(a.p[(y*C+j)*a.W+x*C+i]!==b.p[(y*C+j)*b.W+x*C+i])pixels++;
+        c.ap=cost;render();return{x,y,cost,pixels};
+      }
+      const u=c.u.find(u=>u.t===t);if(!u)return null;
+      for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++){
+        if(!Number.isFinite(D[y][x])||dist(x,y,u.x,u.y)!==1||tileAt(c,x,y)!=='.')continue;
+        c.hx=x;c.hy=y;c.ap=6;u.hp=4;Math.random=()=>0;foePlanAll(c);render();return{x:u.x,y:u.y};
+      }
+      return null;
+    },{zone,comp,t});
+    const cell=({x,y})=>p.locator('#arena-view button[data-i="'+x+','+y+'"]');
+    const M=await init('mist','mist_corr','m');
+    assert(M&&M.pixels>0&&Number.isFinite(M.cost),'390: окремий вигляд згустків Мли '+JSON.stringify(M));
+    if(M){
+      const tip=await cell(M).getAttribute('data-tip');
+      assert(tip.includes('Згустки Мли')&&tip.includes('огляд не закрито')&&tip.includes('Дійдеш за '+M.cost+' ОД'),'390: згустки відрізняються від туману, ціна маршруту');
+      await cell(M).tap();
+      await p.waitForFunction(({x,y})=>s.cb?.hx===x&&s.cb?.hy===y&&s.cb.ap===0,M,{timeout:4000});
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>s.cb?.hx===x&&s.cb?.hy===y&&tileAt(s.cb,x,y)==='m',M),'390: позиція на згустку збережена');
+    }
+    for(const [zone,comp,t,label] of [
+      ['wrecks','wrecks_hull','arenaCargo','Підвішений вантаж'],
+      ['stash','stash_broken','arenaRack','Хитка рама'],
+    ]){
+      const T=await init(zone,comp,t);
+      assert(!!T,'390: доступний об’єкт: '+label);
+      if(!T)continue;
+      await cell(T).locator('img.px').evaluate(img=>img.decode());
+      assert((await cell(T).getAttribute('data-tip')).includes(label),'390: спрайт і підказка: '+label);
+      if(t==='arenaRack'){
+        await p.locator('[data-a="c_menu"][data-i="Вміння"]').tap();
+        await p.locator('[data-a="c_ab"][data-i="breakCover"]').tap();
+        await p.waitForFunction(()=>s.cb?.mode==='breakCover');
+        assert((await cell(T).getAttribute('class')).split(' ').includes('re'),'390: рама підсвічена як ціль розбирання');
+        await cell(T).tap();
+      }else{
+        await cell(T).tap();
+        await p.waitForFunction(({x,y})=>s.cb?.u[s.cb.sel]===unitAt(s.cb,x,y),T,{timeout:4000});
+        await p.locator('[data-a="c_atk"]').tap();
+      }
+      await p.waitForFunction(({x,y})=>s.cb&&!unitAt(s.cb,x,y),T,{timeout:4000});
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>!!s.cb&&!unitAt(s.cb,x,y),T),'390: звільнений прохід зберігся: '+label);
+    }
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

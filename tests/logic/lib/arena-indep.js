@@ -9,7 +9,7 @@ function check(L, foes, opt = {}) {
   const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? map[y][x] : null;
   const block = t => t === '#' || t === '+' || t === null;
   const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
-  if (!map.every(r => r.length === W && /^[.~f+#E]+$/.test(r))) return ['алфавіт або форма'];
+  if (!map.every(r => r.length === W && /^[.~fvpm+#E]+$/.test(r))) return ['алфавіт або форма'];
   if (!(W % 2) || !(H % 2)) bad.push('парність');
   if (!opt.big) { const [[w0, w1], [h0, h1]] = SIZE[Math.min(4, n)]; if (W < w0 || W > w1 || H < h0 || H > h1) bad.push('розмір ' + W + '×' + H); }
   else if (W > 25 || H > 17) bad.push('розмір 25×17');
@@ -25,8 +25,14 @@ function check(L, foes, opt = {}) {
     if (occ.has(x + ',' + y)) bad.push('дубль позиції'); occ.add(x + ',' + y);
     if (cheb(x, y, hx, hy) < 3) bad.push('ворог біля героя');
   });
+  const objects = new Set(),opaqueObjects=new Set();
+  for (const {t,x,y} of L.objects || []) {
+    const k=x+','+y;
+    if(!['arenaCrate','arenaBoulder','arenaNet','barrel','arenaCargo','arenaRack'].includes(t)||at(x,y)!=='.'||cheb(x,y,hx,hy)<3||occ.has(k))bad.push('некоректний об’єкт');
+    occ.add(k);objects.add(k);if(t==='arenaBoulder')opaqueObjects.add(k);
+  }
   if (bad.length) return bad;
-  const unitSet = extra => { const S = new Set(L.positions.map(p => p.join(','))); if (extra) S.add(extra.join(',')); return S; };
+  const unitSet = extra => { const S = new Set([...objects,...L.positions.map(p => p.join(','))]); if (extra) S.add(extra.join(',')); return S; };
   // Крок героя: 8 напрямків, без зрізання кута крізь перешкоду, без зайнятих клітинок.
   const legal = (x, y, dx, dy, units, fly) => {
     const nx = x + dx, ny = y + dy, t = at(nx, ny); if (t === null) return false;
@@ -38,7 +44,7 @@ function check(L, foes, opt = {}) {
   if (steps(unitSet()) < 2) bad.push('мало кроків героя');
   const wolf = WOLF.map(([dx, dy]) => [hx + dx, hy + dy]).find(([x, y]) => { const t = at(x, y); return t !== null && !block(t) && t !== '~' && t !== 'E' && !unitSet().has(x + ',' + y); });
   if (!wolf) bad.push('немає місця вовкові'); else if (steps(unitSet(wolf)) < 2) bad.push('вовк замикає героя');
-  // Дейкстра з цілими цінами: суша 1, вода 2 (пішим), літун — 1 над будь-якою клітинкою поля.
+  // Дейкстра з цілими цінами: суша 1, вода й водорості 2 (пішим), літун — 1 над будь-якою клітинкою поля.
   const dij = (sx, sy, fly, units) => {
     const D = Array.from({ length: H }, () => Array(W).fill(Infinity)); D[sy][sx] = 0; const Q = [[0, sx, sy]];
     while (Q.length) {
@@ -46,7 +52,7 @@ function check(L, foes, opt = {}) {
       for (const [dx, dy] of N8) {
         const nx = x + dx, ny = y + dy; if (!legal(x, y, dx, dy, units, fly)) continue;
         if (nx === hx && ny === hy && !(sx === hx && sy === hy)) continue;
-        const nd = d + (fly ? 1 : at(nx, ny) === '~' ? 2 : 1); if (nd < D[ny][nx]) { D[ny][nx] = nd; Q.push([nd, nx, ny]); }
+        const nd = d + (fly ? 1 : at(nx, ny)==='p' ? 3 : ['~','v','m'].includes(at(nx, ny)) ? 2 : 1); if (nd < D[ny][nx]) { D[ny][nx] = nd; Q.push([nd, nx, ny]); }
       }
     }
     return D;
@@ -58,7 +64,7 @@ function check(L, foes, opt = {}) {
   const los = (x0, y0, x1, y1) => {
     const k = cheb(x0, y0, x1, y1) * 4;
     for (let i = 1; i < k; i++) { const x = Math.round(x0 + (x1 - x0) * i / k), y = Math.round(y0 + (y1 - y0) * i / k);
-      if ((x === x0 && y === y0) || (x === x1 && y === y1)) continue; const t = at(x, y); if (t === '#' || t === 'f') return false; }
+      if ((x === x0 && y === y0) || (x === x1 && y === y1)) continue; const t = at(x, y); if (t === '#' || t === 'f' || opaqueObjects.has(x+','+y)) return false; }
     return true;
   };
   const appr = [];
@@ -73,8 +79,8 @@ function check(L, foes, opt = {}) {
       if (d >= 2 && d <= 6 && isFinite(DH[yy][xx]) && (!U.has(xx + ',' + yy)) && los(xx, yy, x, y)) ok = true; }
     if (!ok) bad.push('ворог ' + i + ': немає дальньої позиції');
   });
-  const D0 = dij(hx, hy, false, new Set());
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!block(map[y][x]) && !isFinite(D0[y][x])) { bad.push('ізольована клітинка ' + x + ',' + y); y = H; break; }
+  const D0 = dij(hx, hy, false, objects);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!block(map[y][x]) && !objects.has(x+','+y) && !isFinite(D0[y][x])) { bad.push('ізольована клітинка ' + x + ',' + y); y = H; break; }
   if (Math.min(...appr) > 14) bad.push('довге зближення');
   return bad;
 }

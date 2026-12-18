@@ -258,10 +258,47 @@ function agAttempt(o,comp,seed,size){const R=agRng(seed),P=AGEN_PROF[o.zone],n=o
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!seen[y][x]&&!solid(m[y][x]))m[y][x]='#';
   const so=agSchemeOpts(o.zone,o.rank,n),scheme=R.w(so.ks,so.w),sp=agSpawn(g,o.enc,scheme,hd,hl);
   if(!sp)return null;
+  const positions=sp.map(([d,l])=>g.xy(d,l));
+  // Один виразний приклад у II: лише край води, не стартовий майданчик і не спавн.
+  if(o.zone==='pools'&&o.rank===2&&comp.id==='pools_branch'){
+    const weed=[];
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
+      !positions.some(([px,py])=>px===x&&py===y)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>m[y+dy][x+dx]==='~'))weed.push([x,y]);
+    if(weed.length){const[x,y]=weed[agHash(seed,'weed')%weed.length];m[y][x]='v'}}
+  const patch=o.rank!==2?null:o.zone==='wrecks'&&comp.id==='wrecks_deck'?['p','loose-boards']:
+    o.zone==='mist'&&comp.id==='mist_corr'?['m','low-mist-clump']:null;
+  if(patch){
+    const dry=[];
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
+      !positions.some(([px,py])=>px===x&&py===y))dry.push([x,y]);
+    if(dry.length){const[x,y]=dry[agHash(seed,patch[1])%dry.length];m[y][x]=patch[0]}
+  }
   const map=m.map(r=>r.join('')),an=g.anchor?g.xy(Math.round(g.anchor[0]),Math.round(g.anchor[1])):null;
-  return{a:P.a,map,h:[hx,hy],positions:sp.map(([d,l])=>g.xy(d,l)),palis:[],traps:[],scenario:{tide:!!o.enc.tide,waves:JSON.parse(JSON.stringify(o.enc.waves||[]))},
+  return{a:P.a,map,h:[hx,hy],positions,palis:[],traps:[],scenario:{tide:!!o.enc.tide,waves:JSON.parse(JSON.stringify(o.enc.waves||[]))},
     meta:{v:AGEN_V,zone:o.zone,rank:o.rank,comp:comp.id,seed:o.seed>>>0,w:W,h:H,side,scheme,entry:{x:ex,y:ey,side},
       anchor:an,motif:g.motif?Math.round(g.motif*10)/10:0,deco:agHash(o.seed,'deco'),slots:agSlots(map,o.zone,o.seed,[ex,ey])}}}
+
+// Об’єкт не змінює прийняту геометрію, стартові позиції чи RNG зустрічі.
+function agAddObjects(L,o){
+  if(o.rank!==2)return L;
+  const t=o.zone==='stash'&&L.meta.comp==='stash_cargo'?'arenaCrate':
+    o.zone==='nests'&&L.meta.comp==='nests_boulders'?'arenaBoulder':
+    o.zone==='nets'&&L.meta.comp==='nets_cluster'?'arenaNet':
+    o.zone==='wrecks'&&L.meta.comp==='wrecks_hold'?'barrel':
+    o.zone==='wrecks'&&L.meta.comp==='wrecks_hull'?'arenaCargo':
+    o.zone==='stash'&&L.meta.comp==='stash_broken'?'arenaRack':null;
+  if(!t)return L;
+  const C=[],[hx,hy]=L.h;
+  for(let y=1;y<L.map.length-1;y++)for(let x=1;x<L.map[y].length-1;x++)
+    if(L.map[y][x]==='.'&&dist(hx,hy,x,y)>=3&&!L.positions.some(([px,py])=>x===px&&y===py))C.push([x,y]);
+  const R=agRng(agHash(L.meta.deco,t==='arenaCrate'?'crate':t));
+  for(let i=0;i<8&&C.length;i++){
+    const [[x,y]]=C.splice(Math.floor(R()*C.length),1),X={...L,objects:[{t,x,y}]};
+    const V=arenaCheck(X,o.enc,{big:o.big,zone:o.zone,rank:o.rank});
+    if(V.ok){X.meta={...L.meta,m:V.m};return X}
+  }
+  return L;
+}
 
 /* ---- головна функція ----
    o: {zone, rank, enc, seed, v, comp} (+ лише для тестів: size:[W,H], big, forceFail). Повертає розкладку з meta. */
@@ -271,12 +308,12 @@ function arenaGenerate(o){
   const allowed=arenaAllowed(o.zone,o.rank),cid=o.comp||allowed[0];if(!allowed.includes(cid))throw Error('Композиція не дозволена для рангу');
   const comp=AGEN_COMP[cid],tries=o.tries??AGEN_TRIES;
   for(let t=0;t<tries;t++){const L=agAttempt(o,comp,agHash(o.seed>>>0,'try',t),o.size);if(!L)continue;
-    if(o.forceFail)continue;const V=arenaCheck(L,o.enc,{big:o.big,zone:o.zone,rank:o.rank});if(V.ok){L.meta.tries=t+1;L.meta.fallback=0;L.meta.m=V.m;return L}}
+    if(o.forceFail)continue;const V=arenaCheck(L,o.enc,{big:o.big,zone:o.zone,rank:o.rank});if(V.ok){L.meta.tries=t+1;L.meta.fallback=0;L.meta.m=V.m;return agAddObjects(L,o)}}
   return arenaFallback(o,comp)}
 // Резервна конфігурація: та сама композиція (для III — той самий мотив) у спрощеному варіанті, фіксовані зерна.
 // Обмежений перебір без рекурсії; тест доводить, що для кожної з 18 зон вона валідна.
 function arenaFallback(o,comp){for(let k=0;k<16;k++){const fs=agHash('fallback',o.zone,o.rank,k),L=agAttempt({...o,safe:1,seed:fs},comp,fs,o.size);if(!L)continue;
-    const V=arenaCheck(L,o.enc,{big:o.big,zone:o.zone,rank:o.rank});if(V.ok){L.meta.seed=o.seed>>>0;L.meta.tries=AGEN_TRIES;L.meta.fallback=k+1;L.meta.m=V.m;return L}}
+    const V=arenaCheck(L,o.enc,{big:o.big,zone:o.zone,rank:o.rank});if(V.ok){L.meta.seed=o.seed>>>0;L.meta.tries=AGEN_TRIES;L.meta.fallback=k+1;L.meta.m=V.m;return agAddObjects(L,o)}}
   return null}
 const arenaAllowed=(zone,rank)=>{const P=AGEN_PROF[zone];return rank===3?[P.iii]:P.comps.slice(0,rank===1?2:5)};
 // Зважений вибір композиції з урахуванням історії профілю: недавні — нижча вага, давно не бачені — вища, усі > 0.
@@ -306,6 +343,10 @@ function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
     if(!canStand(c,x,y,mode==='fly'?'walk':mode)||map[y][x]==='E')F('ворог не може стояти');if(dist(x,y,hx,hy)<3)F('ворог надто близько');
     c.u.push({t,x,y,hp:1})}
   if(why.length)return{ok:false,why,m:{}};
+  const foes=c.u.slice();
+  let objects;
+  try{objects=arenaObjectUnits(L,c)}catch(e){return{ok:false,why:[e.message],m:{}}}
+  c.u.push(...objects);
   const steps=arenaHeroSteps(c);if(steps<2)F('мало кроків героя');
   const ws=wolfStartCell(c,true);
   let stepsW=0;if(!ws)F('немає місця вовкові');else{
@@ -314,7 +355,7 @@ function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
     c.u.pop();if(stepsW<2)F('вовк замикає героя')}
   const DH=costMap(c,hx,hy,'walk');if(!Number.isFinite(DH[ex[1]]?.[ex[0]]))F('вихід недосяжний');
   const appr=[],rng=[];
-  for(const u of c.u){let best=Infinity;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=u.x+dx,y=u.y+dy;if((!dx&&!dy)||!canStand(c,x,y,'walk')||unitAt(c,x,y))continue;best=Math.min(best,DH[y][x])}
+  for(const u of foes){let best=Infinity;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=u.x+dx,y=u.y+dy;if((!dx&&!dy)||!canStand(c,x,y,'walk')||unitAt(c,x,y))continue;best=Math.min(best,DH[y][x])}
     if(!Number.isFinite(best))F('немає клітинки атаки');appr.push(best);
     const mode=EN[u.t].fly?'fly':'walk',DE=costMap(c,u.x,u.y,mode,u);let ok=false;
     for(let dy=-1;dy<=1&&!ok;dy++)for(let dx=-1;dx<=1&&!ok;dx++){const x=hx+dx,y=hy+dy;if((dx||dy)&&canStand(c,x,y,'walk')&&Number.isFinite(DE[y]?.[x]))ok=true}
@@ -322,8 +363,8 @@ function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
     let r=Infinity;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(x,y,u.x,u.y);if(d<2||d>6||!Number.isFinite(DH[y][x])||unitAt(c,x,y)&&!(x===hx&&y===hy))continue;if(DH[y][x]<r&&los(c,x,y,u.x,u.y))r=DH[y][x]}
     if(!Number.isFinite(r))F('немає дальньої позиції');rng.push(r)}
   // Зв'язність: кожна прохідна клітинка досяжна (без кишень і пасток).
-  const D0=costMap({map,hx,hy,u:[],fire:[]},hx,hy,'walk');let pass=0,reach=0,water=0,sol=0,cov=0;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=map[y][x];if(solid(t)){sol++;continue}pass++;if(t==='~')water++;if(Number.isFinite(D0[y][x])){reach++;
+  const D0=costMap({map,hx,hy,u:objects,fire:[]},hx,hy,'walk');let pass=0,reach=0,water=0,sol=0,cov=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=map[y][x];if(solid(t)){sol++;continue}if(objects.some(u=>u.x===x&&u.y===y))continue;pass++;if(t==='~')water++;if(Number.isFinite(D0[y][x])){reach++;
     let near=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&solid(map[y+dy]?.[x+dx]??'.'))near=1;cov+=near}}
   if(reach!==pass)F('є недосяжні клітинки');
   const P=AGEN_PROF[o.zone],inner=P&&P.in?(W-2)*(H-2):W*H,pf=pass/inner,wf=water/inner,sf=(P&&P.in?sol-(2*W+2*H-4):sol)/inner;
@@ -332,11 +373,11 @@ function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
   const near=Math.min(...appr);if(near>14)F('надто довге зближення');
   if(cov<(o.rank>1?3:1))F('замало укриттів');
   // Укриття ворогів від стартової позиції героя (метрика) і альтернативний маршрут до найближчого.
-  const foeCov=c.u.filter(u=>!los(c,hx,hy,u.x,u.y)||cover(c,u.x,u.y,hx,hy)>0).length;
+  const foeCov=foes.filter(u=>!los(c,hx,hy,u.x,u.y)||cover(c,u.x,u.y,hx,hy)>0).length;
   let alt=0;{const u=c.u[appr.indexOf(near)];if(u&&Number.isFinite(near)){let tx=-1,ty=-1;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=u.x+dx,y=u.y+dy;if(inBounds(c,x,y)&&DH[y][x]===near&&!unitAt(c,x,y)){tx=x;ty=y}}
     const p=tx<0?[]:cbPath(c,hx,hy,tx,ty,'walk');if(p.length>2){const mm=map.map(r=>r.split(''));for(const[x,y]of p.slice(1,-1))mm[y][x]='#';const c2={...c,map:mm.map(r=>r.join(''))};alt=Number.isFinite(costMap(c2,hx,hy,'walk')[ty][tx])?1:0}else alt=1}}
   return{ok:!why.length,why,m:{w:W,h:H,steps,stepsW,near,far:Math.max(...appr),appr,rng,pass:+pf.toFixed(3),water:+wf.toFixed(3),solid:+sf.toFixed(3),cover:cov,foeCov,alt,
-    minDist:Math.min(...c.u.map(u=>dist(u.x,u.y,hx,hy)))}}}
+    minDist:Math.min(...foes.map(u=>dist(u.x,u.y,hx,hy)))}}}
 // Повна перевірка збереженої розкладки зони (структура, метадані, строгий валідатор).
 function arenaLayOk(L,zone,rank){try{const enc=ENC['t_'+zone+rank];if(!L||typeof L!=='object'||!L.meta||L.meta.v!==AGEN_V||L.meta.zone!==zone||L.meta.rank!==rank)return false;
   if(!arenaAllowed(zone,rank).includes(L.meta.comp)||L.a!==AGEN_PROF[zone].a||!Array.isArray(L.palis)||!Array.isArray(L.traps)||!L.scenario||!Array.isArray(L.scenario.waves))return false;
