@@ -117,7 +117,9 @@ function shoveSquare(c,u){
 function canVault(c,x,y){
   if(!inBounds(c,x,y)||gripU(c)||dist(c.hx,c.hy,x,y)!==2)return false;
   const mx=(x+c.hx)/2,my=(y+c.hy)/2;
-  return Number.isInteger(mx)&&Number.isInteger(my)&&tileAt(c,mx,my)==='+'&&!unitAt(c,mx,my);
+  if(!Number.isInteger(mx)||!Number.isInteger(my))return false;
+  const mid=unitAt(c,mx,my);
+  return mid?!mid.hid&&arenaObjectDef(mid)?.height==='low':tileAt(c,mx,my)==='+';
 }
 
 // DEX7 акробатика: стрибок через сусіднє низьке укриття або видимого ворога на вільну клітинку за ним.
@@ -126,7 +128,7 @@ function canLeap(c,x,y){
   const mx=(x+c.hx)/2,my=(y+c.hy)/2;
   if(!Number.isInteger(mx)||!Number.isInteger(my))return false;
   const mid=unitAt(c,mx,my);
-  return tileAt(c,mx,my)==='+'||!!mid&&mid.hp>0&&!mid.hid&&!EN[mid.t].ally&&!EN[mid.t].struct;
+  return tileAt(c,mx,my)==='+'||!!mid&&mid.hp>0&&!mid.hid&&!EN[mid.t].ally&&!EN[mid.t].struct&&(!arenaObjectDef(mid)||arenaObjectDef(mid).height==='low');
 }
 // CON7 фізична стійкість: отрута пече на 1 замість 2.
 const poisonTick=()=>trainedThreshold('con',7)?1:2;
@@ -179,10 +181,11 @@ function talentKnown(f){
 }
 
 function movableCover(c){
-  return c.u.filter(u=>u.hp>0&&!u.hid&&u.t==='barrel'&&dist(c.hx,c.hy,u.x,u.y)===1);
+  return c.u.filter(u=>u.hp>0&&!u.hid&&(u.t==='barrel'||arenaObjectDef(u)?.movable)&&dist(c.hx,c.hy,u.x,u.y)===1);
 }
 function coverDestination(c,u,x,y){
   if(!u||!canStand(c,x,y,'walk')||dist(x,y,u.x,u.y)!==1||unitAt(c,x,y)||c.hx===x&&c.hy===y)return false;
+  if(arenaObjectDef(u)&&tileAt(c,x,y)!=='.')return false;
   // Кожна ділянка, до якої можна було дістатись до перенесення,
   // має лишитися досяжною. Саму нову клітинку бочки не порівнюємо.
   const before=costMap(c,c.hx,c.hy,'walk'),ox=u.x,oy=u.y;

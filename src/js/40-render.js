@@ -513,7 +513,10 @@ function combatParts(){
     if(u&&u.hid)u=null;
     if(u&&EN[u.t].ally)return`<b>${u.nm||EN[u.t].n}</b><br>Здоров’я ${u.hp}/${u.max}. Б’ється на твоєму боці.`;
     if(u&&EN[u.t].struct)return`<b>${u.nm||EN[u.t].n}</b><br>Міцність ${u.hp}/${u.max}. ${EN[u.t].d}${st('mech')>=1?'<br>Стань поруч і натисни, щоб полагодити (2 ОД).':''}`;
-    if(u){const T=EN[u.t];if(T.obj)return`<b>${T.n}</b><br>${T.d}`;const d=dist(c.hx,c.hy,u.x,u.y);
+    if(u){const T=EN[u.t];if(T.obj){
+      const O=arenaObjectDef(u);
+      return O?`<b>${T.n}</b><br>Міцність ${u.hp}/${u.max}. ${T.d}<br>Укриття від пострілу: −${arenaObjectCover(u)}%.${u.reinforced?' Закріплено.':''}`:`<b>${T.n}</b><br>${T.d}`;
+    }const d=dist(c.hx,c.hy,u.x,u.y);
       const sts=[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean);
       return`<b>${u.ai?foeName(u):T.n}</b>${u.ai&&foeMorOn()?`<br>${MOR_N[morState(u)]}: ${MOR_D[morState(u)].toLowerCase()}`:''}${u.trait?`<br><b>${TRAIT[u.trait].n}</b>: ${TRAIT[u.trait].d}.`:''}<br>Здоров’я ${u.hp}/${u.max},${foeApTxt(u)?` ${foeApTxt(u)},`:''} броня ${Math.max(0,uArm(u)-(u.armDown||0))}, ухилення ${evaOf(u)}%${u.el?`<br><b>Ветеран: ${ELITE[u.el].n}</b> (${ELITE[u.el].d})`:''}${u.role?`<br>${u.role==='thief'?(u.loot?'Несе награбоване!':'Лізе до складу по припаси.'):'Хоче ламати будівлі.'}`:''}${T.thorns?'<br>Колючий: удар упритул ранить і тебе.':''}${T.grip?'<br>Вчіплюється: поки тримає, ти не можеш відійти. Удар по ньому скидає хватку.':''}${T.burst?'<br>Помираючи, вибухає холодом.':''}${T.fly?', літає':''}${T.swim?', плаває':''}.<br>${intentTxt(u)}.<br>Відстань ${d}. ${!enoughFocus?noFocus:inReach(u)?`Удар влучить на ${meleeCh(u)}%`:'Задалеко для удару'}${enoughFocus&&s.eq.ranged?(canShoot(u)?`, постріл — на ${shotCh(u)}%`:', пострілом не дістати'):''}.${sts.length?`<br>Стан: ${sts.join(', ')}.`:''}`}
     const cvx=shooters.length&&!solid(t)?coverAt(x,y):-2;
@@ -522,7 +525,7 @@ function combatParts(){
   const reachMap=heroMoveMap(c);const isTrap=(x,y)=>c.traps.some(t=>t.x===x&&t.y===y);let g='';const usePx=!!tileURL('floor',fl),arU=usePx?arenaURL(c):'';
   for(let y=0;y<rows;y++)for(let x=0;x<w;x++){const t=tileAt(c,x,y),occupant=unitAt(c,x,y),u=occupant?.hid?null:occupant,me=c.hx===x&&c.hy===y;const warned=shell&&shellZoneHas(shell,x,y)&&!solid(t);let ch='·',cls='',lab='',spr='';
     if(me){ch='@';cls='me'+(c.hidden?' hidme':'');lab='Ти';spr='hero'}
-    else if(u){const T=EN[u.t];ch=T.ch;cls=(T.ally?'al':T.struct?'ob st':T.obj?'ob':'fo')+(u===u0?' sel':'')+(u.el?' eli':'');lab=`${u.nm||T.n}, здоров’я ${u.hp}`;spr=u.t}
+    else if(u){const T=EN[u.t];ch=T.ch;cls=(T.ally?'al':T.struct?'ob st':T.obj?'ob':'fo')+(u===u0?' sel':'')+(u.el?' eli':'');lab=`${u.nm||T.n}, ${arenaObjectDef(u)?'міцність':'здоров’я'} ${u.hp}`;spr=u.t}
     else if(t==='#'){ch='#';cls='w';lab='Скеля'}
     else if(t==='+'){ch='+';cls='hc';lab='Пів-укриття'}
     else if(t==='~'){ch='~';cls='wa';lab='Вода'}

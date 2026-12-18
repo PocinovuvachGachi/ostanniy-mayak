@@ -57,6 +57,50 @@ module.exports=async function arenas(page,assert){
     }
     await p.close();
   }
+  // Рухоме укриття .3: окремий спрайт, ціна дії та реальне збереження з браузера.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      s.h.a.int=4;s.h.trials={int:2};
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'stash',rank:2,enc:ENC.t_stash2,seed:123,comp:'stash_cargo'});
+      startFight('t_stash2','T:stash:2',L);
+      const c=s.cb,u=c.u.find(u=>u.t==='arenaCrate');c.lesson='';s.dlg=[];
+      if(!u)return null;
+      const D=heroMoveMap(c),x=u.x,y=u.y;u.hp-=3;c.ap=6;
+      for(let hy=0;hy<c.map.length;hy++)for(let hx=0;hx<c.map[0].length;hx++){
+        if(D[hy][hx]===Infinity||dist(hx,hy,x,y)!==1||tileAt(c,hx,hy)!=='.')continue;
+        c.hx=hx;c.hy=hy;
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+          const sx=x+dx,sy=y+dy;
+          if(!coverDestination(c,u,sx,sy)||dist(hx,hy,sx,sy)!==1)continue;
+          foePlanAll(c);render();return{x,y,sx,sy};
+        }
+      }
+      return null;
+    });
+    assert(!!T,'390: у схованці є досяжний ящик і безпечна клітинка для зміщення');
+    if(T){
+      const cell=(x,y)=>p.locator('#arena-view button[data-i="'+x+','+y+'"]');
+      const box=cell(T.x,T.y),dest=cell(T.sx,T.sy);
+      await box.locator('img.px').evaluate(img=>img.decode());
+      assert((await box.getAttribute('aria-label')).includes('Дерев’яний ящик, міцність 9')&&(await box.getAttribute('data-tip')).includes('−20%'),'390: міцність і захист видно в підказці ящика');
+      await p.locator('[data-a="c_menu"][data-i="Вміння"]').tap();
+      await p.locator('[data-a="c_ab"][data-i="shiftCover"]').tap({timeout:5000});
+      await p.waitForFunction(()=>s.cb?.mode==='shiftCover');
+      assert((await dest.getAttribute('class')).split(' ').includes('re'),'390: легальна клітинка зміщення підсвічена');
+      await dest.tap();
+      const moved=({sx,sy})=>s.cb?.ap===4&&unitAt(s.cb,sx,sy)?.hp===9&&!!unitAt(s.cb,sx,sy)?.reinforced;
+      await p.waitForFunction(moved,T,{timeout:4000});
+      assert((await dest.getAttribute('data-tip')).includes('−25%'),'390: після зміщення показано закріплене укриття');
+      await p.reload();
+      assert(await p.evaluate(moved,T),'390: міцність, місце, захист та витрачені ОД після reload');
+    }
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

@@ -25,8 +25,14 @@ function check(L, foes, opt = {}) {
     if (occ.has(x + ',' + y)) bad.push('дубль позиції'); occ.add(x + ',' + y);
     if (cheb(x, y, hx, hy) < 3) bad.push('ворог біля героя');
   });
+  const objects = new Set();
+  for (const {t,x,y} of L.objects || []) {
+    const k=x+','+y;
+    if(t!=='arenaCrate'||at(x,y)!=='.'||cheb(x,y,hx,hy)<3||occ.has(k))bad.push('некоректний об’єкт');
+    occ.add(k);objects.add(k);
+  }
   if (bad.length) return bad;
-  const unitSet = extra => { const S = new Set(L.positions.map(p => p.join(','))); if (extra) S.add(extra.join(',')); return S; };
+  const unitSet = extra => { const S = new Set([...objects,...L.positions.map(p => p.join(','))]); if (extra) S.add(extra.join(',')); return S; };
   // Крок героя: 8 напрямків, без зрізання кута крізь перешкоду, без зайнятих клітинок.
   const legal = (x, y, dx, dy, units, fly) => {
     const nx = x + dx, ny = y + dy, t = at(nx, ny); if (t === null) return false;
@@ -73,8 +79,8 @@ function check(L, foes, opt = {}) {
       if (d >= 2 && d <= 6 && isFinite(DH[yy][xx]) && (!U.has(xx + ',' + yy)) && los(xx, yy, x, y)) ok = true; }
     if (!ok) bad.push('ворог ' + i + ': немає дальньої позиції');
   });
-  const D0 = dij(hx, hy, false, new Set());
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!block(map[y][x]) && !isFinite(D0[y][x])) { bad.push('ізольована клітинка ' + x + ',' + y); y = H; break; }
+  const D0 = dij(hx, hy, false, objects);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!block(map[y][x]) && !objects.has(x+','+y) && !isFinite(D0[y][x])) { bad.push('ізольована клітинка ' + x + ',' + y); y = H; break; }
   if (Math.min(...appr) > 14) bad.push('довге зближення');
   return bad;
 }

@@ -455,6 +455,9 @@ Object.assign(EN,{
   bld:{n:'Будівля',ch:'Б',hp:40,arm:1,eva:0,mv:0,xp:0,obj:1,struct:1,d:'Будівля господарства. Якщо її зламають, вона не працюватиме, поки не полагодиш.',p:[['idle',0,'Стоїть']]},
 });
 EN.crabking.enr=1;
+// Висота, міцність та рухомість визначаються окремо.
+const ARENA_OBJECTS={arenaCrate:{height:'low',movable:true,durability:12}};
+EN.arenaCrate={n:'Дерев’яний ящик',ch:'Я',hp:ARENA_OBJECTS.arenaCrate.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Низьке укриття. Можна розбити.',p:[['idle',0,'Стоїть']]};
 EN.barrel={n:'Бочка з олією',ch:'О',hp:3,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Вибухає від удару чи вогню.',p:[['idle',0,'Стоїть']]};
 const STANCE={stone:'урон по ньому −50%',shell:'урон по ньому −75%{oar:; весло перевертає|}{cleaver:, тесак розрубує|}',dive:'ухилення +60%{harpoon:; гарпун дістає|}',fade:'ухилення +40%; світло допомагає'};
 const ARENA={
