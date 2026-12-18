@@ -1,6 +1,15 @@
 /* Координати бою — від нуля. Поза полем сусідство бачить скелю. */
 const gridSize=c=>({w:c.map[0].length,h:c.map.length});
 const inBounds=(c,x,y)=>Number.isSafeInteger(x)&&Number.isSafeInteger(y)&&x>=0&&y>=0&&y<c.map.length&&x<c.map[0].length;
+// Спільні властивості клітинки. Висота укриття, прохідність і видимість незалежні.
+const ARENA_OPEN={blocked:false,water:false,opaque:false,cover:0,walkCost:1};
+const ARENA_TRAITS={
+  '#':{...ARENA_OPEN,blocked:true,opaque:true,cover:40},
+  '+':{...ARENA_OPEN,blocked:true,cover:25},
+  '~':{...ARENA_OPEN,water:true,walkCost:2},
+  f:{...ARENA_OPEN,opaque:true},
+};
+const arenaTileTraits=t=>ARENA_TRAITS[t]||ARENA_OPEN;
 const tileAt=(c,x,y)=>inBounds(c,x,y)?c.map[y][x]:'#';
 function arenaWrite(c,x,y,t){
   if(!inBounds(c,x,y)||!arenaRow(t)||t.length!==1)throw RangeError('Клітинка поза картою');

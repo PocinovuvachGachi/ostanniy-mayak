@@ -1,5 +1,5 @@
 /* ============ TACTICAL COMBAT ============ */
-const solid=t=>t==='#'||t==='+';
+const solid=t=>arenaTileTraits(t).blocked;
 const dist=(a,b,c,d)=>Math.max(Math.abs(a-c),Math.abs(b-d));
 const sgn=v=>Math.sign(v);
 const isObj=u=>!!EN[u.t].obj;
@@ -15,11 +15,11 @@ const HUMAN={scout:1,brute:1,smuggler:1,harpooner:1,medic:1};
 function unitAt(c,x,y){return c.u.find(u=>u.hp>0&&u.x===x&&u.y===y)}
 function los(c,x0,y0,x1,y1){if(!inBounds(c,x0,y0)||!inBounds(c,x1,y1))return false;const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*4;
   for(let i=1;i<n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);
-    if((x===x0&&y===y0)||(x===x1&&y===y1))continue;{const tt=tileAt(c,x,y);if(tt==='#'||tt==='f')return false}}return true}
+    if((x===x0&&y===y0)||(x===x1&&y===y1))continue;if(arenaTileTraits(tileAt(c,x,y)).opaque)return false}return true}
 function cover(c,dx,dy,ax,ay){if(dist(dx,dy,ax,ay)<=1)return 0;const sx=Math.sign(ax-dx),sy=Math.sign(ay-dy);let v=0;
-  const k=(x,y)=>{const t=tileAt(c,x,y);if(t==='+'||unitAt(c,x,y)?.reinforced)v=Math.max(v,25);if(t==='#')v=Math.max(v,40)};
+  const k=(x,y)=>{const t=arenaTileTraits(tileAt(c,x,y));v=Math.max(v,t.cover,unitAt(c,x,y)?.reinforced?25:0)};
   if(sx)k(dx+sx,dy);if(sy)k(dx,dy+sy);if(sx&&sy)k(dx+sx,dy+sy);return v}
-const arenaStepCost=(c,mode,self,x,y)=>(mode==='fly'||mode==='swim'?1:(tileAt(c,x,y)==='~'?2:1))+(self&&c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
+const arenaStepCost=(c,mode,self,x,y)=>(mode==='fly'||mode==='swim'?1:arenaTileTraits(tileAt(c,x,y)).walkCost)+(self&&c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
 function costMap(c,sx,sy,mode,self){
   const {w,h}=gridSize(c),D=Array.from({length:h},()=>Array(w).fill(Infinity));
   if(!inBounds(c,sx,sy))return D;
@@ -48,7 +48,7 @@ function costMap(c,sx,sy,mode,self){
   }
   return D;
 }
-const canStand=(c,x,y,mode)=>{if(!inBounds(c,x,y))return false;const t=c.map[y][x];return mode==='swim'?t==='~':!solid(t)};
+const canStand=(c,x,y,mode)=>{if(!inBounds(c,x,y))return false;const t=arenaTileTraits(c.map[y][x]);return mode==='swim'?t.water:!t.blocked};
 /* шлях клітинка за клітинкою (для анімації ходьби): від цілі назад по спадній вартості */
 function cbPath(c,x0,y0,x1,y1,mode,self){
   if(!inBounds(c,x0,y0)||!inBounds(c,x1,y1))return [];
