@@ -254,6 +254,49 @@ module.exports=async function arenas(page,assert){
     }
     await p.close();
   }
+  // .4: важке влучання, попередження, повний хід на відхід і reload.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'wrecks',rank:2,enc:ENC.t_wrecks2,seed:123,comp:'wrecks_deck'});
+      startFight('t_wrecks2','T:wrecks:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const y=c.map.findIndex(r=>r.includes('p')),x=c.map[y]?.indexOf('p');if(y<0)return null;
+      const D=heroMoveMap(c);
+      for(let hy=0;hy<c.map.length;hy++)for(let hx=0;hx<c.map[0].length;hx++){
+        if(!Number.isFinite(D[hy][hx])||dist(hx,hy,x,y)!==1||tileAt(c,hx,hy)!=='.')continue;
+        c.hx=hx;c.hy=hy;const u=c.u[0];u.x=x;u.y=y;u.hp=u.max=100;u.hid=0;c.sel=0;c.ap=12;
+        for(const v of c.u)v.stun=6;
+        Math.random=()=>0;foePlanAll(c);render();return {x,y};
+      }
+      return null;
+    });
+    assert(!!T,'390: є досяжний настил для потужного удару');
+    if(T){
+      const target=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      await p.locator('[data-a="c_heavy"]').tap();
+      await p.waitForFunction(({x,y})=>!!s.cb&&arenaReactionAt(s.cb,x,y)?.due===2,T,{timeout:4000});
+      assert(await target.locator('.plank-mark').isVisible()&&(await target.getAttribute('data-tip')).includes('наприкінці наступного ходу'),'390: видиме завчасне попередження');
+      await p.reload();
+      assert(await target.locator('.plank-mark').isVisible(),'390: позначка відновлена');
+      const end=p.locator('.cb-primary [data-a="c_end"]');
+      const pressEnd=async round=>{
+        await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+        await end.tap();
+        await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+      };
+      await pressEnd(1);
+      assert((await target.getAttribute('data-tip')).includes('наприкінці цього ходу'),'390: один повний хід для відходу');
+      await pressEnd(2);
+      assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='r'&&!arenaReactionAt(s.cb,x,y),T),'390: після відліку настил проламався рівно раз');
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='r',T),'390: проламаний настил збережено');
+    }
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});
