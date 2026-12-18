@@ -62,6 +62,13 @@ function arenaBuf(a,m,G){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].l
         else{const v=vnz(X*.7,Y*1.5,5,23)*.65+vnz(X,Y,1.8,11)*.35;c=v<.28?'x':v<.62?'D':v<.8?'E':'F'}
         if(lip&&y>=C-3)c=y===C-1?'x':(wt==='hull'||wt==='barn'?(y===C-3?'Y':'X'):wt==='brick'?'F':hh2(X,Y)<.5?'E':'F');
         pset(b,X,Y,c)}continue}
+    if(t==='p'){ // поперечні дошки зі щілинами та діагональною тріщиною
+      for(let y=P(2);y<C-P(2);y++)for(let x=P(2);x<C-P(2);x++){const ix=Math.floor(x/q),iy=Math.floor(y/q),seam=(iy-2)%4;
+        let c=seam===3||ix===2||ix===13?'x':seam===0?'Y':woodC(x0+x,y0+y,WD,.2,5);
+        if(iy>=4&&iy<=9&&ix===8+(iy%3))c='x';
+        if((ix===3||ix===12)&&seam===1)c='E';
+        pset(b,x0+x,y0+y,c)}
+      continue}
     if(t==='#'&&G&&G.zone==='wrecks'){arenaHullChunk(b,x0,y0,C,q,cx,cy,T);continue}
     if(t==='#'){const pillar=ind||K.wall==='arch';const rk=fl==='rock'||fl==='flag'||fl==='ice'?'G':'H';
       if(pillar&&(K.wall==='hull'||K.wall==='barn')){prect(b,x0+P(5),y0,P(6),C,'W');prect(b,x0+P(5),y0,P(2),C,'X');prect(b,x0+P(10),y0,P(1),C,'V');prect(b,x0+P(3),y0+C-P(3),P(10),P(3),'V');continue}

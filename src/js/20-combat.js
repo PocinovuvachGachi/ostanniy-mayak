@@ -14,8 +14,9 @@ const uArm=u=>u.t===SHELL_WIN&&u.shellPhase==='open'||u.openT?0:EN[u.t].arm+(u.e
 const HUMAN={scout:1,brute:1,smuggler:1,harpooner:1,medic:1};
 function unitAt(c,x,y){return c.u.find(u=>u.hp>0&&u.x===x&&u.y===y)}
 function los(c,x0,y0,x1,y1){if(!inBounds(c,x0,y0)||!inBounds(c,x1,y1))return false;const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*4;
+  const blocker=c.u?.find(u=>u.hp>0&&arenaObjectDef(u)?.opaque);
   for(let i=1;i<n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);
-    if((x===x0&&y===y0)||(x===x1&&y===y1))continue;if(arenaTileTraits(tileAt(c,x,y)).opaque)return false}return true}
+    if((x===x0&&y===y0)||(x===x1&&y===y1))continue;if(arenaTileTraits(tileAt(c,x,y)).opaque||blocker?.x===x&&blocker.y===y)return false}return true}
 function cover(c,dx,dy,ax,ay){if(dist(dx,dy,ax,ay)<=1)return 0;const sx=Math.sign(ax-dx),sy=Math.sign(ay-dy);let v=0;
   const k=(x,y)=>{const t=arenaTileTraits(tileAt(c,x,y));v=Math.max(v,t.cover,arenaObjectCover(unitAt(c,x,y)))};
   if(sx)k(dx+sx,dy);if(sy)k(dx,dy+sy);if(sx&&sy)k(dx+sx,dy+sy);return v}
@@ -258,7 +259,7 @@ function canBomb(u){const c=s.cb;const d=dist(c.hx,c.hy,u.x,u.y);return beltHas(
 // o.armHalf — удар в обхід половини броні; o.critAdd — додатковий шанс критичного; o.noXP — без досвіду майстерності.
 function dmgTo(u,base,mult,pierce,src,o={}){const T=EN[u.t],c=s.cb;gripFree(c,u);let d=base+(famRs(u)?1:0);const w=src==='r'?(rangedW()||s.eq.ranged):src==='m'?meleeW():'',F=IT[w]?.fam||'';
   let crit=Math.random()*100<critCh()+(u.markTurns&&s.h.ft.eye?10:0)+(o.critAdd||0);if(s.h.ft.ambush&&!u.acted&&!T.obj)crit=true;if(c&&c.hidden&&(src==='m'||src==='r')){crit=true;c.hidden=0;cbLog('Удар з тіні!')}
-  if(T===EN.arenaCrate&&src==='m'&&F==='chop')d+=2;
+  if(src==='m'&&F&&arenaObjectDef(u)?.weakTo===F)d+=2;
   if(w==='harpoon'&&wmLv(w)>=3&&(T.fly||T.swim))d+=2;
   if(F==='throw'&&T.fly)d*=2;
   if(F==='long'&&wF(w)>=2&&T.mist)d*=2;
@@ -277,7 +278,7 @@ function dmgTo(u,base,mult,pierce,src,o={}){const T=EN[u.t],c=s.cb;gripFree(c,u)
   if(u.ai&&u.hp>0){if(!u.lowMor&&u.hp<u.max*.25){u.lowMor=1;morAdd(u,-15,'тяжко поранений')}if(crit)morAdd(u,-5,'потужний удар')}
   if(u.hp<=0){kill(u);if(F==='long'&&src==='m'&&wmLv(w)>=5&&!T.obj){c.ap+=2;cbLog('Танець клинка: +2 ОД.')}}
   return d}
-function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);return}u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){if(u.t==='barrel')explode(u);else cbLog('Дерев’яний ящик зламано.');return}
+function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);return}u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){if(u.t==='barrel')explode(u);else cbLog(E(T.n)+': зруйновано.');return}
   if(u.loot&&c){c.recov=(c.recov||0)+1;cbLog('Награбоване повернуто!')}
   if(T.burst&&c&&dist(u.x,u.y,c.hx,c.hy)<=1){const x=Math.max(1,Math.round(6*DIFF_DMG)-armor());s.h.hp-=x;fxP({t:'boom',x:u.x,y:u.y,cold:1},100,u);fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},80);cbLog(`${E(T.n)} розсипається крижаним вибухом: −${x} здоров’я.`)}
   // P4.8.5: у боях територій і одноразових сцен облік, матеріали й досвід — лише після перемоги (поразки не фармляться).
@@ -390,7 +391,7 @@ function pushUnit(u,n,hurt){const x0=u.x,y0=u.y;pushUnit0(u,n,hurt);if(u.x!==x0|
 function pushUnit0(u,n,hurt){const c=s.cb,dx=sgn(u.x-c.hx),dy=sgn(u.y-c.hy),T=EN[u.t],mode=T.swim?'swim':'walk';
   for(let i=0;i<n;i++){const nx=u.x+dx,ny=u.y+dy,o=unitAt(c,nx,ny);
     if(!canStand(c,nx,ny,mode)||o||(nx===c.hx&&ny===c.hy)){const x=Math.max(1,hurt-T.arm);u.hp-=x;stunUnit(u);cbLog(`${E(T.n)} врізається в перешкоду: −${x}, оглушений.`);
-      if(o&&isObj(o)&&o.hp>0){if(arenaObjectDef(o)){o.hp-=x;cbLog('Ящик від зіткнення втрачає '+x+' міцності.')}else o.hp=0;if(o.hp<=0)kill(o)}if(u.hp<=0)kill(u);return}
+      if(o&&isObj(o)&&o.hp>0){if(arenaObjectDef(o)){const d=Math.max(1,x-EN[o.t].arm);o.hp-=d;cbLog(E(EN[o.t].n)+': −'+d+' міцності від зіткнення.')}else o.hp=0;if(o.hp<=0)kill(o)}if(u.hp<=0)kill(u);return}
     u.x=nx;u.y=ny;trapCheck(u);if(u.hp<=0)return}
   cbLog(`${E(T.n)} відлітає назад.`)}
 const focusedAb=id=>['riposte','shove','trip','pull','lunge','aimed','pin','qshot','whirl','s_bash','s_stun'].includes(id)||id.startsWith('f_');
@@ -403,7 +404,7 @@ function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||!abList().includes(id)||c.ap<A
   if(id==='s_cover')return !c.cover;
   if(id==='shiftCover')return movableCover(c).length>0;
   if(A.tgt==='cell')return true;if(A.tgt==='none')return id==='vanish'?!c.hidden:id!=='whirl'||alive(c).some(v=>!v.hid&&dist(v.x,v.y,c.hx,c.hy)<=1);
-  if(A.tgt==='object')return !!u&&isObj(u)&&!u.hid&&u.hp>0&&!u.reinforced&&dist(c.hx,c.hy,u.x,u.y)===1;
+  if(A.tgt==='object')return !!u&&isObj(u)&&!u.hid&&u.hp>0&&!u.reinforced&&arenaObjectCover(u)<25&&dist(c.hx,c.hy,u.x,u.y)===1;
   if(!validTarget(u)||isObj(u))return false;const d=dist(c.hx,c.hy,u.x,u.y);
   if(id==='lightPush')return !!shoveSquare(c,u);
   if(A.tgt==='adj')return d<=1;if(A.tgt==='reach')return inReach(u);if(A.tgt==='line3')return lineClear(c,u);if(A.tgt==='far')return canShoot(u,2);if(A.tgt==='ray4')return d>1&&d<=4&&los(c,c.hx,c.hy,u.x,u.y);

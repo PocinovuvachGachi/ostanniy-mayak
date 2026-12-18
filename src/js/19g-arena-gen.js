@@ -265,6 +265,12 @@ function agAttempt(o,comp,seed,size){const R=agRng(seed),P=AGEN_PROF[o.zone],n=o
     for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
       !positions.some(([px,py])=>px===x&&py===y)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>m[y+dy][x+dx]==='~'))weed.push([x,y]);
     if(weed.length){const[x,y]=weed[agHash(seed,'weed')%weed.length];m[y][x]='v'}}
+  if(o.zone==='wrecks'&&o.rank===2&&comp.id==='wrecks_deck'){
+    const boards=[];
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
+      !positions.some(([px,py])=>px===x&&py===y))boards.push([x,y]);
+    if(boards.length){const[x,y]=boards[agHash(seed,'loose-boards')%boards.length];m[y][x]='p'}
+  }
   const map=m.map(r=>r.join('')),an=g.anchor?g.xy(Math.round(g.anchor[0]),Math.round(g.anchor[1])):null;
   return{a:P.a,map,h:[hx,hy],positions,palis:[],traps:[],scenario:{tide:!!o.enc.tide,waves:JSON.parse(JSON.stringify(o.enc.waves||[]))},
     meta:{v:AGEN_V,zone:o.zone,rank:o.rank,comp:comp.id,seed:o.seed>>>0,w:W,h:H,side,scheme,entry:{x:ex,y:ey,side},
@@ -272,13 +278,16 @@ function agAttempt(o,comp,seed,size){const R=agRng(seed),P=AGEN_PROF[o.zone],n=o
 
 // Об’єкт не змінює прийняту геометрію, стартові позиції чи RNG зустрічі.
 function agAddObjects(L,o){
-  if(o.zone!=='stash'||o.rank!==2||L.meta.comp!=='stash_cargo')return L;
+  if(o.rank!==2)return L;
+  const t=o.zone==='stash'&&L.meta.comp==='stash_cargo'?'arenaCrate':
+    o.zone==='nests'&&L.meta.comp==='nests_boulders'?'arenaBoulder':null;
+  if(!t)return L;
   const C=[],[hx,hy]=L.h;
   for(let y=1;y<L.map.length-1;y++)for(let x=1;x<L.map[y].length-1;x++)
     if(L.map[y][x]==='.'&&dist(hx,hy,x,y)>=3&&!L.positions.some(([px,py])=>x===px&&y===py))C.push([x,y]);
-  const R=agRng(agHash(L.meta.deco,'crate'));
+  const R=agRng(agHash(L.meta.deco,t==='arenaCrate'?'crate':t));
   for(let i=0;i<8&&C.length;i++){
-    const [[x,y]]=C.splice(Math.floor(R()*C.length),1),X={...L,objects:[{t:'arenaCrate',x,y}]};
+    const [[x,y]]=C.splice(Math.floor(R()*C.length),1),X={...L,objects:[{t,x,y}]};
     const V=arenaCheck(X,o.enc,{big:o.big,zone:o.zone,rank:o.rank});
     if(V.ok){X.meta={...L.meta,m:V.m};return X}
   }

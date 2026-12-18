@@ -456,8 +456,12 @@ Object.assign(EN,{
 });
 EN.crabking.enr=1;
 // Висота, міцність та рухомість визначаються окремо.
-const ARENA_OBJECTS={arenaCrate:{height:'low',movable:true,durability:12}};
+const ARENA_OBJECTS={
+  arenaCrate:{height:'low',movable:true,opaque:false,durability:12,weakTo:'chop'},
+  arenaBoulder:{height:'high',movable:false,opaque:true,durability:28,weakTo:'blunt'},
+};
 EN.arenaCrate={n:'Дерев’яний ящик',ch:'Я',hp:ARENA_OBJECTS.arenaCrate.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Низьке укриття. Можна розбити.',p:[['idle',0,'Стоїть']]};
+EN.arenaBoulder={n:'Кам’яна брила',ch:'Б',hp:ARENA_OBJECTS.arenaBoulder.durability,arm:2,eva:0,mv:0,xp:0,obj:1,d:'Важка й нерухома. Перекриває пряму лінію огляду.',p:[['idle',0,'Стоїть']]};
 EN.barrel={n:'Бочка з олією',ch:'О',hp:3,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Вибухає від удару чи вогню.',p:[['idle',0,'Стоїть']]};
 const STANCE={stone:'урон по ньому −50%',shell:'урон по ньому −75%{oar:; весло перевертає|}{cleaver:, тесак розрубує|}',dive:'ухилення +60%{harpoon:; гарпун дістає|}',fade:'ухилення +40%; світло допомагає'};
 const ARENA={

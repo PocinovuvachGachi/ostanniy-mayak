@@ -101,6 +101,52 @@ module.exports=async function arenas(page,assert){
     }
     await p.close();
   }
+  // Настил і брила в різних місцях: підказки, графіка, мобільний дотик та save.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const init=async mode=>p.evaluate(mode=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const zone=mode==='plank'?'wrecks':'nests',id='t_'+zone+'2';
+      const L=arenaGenerate({zone,rank:2,enc:ENC[id],seed:123,comp:mode==='plank'?'wrecks_deck':'nests_boulders'});
+      startFight(id,'T:'+zone+':2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      if(mode==='plank'){
+        const y=c.map.findIndex(r=>r.includes('p'));if(y<0)return null;
+        const x=c.map[y].indexOf('p'),cost=heroMoveMap(c)[y][x];c.ap=cost;
+        const D=c.map.slice();D[y]=D[y].replace('p','.');
+        const a=arenaBuf(c.a,c.map,c.gen),b=arenaBuf(c.a,D,c.gen),C=24;
+        let pixels=0;for(let j=0;j<C;j++)for(let i=0;i<C;i++)if(pget(a,x*C+i,y*C+j)!==pget(b,x*C+i,y*C+j))pixels++;
+        render();return{x,y,cost,pixels};
+      }
+      const u=c.u.find(v=>v.t==='arenaBoulder');if(!u)return null;
+      render();return{x:u.x,y:u.y};
+    },mode);
+    const cell=({x,y})=>p.locator('#arena-view button[data-i="'+x+','+y+'"]');
+    const T=await init('plank');
+    assert(T&&Number.isFinite(T.cost)&&T.pixels>0,'390: настил видно на карті');
+    if(T){
+      const tip=await cell(T).getAttribute('data-tip');
+      assert(tip.includes('крок коштує 3 ОД')&&tip.includes('Дійдеш за '+T.cost+' ОД'),'390: ціна настилу й повного маршруту');
+      await cell(T).tap();
+      await p.waitForFunction(({x,y})=>s.cb?.hx===x&&s.cb?.hy===y&&s.cb.ap===0,T,{timeout:4000});
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>s.cb?.hx===x&&s.cb?.hy===y&&tileAt(s.cb,x,y)==='p',T),'390: позиція і настил збережені');
+    }
+    const B=await init('boulder');
+    assert(!!B,'390: брила у Скелястих гніздах');
+    if(B){
+      const rock=cell(B);await rock.locator('img.px').evaluate(img=>img.decode());
+      const tip=await rock.getAttribute('data-tip');
+      assert(tip.includes('Міцність 28/28')&&tip.includes('Перекриває пряму')&&tip.includes('−40%'),'390: спрайт і фактичні властивості брили');
+      await rock.tap();
+      await p.waitForFunction(({x,y})=>s.cb?.u[s.cb.sel]===unitAt(s.cb,x,y),B,{timeout:4000});
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>unitAt(s.cb,x,y)?.t==='arenaBoulder'&&unitAt(s.cb,x,y).hp===28,B),'390: брила збережена в активному бою');
+    }
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});
