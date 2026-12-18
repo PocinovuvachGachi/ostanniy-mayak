@@ -6087,7 +6087,6 @@ function arenaPickComp(zone,rank,hist,seed){const list=arenaAllowed(zone,rank);i
 
 /* ---- строгий валідатор (реальні правила costMap/canStand/LOS/cover) ----
    Без винятків legacy. Повертає {ok, why[], m:{метрики}}. */
-const WOLF_SLOTS=[[0,1],[0,-1],[1,0],[1,1],[1,-1],[-1,1],[-1,-1]];// той самий порядок, що в wolfJoin
 function arenaHeroSteps(c){let k=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=c.hx+dx,y=c.hy+dy;
   if(!canStand(c,x,y,'walk')||unitAt(c,x,y))continue;if(dx&&dy&&(!canStand(c,c.hx+dx,c.hy,'walk')||!canStand(c,c.hx,c.hy+dy,'walk')))continue;k++}return k}
 function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
@@ -6109,8 +6108,11 @@ function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
     c.u.push({t,x,y,hp:1})}
   if(why.length)return{ok:false,why,m:{}};
   const steps=arenaHeroSteps(c);if(steps<2)F('мало кроків героя');
-  const ws=WOLF_SLOTS.map(([dx,dy])=>[hx+dx,hy+dy]).find(([x,y])=>inBounds(c,x,y)&&!solid(map[y][x])&&map[y][x]!=='~'&&!unitAt(c,x,y));
-  let stepsW=0;if(!ws)F('немає місця вовкові');else{c.u.push({t:'wolfpet',x:ws[0],y:ws[1],hp:1});stepsW=arenaHeroSteps(c);c.u.pop();if(stepsW<2)F('вовк замикає героя')}
+  const ws=wolfStartCell(c,true);
+  let stepsW=0;if(!ws)F('немає місця вовкові');else{
+    c.u.push({t:'wolfpet',x:ws[0],y:ws[1],hp:1});stepsW=arenaHeroSteps(c);
+    if(!Number.isFinite(costMap(c,hx,hy,'walk')[ex[1]]?.[ex[0]]))F('вовк перекриває шлях до виходу');
+    c.u.pop();if(stepsW<2)F('вовк замикає героя')}
   const DH=costMap(c,hx,hy,'walk');if(!Number.isFinite(DH[ex[1]]?.[ex[0]]))F('вихід недосяжний');
   const appr=[],rng=[];
   for(const u of c.u){let best=Infinity;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=u.x+dx,y=u.y+dy;if((!dx&&!dy)||!canStand(c,x,y,'walk')||unitAt(c,x,y))continue;best=Math.min(best,DH[y][x])}
@@ -6351,7 +6353,7 @@ function startFight(encId,win,layout){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!s
   const foes=u.filter(x=>!EN[x.t].obj&&!EN[x.t].ally);
   s.cb={focusV:FOCUS.saveVersion,enc:encId,a:E0.a,map:E0.map,scenario:E0.scenario,round:0,fire:[],fx:[],fxt:0,hx:E0.h[0],hy:E0.h[1],u,ap:maxAP(),guard:0,sand:0,wrap:0,breath:0,sel:u.indexOf(foes[0]),win,boss:!!E0.boss,cds:{},traps:[],mode:'',mult,sn,tok:0,wmOn:{},wmCnt:{},wmFirst:[],wmPend:{},smPend:0,smN:0,cover:0,
     title:win==='raid'?'Набіг Мли':win==='crab1'?'Перша сутичка':win===MARTIN_RATS_WIN?MARTIN_RATS_NAME:win&&win.indexOf('S:')===0?SHF[win.slice(2)].n:(win&&win.indexOf('L:')===0?(()=>{const id=win.slice(2);return`${LOC[id.split('.')[0]].n}`})():'Бій'),
-    log:[`${foes.filter(x=>!x.hid).map(x=>E(EN[x.t].n)).join(', ')} — бій починається!${E0.waves?' Схоже, вони тут не самі.':''}${E0.tide?' Вода прибуває.':''}${foes.some(x=>x.el)?' Серед них є ветерани.':''}`]};if(!DR)wolfJoin(s.cb);for(const m of fxFightStart(s.cb))s.cb.log.push(m);
+    log:[`${foes.filter(x=>!x.hid).map(x=>E(EN[x.t].n)).join(', ')} — бій починається!${E0.waves?' Схоже, вони тут не самі.':''}${E0.tide?' Вода прибуває.':''}${foes.some(x=>x.el)?' Серед них є ветерани.':''}`]};if(!DR)wolfJoin(s.cb,!!(layout&&layout.meta));for(const m of fxFightStart(s.cb))s.cb.log.push(m);
   if(E0.palis)s.cb.map=s.cb.map.map((r,y)=>r.split('').map((ch,x)=>E0.palis.some(q=>q[0]===x&&q[1]===y)&&ch==='.'?'+':ch).join(''));
   if(E0.traps)s.cb.traps=E0.traps.map(([x,y])=>({x,y}));if(E0.bell)s.cb.ap+=2;
   if(!DR&&st('stealth')>=2&&Math.random()<0.06*st('stealth')){s.cb.hidden=1;if(s.h.ft.shadow){s.cb.ap+=2;cbLog('Тінь: +2 ОД за непомітний початок бою.')}cbLog('Ти підкрався непомітно: вороги тебе ще не бачать, а перший удар буде критичним.')}
@@ -11930,9 +11932,18 @@ function wolfTick(){const w=s.wolf;if(!w)return;const now=Date.now(),dt=Math.min
   const k0=wolfSt();w.g+=dt/60000;const k1=wolfSt();
   if(k1>k0)dlg({k:'story',title:k1===1?'Вовк підріс':'Дорослий вовк',img:{t:'spr',id:'wolfpet'},body:k1===1?`<p>${wcap(wolfNm())} вже не вміщається на колінах. Ходить за тобою слід у слід, а коли ти береш весло, наїжачується й тихо гарчить на туман.</p>`:`<p>${wcap(wolfNm())} виріс. Він лежить біля дверей маяка й першим чує, коли щось ворушиться в тумані.</p>`,
     gains:k1===1?['Вовк ходить із тобою в бій']:['Вовк сильніший у бою']})}
-/* у бою: стає поруч із героєм */
-function wolfJoin(c){const k=wolfSt();if(k<1||Date.now()<(s.wolf.hurt||0))return;for(const[dx,dy]of[[0,1],[0,-1],[1,0],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=c.hx+dx,y=c.hy+dy;
-    if(x<0||y<0||x>=c.map[0].length||y>=c.map.length||solid(tileAt(c,x,y))||tileAt(c,x,y)==='~'||unitAt(c,x,y))continue;const u=mkUnit('wolfpet',x,y,1);u.hp=u.max=WST[k].hp+(wHas('alpha')?12:0);u.p0=WST[k].bite+(wHas('alpha')?2:0);u.nm=wcap(wolfNm());c.u.push(u);c.log.push(`${u.nm} стає поруч і шкірить зуби.`);return}}
+/* У процедурному бою лишаємо клітинку виходу вільною; у фіксованому зберігаємо порядок. */
+const WOLF_SLOTS=[[0,1],[0,-1],[1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+function wolfStartCell(c,reserveExit){
+  for(const[dx,dy]of WOLF_SLOTS){const x=c.hx+dx,y=c.hy+dy;
+    if(!inBounds(c,x,y))continue;const tile=tileAt(c,x,y);
+    if(!solid(tile)&&tile!=='~'&&(!reserveExit||tile!=='E')&&!unitAt(c,x,y))return[x,y]}
+  return null}
+function wolfJoin(c,reserveExit=false){
+  const k=wolfSt();if(k<1||Date.now()<(s.wolf.hurt||0))return;
+  const pos=wolfStartCell(c,reserveExit);if(!pos)return;
+  const u=mkUnit('wolfpet',...pos,1);u.hp=u.max=WST[k].hp+(wHas('alpha')?12:0);u.p0=WST[k].bite+(wHas('alpha')?2:0);
+  u.nm=wcap(wolfNm());c.u.push(u);c.log.push(`${u.nm} стає поруч і шкірить зуби.`)}
 function wolfDown(u){if(u.t!=='wolfpet'||!s.wolf)return;if(wHas('brave')&&!u.brave){u.brave=1;const c=s.cb,tg=c&&alive(c).find(v=>dist(v.x,v.y,u.x,u.y)<=1);if(tg){const d=Math.max(1,(u.p0||4)+2);tg.hp-=d;cbLog(`${u.nm} з останніх сил кусає: ${E(EN[tg.t].n)} −${d}.`);if(tg.hp<=0)kill(tg)}}s.wolf.hurt=Date.now()+5*60000;cbLog(`${u.nm||'Вовк'} скавчить і відповзає з бою — до маяка, до вогню.`)}
 /* сцена: вовк у нижній залі біля вогнища */
 function wolfScene3(k){const b=pbuf(30,18),S=[.62,.8,1][k],cx=15,cy=12.5;

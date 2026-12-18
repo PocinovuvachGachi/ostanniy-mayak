@@ -36,7 +36,7 @@ function check(L, foes, opt = {}) {
   };
   const steps = units => N8.filter(([dx, dy]) => legal(hx, hy, dx, dy, units)).length;
   if (steps(unitSet()) < 2) bad.push('мало кроків героя');
-  const wolf = WOLF.map(([dx, dy]) => [hx + dx, hy + dy]).find(([x, y]) => { const t = at(x, y); return t !== null && !block(t) && t !== '~' && !unitSet().has(x + ',' + y); });
+  const wolf = WOLF.map(([dx, dy]) => [hx + dx, hy + dy]).find(([x, y]) => { const t = at(x, y); return t !== null && !block(t) && t !== '~' && t !== 'E' && !unitSet().has(x + ',' + y); });
   if (!wolf) bad.push('немає місця вовкові'); else if (steps(unitSet(wolf)) < 2) bad.push('вовк замикає героя');
   // Дейкстра з цілими цінами: суша 1, вода 2 (пішим), літун — 1 над будь-якою клітинкою поля.
   const dij = (sx, sy, fly, units) => {
@@ -52,6 +52,7 @@ function check(L, foes, opt = {}) {
     return D;
   };
   const U = unitSet(), DH = dij(hx, hy, false, U);
+  if (wolf && !isFinite(dij(hx, hy, false, unitSet(wolf))[ey]?.[ex])) bad.push('вовк перекриває шлях до виходу');
   if (!isFinite(DH[ey]?.[ex])) bad.push('вихід недосяжний');
   // LOS за правилом гри: проміжні точки відрізка (4 на клітинку відстані), скеля й туман закривають.
   const los = (x0, y0, x1, y1) => {

@@ -130,6 +130,15 @@ for(const zone of ZONES)for(const rank of [2,3]){const enc=ENC['t_'+zone+rank];f
     A(!s.cb,zone+rank+' бій завершився');done++;if(s.h.hp>1)wins++;s.dlg=[]}
   A(done===18,'18 боїв');console.log('реальні бої: завершено',done,'переможено',wins)}
 
+/* Крайній вихід був першою клітинкою для вовка: герой має дійти й відступити своїми діями. */
+{base();s.wolf={g:1e9,hurt:0,lt:Date.now(),sat:Date.now()+3600e3,tr:[]};
+  const enc=ENC.t_pools1,L=arenaGenerate({zone:'pools',rank:1,enc,seed:0,comp:'pools_pond'});
+  startFight('t_pools1','T:pools:1',L);
+  const c=s.cb,{x,y}=L.meta.entry,wolf=c.u.find(u=>u.t==='wolfpet');
+  A(x===c.hx&&y===c.hy+1,'фікстура: вихід одразу під героєм');
+  A(wolf&&(wolf.x!==x||wolf.y!==y),'вовк приєднався, але не стоїть на виході');
+  act('c_cell',x+','+y);A(c.hx===x&&c.hy===y&&c.round===0,'герой доходить до виходу до ходу ворогів');
+  act('c_flee');A(!s.cb,'звичайна дія відступу завершує бій');s.cb=null}
 /* 12. Фіксовані сценарії й прямий startFight без розкладки — без змін (той самий постачальник). */
 {base();startFight('t_pools1','T:pools:1');A(json(s.cb.map)===json(ARENA.pools)&&!s.cb.gen,'фіксований постачальник для прямого старту');s.cb=null;
   base();startFight('crab1','crab1');A(json(s.cb.map)===json(ARENA.shore)&&s.cb.hx===1&&s.cb.hy===3,'сюжетний бій без змін');s.cb=null}

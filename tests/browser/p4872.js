@@ -4,6 +4,30 @@
    й поле W×H; reload посеред бою — той самий стан; фон кешується з декоративним seed. P4872_ART=тека — знімки. */
 const fs=require('node:fs'),path=require('node:path');
 module.exports=async function arenas(page,assert){
+  // Сіль 1 ставить єдиний вихід під героєм, на колишню першу позицію вовка.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const spot=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();Object.assign(s.f,{crab1:1,looked:1,tideSeen:1});s.tabs.hero=1;
+      s.tab='shore';s.dbgTide='low';s.arenaSalt=1;
+      s.wolf={g:1e9,hurt:0,lt:Date.now(),sat:Date.now()+3600e3,tr:[]};
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      act('terrGo','pools:1');
+      const c=s.cb;if(!c)return null;
+      c.lesson='';const {x,y}=c.gen.entry,w=c.u.find(u=>u.t==='wolfpet');render();
+      return {x,y,below:x===c.hx&&y===c.hy+1,wolf:!!w&&!(w.x===x&&w.y===y)};
+    });
+    assert(spot&&spot.below&&spot.wolf,'390: вовк не займає єдиний вихід під героєм');
+    if(spot&&spot.wolf){
+      await p.locator('#arena-view button[data-i="'+spot.x+','+spot.y+'"]').tap();
+      await p.waitForFunction(({x,y})=>s.cb&&s.cb.hx===x&&s.cb.hy===y&&s.cb.round===0,spot,{timeout:4000});
+      await p.locator('[data-a="c_flee"]').tap();
+      assert(await p.evaluate(()=>!s.cb&&!terrS('pools').w1&&!terrS('pools').gen),'390: відступ до ходу ворогів без перемоги чи зміни циклу');
+    }
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

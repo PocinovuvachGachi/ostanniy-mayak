@@ -286,7 +286,6 @@ function arenaPickComp(zone,rank,hist,seed){const list=arenaAllowed(zone,rank);i
 
 /* ---- строгий валідатор (реальні правила costMap/canStand/LOS/cover) ----
    Без винятків legacy. Повертає {ok, why[], m:{метрики}}. */
-const WOLF_SLOTS=[[0,1],[0,-1],[1,0],[1,1],[1,-1],[-1,1],[-1,-1]];// той самий порядок, що в wolfJoin
 function arenaHeroSteps(c){let k=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=c.hx+dx,y=c.hy+dy;
   if(!canStand(c,x,y,'walk')||unitAt(c,x,y))continue;if(dx&&dy&&(!canStand(c,c.hx+dx,c.hy,'walk')||!canStand(c,c.hx,c.hy+dy,'walk')))continue;k++}return k}
 function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
@@ -308,8 +307,11 @@ function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
     c.u.push({t,x,y,hp:1})}
   if(why.length)return{ok:false,why,m:{}};
   const steps=arenaHeroSteps(c);if(steps<2)F('мало кроків героя');
-  const ws=WOLF_SLOTS.map(([dx,dy])=>[hx+dx,hy+dy]).find(([x,y])=>inBounds(c,x,y)&&!solid(map[y][x])&&map[y][x]!=='~'&&!unitAt(c,x,y));
-  let stepsW=0;if(!ws)F('немає місця вовкові');else{c.u.push({t:'wolfpet',x:ws[0],y:ws[1],hp:1});stepsW=arenaHeroSteps(c);c.u.pop();if(stepsW<2)F('вовк замикає героя')}
+  const ws=wolfStartCell(c,true);
+  let stepsW=0;if(!ws)F('немає місця вовкові');else{
+    c.u.push({t:'wolfpet',x:ws[0],y:ws[1],hp:1});stepsW=arenaHeroSteps(c);
+    if(!Number.isFinite(costMap(c,hx,hy,'walk')[ex[1]]?.[ex[0]]))F('вовк перекриває шлях до виходу');
+    c.u.pop();if(stepsW<2)F('вовк замикає героя')}
   const DH=costMap(c,hx,hy,'walk');if(!Number.isFinite(DH[ex[1]]?.[ex[0]]))F('вихід недосяжний');
   const appr=[],rng=[];
   for(const u of c.u){let best=Infinity;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=u.x+dx,y=u.y+dy;if((!dx&&!dy)||!canStand(c,x,y,'walk')||unitAt(c,x,y))continue;best=Math.min(best,DH[y][x])}
