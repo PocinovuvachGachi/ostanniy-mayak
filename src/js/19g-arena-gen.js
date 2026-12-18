@@ -258,8 +258,15 @@ function agAttempt(o,comp,seed,size){const R=agRng(seed),P=AGEN_PROF[o.zone],n=o
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!seen[y][x]&&!solid(m[y][x]))m[y][x]='#';
   const so=agSchemeOpts(o.zone,o.rank,n),scheme=R.w(so.ks,so.w),sp=agSpawn(g,o.enc,scheme,hd,hl);
   if(!sp)return null;
+  const positions=sp.map(([d,l])=>g.xy(d,l));
+  // Один виразний приклад у II: лише край води, не стартовий майданчик і не спавн.
+  if(o.zone==='pools'&&o.rank===2&&comp.id==='pools_branch'){
+    const weed=[];
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
+      !positions.some(([px,py])=>px===x&&py===y)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>m[y+dy][x+dx]==='~'))weed.push([x,y]);
+    if(weed.length){const[x,y]=weed[agHash(seed,'weed')%weed.length];m[y][x]='v'}}
   const map=m.map(r=>r.join('')),an=g.anchor?g.xy(Math.round(g.anchor[0]),Math.round(g.anchor[1])):null;
-  return{a:P.a,map,h:[hx,hy],positions:sp.map(([d,l])=>g.xy(d,l)),palis:[],traps:[],scenario:{tide:!!o.enc.tide,waves:JSON.parse(JSON.stringify(o.enc.waves||[]))},
+  return{a:P.a,map,h:[hx,hy],positions,palis:[],traps:[],scenario:{tide:!!o.enc.tide,waves:JSON.parse(JSON.stringify(o.enc.waves||[]))},
     meta:{v:AGEN_V,zone:o.zone,rank:o.rank,comp:comp.id,seed:o.seed>>>0,w:W,h:H,side,scheme,entry:{x:ex,y:ey,side},
       anchor:an,motif:g.motif?Math.round(g.motif*10)/10:0,deco:agHash(o.seed,'deco'),slots:agSlots(map,o.zone,o.seed,[ex,ey])}}}
 

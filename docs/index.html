@@ -5751,6 +5751,7 @@ const ARENA_TRAITS={
   '#':{...ARENA_OPEN,blocked:true,opaque:true,cover:40},
   '+':{...ARENA_OPEN,blocked:true,cover:25},
   '~':{...ARENA_OPEN,water:true,walkCost:2},
+  v:{...ARENA_OPEN,walkCost:2}, // прядки водоростей на оголеній кромці
   f:{...ARENA_OPEN,opaque:true},
 };
 const arenaTileTraits=t=>ARENA_TRAITS[t]||ARENA_OPEN;
@@ -5759,7 +5760,7 @@ function arenaWrite(c,x,y,t){
   if(!inBounds(c,x,y)||!arenaRow(t)||t.length!==1)throw RangeError('Клітинка поза картою');
   c.map[y]=c.map[y].slice(0,x)+t+c.map[y].slice(x+1);
 }
-const arenaRow=r=>typeof r==='string'&&/^[.~f+#E]+$/.test(r);
+const arenaRow=r=>typeof r==='string'&&/^[.~fv+#E]+$/.test(r);
 function validateArena(c){
   if(!Array.isArray(c.map)||!c.map.length||!c.map.every(r=>arenaRow(r)&&r.length===c.map[0].length))
     throw Error('Некоректна карта бою');
@@ -6068,8 +6069,15 @@ function agAttempt(o,comp,seed,size){const R=agRng(seed),P=AGEN_PROF[o.zone],n=o
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!seen[y][x]&&!solid(m[y][x]))m[y][x]='#';
   const so=agSchemeOpts(o.zone,o.rank,n),scheme=R.w(so.ks,so.w),sp=agSpawn(g,o.enc,scheme,hd,hl);
   if(!sp)return null;
+  const positions=sp.map(([d,l])=>g.xy(d,l));
+  // Один виразний приклад у II: лише край води, не стартовий майданчик і не спавн.
+  if(o.zone==='pools'&&o.rank===2&&comp.id==='pools_branch'){
+    const weed=[];
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
+      !positions.some(([px,py])=>px===x&&py===y)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>m[y+dy][x+dx]==='~'))weed.push([x,y]);
+    if(weed.length){const[x,y]=weed[agHash(seed,'weed')%weed.length];m[y][x]='v'}}
   const map=m.map(r=>r.join('')),an=g.anchor?g.xy(Math.round(g.anchor[0]),Math.round(g.anchor[1])):null;
-  return{a:P.a,map,h:[hx,hy],positions:sp.map(([d,l])=>g.xy(d,l)),palis:[],traps:[],scenario:{tide:!!o.enc.tide,waves:JSON.parse(JSON.stringify(o.enc.waves||[]))},
+  return{a:P.a,map,h:[hx,hy],positions,palis:[],traps:[],scenario:{tide:!!o.enc.tide,waves:JSON.parse(JSON.stringify(o.enc.waves||[]))},
     meta:{v:AGEN_V,zone:o.zone,rank:o.rank,comp:comp.id,seed:o.seed>>>0,w:W,h:H,side,scheme,entry:{x:ex,y:ey,side},
       anchor:an,motif:g.motif?Math.round(g.motif*10)/10:0,deco:agHash(o.seed,'deco'),slots:agSlots(map,o.zone,o.seed,[ex,ey])}}}
 
@@ -6922,7 +6930,7 @@ const foeOkT=(c,mode,x,y)=>canStand(c,x,y,mode);
 // Прохід (як у costMap): літуни пролітають над перешкодами в межах поля, але зупиняються лише там, де можна стати.
 const foePassT=(c,mode,x,y)=>mode==='fly'?inBounds(c,x,y):canStand(c,x,y,mode);
 // Суша 1 ОД, вода 2 пішим (плавцям і літунам — 1); вогонь ворог обходить (+3, як у чинній мапі вартостей).
-const foeStepC=(c,mode,x,y)=>(mode==='walk'&&tileAt(c,x,y)==='~'?2:1)+(c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
+const foeStepC=(c,mode,x,y)=>arenaStepCost(c,mode,true,x,y);
 const pkey=(x,y)=>x+','+y;
 // Віртуальний стан для прогнозу: позиції всіх живих (після запланованих кроків попередніх), герой.
 function foeV(c){const pos=new Map();for(const v of c.u)if(v.hp>0&&!v.gone)pos.set(v,[v.x,v.y]);return{pos,hx:c.hx,hy:c.hy}}
@@ -13941,7 +13949,7 @@ function combatParts(){
     if(STANCE[k])return`зараз: ${nm.toLowerCase()} (${U(STANCE[k])})`;
     const dmg=['hit','cold','wrap'].includes(k)?`, ${v*(u.wind?2:1)} урону`:k==='shoot'?`, ${v} урону${u.aimed?', прицільно':''}`:k==='heal'?`, +${v}`:'';
     return`наприкінці ходу: ${nm.toLowerCase()}${dmg}${rg?`, дальність ${rg}`:''}${k==='cold'?', крізь броню':''}`};
-    const TT={'#':'<b>Скеля</b><br>Повне укриття: крізь неї не видно й не пройти. Стань за нею — і стрільці тебе не дістануть.','+':'<b>Ящик</b><br>Пів-укриття: постріли крізь нього влучають на 25% гірше. Пройти не можна.','~':'<b>Вода</b><br>Крок сюди коштує 2 ОД. Тут можуть чатувати ті, хто плаває.','E':'<b>Вихід</b><br>Стань сюди й натисни «Втекти», щоб вийти з бою.','f':'<b>Туман</b><br>Крізь нього не видно: ні ти, ні вороги не стріляють через туман. Пройти можна.','.':'<b>Чиста земля</b>'};
+    const TT={'#':'<b>Скеля</b><br>Повне укриття: крізь неї не видно й не пройти. Стань за нею — і стрільці тебе не дістануть.','+':'<b>Ящик</b><br>Пів-укриття: постріли крізь нього влучають на 25% гірше. Пройти не можна.','~':'<b>Вода</b><br>Крок сюди коштує 2 ОД. Тут можуть чатувати ті, хто плаває.',v:'<b>Водорості</b><br>По слизькій кромці крок коштує 2 ОД.','E':'<b>Вихід</b><br>Стань сюди й натисни «Втекти», щоб вийти з бою.','f':'<b>Туман</b><br>Крізь нього не видно: ні ти, ні вороги не стріляють через туман. Пройти можна.','.':'<b>Чиста земля</b>'};
   const shooters=c.hidden?[]:alive(c).filter(u=>!u.hid&&['shoot','aim','bolt','wave','spit','hook'].includes(uIntent(u)[0]));
   const exposed=(x,y,u)=>{const it=uIntent(u),r=it[3]||1,d=dist(x,y,u.x,u.y);return it[0]==='wave'?d<=r:(!c.smoke||!FOE_SHOTS.includes(it[0]))&&rangedAt(c,u.x,u.y,r,x,y)};
   const coverAt=(x,y)=>{let any=0,hid=0,minC=99;for(const u of shooters){const it=uIntent(u),r=it[3]||1,d=dist(x,y,u.x,u.y);if(it[0]==='wave'){if(d<=r){any=1;minC=0}continue}if(d>r||c.smoke&&FOE_SHOTS.includes(it[0]))continue;if(exposed(x,y,u)){any=1;minC=Math.min(minC,cover(c,x,y,u.x,u.y))}else hid=1}return any?minC:hid?-1:-3};
@@ -13963,6 +13971,7 @@ function combatParts(){
     else if(t==='#'){ch='#';cls='w';lab='Скеля'}
     else if(t==='+'){ch='+';cls='hc';lab='Пів-укриття'}
     else if(t==='~'){ch='~';cls='wa';lab='Вода'}
+    else if(t==='v'){ch='≋';lab='Водорості'}
     else if(t==='E'){ch='<';cls='ex';lab='Вихід'}
     if(t==='f')cls+=' fogc';if(c.fire&&c.fire.some(q=>q.x===x&&q.y===y))cls+=' firec';if(me&&c.smoke)cls+=' smk';
     if(c.mode){if(cellOk(c.mode,x,y,rollMap))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
@@ -14506,7 +14515,7 @@ function arenaBuf(a,m,G){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].l
       let c=R[Math.max(0,Math.min(3,Math.floor(dep+(w-.5)*.8)))];if(near<=2*q&&hh2(x,y)<.7-near/q*.25)c='u';else if(near<=4*q&&bay(x,y)<.35)c=fl==='ice'?'G':'T';
       else if(w>.7&&(y%4===0)&&hh2(x>>2,y)<.5)c=fl==='ice'?'C':'T';pset(b,x,y,c);continue}
     let wet=0;if(fl==='sand'){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(T(cx+dx,cy+dy)==='~'){const fx=x%C,fy=y%C,dd=dx>0?C-fx:dx<0?fx+1:dy>0?C-fy:fy+1;if(dd<=5*q)wet=1}}
-    pset(b,x,y,arFloor(fl,x,y,wet))}
+    pset(b,x,y,arFloor(fl,x,y,wet||t==='v'))}
   /* 2. вихід: стежка й світлі стрілки */
   for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++)if(T(cx,cy)==='E'){const x0=cx*C,y0=cy*C;for(let y=2;y<C-2;y++)for(let x=0;x<C;x++)if(hh2(x0+x,y0+y)<.45)pset(b,x0+x,y0+y,arLt(pget(b,x0+x,y0+y)));
     // Стрілки дивляться назовні: ліворуч (усі фіксовані арени), або до свого краю у згенерованих.
@@ -14515,6 +14524,13 @@ function arenaBuf(a,m,G){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].l
       if(dir==='L'){pset(b,x0+a,y0+p1,'u');pset(b,x0+a,y0+p2,'u')}else if(dir==='R'){pset(b,x0+C-1-a,y0+p1,'u');pset(b,x0+C-1-a,y0+p2,'u')}
       else if(dir==='T'){pset(b,x0+p1,y0+a,'u');pset(b,x0+p2,y0+a,'u')}else{pset(b,x0+p1,y0+C-1-a,'u');pset(b,x0+p2,y0+C-1-a,'u')}}}
   if(G)arenaDeco(b,m,G,C,q,T);
+  // Намальовані пасма є саме на клітинці з підвищеною ціною руху.
+  for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++)if(T(cx,cy)==='v'){
+    const x0=cx*C,y0=cy*C;
+    for(const [x,y,n] of [[4,9,4],[8,13,5],[12,8,4],[12,13,3]]){
+      pline(b,x0+P(x),y0+P(y),x0+P(x+1),y0+P(y-n),'Z');
+      pset(b,x0+P(x+1),y0+P(y-n),'r')}}
+
   /* 3. тіні від валунів і ящиків */
   for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){const t=T(cx,cy);if((t!=='#'||wallish(cx,cy))&&t!=='+')continue;const x0=cx*C+P(4),y0=cy*C+P(9);
     for(let y=0;y<P(10);y++)for(let x=0;x<C;x++){if(((x/q-8)/8)**2+((y/q-5)/4.2)**2>1)continue;const px=x0+x,py=y0+y;if(px>=PW||py>=PH)continue;const tt=T(Math.floor(px/C),Math.floor(py/C));if(tt==='~'||tt==='#')continue;if(bay(px,py)<.7)pset(b,px,py,arDk(pget(b,px,py)))}}

@@ -28,6 +28,35 @@ module.exports=async function arenas(page,assert){
     }
     await p.close();
   }
+  // Перша поверхня .3: візуальний шар, підказка, дотик і reload на 390 px.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'pools',rank:2,enc:ENC.t_pools2,seed:123,comp:'pools_branch'});
+      startFight('t_pools2','T:pools:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const y=c.map.findIndex(r=>r.includes('v'));if(y<0)return null;
+      const x=c.map[y].indexOf('v'),cost=heroMoveMap(c)[y][x];c.ap=cost;
+      const plain=c.map.slice();plain[y]=plain[y].replace('v','.');
+      const d=costMap({...c,map:plain},c.hx,c.hy,'walk')[y][x];
+      const withWeed=arenaBuf(c.a,c.map,c.gen),bare=arenaBuf(c.a,plain,c.gen),C=24;
+      let pixels=0;for(let j=0;j<C;j++)for(let i=0;i<C;i++)if(pget(withWeed,x*C+i,y*C+j)!==pget(bare,x*C+i,y*C+j))pixels++;
+      render();return{x,y,cost,d,pixels};
+    });
+    assert(T&&Number.isFinite(T.cost)&&T.cost===T.d+1&&T.pixels>0,'390: водорості видно і враховано у вартості маршруту');
+    if(T){
+      const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      assert((await cell.getAttribute('aria-label')).startsWith('Водорості')&&(await cell.getAttribute('data-tip')).includes('Дійдеш за '+T.cost+' ОД'),'390: назва і правильна ціна в підказці');
+      await cell.tap();
+      await p.waitForFunction(({x,y})=>s.cb&&s.cb.hx===x&&s.cb.hy===y&&s.cb.ap===0,T,{timeout:4000});
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>s.cb&&s.cb.hx===x&&s.cb.hy===y&&s.cb.ap===0&&tileAt(s.cb,x,y)==='v',T),'390: позиція, ОД і водорості після reload');
+    }
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

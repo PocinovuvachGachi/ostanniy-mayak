@@ -9,7 +9,7 @@ function check(L, foes, opt = {}) {
   const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? map[y][x] : null;
   const block = t => t === '#' || t === '+' || t === null;
   const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
-  if (!map.every(r => r.length === W && /^[.~f+#E]+$/.test(r))) return ['алфавіт або форма'];
+  if (!map.every(r => r.length === W && /^[.~fv+#E]+$/.test(r))) return ['алфавіт або форма'];
   if (!(W % 2) || !(H % 2)) bad.push('парність');
   if (!opt.big) { const [[w0, w1], [h0, h1]] = SIZE[Math.min(4, n)]; if (W < w0 || W > w1 || H < h0 || H > h1) bad.push('розмір ' + W + '×' + H); }
   else if (W > 25 || H > 17) bad.push('розмір 25×17');
@@ -38,7 +38,7 @@ function check(L, foes, opt = {}) {
   if (steps(unitSet()) < 2) bad.push('мало кроків героя');
   const wolf = WOLF.map(([dx, dy]) => [hx + dx, hy + dy]).find(([x, y]) => { const t = at(x, y); return t !== null && !block(t) && t !== '~' && t !== 'E' && !unitSet().has(x + ',' + y); });
   if (!wolf) bad.push('немає місця вовкові'); else if (steps(unitSet(wolf)) < 2) bad.push('вовк замикає героя');
-  // Дейкстра з цілими цінами: суша 1, вода 2 (пішим), літун — 1 над будь-якою клітинкою поля.
+  // Дейкстра з цілими цінами: суша 1, вода й водорості 2 (пішим), літун — 1 над будь-якою клітинкою поля.
   const dij = (sx, sy, fly, units) => {
     const D = Array.from({ length: H }, () => Array(W).fill(Infinity)); D[sy][sx] = 0; const Q = [[0, sx, sy]];
     while (Q.length) {
@@ -46,7 +46,7 @@ function check(L, foes, opt = {}) {
       for (const [dx, dy] of N8) {
         const nx = x + dx, ny = y + dy; if (!legal(x, y, dx, dy, units, fly)) continue;
         if (nx === hx && ny === hy && !(sx === hx && sy === hy)) continue;
-        const nd = d + (fly ? 1 : at(nx, ny) === '~' ? 2 : 1); if (nd < D[ny][nx]) { D[ny][nx] = nd; Q.push([nd, nx, ny]); }
+        const nd = d + (fly ? 1 : ['~','v'].includes(at(nx, ny)) ? 2 : 1); if (nd < D[ny][nx]) { D[ny][nx] = nd; Q.push([nd, nx, ny]); }
       }
     }
     return D;
