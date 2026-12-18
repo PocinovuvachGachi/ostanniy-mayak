@@ -225,13 +225,14 @@ function addFire(c,x,y){c.fire=c.fire||[];const cand=[[x,y],...[[1,0],[-1,0],[0,
   for(const[fx,fy]of cand){const tt=tileAt(c,fx,fy);if(solid(tt)||tt==='~'||tt==='#')continue;const f=c.fire.find(q=>q.x===fx&&q.y===fy);if(f)f.t=3;else c.fire.push({x:fx,y:fy,t:3})}}
 function freeNear(c,x,y){for(let r=0;r<5;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const nx=x+dx,ny=y+dy;if(canStand(c,nx,ny,'walk')&&tileAt(c,nx,ny)!=='~'&&!unitAt(c,nx,ny)&&!(nx===c.hx&&ny===c.hy))return[nx,ny]}return null}
 function envTurn(c){c.round=(c.round||0)+1;const E0=c.scenario;
+  arenaQuenchOil(c);
   if(c.fire&&c.fire.length){for(const f of c.fire){for(const u of c.u)if(u.hp>0&&!isObj(u)&&u.x===f.x&&u.y===f.y){u.hp-=3;fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},80,u);if(!u.hid)cbLog(`${E(EN[u.t].n)} стоїть у вогні: −3.`);if(u.hp<=0)kill(u)}
       if(c.hx===f.x&&c.hy===f.y){s.h.hp-=3;fxP({t:'txt',x:c.hx,y:c.hy,v:'−3',k:'hurt'},80);cbLog('Ти стоїш у вогні: −3 здоров’я.')}}
     c.fire.forEach(f=>f.t--);c.fire=c.fire.filter(f=>f.t>0)}
-  arenaResolveReactions(c);
   if(E0.tide&&c.round%3===0&&(c.tides||0)<3){c.tides=(c.tides||0)+1;const m=c.map.map(r=>r.split(''));let n=0;
     for(let y=0;y<m.length;y++)for(let x=0;x<m[0].length;x++)if(c.map[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>(c.map[y+dy]||'')[x+dx]==='~')){m[y][x]='~';n++}
     c.map=m.map(r=>r.join(''));if(n)cbLog('Приплив: вода наступає на мілину. Ходити стає важче.')}
+  arenaQuenchOil(c);arenaResolveReactions(c);
   for(const w of E0.waves||[])if(w[0]===c.round){const add=[];for(const[tp,x,y]of w[1]){const q=freeNear(c,x,y);if(!q)continue;const T=EN[tp],hp=Math.round(T.hp*(c.mult||1)*DIFF_HP);
       const nv={t:tp,x:q[0],y:q[1],hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};foeInit(nv,c.win);if(nv.ai)nv.intDirty=1;c.u.push(nv);s.seenE[tp]=1;add.push(E(T.n));fxP({t:'appear',x:q[0],y:q[1]},160,nv)}
     if(add.length){cbLog(`Підмога: ${add.join(', ')}!`);for(const v of c.u)if(v.ai&&v.hp>0)morAdd(v,15,'прибуло підкріплення')}}}
@@ -290,7 +291,8 @@ function killPay(u){const T=EN[u.t];s.kills[u.t]=(s.kills[u.t]||0)+1;if(HUMAN[u.
 // Виплата відкладеного після перемоги: облік і матеріали за кожного переможеного, досвід × коефіцієнт (перша перемога 1, повтор 0,35).
 // Ідемпотентно: виплата відкладеного — рівно раз на бій (c.paid), навіть якщо завершення викликали вдруге.
 function deferPay(c,k){if(!c||!c.defer||c.paid)return 0;c.paid=1;for(const i of c.pK||[])if(c.u[i])killPay(c.u[i]);const g=Math.round((c.pXP||0)*k);if(g)xp(g);c.pK=[];c.pXP=0;return g}
-function explode(u){const c=s.cb,d=10*(s.h.ft.fire?2:1);cbLog(`Бочка з олією вибухає: ${d} урону всім поруч! Розлита олія горить.`);fxP({t:'boom',x:u.x,y:u.y},150,u);addFire(c,u.x,u.y);
+function explode(u){const c=s.cb,d=10*(s.h.ft.fire?2:1);cbLog('Бочка з олією вибухає: '+d+' урону всім поруч!'+(arenaOilHold(c)&&!arenaOilDry(c,u.x,u.y)?' Вода гасить розлиту олію.':' Розлита олія горить.'));fxP({t:'boom',x:u.x,y:u.y},150,u);
+  if(arenaOilHold(c))arenaOilSpill(c,u.x,u.y);else addFire(c,u.x,u.y);
   for(const v of c.u)if(v!==u&&v.hp>0&&!EN[v.t].struct&&dist(v.x,v.y,u.x,u.y)<=1){const T=EN[v.t];const x=Math.max(1,d-T.arm);v.hp-=x;v.burn=2;if(!T.obj&&!v.hid){cbLog(`${E(T.n)}: −${x}, горить.`);fxP({t:'txt',x:v.x,y:v.y,v:'−'+x,k:'hit'},40,v)}if(v.hp<=0)kill(v)}
   if(dist(c.hx,c.hy,u.x,u.y)<=1){const x=Math.max(1,Math.round(d/2)-armor());s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},0);cbLog(`Вибух зачепив і тебе: −${x} здоров’я.`)}}
 function inReach(u){const c=s.cb,d=dist(c.hx,c.hy,u.x,u.y);return d<=1||(d<=reach()&&los(c,c.hx,c.hy,u.x,u.y))}

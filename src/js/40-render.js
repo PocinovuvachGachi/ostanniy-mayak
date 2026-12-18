@@ -516,7 +516,8 @@ function combatParts(){
     if(u){const T=EN[u.t];if(T.obj){
       const O=arenaObjectDef(u);
       const cv=arenaObjectCover(u),typed=O||c.gen&&u.t==='barrel';
-      return typed?`<b>${T.n}</b><br>Міцність ${u.hp}/${u.max}. ${T.d}${cv?`<br>Укриття від пострілу: −${cv}%.`:''}${u.reinforced?' Закріплено.':''}`:`<b>${T.n}</b><br>${T.d}`;
+      const oil=u.t==='barrel'&&arenaOilHold(c)?'<br>Олія може підпалити одну сусідню суху дошку. Вода спиняє вогонь.':'';
+      return typed?`<b>${T.n}</b><br>Міцність ${u.hp}/${u.max}. ${T.d}${oil}${cv?`<br>Укриття від пострілу: −${cv}%.`:''}${u.reinforced?' Закріплено.':''}`:`<b>${T.n}</b><br>${T.d}`;
     }const d=dist(c.hx,c.hy,u.x,u.y);
       const sts=[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean);
       return`<b>${u.ai?foeName(u):T.n}</b>${u.ai&&foeMorOn()?`<br>${MOR_N[morState(u)]}: ${MOR_D[morState(u)].toLowerCase()}`:''}${u.trait?`<br><b>${TRAIT[u.trait].n}</b>: ${TRAIT[u.trait].d}.`:''}<br>Здоров’я ${u.hp}/${u.max},${foeApTxt(u)?` ${foeApTxt(u)},`:''} броня ${Math.max(0,uArm(u)-(u.armDown||0))}, ухилення ${evaOf(u)}%${u.el?`<br><b>Ветеран: ${ELITE[u.el].n}</b> (${ELITE[u.el].d})`:''}${u.role?`<br>${u.role==='thief'?(u.loot?'Несе награбоване!':'Лізе до складу по припаси.'):'Хоче ламати будівлі.'}`:''}${T.thorns?'<br>Колючий: удар упритул ранить і тебе.':''}${T.grip?'<br>Вчіплюється: поки тримає, ти не можеш відійти. Удар по ньому скидає хватку.':''}${T.burst?'<br>Помираючи, вибухає холодом.':''}${T.fly?', літає':''}${T.swim?', плаває':''}.<br>${intentTxt(u)}.<br>Відстань ${d}. ${!enoughFocus?noFocus:inReach(u)?`Удар влучить на ${meleeCh(u)}%`:'Задалеко для удару'}${enoughFocus&&s.eq.ranged?(canShoot(u)?`, постріл — на ${shotCh(u)}%`:', пострілом не дістати'):''}.${sts.length?`<br>Стан: ${sts.join(', ')}.`:''}`}
@@ -538,14 +539,18 @@ function combatParts(){
     else if(t==='v'){ch='≋';lab='Водорості'}
     else if(t==='E'){ch='<';cls='ex';lab='Вихід'}
     if(t==='f')cls+=' fogc';const fire=fireAt(x,y);if(fire){cls+=' firec';lab=(lab?lab+' · ':'')+'Вогонь'}if(me&&c.smoke)cls+=' smk';
-    const warn=arenaReactionAt(c,x,y);
-    const plankWarning=warn?'<br><b>Настил тріщить.</b> '+(warn.due>(c.round||0)+1?'Проламається наприкінці наступного ходу.':'Проламається наприкінці цього ходу.')+' Хто лишиться на дошках, втратить '+ARENA_PLANK_HIT+' здоров’я.':'';
-    if(warn){cls+=' plank-warning';lab+=(lab?' · ':'')+'Настил тріщить'}
+    const warn=arenaReactionAt(c,x,y),oil=warn?.kind==='oilWood';
+    const warnLabel=oil?'Дошка димить':'Настил тріщить';
+    const warnWhen=warn?.due>(c.round||0)+1?'наприкінці наступного ходу':'наприкінці цього ходу';
+    const warning=warn?'<br><b>'+warnLabel+'.</b> '+(oil
+      ?'Може зайнятися '+warnWhen+'. Першу шкоду завдасть наприкінці ходу вже після займання.'
+      :'Проламається '+warnWhen+'. Хто лишиться на дошках, втратить '+ARENA_PLANK_HIT+' здоров’я.'):'';
+    if(warn){cls+=oil?' oil-warning':' plank-warning';lab+=(lab?' · ':'')+warnLabel}
     if(c.mode){if(cellOk(c.mode,x,y,rollMap))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
     const inner=(warn?'<span class="plank-mark" aria-hidden="true">!</span>':'')+(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+foeBadges(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
     if(warned){cls+=' shell-danger';lab=(lab?lab+' · ':'')+'Зона сильного удару';}
-    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${x===c.hx&&y===c.hy?0:-1}"${validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap)+plankWarning+(fire?'<br><b>Вогонь:</b> 3 шкоди наприкінці ходу ворогів.':''))}${bg}>${inner}</button>`}
+    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${x===c.hx&&y===c.hy?0:-1}"${validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap)+warning+(fire?'<br><b>Вогонь:</b> 3 шкоди наприкінці ходу ворогів.':''))}${bg}>${inner}</button>`}
   const pad=[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,''],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].map(([dx,dy,a])=>dx||dy?btn(a,'c_mv',`${dx},${dy}`,{lab:'Крок'}):btn('кінець','c_end','',{lab:'Завершити хід',cls:'toggle'})).join('');
 const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   const PP=(x,y)=>`left:${(x+0.5)/w*100}%;top:${(y+0.5)/rows*100}%`,SH=(cl,sz)=>`<svg viewBox="0 0 10 12"><path d="M5 .5L9.5 2.3V6c0 2.8-2.2 4.7-4.5 5.5C2.7 10.7.5 8.8.5 6V2.3Z" fill="${cl}" stroke="#0b1418" stroke-width="1"/></svg>`;

@@ -1476,6 +1476,7 @@ button.nw[data-q="opt"]::after{display:none}
 .terr-look figcaption{margin-top:4px}
 
 /* Пошкоджений настил: попередження не накриває спрайт і не перехоплює дотик. */
+.grid .oil-warning{outline:2px dotted #ffb45e;outline-offset:-2px}
 .grid .plank-warning{outline:2px dashed #ffb45e;outline-offset:-2px}
 .grid .plank-mark{position:absolute;right:2px;top:1px;z-index:5;border-radius:3px;padding:0 3px;background:#29201a;color:#ffd288;font-size:12px;line-height:14px;font-weight:800;pointer-events:none}
 </style>
@@ -6240,15 +6241,41 @@ function arenaCbMeta(m){return{v:m.v,zone:m.zone,rank:m.rank,comp:m.comp,seed:m.
 const arenaCbMetaOk=g=>!!g&&typeof g==='object'&&own(AGEN_PROF,g.zone)&&Number.isSafeInteger(g.deco)&&(g.anchor==null||Array.isArray(g.anchor)&&g.anchor.every(Number.isSafeInteger));
 /* Реакції належать бою й відраховують раунди, не реальний час. */
 const ARENA_PLANK_HIT=3;
+const arenaOilHold=c=>c.gen?.zone==='wrecks'&&c.gen.rank===2&&c.gen.comp==='wrecks_hold';
+const ARENA_FIRE_STEPS=[[0,-1],[-1,0],[1,0],[0,1]];
+const arenaOilDry=(c,x,y)=>tileAt(c,x,y)==='.';
+const arenaOilTarget=(c,x,y)=>arenaOilDry(c,x,y)&&!!c.gen?.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4;
+const arenaOilSource=(c,x,y)=>c.fire?.some(f=>f.x===x&&f.y===y&&f.oil===1&&f.t>0);
+function arenaOilNeighbor(c,x,y){
+  return ARENA_FIRE_STEPS.map(([dx,dy])=>[x+dx,y+dy]).find(([tx,ty])=>arenaOilTarget(c,tx,ty)&&
+    !c.fire?.some(f=>f.x===tx&&f.y===ty)&&!arenaReactionAt(c,tx,ty));
+}
+function arenaOilSpill(c,x,y){
+  if(!arenaOilDry(c,x,y))return;
+  const fire=c.fire.find(f=>f.x===x&&f.y===y);
+  if(fire)Object.assign(fire,{oil:1,t:3});else c.fire.push({x,y,t:3,oil:1});
+  const to=arenaOilNeighbor(c,x,y);
+  if(!to)return;
+  (c.reactions??=[]).push({kind:'oilWood',x:to[0],y:to[1],sx:x,sy:y,due:(c.round||0)+2});
+  cbLog('Від олії димить сусідня дошка. Вона може зайнятися наприкінці наступного ходу.');
+}
+function arenaQuenchOil(c){
+  if(!arenaOilHold(c))return;
+  c.fire=c.fire.filter(f=>!f.oil||tileAt(c,f.x,f.y)!=='~');
+  if(c.reactions)c.reactions=c.reactions.filter(e=>e.kind!=='oilWood'||
+    arenaOilTarget(c,e.x,e.y)&&arenaOilSource(c,e.sx,e.sy));
+}
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
   if(c.reactions==null)return;
   if(!Array.isArray(c.reactions))throw Error('Некоректні реакції арени');
-  const keys=new Set();
+  const keys=new Set();let oilCount=0;
   for(const e of c.reactions){
     const k=e?.x+','+e?.y;
-    if(e?.kind!=='plank'||!inBounds(c,e.x,e.y)||tileAt(c,e.x,e.y)!=='p'||
-      !Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k))
+    const plank=e?.kind==='plank'&&tileAt(c,e.x,e.y)==='p';
+    const oil=e?.kind==='oilWood'&&arenaOilHold(c)&&arenaOilTarget(c,e.x,e.y)&&
+      arenaOilDry(c,e.sx,e.sy)&&Math.abs(e.x-e.sx)+Math.abs(e.y-e.sy)===1&&arenaOilSource(c,e.sx,e.sy);
+    if(!(plank||oil)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1)
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
@@ -6262,7 +6289,14 @@ function arenaResolveReactions(c){
   if(!c.reactions?.length)return;
   const due=c.reactions.filter(e=>e.due<=c.round);
   c.reactions=c.reactions.filter(e=>e.due>c.round);
-  for(const {kind,x,y} of due){
+  for(const {kind,x,y,sx,sy} of due){
+    if(kind==='oilWood'){
+      if(arenaOilTarget(c,x,y)&&arenaOilSource(c,sx,sy)&&!c.fire.some(f=>f.x===x&&f.y===y)){
+        c.fire.push({x,y,t:2,oil:2}); // Не джерело нового поширення.
+        cbLog('Дошка зайнялася. Вогонь тут протримається два ходи.');
+      }
+      continue;
+    }
     if(kind!=='plank'||tileAt(c,x,y)!=='p')continue;
     arenaWrite(c,x,y,'r');
     cbLog('Проламався настил. Через уламки тепер важче пройти.');
@@ -6507,13 +6541,14 @@ function addFire(c,x,y){c.fire=c.fire||[];const cand=[[x,y],...[[1,0],[-1,0],[0,
   for(const[fx,fy]of cand){const tt=tileAt(c,fx,fy);if(solid(tt)||tt==='~'||tt==='#')continue;const f=c.fire.find(q=>q.x===fx&&q.y===fy);if(f)f.t=3;else c.fire.push({x:fx,y:fy,t:3})}}
 function freeNear(c,x,y){for(let r=0;r<5;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const nx=x+dx,ny=y+dy;if(canStand(c,nx,ny,'walk')&&tileAt(c,nx,ny)!=='~'&&!unitAt(c,nx,ny)&&!(nx===c.hx&&ny===c.hy))return[nx,ny]}return null}
 function envTurn(c){c.round=(c.round||0)+1;const E0=c.scenario;
+  arenaQuenchOil(c);
   if(c.fire&&c.fire.length){for(const f of c.fire){for(const u of c.u)if(u.hp>0&&!isObj(u)&&u.x===f.x&&u.y===f.y){u.hp-=3;fxP({t:'txt',x:u.x,y:u.y,v:'−3',k:'hit'},80,u);if(!u.hid)cbLog(`${E(EN[u.t].n)} стоїть у вогні: −3.`);if(u.hp<=0)kill(u)}
       if(c.hx===f.x&&c.hy===f.y){s.h.hp-=3;fxP({t:'txt',x:c.hx,y:c.hy,v:'−3',k:'hurt'},80);cbLog('Ти стоїш у вогні: −3 здоров’я.')}}
     c.fire.forEach(f=>f.t--);c.fire=c.fire.filter(f=>f.t>0)}
-  arenaResolveReactions(c);
   if(E0.tide&&c.round%3===0&&(c.tides||0)<3){c.tides=(c.tides||0)+1;const m=c.map.map(r=>r.split(''));let n=0;
     for(let y=0;y<m.length;y++)for(let x=0;x<m[0].length;x++)if(c.map[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>(c.map[y+dy]||'')[x+dx]==='~')){m[y][x]='~';n++}
     c.map=m.map(r=>r.join(''));if(n)cbLog('Приплив: вода наступає на мілину. Ходити стає важче.')}
+  arenaQuenchOil(c);arenaResolveReactions(c);
   for(const w of E0.waves||[])if(w[0]===c.round){const add=[];for(const[tp,x,y]of w[1]){const q=freeNear(c,x,y);if(!q)continue;const T=EN[tp],hp=Math.round(T.hp*(c.mult||1)*DIFF_HP);
       const nv={t:tp,x:q[0],y:q[1],hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};foeInit(nv,c.win);if(nv.ai)nv.intDirty=1;c.u.push(nv);s.seenE[tp]=1;add.push(E(T.n));fxP({t:'appear',x:q[0],y:q[1]},160,nv)}
     if(add.length){cbLog(`Підмога: ${add.join(', ')}!`);for(const v of c.u)if(v.ai&&v.hp>0)morAdd(v,15,'прибуло підкріплення')}}}
@@ -6572,7 +6607,8 @@ function killPay(u){const T=EN[u.t];s.kills[u.t]=(s.kills[u.t]||0)+1;if(HUMAN[u.
 // Виплата відкладеного після перемоги: облік і матеріали за кожного переможеного, досвід × коефіцієнт (перша перемога 1, повтор 0,35).
 // Ідемпотентно: виплата відкладеного — рівно раз на бій (c.paid), навіть якщо завершення викликали вдруге.
 function deferPay(c,k){if(!c||!c.defer||c.paid)return 0;c.paid=1;for(const i of c.pK||[])if(c.u[i])killPay(c.u[i]);const g=Math.round((c.pXP||0)*k);if(g)xp(g);c.pK=[];c.pXP=0;return g}
-function explode(u){const c=s.cb,d=10*(s.h.ft.fire?2:1);cbLog(`Бочка з олією вибухає: ${d} урону всім поруч! Розлита олія горить.`);fxP({t:'boom',x:u.x,y:u.y},150,u);addFire(c,u.x,u.y);
+function explode(u){const c=s.cb,d=10*(s.h.ft.fire?2:1);cbLog('Бочка з олією вибухає: '+d+' урону всім поруч!'+(arenaOilHold(c)&&!arenaOilDry(c,u.x,u.y)?' Вода гасить розлиту олію.':' Розлита олія горить.'));fxP({t:'boom',x:u.x,y:u.y},150,u);
+  if(arenaOilHold(c))arenaOilSpill(c,u.x,u.y);else addFire(c,u.x,u.y);
   for(const v of c.u)if(v!==u&&v.hp>0&&!EN[v.t].struct&&dist(v.x,v.y,u.x,u.y)<=1){const T=EN[v.t];const x=Math.max(1,d-T.arm);v.hp-=x;v.burn=2;if(!T.obj&&!v.hid){cbLog(`${E(T.n)}: −${x}, горить.`);fxP({t:'txt',x:v.x,y:v.y,v:'−'+x,k:'hit'},40,v)}if(v.hp<=0)kill(v)}
   if(dist(c.hx,c.hy,u.x,u.y)<=1){const x=Math.max(1,Math.round(d/2)-armor());s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},0);cbLog(`Вибух зачепив і тебе: −${x} здоров’я.`)}}
 function inReach(u){const c=s.cb,d=dist(c.hx,c.hy,u.x,u.y);return d<=1||(d<=reach()&&los(c,c.hx,c.hy,u.x,u.y))}
@@ -14088,7 +14124,8 @@ function combatParts(){
     if(u){const T=EN[u.t];if(T.obj){
       const O=arenaObjectDef(u);
       const cv=arenaObjectCover(u),typed=O||c.gen&&u.t==='barrel';
-      return typed?`<b>${T.n}</b><br>Міцність ${u.hp}/${u.max}. ${T.d}${cv?`<br>Укриття від пострілу: −${cv}%.`:''}${u.reinforced?' Закріплено.':''}`:`<b>${T.n}</b><br>${T.d}`;
+      const oil=u.t==='barrel'&&arenaOilHold(c)?'<br>Олія може підпалити одну сусідню суху дошку. Вода спиняє вогонь.':'';
+      return typed?`<b>${T.n}</b><br>Міцність ${u.hp}/${u.max}. ${T.d}${oil}${cv?`<br>Укриття від пострілу: −${cv}%.`:''}${u.reinforced?' Закріплено.':''}`:`<b>${T.n}</b><br>${T.d}`;
     }const d=dist(c.hx,c.hy,u.x,u.y);
       const sts=[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean);
       return`<b>${u.ai?foeName(u):T.n}</b>${u.ai&&foeMorOn()?`<br>${MOR_N[morState(u)]}: ${MOR_D[morState(u)].toLowerCase()}`:''}${u.trait?`<br><b>${TRAIT[u.trait].n}</b>: ${TRAIT[u.trait].d}.`:''}<br>Здоров’я ${u.hp}/${u.max},${foeApTxt(u)?` ${foeApTxt(u)},`:''} броня ${Math.max(0,uArm(u)-(u.armDown||0))}, ухилення ${evaOf(u)}%${u.el?`<br><b>Ветеран: ${ELITE[u.el].n}</b> (${ELITE[u.el].d})`:''}${u.role?`<br>${u.role==='thief'?(u.loot?'Несе награбоване!':'Лізе до складу по припаси.'):'Хоче ламати будівлі.'}`:''}${T.thorns?'<br>Колючий: удар упритул ранить і тебе.':''}${T.grip?'<br>Вчіплюється: поки тримає, ти не можеш відійти. Удар по ньому скидає хватку.':''}${T.burst?'<br>Помираючи, вибухає холодом.':''}${T.fly?', літає':''}${T.swim?', плаває':''}.<br>${intentTxt(u)}.<br>Відстань ${d}. ${!enoughFocus?noFocus:inReach(u)?`Удар влучить на ${meleeCh(u)}%`:'Задалеко для удару'}${enoughFocus&&s.eq.ranged?(canShoot(u)?`, постріл — на ${shotCh(u)}%`:', пострілом не дістати'):''}.${sts.length?`<br>Стан: ${sts.join(', ')}.`:''}`}
@@ -14110,14 +14147,18 @@ function combatParts(){
     else if(t==='v'){ch='≋';lab='Водорості'}
     else if(t==='E'){ch='<';cls='ex';lab='Вихід'}
     if(t==='f')cls+=' fogc';const fire=fireAt(x,y);if(fire){cls+=' firec';lab=(lab?lab+' · ':'')+'Вогонь'}if(me&&c.smoke)cls+=' smk';
-    const warn=arenaReactionAt(c,x,y);
-    const plankWarning=warn?'<br><b>Настил тріщить.</b> '+(warn.due>(c.round||0)+1?'Проламається наприкінці наступного ходу.':'Проламається наприкінці цього ходу.')+' Хто лишиться на дошках, втратить '+ARENA_PLANK_HIT+' здоров’я.':'';
-    if(warn){cls+=' plank-warning';lab+=(lab?' · ':'')+'Настил тріщить'}
+    const warn=arenaReactionAt(c,x,y),oil=warn?.kind==='oilWood';
+    const warnLabel=oil?'Дошка димить':'Настил тріщить';
+    const warnWhen=warn?.due>(c.round||0)+1?'наприкінці наступного ходу':'наприкінці цього ходу';
+    const warning=warn?'<br><b>'+warnLabel+'.</b> '+(oil
+      ?'Може зайнятися '+warnWhen+'. Першу шкоду завдасть наприкінці ходу вже після займання.'
+      :'Проламається '+warnWhen+'. Хто лишиться на дошках, втратить '+ARENA_PLANK_HIT+' здоров’я.'):'';
+    if(warn){cls+=oil?' oil-warning':' plank-warning';lab+=(lab?' · ':'')+warnLabel}
     if(c.mode){if(cellOk(c.mode,x,y,rollMap))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
     const inner=(warn?'<span class="plank-mark" aria-hidden="true">!</span>':'')+(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+foeBadges(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
     if(warned){cls+=' shell-danger';lab=(lab?lab+' · ':'')+'Зона сильного удару';}
-    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${x===c.hx&&y===c.hy?0:-1}"${validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap)+plankWarning+(fire?'<br><b>Вогонь:</b> 3 шкоди наприкінці ходу ворогів.':''))}${bg}>${inner}</button>`}
+    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${x===c.hx&&y===c.hy?0:-1}"${validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap)+warning+(fire?'<br><b>Вогонь:</b> 3 шкоди наприкінці ходу ворогів.':''))}${bg}>${inner}</button>`}
   const pad=[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,''],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].map(([dx,dy,a])=>dx||dy?btn(a,'c_mv',`${dx},${dy}`,{lab:'Крок'}):btn('кінець','c_end','',{lab:'Завершити хід',cls:'toggle'})).join('');
 const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   const PP=(x,y)=>`left:${(x+0.5)/w*100}%;top:${(y+0.5)/rows*100}%`,SH=(cl,sz)=>`<svg viewBox="0 0 10 12"><path d="M5 .5L9.5 2.3V6c0 2.8-2.2 4.7-4.5 5.5C2.7 10.7.5 8.8.5 6V2.3Z" fill="${cl}" stroke="#0b1418" stroke-width="1"/></svg>`;

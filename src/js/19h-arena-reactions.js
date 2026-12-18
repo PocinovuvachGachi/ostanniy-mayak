@@ -1,14 +1,40 @@
 /* Реакції належать бою й відраховують раунди, не реальний час. */
 const ARENA_PLANK_HIT=3;
+const arenaOilHold=c=>c.gen?.zone==='wrecks'&&c.gen.rank===2&&c.gen.comp==='wrecks_hold';
+const ARENA_FIRE_STEPS=[[0,-1],[-1,0],[1,0],[0,1]];
+const arenaOilDry=(c,x,y)=>tileAt(c,x,y)==='.';
+const arenaOilTarget=(c,x,y)=>arenaOilDry(c,x,y)&&!!c.gen?.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4;
+const arenaOilSource=(c,x,y)=>c.fire?.some(f=>f.x===x&&f.y===y&&f.oil===1&&f.t>0);
+function arenaOilNeighbor(c,x,y){
+  return ARENA_FIRE_STEPS.map(([dx,dy])=>[x+dx,y+dy]).find(([tx,ty])=>arenaOilTarget(c,tx,ty)&&
+    !c.fire?.some(f=>f.x===tx&&f.y===ty)&&!arenaReactionAt(c,tx,ty));
+}
+function arenaOilSpill(c,x,y){
+  if(!arenaOilDry(c,x,y))return;
+  const fire=c.fire.find(f=>f.x===x&&f.y===y);
+  if(fire)Object.assign(fire,{oil:1,t:3});else c.fire.push({x,y,t:3,oil:1});
+  const to=arenaOilNeighbor(c,x,y);
+  if(!to)return;
+  (c.reactions??=[]).push({kind:'oilWood',x:to[0],y:to[1],sx:x,sy:y,due:(c.round||0)+2});
+  cbLog('Від олії димить сусідня дошка. Вона може зайнятися наприкінці наступного ходу.');
+}
+function arenaQuenchOil(c){
+  if(!arenaOilHold(c))return;
+  c.fire=c.fire.filter(f=>!f.oil||tileAt(c,f.x,f.y)!=='~');
+  if(c.reactions)c.reactions=c.reactions.filter(e=>e.kind!=='oilWood'||
+    arenaOilTarget(c,e.x,e.y)&&arenaOilSource(c,e.sx,e.sy));
+}
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
   if(c.reactions==null)return;
   if(!Array.isArray(c.reactions))throw Error('Некоректні реакції арени');
-  const keys=new Set();
+  const keys=new Set();let oilCount=0;
   for(const e of c.reactions){
     const k=e?.x+','+e?.y;
-    if(e?.kind!=='plank'||!inBounds(c,e.x,e.y)||tileAt(c,e.x,e.y)!=='p'||
-      !Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k))
+    const plank=e?.kind==='plank'&&tileAt(c,e.x,e.y)==='p';
+    const oil=e?.kind==='oilWood'&&arenaOilHold(c)&&arenaOilTarget(c,e.x,e.y)&&
+      arenaOilDry(c,e.sx,e.sy)&&Math.abs(e.x-e.sx)+Math.abs(e.y-e.sy)===1&&arenaOilSource(c,e.sx,e.sy);
+    if(!(plank||oil)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1)
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
@@ -22,7 +48,14 @@ function arenaResolveReactions(c){
   if(!c.reactions?.length)return;
   const due=c.reactions.filter(e=>e.due<=c.round);
   c.reactions=c.reactions.filter(e=>e.due>c.round);
-  for(const {kind,x,y} of due){
+  for(const {kind,x,y,sx,sy} of due){
+    if(kind==='oilWood'){
+      if(arenaOilTarget(c,x,y)&&arenaOilSource(c,sx,sy)&&!c.fire.some(f=>f.x===x&&f.y===y)){
+        c.fire.push({x,y,t:2,oil:2}); // Не джерело нового поширення.
+        cbLog('Дошка зайнялася. Вогонь тут протримається два ходи.');
+      }
+      continue;
+    }
     if(kind!=='plank'||tileAt(c,x,y)!=='p')continue;
     arenaWrite(c,x,y,'r');
     cbLog('Проламався настил. Через уламки тепер важче пройти.');

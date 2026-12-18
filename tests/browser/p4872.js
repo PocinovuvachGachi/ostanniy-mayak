@@ -162,11 +162,14 @@ module.exports=async function arenas(page,assert){
       const id='t_'+zone+'2',L=arenaGenerate({zone,rank:2,enc:ENC[id],seed:123,comp});
       startFight(id,'T:'+zone+':2',L);const c=s.cb;c.lesson='';s.dlg=[];
       const u=c.u.find(v=>v.t===t);if(!u)return null;
+      const to=t==='barrel'?arenaOilNeighbor(c,u.x,u.y):null;
+      if(t==='barrel'&&!to)return null;
+      for(const v of c.u)if(v!==u)v.stun=6;
       const D=heroMoveMap(c);
       for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++){
         if(!Number.isFinite(D[y][x])||dist(x,y,u.x,u.y)!==1||tileAt(c,x,y)!=='.')continue;
         c.hx=x;c.hy=y;c.ap=6;u.hp=t==='barrel'?3:4;Math.random=()=>0;foePlanAll(c);render();
-        return{x:u.x,y:u.y,hp:u.hp,heroHP:s.h.hp};
+        return{x:u.x,y:u.y,hp:u.hp,heroHP:s.h.hp,to};
       }
       return null;
     },{zone,comp,t});
@@ -185,8 +188,25 @@ module.exports=async function arenas(page,assert){
       assert(await p.evaluate(aftermath,{...T,t}),'390: правильний наслідок удару: '+label);
       if(t==='barrel')assert((await cell.getAttribute('aria-label')).includes('Вогонь')&&
         (await cell.getAttribute('data-tip')).includes('3 шкоди наприкінці ходу ворогів'),'390: вогонь має окреме попередження про шкоду');
+      const warning=t==='barrel'?p.locator('#arena-view button[data-i="'+T.to.join(',')+'"]'):null;
+      if(warning){
+        const tip=await warning.getAttribute('data-tip');
+        assert(await warning.locator('.plank-mark').isVisible()&&tip.includes('Дошка димить')&&tip.includes('наприкінці наступного ходу'),'390: видно, куди піде вогонь, і є повний хід');
+      }
       await p.reload();
       assert(await p.evaluate(aftermath,{...T,t}),'390: наслідок удару збережено: '+label);
+      if(warning){
+        assert(await warning.locator('.plank-mark').isVisible(),'390: попередження про вогонь після reload');
+        const end=p.locator('.cb-primary [data-a="c_end"]');
+        for(const round of [1,2]){
+          await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+          await end.tap();
+          await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+          if(round===1)assert((await warning.getAttribute('data-tip')).includes('наприкінці цього ходу'),'390: відлік вогню оновився');
+        }
+        await p.waitForFunction(([x,y])=>s.cb?.fire.some(f=>f.x===x&&f.y===y&&f.oil===2),T.to,{timeout:4000});
+        assert((await warning.getAttribute('aria-label')).includes('Вогонь'),'390: підсвічено активний вогонь замість попередження');
+      }
     }
     await p.close();
   }
