@@ -152,6 +152,7 @@ function act0(a,i){
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'drill':drillStart(i);break;
   case 'terrGo':terrGo(i);break;
+  case 'terrLook':terrLook(i);break;
   case 'oneGo':oneGo(i);break;
   case 'hand':if(!s.cb)heroSwap('');break;
   case 'wq':wqUp(i);break;
