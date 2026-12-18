@@ -71,11 +71,26 @@ function arenaQueueFog(c){
   (c.reactions??=[]).push({kind:'fogRise',x,y,due:3});
   cbLog('Туман насувається. Наприкінці цього ходу він перекриє огляд крізь позначену клітинку.');
 }
+const arenaWindShoal=c=>c.gen?.zone==='nets'&&c.gen.rank===2&&c.gen.comp==='nets_shoal';
+const arenaWindSpot=(c,x,y)=>arenaWindShoal(c)&&tileAt(c,x,y)==='.'&&!!c.gen.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4;
+const arenaWindCost=(c,mode,x,y)=>mode!=='swim'&&arenaWindShoal(c)&&arenaReactionAt(c,x,y)?.kind==='windOn'?1:0;
+function arenaQueueWind(c){
+  if(c.round!==1||!arenaWindShoal(c))return;
+  const pairs=[];
+  for(let y=1;y<c.map.length-1;y++)for(let x=1;x<c.map[y].length-1;x++){
+    if(!arenaWindSpot(c,x,y))continue;
+    for(const [dx,dy] of [[1,0],[0,1]])if(arenaWindSpot(c,x+dx,y+dy))pairs.push([[x,y],[x+dx,y+dy]]);
+  }
+  if(!pairs.length)return;
+  const pair=pairs[agHash(c.gen.seed,'arena-wind')%pairs.length];
+  for(const [x,y] of pair)(c.reactions??=[]).push({kind:'windRise',x,y,due:2});
+  cbLog('Насувається порив. Позначена смуга коштуватиме на 1 ОД більше після цього ходу.');
+}
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
   if(c.reactions==null)return;
   if(!Array.isArray(c.reactions))throw Error('Некоректні реакції арени');
-  const keys=new Set();let oilCount=0,tideCount=0,fogCount=0;
+  const keys=new Set(),winds=[];let oilCount=0,tideCount=0,fogCount=0;
   for(const e of c.reactions){
     const k=e?.x+','+e?.y;
     const plank=e?.kind==='plank'&&tileAt(c,e.x,e.y)==='p';
@@ -84,10 +99,15 @@ function arenaValidateReactions(c){
     const tide=e?.kind==='tide'&&e.due===2&&c.round===1&&arenaTideSafe(c,e.x,e.y);
     const fog=e?.kind==='fogRise'&&c.round===2&&e.due===3&&arenaFogSpot(c,e.x,e.y)||
       e?.kind==='fogClear'&&(c.round===3||c.round===4)&&e.due===5&&tileAt(c,e.x,e.y)==='f'&&arenaFogEdge(c,e.x,e.y);
-    if(!(plank||oil||tide||fog)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1||fog&&++fogCount>1)
+    const wind=arenaWindSpot(c,e?.x,e?.y)&&(e.kind==='windRise'&&c.round===1&&e.due===2||e.kind==='windOn'&&c.round===2&&e.due===3);
+    if(wind)winds.push(e);
+    if(!(plank||oil||tide||fog||wind)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1||fog&&++fogCount>1)
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
+  if(winds.length&&(winds.length!==2||Math.abs(winds[0].x-winds[1].x)+Math.abs(winds[0].y-winds[1].y)!==1))
+    throw Error('Некоректна смуга вітру');
+
 }
 function arenaCrackPlank(c,x,y){
   if(c.gen?.zone!=='wrecks'||c.gen.comp!=='wrecks_deck'||tileAt(c,x,y)!=='p'||arenaReactionAt(c,x,y))return;
@@ -98,7 +118,11 @@ function arenaResolveReactions(c){
   if(!c.reactions?.length)return;
   const due=c.reactions.filter(e=>e.due<=c.round);
   c.reactions=c.reactions.filter(e=>e.due>c.round);
+  if(due.some(e=>e.kind==='windRise'))cbLog('Порив вітру: крок у позначену смугу дорожчий на 1 ОД протягом цього ходу.');
+  if(due.some(e=>e.kind==='windOn'))cbLog('Порив ущух. Ціна руху відновилася.');
   for(const {kind,x,y,sx,sy} of due){
+    if(kind==='windRise'){c.reactions.push({kind:'windOn',x,y,due:3});continue;}
+    if(kind==='windOn')continue;
     if(kind==='fogRise'){
       if(arenaFogSpot(c,x,y)){
         arenaWrite(c,x,y,'f');c.reactions.push({kind:'fogClear',x,y,due:5});

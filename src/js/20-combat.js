@@ -20,7 +20,7 @@ function los(c,x0,y0,x1,y1){if(!inBounds(c,x0,y0)||!inBounds(c,x1,y1))return fal
 function cover(c,dx,dy,ax,ay){if(dist(dx,dy,ax,ay)<=1)return 0;const sx=Math.sign(ax-dx),sy=Math.sign(ay-dy);let v=0;
   const k=(x,y)=>{const t=arenaTileTraits(tileAt(c,x,y));v=Math.max(v,t.cover,arenaObjectCover(unitAt(c,x,y)))};
   if(sx)k(dx+sx,dy);if(sy)k(dx,dy+sy);if(sx&&sy)k(dx+sx,dy+sy);return v}
-const arenaStepCost=(c,mode,self,x,y)=>(mode==='fly'||mode==='swim'?1:arenaTileTraits(tileAt(c,x,y)).walkCost)+(self&&c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
+const arenaStepCost=(c,mode,self,x,y)=>(mode==='fly'||mode==='swim'?1:arenaTileTraits(tileAt(c,x,y)).walkCost)+arenaWindCost(c,mode,x,y)+(self&&c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
 function costMap(c,sx,sy,mode,self){
   const {w,h}=gridSize(c),D=Array.from({length:h},()=>Array(w).fill(Infinity));
   if(!inBounds(c,sx,sy))return D;
@@ -232,7 +232,7 @@ function envTurn(c){c.round=(c.round||0)+1;const E0=c.scenario;
   if(E0.tide&&c.round%3===0&&(c.tides||0)<3){c.tides=(c.tides||0)+1;const m=c.map.map(r=>r.split(''));let n=0;
     for(let y=0;y<m.length;y++)for(let x=0;x<m[0].length;x++)if(c.map[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>(c.map[y+dy]||'')[x+dx]==='~')){m[y][x]='~';n++}
     c.map=m.map(r=>r.join(''));if(n)cbLog('Приплив: вода наступає на мілину. Ходити стає важче.')}
-  arenaQuenchOil(c);arenaResolveReactions(c);arenaQueueTide(c);arenaQueueFog(c);
+  arenaQuenchOil(c);arenaResolveReactions(c);arenaQueueTide(c);arenaQueueFog(c);arenaQueueWind(c);
   for(const w of E0.waves||[])if(w[0]===c.round){const add=[];for(const[tp,x,y]of w[1]){const q=freeNear(c,x,y);if(!q)continue;const T=EN[tp],hp=Math.round(T.hp*(c.mult||1)*DIFF_HP);
       const nv={t:tp,x:q[0],y:q[1],hp,max:hp,step:0,wind:0,aimed:0,burn:0,bleed:0,stun:0,pin:0,weak:0,acted:0,veil:0};foeInit(nv,c.win);if(nv.ai)nv.intDirty=1;c.u.push(nv);s.seenE[tp]=1;add.push(E(T.n));fxP({t:'appear',x:q[0],y:q[1]},160,nv)}
     if(add.length){cbLog(`Підмога: ${add.join(', ')}!`);for(const v of c.u)if(v.ai&&v.hp>0)morAdd(v,15,'прибуло підкріплення')}}}

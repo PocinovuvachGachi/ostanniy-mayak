@@ -392,6 +392,46 @@ module.exports=async function arenas(page,assert){
     }
     await p.close();
   }
+  // .4: короткий порив на відкритій мілині; позначки й фактичні витрати.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'nets',rank:2,enc:ENC.t_nets2,seed:123,comp:'nets_shoal'});
+      startFight('t_nets2','T:nets:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    await next(1);
+    await p.waitForFunction(()=>document.querySelectorAll('.wind-warning').length===2);
+    assert((await p.locator('.wind-warning').first().getAttribute('data-tip')).includes('+1 ОД'),'390: видно смугу та майбутню ціну');
+    await p.reload();
+    assert(await p.locator('.wind-warning').count()===2,'390: прогноз вітру після reload');
+    await next(2);
+    await p.waitForFunction(()=>document.querySelectorAll('.wind-active').length===2);
+    await p.reload();
+    const T=await p.evaluate(()=>{
+      const c=s.cb,[e,f]=c.reactions;
+      for(const u of c.u)if((u.x===e.x&&u.y===e.y)||(u.x===f.x&&u.y===f.y))u.hp=0;
+      c.hx=f.x;c.hy=f.y;c.ap=6;render();return {x:e.x,y:e.y};
+    });
+    const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+    assert((await cell.getAttribute('data-tip')).includes('Дійдеш за 2 ОД'),'390: порив відбивається в підказці руху');
+    await cell.tap();
+    await p.waitForFunction(({x,y})=>s.cb?.hx===x&&s.cb?.hy===y&&s.cb?.ap===4,T,{timeout:4000});
+    await next(3);
+    assert(await p.locator('.wind-active').count()===0,'390: вітер ущух за один хід');
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});
