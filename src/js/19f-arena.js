@@ -8,6 +8,7 @@ const ARENA_TRAITS={
   '+':{...ARENA_OPEN,blocked:true,cover:25},
   '~':{...ARENA_OPEN,water:true,walkCost:2},
   v:{...ARENA_OPEN,walkCost:2}, // прядки водоростей на оголеній кромці
+  m:{...ARENA_OPEN,walkCost:2}, // низькі згустки Мли не затуляють огляд
   p:{...ARENA_OPEN,walkCost:3}, // прогнилі дошки: потрібен обережний крок
   f:{...ARENA_OPEN,opaque:true},
 };
@@ -17,7 +18,7 @@ function arenaWrite(c,x,y,t){
   if(!inBounds(c,x,y)||!arenaRow(t)||t.length!==1)throw RangeError('Клітинка поза картою');
   c.map[y]=c.map[y].slice(0,x)+t+c.map[y].slice(x+1);
 }
-const arenaRow=r=>typeof r==='string'&&/^[.~fvp+#E]+$/.test(r);
+const arenaRow=r=>typeof r==='string'&&/^[.~fvpm+#E]+$/.test(r);
 function validateArena(c){
   if(!Array.isArray(c.map)||!c.map.length||!c.map.every(r=>arenaRow(r)&&r.length===c.map[0].length))
     throw Error('Некоректна карта бою');
@@ -54,7 +55,7 @@ function arenaConflicts(c){
   return issues;
 }
 const arenaObjectDef=u=>u&&own(ARENA_OBJECTS,u.t)?ARENA_OBJECTS[u.t]:null;
-const ARENA_OBJECT_COVER={low:20,high:40};
+const ARENA_OBJECT_COVER={low:20,mid:30,high:40};
 const arenaObjectCover=u=>Math.max(u?.reinforced?25:0,arenaObjectDef(u)?.cover??ARENA_OBJECT_COVER[arenaObjectDef(u)?.height]??0);
 function arenaObjectUnits(L,c){
   if(L.objects==null)return [];

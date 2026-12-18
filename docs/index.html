@@ -1570,6 +1570,8 @@ toad:['................','................','................','................
 militia:['..........p.....','.....eeee.p.....','....eeeeeep.....','.....nnnn.p.....','.....n0n0.p.....','.....nnnn.p.....','....dddddnp.....','...dddddddp.....','..n.ddddddp.....','....dddddd......','....dddddd......','....dd..dd......','....dd..dd......','....cc..cc......','...ccc..ccc.....','................'],
 stock:['................','................','................','.....dddddd.....','.....deeeed.....','.....dcddcd.....','.....deeeed.....','..dddddddddddd..','..deeeeddeeeed..','..dcddcddcddcd..','..deeeeddeeeed..','..dddddddddddd..','................','................','................','................'],
 bld:['................','.......88.......','......8888......','.....888888.....','....88888888....','...8888888888...','....dddddddd....','....deeeeeed....','....de99deed....','....de99deed....','....deeedeed....','....dddddddd....','................','................','................','................'],
+arenaCargo:['......Y..Y......', '......Y..Y......', '......Y..Y......', '.....XY..YX.....', '....xXYXXYXx....', '...xcYYddYYcx...', '...xcYXddXYcx...', '...xcYXddXYcx...', '...xcYYddYYcx...', '...xccYccYccx...', '....xxxxxxxx....', '................', '................', '....DDDDDDDD....', '.....DDDDDD.....', '................'],
+arenaRack:['................', '................', '................', '................', '...X........Y...', '...Xx......xY...', '..xYXXXXXXXXXx..', '...XXcccYcYYx...', '...X.X...YY.Y...', '...X..XYY...Y...', '...X..YXX...Y...', '...X.Y...X..Y...', '...XY.....X.Y...', '..xYx......xYx..', '................', '................'],
 arenaNet:['................', '................', '..x..........x..', '..YWX......XWY..', '..YXrXX..XXrXY..', '..YrxrXXXXrxrY..', '..YXrXrXXrXrXY..', '..Y.rXrXXrXr.Y..', '..Y.Xr.X.rX..Y..', '..Y.X.r.r..X.Y..', '..Y.rX.r.rX..Y..', '..Y..rXrXr...Y..', '..Y..........Y..', '.xxx........xxx.', '................', '................'],
 arenaBoulder:['................', '................', '.......xxx......', '.....xxGGGxx....', '....xGGFFGGFx...', '...xGGFFFGFFEx..', '..xGFFFFGFFFEEx.', '..xFFFFDFFFEEEx.', '..xFFFEFFEEEEDx.', '.xFFEEEFEEEDDDx.', '.xFEEEEEEEDDDDx.', '.xEEDEEEDDDDDDx.', '..xEDDDDDDDDDx..', '...xxxxxxxxxx...', '................', '................'],
 arenaCrate:['................', '................', '................', '..cccccccccccc..', '..cddddddddddc..', '..cdccccccccdc..', '..cdcdcddcdcdc..', '..cdcdccccdcdc..', '..cdcdcddcdcdc..', '..cdccccccccdc..', '..cddddddddddc..', '..cccccccccccc..', '................', '................', '................', '................'],
@@ -3652,10 +3654,14 @@ EN.crabking.enr=1;
 // Висота, міцність та рухомість визначаються окремо.
 const ARENA_OBJECTS={
   arenaCrate:{height:'low',movable:true,opaque:false,durability:12,weakTo:'chop'},
+  arenaCargo:{height:'mid',movable:false,brace:false,opaque:false,durability:10,weakTo:'short'},
+  arenaRack:{height:'low',cover:15,movable:false,breakable:true,opaque:false,durability:8,weakTo:'chop'},
   arenaNet:{height:'low',cover:10,movable:false,brace:false,opaque:false,durability:6,weakTo:'short'},
   arenaBoulder:{height:'high',movable:false,opaque:true,durability:28,weakTo:'blunt'},
 };
 EN.arenaCrate={n:'Дерев’яний ящик',ch:'Я',hp:ARENA_OBJECTS.arenaCrate.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Низьке укриття. Можна розбити.',p:[['idle',0,'Стоїть']]};
+EN.arenaCargo={n:'Підвішений вантаж',ch:'В',hp:ARENA_OBJECTS.arenaCargo.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Висить низько над проходом. Під ним не пройти; коротке лезо швидше переріже стропи.',p:[['idle',0,'Стоїть']]};
+EN.arenaRack={n:'Хитка рама',ch:'Р',hp:ARENA_OBJECTS.arenaRack.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Низька розхитана рама. Її можна закріпити, перестрибнути або розібрати.',p:[['idle',0,'Стоїть']]};
 EN.arenaNet={n:'Сплутані сіті',ch:'С',hp:ARENA_OBJECTS.arenaNet.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Натягнуті на кілках: загороджують прохід, але не огляд. Коротке лезо легко ріже мотузки.',p:[['idle',0,'Стоїть']]};
 EN.arenaBoulder={n:'Кам’яна брила',ch:'Б',hp:ARENA_OBJECTS.arenaBoulder.durability,arm:2,eva:0,mv:0,xp:0,obj:1,d:'Важка й нерухома. Перекриває пряму лінію огляду.',p:[['idle',0,'Стоїть']]};
 EN.barrel={n:'Бочка з олією',ch:'О',hp:3,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Вибухає від удару чи вогню.',p:[['idle',0,'Стоїть']]};
@@ -5767,6 +5773,7 @@ const ARENA_TRAITS={
   '+':{...ARENA_OPEN,blocked:true,cover:25},
   '~':{...ARENA_OPEN,water:true,walkCost:2},
   v:{...ARENA_OPEN,walkCost:2}, // прядки водоростей на оголеній кромці
+  m:{...ARENA_OPEN,walkCost:2}, // низькі згустки Мли не затуляють огляд
   p:{...ARENA_OPEN,walkCost:3}, // прогнилі дошки: потрібен обережний крок
   f:{...ARENA_OPEN,opaque:true},
 };
@@ -5776,7 +5783,7 @@ function arenaWrite(c,x,y,t){
   if(!inBounds(c,x,y)||!arenaRow(t)||t.length!==1)throw RangeError('Клітинка поза картою');
   c.map[y]=c.map[y].slice(0,x)+t+c.map[y].slice(x+1);
 }
-const arenaRow=r=>typeof r==='string'&&/^[.~fvp+#E]+$/.test(r);
+const arenaRow=r=>typeof r==='string'&&/^[.~fvpm+#E]+$/.test(r);
 function validateArena(c){
   if(!Array.isArray(c.map)||!c.map.length||!c.map.every(r=>arenaRow(r)&&r.length===c.map[0].length))
     throw Error('Некоректна карта бою');
@@ -5813,7 +5820,7 @@ function arenaConflicts(c){
   return issues;
 }
 const arenaObjectDef=u=>u&&own(ARENA_OBJECTS,u.t)?ARENA_OBJECTS[u.t]:null;
-const ARENA_OBJECT_COVER={low:20,high:40};
+const ARENA_OBJECT_COVER={low:20,mid:30,high:40};
 const arenaObjectCover=u=>Math.max(u?.reinforced?25:0,arenaObjectDef(u)?.cover??ARENA_OBJECT_COVER[arenaObjectDef(u)?.height]??0);
 function arenaObjectUnits(L,c){
   if(L.objects==null)return [];
@@ -6105,11 +6112,13 @@ function agAttempt(o,comp,seed,size){const R=agRng(seed),P=AGEN_PROF[o.zone],n=o
     for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
       !positions.some(([px,py])=>px===x&&py===y)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>m[y+dy][x+dx]==='~'))weed.push([x,y]);
     if(weed.length){const[x,y]=weed[agHash(seed,'weed')%weed.length];m[y][x]='v'}}
-  if(o.zone==='wrecks'&&o.rank===2&&comp.id==='wrecks_deck'){
-    const boards=[];
+  const patch=o.rank!==2?null:o.zone==='wrecks'&&comp.id==='wrecks_deck'?['p','loose-boards']:
+    o.zone==='mist'&&comp.id==='mist_corr'?['m','low-mist-clump']:null;
+  if(patch){
+    const dry=[];
     for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
-      !positions.some(([px,py])=>px===x&&py===y))boards.push([x,y]);
-    if(boards.length){const[x,y]=boards[agHash(seed,'loose-boards')%boards.length];m[y][x]='p'}
+      !positions.some(([px,py])=>px===x&&py===y))dry.push([x,y]);
+    if(dry.length){const[x,y]=dry[agHash(seed,patch[1])%dry.length];m[y][x]=patch[0]}
   }
   const map=m.map(r=>r.join('')),an=g.anchor?g.xy(Math.round(g.anchor[0]),Math.round(g.anchor[1])):null;
   return{a:P.a,map,h:[hx,hy],positions,palis:[],traps:[],scenario:{tide:!!o.enc.tide,waves:JSON.parse(JSON.stringify(o.enc.waves||[]))},
@@ -6122,7 +6131,9 @@ function agAddObjects(L,o){
   const t=o.zone==='stash'&&L.meta.comp==='stash_cargo'?'arenaCrate':
     o.zone==='nests'&&L.meta.comp==='nests_boulders'?'arenaBoulder':
     o.zone==='nets'&&L.meta.comp==='nets_cluster'?'arenaNet':
-    o.zone==='wrecks'&&L.meta.comp==='wrecks_hold'?'barrel':null;
+    o.zone==='wrecks'&&L.meta.comp==='wrecks_hold'?'barrel':
+    o.zone==='wrecks'&&L.meta.comp==='wrecks_hull'?'arenaCargo':
+    o.zone==='stash'&&L.meta.comp==='stash_broken'?'arenaRack':null;
   if(!t)return L;
   const C=[],[hx,hy]=L.h;
   for(let y=1;y<L.map.length-1;y++)for(let x=1;x<L.map[y].length-1;x++)
@@ -6501,7 +6512,7 @@ function dmgTo(u,base,mult,pierce,src,o={}){const T=EN[u.t],c=s.cb;gripFree(c,u)
   if(u.ai&&u.hp>0){if(!u.lowMor&&u.hp<u.max*.25){u.lowMor=1;morAdd(u,-15,'тяжко поранений')}if(crit)morAdd(u,-5,'потужний удар')}
   if(u.hp<=0){kill(u);if(F==='long'&&src==='m'&&wmLv(w)>=5&&!T.obj){c.ap+=2;cbLog('Танець клинка: +2 ОД.')}}
   return d}
-function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);return}u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){if(u.t==='barrel')explode(u);else cbLog(E(T.n)+': зруйновано.');return}
+function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);return}u.hp=0;if(T.ally)wolfDown(u);fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);if(T.struct){cbLog(`${E(u.nm||T.n)} зламано!`);if(u.bid&&c){c.broken=c.broken||[];c.broken.push(u.bid)}return}if(T.ally){cbLog('Ополченець падає. Він виживе, але цей бій для нього скінчився.');return}if(T.obj){if(u.t==='barrel')explode(u);else cbLog(u.t==='arenaCargo'?'Стропи обірвалися. Вантаж упав і розсипався.':E(T.n)+': зруйновано.');return}
   if(u.loot&&c){c.recov=(c.recov||0)+1;cbLog('Награбоване повернуто!')}
   if(T.burst&&c&&dist(u.x,u.y,c.hx,c.hy)<=1){const x=Math.max(1,Math.round(6*DIFF_DMG)-armor());s.h.hp-=x;fxP({t:'boom',x:u.x,y:u.y,cold:1},100,u);fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},80);cbLog(`${E(T.n)} розсипається крижаним вибухом: −${x} здоров’я.`)}
   // P4.8.5: у боях територій і одноразових сцен облік, матеріали й досвід — лише після перемоги (поразки не фармляться).
@@ -6633,7 +6644,7 @@ function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||!abList().includes(id)||c.ap<A
   if(A.tgt==='adj')return d<=1;if(A.tgt==='reach')return inReach(u);if(A.tgt==='line3')return lineClear(c,u);if(A.tgt==='far')return canShoot(u,2);if(A.tgt==='ray4')return d>1&&d<=4&&los(c,c.hx,c.hy,u.x,u.y);
   if(A.tgt==='d2'){if(d!==2)return false;const mx=c.hx+sgn(u.x-c.hx),my=c.hy+sgn(u.y-c.hy);return canStand(c,mx,my,'walk')&&!unitAt(c,mx,my)}
   if(A.tgt==='shot')return canShoot(u);if(A.tgt==='los')return los(c,c.hx,c.hy,u.x,u.y);return false}
-function cellOk(id,x,y,rollMap){const c=s.cb;if(!inBounds(c,x,y))return false;if(id==='breakCover')return dist(c.hx,c.hy,x,y)===1&&tileAt(c,x,y)==='+';if(id==='rigTrap')return dist(c.hx,c.hy,x,y)===1&&tileAt(c,x,y)==='+'&&!unitAt(c,x,y)&&!c.traps.some(t=>t.x===x&&t.y===y);if(!canStand(c,x,y,'walk')||unitAt(c,x,y)||(x===c.hx&&y===c.hy))return false;
+function cellOk(id,x,y,rollMap){const c=s.cb;if(!inBounds(c,x,y))return false;if(id==='breakCover')return dist(c.hx,c.hy,x,y)===1&&(tileAt(c,x,y)==='+'||arenaObjectDef(unitAt(c,x,y))?.breakable===true);if(id==='rigTrap')return dist(c.hx,c.hy,x,y)===1&&tileAt(c,x,y)==='+'&&!unitAt(c,x,y)&&!c.traps.some(t=>t.x===x&&t.y===y);if(!canStand(c,x,y,'walk')||unitAt(c,x,y)||(x===c.hx&&y===c.hy))return false;
   if(id==='shiftCover')return movableCover(c).some(u=>coverDestination(c,u,x,y));
   if(id==='vault')return canVault(c,x,y);
   if(id==='leap')return canLeap(c,x,y);
@@ -6685,7 +6696,11 @@ function techUse(id,u,A){const c=s.cb,T=EN[u.t],spend=focusMode(c);c.ap-=A.ap;
   if(id==='s_bash'||id==='s_stun'){fxP({t:'bump',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},110,u);if(!attackRoll(c,meleeCh(u),spend)){cbLog('Щит б’є повз.');return}
     const sh=IT[s.eq.shield];dmgTo(u,2+smLv(),1,0,'',{noXP:1});if(u.hp<=0)return;if(id==='s_bash')techPush(u,false);else techStun(u)}}
 function useCellAb(id,x,y){const c=s.cb,A=ABL[id];if(!abOk(id,null)||!cellOk(id,x,y))return;c.ap-=A.ap;c.cds[id]=A.cd;c.mode='';
-  if(id==='breakCover'){arenaWrite(c,x,y,'.');cbLog('Низьке укриття розібрано, прохід вільний.');return}
+  if(id==='breakCover'){
+    const u=unitAt(c,x,y);
+    if(arenaObjectDef(u)?.breakable)kill(u);else arenaWrite(c,x,y,'.');
+    cbLog('Низьке укриття розібрано, прохід вільний.');return
+  }
   if(id==='shiftCover'){const u=movableCover(c).find(o=>coverDestination(c,o,x,y));fxP({t:'mv',x0:u.x,y0:u.y,x1:x,y1:y,d:180},120,u);u.x=x;u.y=y;u.reinforced=1;cbLog(u.t==='barrel'?'Бочку переставлено й закріплено.':'Ящик переставлено й закріплено.');return}
   if(id==='rigTrap'){arenaWrite(c,x,y,'.');c.traps.push({x,y});cbLog('Укриття розібрано на підручну пастку.');return}
   if(id==='roll'||id==='vault'||id==='leap'){fxP({t:'mv',x0:c.hx,y0:c.hy,x1:x,y1:y,d:200},180);c.hx=x;c.hy=y;cbLog(ABL[id].n+'!')}else{c.traps.push({x,y});cbLog('Капкан поставлено.')}}
@@ -14011,7 +14026,7 @@ function combatParts(){
     if(STANCE[k])return`зараз: ${nm.toLowerCase()} (${U(STANCE[k])})`;
     const dmg=['hit','cold','wrap'].includes(k)?`, ${v*(u.wind?2:1)} урону`:k==='shoot'?`, ${v} урону${u.aimed?', прицільно':''}`:k==='heal'?`, +${v}`:'';
     return`наприкінці ходу: ${nm.toLowerCase()}${dmg}${rg?`, дальність ${rg}`:''}${k==='cold'?', крізь броню':''}`};
-    const TT={'#':'<b>Скеля</b><br>Повне укриття: крізь неї не видно й не пройти. Стань за нею — і стрільці тебе не дістануть.','+':'<b>Ящик</b><br>Пів-укриття: постріли крізь нього влучають на 25% гірше. Пройти не можна.','~':'<b>Вода</b><br>Крок сюди коштує 2 ОД. Тут можуть чатувати ті, хто плаває.',p:'<b>Нестійкий настил</b><br>Старі дошки прогинаються. Обережний крок коштує 3 ОД.',v:'<b>Водорості</b><br>По слизькій кромці крок коштує 2 ОД.','E':'<b>Вихід</b><br>Стань сюди й натисни «Втекти», щоб вийти з бою.','f':'<b>Туман</b><br>Крізь нього не видно: ні ти, ні вороги не стріляють через туман. Пройти можна.','.':'<b>Чиста земля</b>'};
+    const TT={'#':'<b>Скеля</b><br>Повне укриття: крізь неї не видно й не пройти. Стань за нею — і стрільці тебе не дістануть.','+':'<b>Ящик</b><br>Пів-укриття: постріли крізь нього влучають на 25% гірше. Пройти не можна.','~':'<b>Вода</b><br>Крок сюди коштує 2 ОД. Тут можуть чатувати ті, хто плаває.',m:'<b>Згустки Мли</b><br>Стеляться при землі: крок коштує 2 ОД, огляд не закрито.',p:'<b>Нестійкий настил</b><br>Старі дошки прогинаються. Обережний крок коштує 3 ОД.',v:'<b>Водорості</b><br>По слизькій кромці крок коштує 2 ОД.','E':'<b>Вихід</b><br>Стань сюди й натисни «Втекти», щоб вийти з бою.','f':'<b>Туман</b><br>Крізь нього не видно: ні ти, ні вороги не стріляють через туман. Пройти можна.','.':'<b>Чиста земля</b>'};
   const shooters=c.hidden?[]:alive(c).filter(u=>!u.hid&&['shoot','aim','bolt','wave','spit','hook'].includes(uIntent(u)[0]));
   const exposed=(x,y,u)=>{const it=uIntent(u),r=it[3]||1,d=dist(x,y,u.x,u.y);return it[0]==='wave'?d<=r:(!c.smoke||!FOE_SHOTS.includes(it[0]))&&rangedAt(c,u.x,u.y,r,x,y)};
   const coverAt=(x,y)=>{let any=0,hid=0,minC=99;for(const u of shooters){const it=uIntent(u),r=it[3]||1,d=dist(x,y,u.x,u.y);if(it[0]==='wave'){if(d<=r){any=1;minC=0}continue}if(d>r||c.smoke&&FOE_SHOTS.includes(it[0]))continue;if(exposed(x,y,u)){any=1;minC=Math.min(minC,cover(c,x,y,u.x,u.y))}else hid=1}return any?minC:hid?-1:-3};
@@ -14028,8 +14043,9 @@ function combatParts(){
       const sts=[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':''].filter(Boolean);
       return`<b>${u.ai?foeName(u):T.n}</b>${u.ai&&foeMorOn()?`<br>${MOR_N[morState(u)]}: ${MOR_D[morState(u)].toLowerCase()}`:''}${u.trait?`<br><b>${TRAIT[u.trait].n}</b>: ${TRAIT[u.trait].d}.`:''}<br>Здоров’я ${u.hp}/${u.max},${foeApTxt(u)?` ${foeApTxt(u)},`:''} броня ${Math.max(0,uArm(u)-(u.armDown||0))}, ухилення ${evaOf(u)}%${u.el?`<br><b>Ветеран: ${ELITE[u.el].n}</b> (${ELITE[u.el].d})`:''}${u.role?`<br>${u.role==='thief'?(u.loot?'Несе награбоване!':'Лізе до складу по припаси.'):'Хоче ламати будівлі.'}`:''}${T.thorns?'<br>Колючий: удар упритул ранить і тебе.':''}${T.grip?'<br>Вчіплюється: поки тримає, ти не можеш відійти. Удар по ньому скидає хватку.':''}${T.burst?'<br>Помираючи, вибухає холодом.':''}${T.fly?', літає':''}${T.swim?', плаває':''}.<br>${intentTxt(u)}.<br>Відстань ${d}. ${!enoughFocus?noFocus:inReach(u)?`Удар влучить на ${meleeCh(u)}%`:'Задалеко для удару'}${enoughFocus&&s.eq.ranged?(canShoot(u)?`, постріл — на ${shotCh(u)}%`:', пострілом не дістати'):''}.${sts.length?`<br>Стан: ${sts.join(', ')}.`:''}`}
     const cvx=shooters.length&&!solid(t)?coverAt(x,y):-2;
-    return(TT[t]||TT['.'])+(c.fire&&c.fire.some(q=>q.x===x&&q.y===y)?'<br><b>Горить!</b> Хто стоїть тут наприкінці ходу ворогів, отримує 3 урону.':'')+(cvx===-1?'<br>Звідси тебе не побачить жоден стрілець: огляд закриває перешкода.':cvx===-3?'<br>Стрільці сюди не дістануть.':cvx>0?`<br>Укриття від стрільців: −${cvx}%.`:cvx===0?'<br>Тут ти відкритий для пострілу.':'')+(c.traps.some(q=>q.x===x&&q.y===y)?'<br>Тут твій капкан.':'')+(solid(t)?'':D[y][x]<=c.ap?`<br>Дійдеш за ${D[y][x]} ОД.`:'<br>Цього ходу не дійдеш.')};
+    return(TT[t]||TT['.'])+(cvx===-1?'<br>Звідси тебе не побачить жоден стрілець: огляд закриває перешкода.':cvx===-3?'<br>Стрільці сюди не дістануть.':cvx>0?`<br>Укриття від стрільців: −${cvx}%.`:cvx===0?'<br>Тут ти відкритий для пострілу.':'')+(c.traps.some(q=>q.x===x&&q.y===y)?'<br>Тут твій капкан.':'')+(solid(t)?'':D[y][x]<=c.ap?`<br>Дійдеш за ${D[y][x]} ОД.`:'<br>Цього ходу не дійдеш.')};
   const shell=alive(c).find(u=>u.t===SHELL_WIN&&u.shellPhase==='sweep');
+  const fireAt=(x,y)=>c.fire?.some(f=>f.x===x&&f.y===y);
   const reachMap=heroMoveMap(c);const isTrap=(x,y)=>c.traps.some(t=>t.x===x&&t.y===y);let g='';const usePx=!!tileURL('floor',fl),arU=usePx?arenaURL(c):'';
   for(let y=0;y<rows;y++)for(let x=0;x<w;x++){const t=tileAt(c,x,y),occupant=unitAt(c,x,y),u=occupant?.hid?null:occupant,me=c.hx===x&&c.hy===y;const warned=shell&&shellZoneHas(shell,x,y)&&!solid(t);let ch='·',cls='',lab='',spr='';
     if(me){ch='@';cls='me'+(c.hidden?' hidme':'');lab='Ти';spr='hero'}
@@ -14037,15 +14053,17 @@ function combatParts(){
     else if(t==='#'){ch='#';cls='w';lab='Скеля'}
     else if(t==='+'){ch='+';cls='hc';lab='Пів-укриття'}
     else if(t==='~'){ch='~';cls='wa';lab='Вода'}
+    else if(t==='m'){ch='⁙';lab='Згустки Мли'}
+    else if(t==='f'){lab='Туман'}
     else if(t==='p'){ch='≡';lab='Нестійкий настил'}
     else if(t==='v'){ch='≋';lab='Водорості'}
     else if(t==='E'){ch='<';cls='ex';lab='Вихід'}
-    if(t==='f')cls+=' fogc';if(c.fire&&c.fire.some(q=>q.x===x&&q.y===y))cls+=' firec';if(me&&c.smoke)cls+=' smk';
+    if(t==='f')cls+=' fogc';const fire=fireAt(x,y);if(fire){cls+=' firec';lab=(lab?lab+' · ':'')+'Вогонь'}if(me&&c.smoke)cls+=' smk';
     if(c.mode){if(cellOk(c.mode,x,y,rollMap))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
     const inner=(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+foeBadges(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
     if(warned){cls+=' shell-danger';lab=(lab?lab+' · ':'')+'Зона сильного удару';}
-    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${x===c.hx&&y===c.hy?0:-1}"${validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap))}${bg}>${inner}</button>`}
+    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${x===c.hx&&y===c.hy?0:-1}"${validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap)+(fire?'<br><b>Вогонь:</b> 3 шкоди наприкінці ходу ворогів.':''))}${bg}>${inner}</button>`}
   const pad=[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,''],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].map(([dx,dy,a])=>dx||dy?btn(a,'c_mv',`${dx},${dy}`,{lab:'Крок'}):btn('кінець','c_end','',{lab:'Завершити хід',cls:'toggle'})).join('');
 const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   const PP=(x,y)=>`left:${(x+0.5)/w*100}%;top:${(y+0.5)/rows*100}%`,SH=(cl,sz)=>`<svg viewBox="0 0 10 12"><path d="M5 .5L9.5 2.3V6c0 2.8-2.2 4.7-4.5 5.5C2.7 10.7.5 8.8.5 6V2.3Z" fill="${cl}" stroke="#0b1418" stroke-width="1"/></svg>`;
@@ -14361,7 +14379,7 @@ function ib(a,i,o){const dis=!o.ok,u=o.url||icoURL(o.ic||'crate'),lab=String(o.l
 function hvURL(){const w=s.eq.weapon;if(!w||!ICO[w])return icoURL('a_heavy');const f=wF(w);
   return pxURL('hv:'+w+f,()=>{const b=sprBuf(ICO[w],12,12);if(f&&WFRC[f]){const m=WFRC[f];b.p=b.p.map(c=>m[c]||c)}
     for(const[x,y,c]of[[0,0,'h'],[1,1,'g'],[0,3,'g'],[3,0,'g'],[11,11,'h'],[10,10,'g'],[11,8,'g'],[8,11,'g'],[0,11,'j'],[11,0,'j']])if(pget(b,x,y)==='.')pset(b,x,y,c);return b})}
-function abWhy(id,u){const A=ABL[id];if(id==='brace'&&arenaObjectDef(u)?.brace===false)return'Сіті не можна зміцнити як суцільне укриття.';if(id==='brace'&&arenaObjectDef(u)?.height==='high')return'Це укриття вже міцне й не потребує закріплення.';if(MELEE_AB.includes(id)&&!meleeActive())return`Потрібна ближня зброя в руках: зміна коштує ${swAP()} ОД.`;if(SHOT_AB.includes(id)&&!rangedW())return`Потрібна дальня зброя в руках: зміна коштує ${swAP()} ОД.`;if(['adj','ray4','d2','shot','los'].includes(A.tgt)&&(!u||isObj(u)))return'Спершу обери ціль: натисни на ворога на полі.';
+function abWhy(id,u){const A=ABL[id];if(id==='brace'&&arenaObjectDef(u)?.brace===false)return'Цей предмет не можна додатково закріпити.';if(id==='brace'&&arenaObjectDef(u)?.height==='high')return'Це укриття вже міцне й не потребує закріплення.';if(MELEE_AB.includes(id)&&!meleeActive())return`Потрібна ближня зброя в руках: зміна коштує ${swAP()} ОД.`;if(SHOT_AB.includes(id)&&!rangedW())return`Потрібна дальня зброя в руках: зміна коштує ${swAP()} ОД.`;if(['adj','ray4','d2','shot','los'].includes(A.tgt)&&(!u||isObj(u)))return'Спершу обери ціль: натисни на ворога на полі.';
   return({adj:'Ціль має стояти поруч із тобою.',ray4:'Потрібна ціль за 2–4 клітинки, яку видно.',d2:'Ціль має бути рівно за дві клітинки, а між вами — вільно.',shot:'Потрібна ціль, яку видно й можна дострілити.',los:'Потрібна ціль, яку видно.',none:id==='vanish'?'Ти вже в тіні.':'Поруч немає ворогів.'})[A.tgt]||'Зараз це не спрацює.'}
 
 /* ============ v15: RELICS, PLANS, INFO ============ */
@@ -14611,6 +14629,12 @@ function arenaBuf(a,m,G){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].l
         else{const v=vnz(X*.7,Y*1.5,5,23)*.65+vnz(X,Y,1.8,11)*.35;c=v<.28?'x':v<.62?'D':v<.8?'E':'F'}
         if(lip&&y>=C-3)c=y===C-1?'x':(wt==='hull'||wt==='barn'?(y===C-3?'Y':'X'):wt==='brick'?'F':hh2(X,Y)<.5?'E':'F');
         pset(b,X,Y,c)}continue}
+    if(t==='m'){ // низькі острівці Мли: темний контур і холодні світлі крапки
+      for(const [sx,sy,r] of [[5,11,3],[9,7,4],[12,11,2]])for(let y=0;y<C;y++)for(let x=0;x<C;x++){
+        const d=((x/q-sx)/r)**2+((y/q-sy)/(r*.66))**2;
+        if(d<=1)pset(b,x0+x,y0+y,d>.7?'D':hh2(x0+x,y0+y)<.19?'H':'F')
+      }
+      continue}
     if(t==='p'){ // поперечні дошки зі щілинами та діагональною тріщиною
       for(let y=P(2);y<C-P(2);y++)for(let x=P(2);x<C-P(2);x++){const ix=Math.floor(x/q),iy=Math.floor(y/q),seam=(iy-2)%4;
         let c=seam===3||ix===2||ix===13?'x':seam===0?'Y':woodC(x0+x,y0+y,WD,.2,5);

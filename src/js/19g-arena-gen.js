@@ -265,11 +265,13 @@ function agAttempt(o,comp,seed,size){const R=agRng(seed),P=AGEN_PROF[o.zone],n=o
     for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
       !positions.some(([px,py])=>px===x&&py===y)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>m[y+dy][x+dx]==='~'))weed.push([x,y]);
     if(weed.length){const[x,y]=weed[agHash(seed,'weed')%weed.length];m[y][x]='v'}}
-  if(o.zone==='wrecks'&&o.rank===2&&comp.id==='wrecks_deck'){
-    const boards=[];
+  const patch=o.rank!==2?null:o.zone==='wrecks'&&comp.id==='wrecks_deck'?['p','loose-boards']:
+    o.zone==='mist'&&comp.id==='mist_corr'?['m','low-mist-clump']:null;
+  if(patch){
+    const dry=[];
     for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(m[y][x]==='.'&&dist(hx,hy,x,y)>=3&&
-      !positions.some(([px,py])=>px===x&&py===y))boards.push([x,y]);
-    if(boards.length){const[x,y]=boards[agHash(seed,'loose-boards')%boards.length];m[y][x]='p'}
+      !positions.some(([px,py])=>px===x&&py===y))dry.push([x,y]);
+    if(dry.length){const[x,y]=dry[agHash(seed,patch[1])%dry.length];m[y][x]=patch[0]}
   }
   const map=m.map(r=>r.join('')),an=g.anchor?g.xy(Math.round(g.anchor[0]),Math.round(g.anchor[1])):null;
   return{a:P.a,map,h:[hx,hy],positions,palis:[],traps:[],scenario:{tide:!!o.enc.tide,waves:JSON.parse(JSON.stringify(o.enc.waves||[]))},
@@ -282,7 +284,9 @@ function agAddObjects(L,o){
   const t=o.zone==='stash'&&L.meta.comp==='stash_cargo'?'arenaCrate':
     o.zone==='nests'&&L.meta.comp==='nests_boulders'?'arenaBoulder':
     o.zone==='nets'&&L.meta.comp==='nets_cluster'?'arenaNet':
-    o.zone==='wrecks'&&L.meta.comp==='wrecks_hold'?'barrel':null;
+    o.zone==='wrecks'&&L.meta.comp==='wrecks_hold'?'barrel':
+    o.zone==='wrecks'&&L.meta.comp==='wrecks_hull'?'arenaCargo':
+    o.zone==='stash'&&L.meta.comp==='stash_broken'?'arenaRack':null;
   if(!t)return L;
   const C=[],[hx,hy]=L.h;
   for(let y=1;y<L.map.length-1;y++)for(let x=1;x<L.map[y].length-1;x++)

@@ -62,6 +62,12 @@ function arenaBuf(a,m,G){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].l
         else{const v=vnz(X*.7,Y*1.5,5,23)*.65+vnz(X,Y,1.8,11)*.35;c=v<.28?'x':v<.62?'D':v<.8?'E':'F'}
         if(lip&&y>=C-3)c=y===C-1?'x':(wt==='hull'||wt==='barn'?(y===C-3?'Y':'X'):wt==='brick'?'F':hh2(X,Y)<.5?'E':'F');
         pset(b,X,Y,c)}continue}
+    if(t==='m'){ // низькі острівці Мли: темний контур і холодні світлі крапки
+      for(const [sx,sy,r] of [[5,11,3],[9,7,4],[12,11,2]])for(let y=0;y<C;y++)for(let x=0;x<C;x++){
+        const d=((x/q-sx)/r)**2+((y/q-sy)/(r*.66))**2;
+        if(d<=1)pset(b,x0+x,y0+y,d>.7?'D':hh2(x0+x,y0+y)<.19?'H':'F')
+      }
+      continue}
     if(t==='p'){ // поперечні дошки зі щілинами та діагональною тріщиною
       for(let y=P(2);y<C-P(2);y++)for(let x=P(2);x<C-P(2);x++){const ix=Math.floor(x/q),iy=Math.floor(y/q),seam=(iy-2)%4;
         let c=seam===3||ix===2||ix===13?'x':seam===0?'Y':woodC(x0+x,y0+y,WD,.2,5);

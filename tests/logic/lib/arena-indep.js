@@ -9,7 +9,7 @@ function check(L, foes, opt = {}) {
   const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? map[y][x] : null;
   const block = t => t === '#' || t === '+' || t === null;
   const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
-  if (!map.every(r => r.length === W && /^[.~fvp+#E]+$/.test(r))) return ['алфавіт або форма'];
+  if (!map.every(r => r.length === W && /^[.~fvpm+#E]+$/.test(r))) return ['алфавіт або форма'];
   if (!(W % 2) || !(H % 2)) bad.push('парність');
   if (!opt.big) { const [[w0, w1], [h0, h1]] = SIZE[Math.min(4, n)]; if (W < w0 || W > w1 || H < h0 || H > h1) bad.push('розмір ' + W + '×' + H); }
   else if (W > 25 || H > 17) bad.push('розмір 25×17');
@@ -28,7 +28,7 @@ function check(L, foes, opt = {}) {
   const objects = new Set(),opaqueObjects=new Set();
   for (const {t,x,y} of L.objects || []) {
     const k=x+','+y;
-    if(!['arenaCrate','arenaBoulder','arenaNet','barrel'].includes(t)||at(x,y)!=='.'||cheb(x,y,hx,hy)<3||occ.has(k))bad.push('некоректний об’єкт');
+    if(!['arenaCrate','arenaBoulder','arenaNet','barrel','arenaCargo','arenaRack'].includes(t)||at(x,y)!=='.'||cheb(x,y,hx,hy)<3||occ.has(k))bad.push('некоректний об’єкт');
     occ.add(k);objects.add(k);if(t==='arenaBoulder')opaqueObjects.add(k);
   }
   if (bad.length) return bad;
@@ -52,7 +52,7 @@ function check(L, foes, opt = {}) {
       for (const [dx, dy] of N8) {
         const nx = x + dx, ny = y + dy; if (!legal(x, y, dx, dy, units, fly)) continue;
         if (nx === hx && ny === hy && !(sx === hx && sy === hy)) continue;
-        const nd = d + (fly ? 1 : at(nx, ny)==='p' ? 3 : ['~','v'].includes(at(nx, ny)) ? 2 : 1); if (nd < D[ny][nx]) { D[ny][nx] = nd; Q.push([nd, nx, ny]); }
+        const nd = d + (fly ? 1 : at(nx, ny)==='p' ? 3 : ['~','v','m'].includes(at(nx, ny)) ? 2 : 1); if (nd < D[ny][nx]) { D[ny][nx] = nd; Q.push([nd, nx, ny]); }
       }
     }
     return D;

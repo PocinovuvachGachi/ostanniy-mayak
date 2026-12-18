@@ -5,7 +5,7 @@ const A=(ok,m)=>{if(!ok){fails++;console.log('FAIL',m)}};
 const enc=ENC.t_stash2,inp={zone:'stash',rank:2,enc,seed:123,comp:'stash_cargo'};
 const L=arenaGenerate(inp),O=L.objects?.[0];
 A(O&&JSON.stringify(L)===JSON.stringify(arenaGenerate(inp)),'детерміноване розміщення');
-A(!arenaGenerate({...inp,comp:'stash_broken'}).objects&&!fixedLayout(enc).objects,'лише одна композиція II');
+A(!arenaGenerate({...inp,comp:'stash_broken'}).objects?.some(o=>o.t==='arenaCrate')&&!fixedLayout(enc).objects,'лише одна композиція II');
 if(O){
   const {x,y}=O;
   const bad=(x,y)=>!arenaCheck({...L,objects:[{...O,x,y}]},enc,inp).ok;

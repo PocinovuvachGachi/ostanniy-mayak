@@ -4,7 +4,7 @@ let fails=0;
 const A=(ok,m)=>{if(!ok){fails++;console.log('FAIL',m)}};
 for(const [tile,blocked,swim,opaque,coverPct,steps] of [
   ['.',false,false,false,0,1],['E',false,false,false,0,1],
-  ['~',false,true,false,0,2],['p',false,false,false,0,3],['v',false,false,false,0,2],['f',false,false,true,0,1],
+  ['~',false,true,false,0,2],['p',false,false,false,0,3],['v',false,false,false,0,2],['m',false,false,false,0,2],['f',false,false,true,0,1],
   ['+',true,false,false,25,1],['#',true,false,true,40,1],
 ]){
   const c={map:['.'+tile+'.'],hx:0,hy:0,u:[],fire:[]};
