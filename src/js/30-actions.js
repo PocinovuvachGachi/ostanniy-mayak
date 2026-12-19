@@ -56,6 +56,7 @@ function act0(a,i){
   if(a==='medGlintLook'){medGlintLook();return}
   if(['medBench','medFlip','medClean','medInspect'].includes(a)){medAction(a);return}
   if(a==='martinObject'){martinObjectTalk(i);return}
+  if(a==='grotSeam'&&!localCurrent()){grotSeam();return}
   if(a==='grotLook'&&!localCurrent()){grotLook();return}
   if(localCurrent()&&LOCAL_OUTDOOR_ACTIONS.has(a))return;
   const F=s.f;

@@ -1430,8 +1430,10 @@ async function exploration(page) {
       const phase=k=>p.evaluate(k=>{s.dbgTide='';s.tideEpoch=Date.now()-({high:100,ebb:580,low:700,flood:880})[k]*1000;render()},k).then(()=>p.waitForTimeout(150));
       await p.evaluate(raw=>{const d=JSON.parse(raw);Date.now=()=>d.ts;d.eq.light='';delete d.inv.lamp;delete d.inv.storm;
         localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];s.tutSeen.xlight=1;popB='';s.f.rod=1;
-        DBG.find(x=>x[0]==='Грот: щілина')[1]();s.dlg=[];render()},FX('play'));
+        s.tabs.shore=1;s.f.tideSeen=1;delete s.f.grotSeam;delete s.f.grotto;s.c.pool=0;s.cd.pool=0;s.at='';s.localZone='';s.tab='shore';s.dlg=[];render()},FX('play'));
       await phase('low');await calm();
+      A(await onTop('grot:crack')==='none','відплив без зачіпки не показує вхід'+tag);
+      await hitAt('pool');await hitAt('grot:seam');
       // Щілина: видно лише на відпливі, без пульсу, не перекриває інших точок берега.
       A(await onTop('grot:crack')==='ok'&&!await p.locator('#stage [data-k="grot:crack"]').evaluate(e=>/\bnw\b/.test(e.className)),'щілина між скелями — видима, без пульсу'+tag);
       const cross=await p.evaluate(()=>{const L=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),r=L.find(x=>x[0]==='grot:crack')[1];
@@ -1444,7 +1446,11 @@ async function exploration(page) {
       await hitAt('zone:enter:grotto');
       A(await p.evaluate(()=>localCurrent()==='grotto')&&(await p.locator('#dlg').innerText()).includes('низький грот, куди заходить море'),'вступ до гроту'+tag);
       await calm();
-      for(const k of ['ledge','chalk','minerals','algae','pool','cast','shelf','passage'])A(await onTop('zone:grotto:'+k)==='ok','«'+k+'» доступний у сцені'+tag);
+      for(const k of ['chalk','minerals','algae','pool','cast','shelf','passage'])A(await onTop('zone:grotto:'+k)==='none','«'+k+'» сховано при вході'+tag);
+      await hitAt('zone:grotto:ledge');
+      A(await onTop('zone:grotto:pool')==='ok'&&await onTop('zone:grotto:cast')==='none','виступ відкрив огляд водойми, не риболовлю'+tag);
+      await hitAt('zone:grotto:pool');
+      A(await onTop('zone:grotto:cast')==='ok'&&await onTop('zone:grotto:shelf')==='none','водойма відкрила риболовлю окремо від полиці'+tag);
       A(await onTop('zone:back:grotto')==='ok','вихід на берег доступний'+tag);
       A(await p.$$eval('#stage [data-k^="zone:grotto:"]',L=>L.every(e=>{const r=e.getBoundingClientRect();return r.width>=18&&r.height>=12})),'достатні зони натискання'+tag);
       A(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#main section p')).fontSize)>=15),'опис гроту читабельний'+tag);
