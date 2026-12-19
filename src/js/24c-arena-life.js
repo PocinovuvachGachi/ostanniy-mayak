@@ -68,3 +68,33 @@ function terrLookHTML(id,z){const L=terrLay(id,z,false);if(!L)return'';
   const V=arenaLookView(L),h=V.map.length,w=V.map[0].length,k='alk:'+JSON.stringify(V);
   const wide=w>=13?'Простора ділянка':'Невелика ділянка';
   return`<figure class="terr-look"><img src="${pxURL(k,()=>arenaLookBuf(V))}" alt="Схема місцевості біля входу" style="aspect-ratio:${w}/${h};max-width:${w*18}px"><figcaption class="m">${wide}. ${arenaLookText(V)}</figcaption></figure>`}
+
+
+// P4.8.8: один висновок про ближній підхід. Читаємо лише смугу біля входу, не бойові дані.
+let terrScoutSel='';
+const TERR_SCOUT_DEPTH=4;
+const terrCanScout=(id,z)=>own(TERR,id)&&(z===1||z===2)&&terrS(id).w1>0&&terrCanLook(id,z);
+function terrScout(arg){const[id,zs]=String(arg).split(':'),z=+zs,k=id+':'+z;
+  if(popB!=='tz:'+id||!terrCanScout(id,z))return;
+  if(terrScoutSel===k){terrScoutSel='';dirty=1;return}
+  if(terrLay(id,z,true)){terrScoutSel=k;dirty=1}}
+function arenaScoutHint(L){const e=L.meta.entry;if(!e)return 'unclear';
+  const [hx,hy]=L.h,dx=hx-e.x,dy=hy-e.y,N=TERR_SCOUT_DEPTH;
+  if(Math.abs(dx)+Math.abs(dy)!==1)return 'unclear';
+  // d — кроки вглиб від входу, a — поперек. За межами смуги мапу не читаємо.
+  const t=(d,a)=>L.map[e.y+d*dy+a*dx]?.[e.x+d*dx-a*dy];
+  function route(wet){const todo=[[1,0]],seen=new Set(['1:0']);
+    for(let i=0;i<todo.length;i++){const[d,a]=todo[i];if(d===N)return true;
+      for(const [dd,aa] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=d+dd,v=a+aa,k=u+':'+v;
+        if(u<1||u>N||Math.abs(v)>ARENA_LOOK_R||seen.has(k))continue;
+        const tile=t(u,v);if(tile!=='.'&&!(wet&&(tile==='~'||tile==='v')))continue;
+        seen.add(k);todo.push([u,v])}}
+    return false}
+  return route(false)?'dry':route(true)?'wet':'unclear'}
+const TERR_SCOUT_TEXT={
+  dry:'За входом простягається суха смуга. Далі місцевість не розгледіти.',
+  wet:'На ближньому підході видно прохід через мокру ділянку, а суцільної сухої смуги не видно.',
+  unclear:'Одразу за входом не вдалося розгледіти чіткого підходу.'
+};
+function terrScoutHTML(id,z){if(terrScoutSel!==id+':'+z||!terrCanScout(id,z))return'';
+  const L=terrLay(id,z,false);return L?`<p class="terr-scout m">${TERR_SCOUT_TEXT[arenaScoutHint(L)]}</p>`:''}

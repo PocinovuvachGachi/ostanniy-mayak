@@ -39,6 +39,11 @@ function packWt(){return [0,1,2][s.f.pack||0]||0}
 function beltWt(){return(s.f.belt?1:0)+(s.belt||[]).filter(has).length}
 // Обмежений стос на поясі: ліки й відвар — 5, решта — 3. Решта запасу лишається вдома.
 const beltCap=id=>['heal','will'].includes(IT[id]?.use)?5:3;
+const beltCanAdd=id=>!s.cb&&has(id)&&beltItem(id)&&!s.belt.includes(id)&&s.belt.length<beltSlots();
+function beltChange(id,add){if(s.cb)return false;
+  if(add){if(!beltCanAdd(id))return false;s.belt.push(id)}
+  else{if(!s.belt.includes(id))return false;s.belt=s.belt.filter(x=>x!==id)}
+  return true}
 function beltStart(c){c.beltN={};for(const id of s.belt||[])if(has(id))c.beltN[id]=Math.min(s.inv[id],beltCap(id))}
 function beltUse(id){const c=s.cb;if(c&&c.beltN&&c.beltN[id]>0)c.beltN[id]--}
 const beltLeft=id=>{const n=s.cb&&s.cb.beltN;if(n&&(s.belt||[]).includes(id)&&!(id in n))n[id]=Math.min(s.inv[id]||0,beltCap(id));return n?Math.min(n[id]||0,s.inv[id]||0):Math.min(s.inv[id]||0,beltCap(id))};

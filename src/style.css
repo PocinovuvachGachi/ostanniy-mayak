@@ -1457,6 +1457,11 @@ button.nw[data-q="opt"]::after{display:none}
 .cam-tools button{min-width:44px;min-height:44px;margin:0;padding:4px 8px}
 .tac>div{min-width:0}
 /* P4.8.7.2: передбойовий огляд зони */
+.terr-prep{margin:4px 0 8px;padding:6px 8px;border:1px solid var(--rule);border-radius:6px}
+.terr-prep ul{margin:0;padding:0;list-style:none}
+.terr-prep li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:4px 0}
+.terr-prep li span{min-width:0;overflow-wrap:anywhere}
+.terr-prep li small{display:block}
 .terr-look{margin:6px 0 2px}
 .terr-look img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}
 .terr-look figcaption{margin-top:4px}
