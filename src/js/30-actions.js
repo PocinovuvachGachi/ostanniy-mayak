@@ -14,6 +14,16 @@ function act0(a,i){
   if(a==='trial'){doTrial(i);return}
   if(a==='rethink'){rethink(i);return}
   if(a==='tclose'){const id=+i;const x=Number.isInteger(id)&&id>0?s.log.find(x=>x&&x.id===id):null;if(x){x.cl=1;for(const y of s.log)if(y&&y!==x&&!y.cl&&y.m===x.m&&y.t===x.t)y.cl=1}lastToast=null;dirty=1;return}
+  if(a==='quietStart'){
+    const d=s.dlg[0];
+    if(d?.k==='tutorial'&&['ember','shore'].includes(d.tut)){
+      s.dlg.shift();s.quietLessons=true;
+      say('Підказки, креслення й рецепти можна переглянути в довіднику. Змінити це можна в налаштуваннях.','info');
+      dirty=1;save()
+    }
+    return
+  }
+  if(a==='quietRead'){quietRead(i);return}
   if(a==='quietLessons'){s.quietLessons=!s.quietLessons;dirty=1;save();return}
   if(a==='keepStores'){
     if(s.b.hearth&&!s.cb){s.keepStores=!s.keepStores;dirty=1;save()}
