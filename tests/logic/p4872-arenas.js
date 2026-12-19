@@ -74,10 +74,23 @@ for(const zone of ZONES)for(const rank of [2,3]){const enc=ENC['t_'+zone+rank];f
   A(json(arenaBuf('pools',L.map,G).p)===json(arenaBuf('pools',L.map,G).p),'оформлення детерміноване');
   A(arenaCheck(L,enc,{zone:'pools',rank:2}).ok,'тактика не залежить від декору')}
 
+/* P4.8.7.5: один обрізаний вид для тексту і пікселів; приховані дані не впливають на результат. */
+{const L={map:['.......','.......','Ep+..v.','~#m....','.......','.......'],h:[1,2],
+    positions:[[5,2]],objects:[{id:'cargo',x:5,y:1}],meta:{zone:'pools',entry:{x:0,y:2},seed:1,slots:[[5,3]]}};
+  const V=arenaLookView(L),words=arenaLookText(V);
+  A(['суха ділянка','вода','старий настил','низька Мла','скеля','низьке укриття','Далі не видно.'].every(x=>words.includes(x))&&!words.includes('водорості'),'лише видима місцевість і укриття у підписі');
+  const changed={...L,map:L.map.map(row=>row.slice(0,3)+'####'),positions:[[6,1],[4,3]],objects:[{id:'treasure'}],
+    meta:{...L.meta,seed:99,slots:[],comp:'spoiler'},scenario:{waves:[{x:4}],reward:999}};
+  const V2=arenaLookView(changed);
+  A(json(V2)===json(V)&&arenaLookText(V2)===words&&json(arenaLookBuf(V2).p)===json(arenaLookBuf(V).p),'далека мапа, вороги, предмети, події й винагороди не змінюють огляд');
+  const m=[...L.map];m[1]='v'+m[1].slice(1);
+  const seen=arenaLookView({...L,map:m});
+  A(arenaLookText(seen).includes('слизькі водорості')&&json(arenaLookBuf(seen).p)!==json(arenaLookBuf(V).p),'видима зміна потрапляє і в підпис, і на мапу')}
+
 /* 8. Життєвий цикл I: огляд → повтор → reload → старт → поразка → відступ → перемога → популяція → новий цикл. */
 {base();const o=terrS('pools');let gc=0;const G0=arenaGenerate;arenaGenerate=(...a)=>{gc++;return G0(...a)};
   A(terrCanLook('pools',1)&&!o.lay,'огляд доступний, розкладки ще немає');
-  act('bpop','tz:pools');act('terrLook','pools:1');const L=o.lay&&o.lay[1];A(L&&L.gen===0&&gc===1,'огляд створив одну розкладку');
+  act('bpop','tz:pools');const unchanged=()=>json([s.h,s.inv,s.eq,s.f,s.arenaHist,s.cb]);const prev=unchanged();act('terrLook','pools:1');A(unchanged()===prev&&!o.lay[1].started,'огляд не починає бій, не змінює сили й запаси');const L=o.lay&&o.lay[1];A(L&&L.gen===0&&gc===1,'огляд створив одну розкладку');
   const pop=terrPopHTML('tz:pools'),look=pop.slice(pop.indexOf('terr-look'));
   A(/terr-look/.test(pop)&&!/(Краб|краб|crab|data-x|data-y)/.test(look),'огляд без позицій і видів ворогів');
   act('terrLook','pools:1');A(!terrLookSel,'закрити огляд');act('terrLook','pools:1');act('bpop','tz:pools');act('bpop','tz:pools');

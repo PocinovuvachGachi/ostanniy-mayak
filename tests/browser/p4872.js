@@ -654,6 +654,9 @@ module.exports=async function arenas(page,assert){
     assert(await p.locator('.bpop .terr-look img').count()===1,'огляд показано '+tag);
     await p.waitForFunction(()=>{const i=document.querySelector('.terr-look img');return i&&i.complete&&i.naturalWidth>0},null,{timeout:3000});
     const L0=await p.evaluate(()=>JSON.stringify(terrS('pools').lay[2]));const L=JSON.parse(L0);
+    const caption=p.locator('.bpop .terr-look figcaption'),summary=await caption.textContent();
+    assert(summary.includes('Біля входу:')&&summary.includes('Далі не видно.'),'підпис окреслює межі огляду '+tag);
+    assert(await caption.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1}),'підпис не обрізано '+tag);
     // Кнопки не перекриваються, картка вміщується.
     const over=await p.evaluate(()=>{const a=document.querySelector('.bpop [data-a="terrLook"][data-i="pools:2"]').getBoundingClientRect(),b=document.querySelector('.bpop [data-a="terrGo"][data-i="pools:2"]').getBoundingClientRect();
       return a.right>b.left+1&&b.right>a.left+1&&a.bottom>b.top+1&&b.bottom>a.top+1});
@@ -676,7 +679,9 @@ module.exports=async function arenas(page,assert){
     await p.evaluate(()=>save());await p.reload();await p.waitForTimeout(400);
     assert(await p.evaluate(L0=>JSON.stringify(terrS('pools').lay[2])===L0,L0),'reload — та сама арена '+tag);
     await p.evaluate(()=>{s.dlg=[];s.tab='shore';popB='tz:pools';render()});
-    await press(p.locator('.bpop [data-a="terrGo"][data-i="pools:2"]'));
+    await press(look);
+    assert(await caption.textContent()===summary,'reload і повторний огляд: той самий підпис '+tag);
+    await press(go);
     const st=await p.evaluate(()=>({map:s.cb&&s.cb.map,h:s.cb&&[s.cb.hx,s.cb.hy],pos:s.cb&&s.cb.u.filter(u=>u.ai).map(u=>[u.x,u.y]),gen:s.cb&&s.cb.gen,cells:document.querySelectorAll('#arena-view button').length}));
     assert(JSON.stringify(st.map)===JSON.stringify(L.map)&&JSON.stringify(st.h)===JSON.stringify(L.h)&&JSON.stringify(st.pos)===JSON.stringify(L.positions),'старт = огляд '+tag);
     assert(st.cells===L.map.length*L.map[0].length&&st.gen&&st.gen.comp===L.meta.comp,'поле W×H і метадані в бою '+tag);
