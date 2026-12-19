@@ -3,12 +3,13 @@
    лише «невідомість»), без витоку позицій чи типів клітинок у DOM. Огляд → reload → старт дає ту саму арену; камера
    й поле W×H; reload посеред бою — той самий стан; фон кешується з декоративним seed. P4872_ART=тека — знімки. */
 const fs=require('node:fs'),path=require('node:path');
+const hideToasts=require('./hide-toasts.js');
 module.exports=async function arenas(page,assert){
   // Сіль 1 ставить єдиний вихід під героєм, на колишню першу позицію вовка.
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const spot=await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();Object.assign(s.f,{crab1:1,looked:1,tideSeen:1});s.tabs.hero=1;
       s.tab='shore';s.dbgTide='low';s.arenaSalt=1;
@@ -32,7 +33,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const T=await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -62,7 +63,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const T=await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       s.h.a.int=4;s.h.trials={int:2};
@@ -106,7 +107,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const init=async mode=>p.evaluate(mode=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -155,7 +156,7 @@ module.exports=async function arenas(page,assert){
   ]){
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const T=await p.evaluate(({zone,comp,t})=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='knife';s.h.hp=maxHP();s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -214,7 +215,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const init=(zone,comp,t)=>p.evaluate(({zone,comp,t})=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='knife';s.tabs.hero=1;
       s.h.a.str=7;s.h.trials={str:2,str7:2};
@@ -278,7 +279,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const T=await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -322,7 +323,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -359,7 +360,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -397,7 +398,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -437,7 +438,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const T=await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='knife';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -467,7 +468,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -500,7 +501,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -533,7 +534,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const T=await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -557,7 +558,7 @@ module.exports=async function arenas(page,assert){
   for(const width of [360,390]){
     const p=await page(width,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const T=await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -588,7 +589,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.eq.ranged='sling';s.tabs.hero=1;
       for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -611,7 +612,7 @@ module.exports=async function arenas(page,assert){
   {
     const p=await page(390,844,{hasTouch:true});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
       for(const k in TUT)if(k!=='arenaWarnings')tutRemember(k);s.tutPending=[];s.dlg=[];
@@ -636,7 +637,7 @@ module.exports=async function arenas(page,assert){
   }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
-    await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.emulateMedia({reducedMotion:'reduce'});await hideToasts(p);
     const press=async loc=>{for(let n=0;;n++){try{await p.waitForFunction(()=>!dirty,null,{timeout:3000});await loc.waitFor({state:'visible',timeout:3000});await loc.scrollIntoViewIfNeeded({timeout:3000});
       if(touch)await loc.tap({timeout:3000});else{await loc.focus({timeout:3000});await p.keyboard.press('Enter')}break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
     const fits=label=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth).then(ok=>assert(ok,label+' без горизонтальної прокрутки '+tag));

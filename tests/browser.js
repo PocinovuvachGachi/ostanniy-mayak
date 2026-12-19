@@ -8,6 +8,7 @@ const path = require('path');
 const URL = process.env.BROWSER_GAME_URL || 'file://' + path.join(__dirname, '..', 'docs', 'index.html');
 let fails = 0;
 const A = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
+const hideToasts = require('./browser/hide-toasts.js');
 const isNoise = t => /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|fonts\.g/.test(t);
 
 async function settlement(page) {
@@ -710,7 +711,7 @@ async function exploration(page) {
       await p.emulateMedia({reducedMotion:width===360?'reduce':'no-preference'});
       await p.evaluate(raw=>{const d=JSON.parse(raw),t0=performance.now();Date.now=()=>d.ts+Math.round(performance.now()-t0);localStorage.setItem(KEY,raw);load();
         s.dlg=[];delete s.tutSeen.xlight;s.tutPending=[];s.lastAct=Date.now();render()},PRE);
-      await p.addStyleTag({content:'#toast{display:none!important}'});
+      await hideToasts(p);
       await p.waitForTimeout(250);
       const st=()=>p.evaluate(()=>({on:xlActive(),x:XL.x,y:XL.y,zone:localCurrent(),open:toolOpen('light'),xl:JSON.stringify(s.localProgress.hold?.xl||{}),
         ribs:!!s.localProgress.hold?.ribs,wearX:!!s.localProgress.hold?.xlWear,log:s.log[0]?.id,cb:!!s.cb,fold:s.tools.fold,dlg:s.dlg.length,sy:scrollY,sw:document.documentElement.scrollWidth}));
@@ -834,7 +835,7 @@ async function exploration(page) {
     const PRE=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','explore','prehold.json.gz'))).toString();
     const boot=async(p)=>{await p.evaluate(raw=>{const d=JSON.parse(raw),t0=performance.now();Date.now=()=>d.ts+Math.round(performance.now()-t0);localStorage.setItem(KEY,raw);load();
         s.dlg=[];s.tutSeen.xlight=1;s.tutPending=[];s.f.rats=1;s.localProgress.hold={visited:1,navDoor:1};act('tab','shore');s.localZone='hold';toolsSanitize();render()},PRE);
-      await p.addStyleTag({content:'#toast{display:none!important}'});await p.waitForTimeout(200)};
+      await hideToasts(p);await p.waitForTimeout(200)};
     const fp=p=>p.evaluate(()=>JSON.stringify([s.localZone,s.localProgress,!!s.cb,s.dlg.length,XL.on,XL.x,XL.y,s.eq.light]));
     const L2C=(p,x,y)=>p.evaluate(([x,y])=>{const sc=document.querySelector('#stage .scn'),r=sc.getBoundingClientRect();return[r.left+sc.clientLeft+x/LZW*sc.clientWidth,r.top+sc.clientTop+y/LZH*sc.clientHeight]},[x,y]);
     for(const width of [360,390]){
@@ -948,7 +949,7 @@ async function exploration(page) {
       const mobile=width<500,p=await page(width,mobile?780:900,{hasTouch:mobile,isMobile:mobile}),tag=' · '+width;
       await p.evaluate(raw=>{const d=JSON.parse(raw),t0=performance.now();Date.now=()=>d.ts+Math.round(performance.now()-t0);localStorage.setItem(KEY,raw);load();
         s.dlg=[];s.tutSeen.xlight=1;s.tutPending=[];s.f.rats=1;giveI('storm');s.eq.light='lamp';act('tab','shore');s.localZone='deck';render()},PRE);
-      await p.addStyleTag({content:'#toast{display:none!important}'});await p.waitForTimeout(200);
+      await hideToasts(p);await p.waitForTimeout(200);
       const hit=async loc=>{const b=await loc.boundingBox();const x=b.x+b.width/2,y=b.y+b.height/2;if(mobile)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);await p.waitForTimeout(150)};
       const zone=()=>p.evaluate(()=>localCurrent());
       await hit(p.locator('#stage [data-k="zone:enter:hold"]'));
@@ -1012,7 +1013,7 @@ async function exploration(page) {
     const PRE=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','explore','prehold.json.gz'))).toString();
     for(const width of [360,390,1280]){
       const mobile=width<500,p=await page(width,mobile?780:900,{hasTouch:mobile}),tag=' · '+width;
-      await p.addStyleTag({content:'#toast{display:none!important}'});
+      await hideToasts(p);
       const ld=async(raw,setup)=>{await p.evaluate(([raw,setup])=>{const d=JSON.parse(raw);Date.now=()=>d.ts;if(setup)eval(setup);localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];popB='';render()},[raw,setup||'']);await p.waitForTimeout(200)};
       const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
       const hit=async loc=>{for(let n=0;;n++){await calm();try{if(mobile)await loc.tap({timeout:4000});else await loc.click({timeout:4000});break}catch(e){if(n>=4)throw e}}await p.waitForTimeout(150)};
@@ -1097,7 +1098,7 @@ async function exploration(page) {
     const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
     for(const width of [360,390,1280]){
       const mobile=width<900,touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch}),tag=' · '+width;
-      await p.addStyleTag({content:'#toast{display:none!important}'});
+      await hideToasts(p);
       // Сюжетні діалоги, що гра показує сама (рецепти тощо), закриваємо штатно — вони не предмет перевірки.
       const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
       // tap/click самі прокручують і перечитують елемент, якщо гра перемалювала його між кроками.
@@ -1205,7 +1206,7 @@ async function exploration(page) {
     const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
     for(const width of [360,390,1280]){
       const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch}),tag=' · '+width;
-      await p.addStyleTag({content:'#toast{display:none!important}'});
+      await hideToasts(p);
       const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
       const retry=async f=>{for(let n=0;;n++){await calm();try{await f();break}catch(e){if(n>=4)throw e}}await p.waitForTimeout(150)};
       const hit=loc=>retry(()=>touch?loc.tap({timeout:4000}):loc.click({timeout:4000}));
@@ -1342,7 +1343,7 @@ async function exploration(page) {
     const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
     for(const width of [360,390,1280]){
       const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch}),tag=' · '+width;
-      await p.addStyleTag({content:'#toast{display:none!important}'});
+      await hideToasts(p);
       const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
       const retry=async f=>{for(let n=0;;n++){await calm();try{await f();break}catch(e){if(n>=4)throw e}}await p.waitForTimeout(150)};
       const hit=loc=>retry(()=>touch?loc.tap({timeout:4000}):loc.click({timeout:4000}));
@@ -1386,7 +1387,12 @@ async function exploration(page) {
       A(await p.locator('#main .art-detail .ks-sketch img').evaluate(e=>e.getBoundingClientRect().width>=150&&e.naturalWidth>0),'креслення з піксельною ілюстрацією'+tag);
       await hit(p.locator('#main [data-a="artBack"]'));
       // Світло: каганець виявляє табличку; огляд — окремо.
-      await p.evaluate(()=>{s.inv.lamp=1;s.eq.light='lamp';act('zoneBack','kstudy');act('zoneEnter','kstudy');render()});await p.waitForTimeout(200);await calm();
+      await p.evaluate(()=>{s.inv.lamp=1;s.eq.light='lamp';act('zoneBack','kstudy');act('zoneEnter','kstudy');render()});
+      // Вхід зі світлом ставить урок «Ліхтар у темряві» в чергу; гра показує його на найближчому такті.
+      // Без очікування урок міг спливти вже під час руху світла, поставити його на паузу й сховати табличку.
+      await p.waitForFunction(()=>!(s.tutPending||[]).includes('xlight'),null,{timeout:5000});
+      A(await p.evaluate(()=>s.tutSeen.xlight===1),'урок про ліхтар показано'+tag);
+      await p.waitForTimeout(200);await calm();
       await hit(p.locator('[data-a="xlTool"][data-i="light"]'));
       A(await p.evaluate(()=>xlActive()),'ручне світло в кімнаті'+tag);
       if(touch)await p.evaluate(()=>{xlMove(198,108);render()});
@@ -1439,7 +1445,7 @@ async function exploration(page) {
     const FX=n=>zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures','new-home',n+'.json.gz'))).toString();
     for(const width of [360,390,1280]){
       const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch}),tag=' · '+width;
-      await p.addStyleTag({content:'#toast{display:none!important}'});
+      await hideToasts(p);
       const calm=()=>p.evaluate(()=>{if(s.dlg.length){while(s.dlg.length)act('dlgok');render()}});
       const retry=async f=>{for(let n=0;;n++){await calm();try{await f();break}catch(e){if(n>=4)throw e}}await p.waitForTimeout(150)};
       const hit=loc=>retry(()=>touch?loc.tap({timeout:4000}):loc.click({timeout:4000}));
@@ -1702,6 +1708,9 @@ async function exploration(page) {
       Object.assign(s.tabs,{tower:1,kitchen:1,shore:1,chron:1,hero:1,journal:1});s.nv.bag=1;s.b.hearth=1;
       s.rcp={ash:1,soup:1,broth:1,fishcake:1,breakfast:1};s.quiet={soup:1};s.r.fish=30;s.r.wood=30;s.r.prov=10;s.h.hp=maxHP();
       s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.lastNov=-100;
+      // Креслення й рецепти вже бачені: інакше вікно «Нові креслення» спливало на такті гри посеред кроку
+      // й перехоплювало фокус перед Enter (збій «бульйон з’їдено за повного HP», CI #226).
+      s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));
       s.tab='journal';s.jt='cook';render();save();
     });
     const book=p.locator('#main .cookbook');

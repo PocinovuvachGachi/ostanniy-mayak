@@ -1,5 +1,6 @@
 const fs=require('node:fs');
 const path=require('node:path');
+const hideToasts=require('./hide-toasts.js');
 module.exports=async function development(page,assert){
   for(const width of [360,390,1280]){
     const p=await page(width,850,{hasTouch:width<500});
@@ -32,7 +33,7 @@ module.exports.actions=async function actions(page,assert){
   for(const width of [360,390,1280]){
     const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     // Перед натисканням чекаємо, поки цикл гри (250 мс) домалює чергу змін, щоб кнопку не замінили під пальцем.
     const press=async loc=>{for(let n=0;;n++){try{await p.waitForFunction(()=>!dirty,null,{timeout:3000});await loc.waitFor({state:'visible',timeout:3000});
       if(touch)await loc.tap({timeout:3000});else{await loc.focus({timeout:3000});await p.keyboard.press('Enter')}break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
@@ -99,7 +100,7 @@ module.exports.field=async function field(page,assert){
   for(const width of [360,390,1280]){
     const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const press=async (loc,nextZone)=>{for(let n=0;;n++){try{
       if(nextZone&&await p.evaluate(id=>localCurrent()===id,nextZone))break;
       await p.evaluate(()=>{while(s.dlg.length)act('dlgok');s.tutPending=[]});await p.waitForFunction(()=>!dirty,null,{timeout:3000});
@@ -128,8 +129,6 @@ module.exports.field=async function field(page,assert){
     assert(await list('zoneAct','debris:dismantle').first().isDisabled(),'повтор у тому самому циклі недоступний '+width);
     await fits('завал');
     await p.reload();await p.waitForTimeout(300);
-    // Після перезавантаження стиль сторінки скидається — знову ховаємо сповіщення, як і на початку.
-    await p.addStyleTag({content:'#toast{display:none!important}'});
     assert(await p.evaluate(w1=>s.r.wood===w1&&!fwSlotFree('debris'),w1),'reload не повертає слот '+width);
     // Вантажна ніша: STR7, одна нагорода, запис у хроніці.
     await p.evaluate(()=>{s.dlg=[];s.localZone='';localEnter('deck');popB='';render()});
