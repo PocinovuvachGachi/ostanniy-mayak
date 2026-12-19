@@ -298,6 +298,8 @@ button.ib .ibx{font:600 14px/1 var(--serif);color:#e3ebe6;white-space:nowrap}
 .scbg{display:block;position:relative}img.xf.xfin{left:0;top:0;width:100%;height:100%}
 .scn{isolation:isolate}
 .scw{margin:0 0 12px}.scw .scn{margin:0}
+.scene-pan-help{display:none}
+@media (max-width:560px){#stage .scene-pan-help{display:block;margin:-7px 0 10px}}
 @media (max-width:560px){.scw{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;margin-left:-6px;margin-right:-6px}.scw .scn{min-width:680px}#main section .scw{margin-left:-10px;margin-right:-10px}#main section .scw .scn{margin:0}}
 @media (max-width:560px){.scw .scn[data-scn^="zone-"]{min-width:0}}
 .scn .yard,.scn .scene{max-width:none!important;width:100%;height:auto}
