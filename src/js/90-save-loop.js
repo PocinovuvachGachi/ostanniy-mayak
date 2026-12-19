@@ -85,8 +85,8 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
     const work=offlineProductionTime(absent),steps=Math.min(120,Math.ceil(work/18));
     s.play=(s.play||0)+off;
     for(let i=0;i<steps;i++)flow(work/steps,false,true);
-    const practice=offlineProductionTime(Math.min(absent,900));
-    rdTick(practice);if(s.b.dummy)xp(s.b.dummy*0.08*practice);
+    // Як у попередній версії: до 2 годин тренування; rdTick сам враховує темп читання.
+    for(let i=0;i<20;i++)practiceTick(off/20);
     if(absent>60)say('Поки тебе не було, господарство працювало у повільнішому темпі.','world');
   }
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
