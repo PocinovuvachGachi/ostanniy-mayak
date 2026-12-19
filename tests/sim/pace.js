@@ -17,6 +17,13 @@ require('../harness.js')(`(()=>{NOGAP=0;
 const PROF=${JSON.stringify(prof)},LIMIT=${LIMIT},SECRETS=${JSON.stringify(SECRETS)};
 const TACTICAL=${JSON.stringify(TACTICAL)};
 const MARTIN=${JSON.stringify(process.env.SIMMARTIN||'')},STORM=${!!process.env.SIMSTORM},ZERO=${!!process.env.SIMZERO},HOME=${!!process.env.SIMHOME},CHECK=${!!process.env.SIMCHECK};
+const FINAL=${!!process.env.SIMFINAL},FINALSNAP=${!!process.env.SIMFINALSNAP};
+let finalSave=null,finalArrival=null;
+if(FINAL){localStorage.getItem=()=>finalSave;localStorage.setItem=(k,v)=>{finalSave=v}}
+function finalSnap(key){
+  if(!FINALSNAP)return;
+  save();console.log('FINALSNAP '+JSON.stringify({key,s}));
+}
 const P=PROF==='casual'?{click:2.5,act:5,read:12,fightStep:4,travel:25,think:180,idle:20}:{click:1.1,act:3,read:7,fightStep:3,travel:15,think:120,idle:10};
 let T=0,acts=0;const meals={fish:0,prov:0},tried={};const ev=[],seen=new Set();
 /* час іде: годинник, виробництво, перевірки — як у головному циклі */
@@ -39,6 +46,8 @@ let spT=0;function spTick(){if(!SPOIL)return;while(spQ.length>4){const[m,w]=spQ.
   if(T-spT>=120){spT=T;while(spQ.length){const[m,w]=spQ.shift();spCheck(m,w)}if(s.at&&LOC[s.at])for(const S of LOC[s.at].spots)if(!S.show||S.show())spHeard(S.n+' '+(typeof S.d==='function'?S.d():S.d||''));if(!s.cb){const t0=s.tab;for(const t in s.tabs){s.tab=t;render();for(const k in els)if(k==='main'||k==='stage'||k==='top')spCheck(els[k].innerHTML,'вкладка '+t)}s.tab=t0}}}
 /* що вважаємо відкриттям */
 function mark(k,label,major){if(seen.has(k))return;seen.add(k);ev.push({t:T,k,label,major});
+  if(FINAL&&k==='vis:village'){save();finalArrival=finalSave}
+  if(FINALSNAP&&['f:wreck','floor:work','f:rats','f:horpyna','f:signal','f:fordDone'].includes(k))finalSnap(k);
   if(MARTIN&&['f:wreck','f:deckSeen','f:zinovii','f:rats','rune:b','ford:poles','ford:steps','ford:rope','f:tracks','tab:kitchen','f:drown1','f:horpyna','floor:gallery','f:fordSeen','f:siege1','f:fordDone','it:storm','vis:village'].includes(k))rec(k,{mat:mat()});
 }
 function scan(){for(const t in s.tabs)mark('tab:'+t,'вкладка «'+(TABS.find(x=>x[0]===t)||[t,SUBT[t]||t])[1]+'»',1);
@@ -507,6 +516,24 @@ while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();bu
   }
   if(s.f.heartDone||s.chs.length>=10&&s.f.won&&!LOC.heart.spots.some(S=>locTodo('heart').length))if(s.chs.length>=10)break}
 scan();
+if(FINAL){
+  const order=['f:wreck','floor:work','f:rats','f:tracks','f:drown1','f:horpyna','floor:gallery','f:siege1','f:signal','ford:lamp','f:fordDone','vis:village'];
+  const indexes=order.map(k=>ev.findIndex(e=>e.k===k));
+  CK(indexes.every((i,k)=>i>=0&&(!k||i>indexes[k-1])),'сюжет і переправа відкриваються в порядку: '+indexes.join(','));
+  if(finalArrival){finalSave=finalArrival;load();dialogs()}
+  CK(s.at==='village'&&s.f.signal&&fordN()===4,'справжній перший перехід, сигнал і всі частини броду');
+  const tuple=()=>JSON.stringify([s.at,s.visited.village,s.f.signal,s.f.fordDone,s.ford,s.h.lvl,s.h.xp,s.c.wins]);
+  const before=tuple();save();load();
+  CK(tuple()===before&&s.at==='village','reload поточної версії зберігає Причал та прогрес');
+  load();CK(tuple()===before,'повторне завантаження не додає нагороду');
+  CK(!s.dbgTide&&!s.dbgPh,'рутинний маршрут не перемикав приплив і добу через debug');
+  finalSnap('village');
+  if(s.at==='village'){
+    act('leave');act('go','village');
+    CK(tuple()===before&&s.dlg.every(d=>d.title!=='Перший перехід'),'повторний перехід без вступу і першої нагороди');
+  }
+  console.log('FINAL '+JSON.stringify({at:s.at,parts:fordN(),order:order.map((k,i)=>[k,indexes[i]<0?null:+(ev[indexes[i]].t/60).toFixed(1)])}));
+}
 /* звіт */
 const maj=ev.filter(e=>e.major);console.log('Профіль:',PROF,'· зіграно',mins(),'хв · дій',acts,'· розділів',s.chs.length,'· рівень',s.h.lvl,'· перемог',s.c.wins||0);
 console.log('Їжа на відновлення: риба',meals.fish,'провізія',meals.prov);
