@@ -55,6 +55,7 @@ const FORD=[
 const fordN=()=>FORD.filter(p=>(s.ford||{})[p.id]).length;
 const fordNext=()=>FORD.find(p=>!(s.ford||{})[p.id]);
 const fordReady=()=>{const p=fordNext();return p&&(!p.req||p.req())?p:null};
+function fordLampOilReserve(){if(!s.f.signal||s.f.fordDone)return 0;const next=fordNext();return next?.id==='lamp'?next.c.oil:0}
 const fordVisible=()=>FORD.filter(p=>(s.ford||{})[p.id]||p===fordReady());
 function fordPart(id){const P=FORD.find(p=>p.id===id);if(!P||!s.f.fordSeen||(s.ford||{})[id]||P!==fordNext())return false;if(!tideLow()){say('Брід під водою. Працювати можна лише на відпливі.','info');return false}
   if(P.req&&!P.req()){if(s.f.mlaNote)say(P.reqT,'info');return false}if(!afford(P.c))return false;pay(P.c);s.ford=s.ford||{};s.ford[id]=1;novMark();dirty=1;xp(8);

@@ -788,7 +788,7 @@ function quickFight(encId,win){if(ENC[encId].noQuick||win===SHELL_WIN)return;if(
 /* ---- raids of the Mist: repeatable, scale with level ---- */
 const DEF=[
   {id:'palisade',n:'Частокіл',max:3,base:{wood:60,tar:4},mult:1.9,d:l=>`Дерев’яні щити на полі оборони: ${[3,5,7][Math.min(2,l)]} укриттів${l?' (зараз '+[0,3,5,7][l]+')':''}.`},
-  {id:'brazier',n:'Відганяльні жаровні',max:3,base:{iron:6,oil:10},mult:1.9,tog:1,d:l=>`Палають олією (${fr(0.04*Math.max(1,l))}/с) і сповільнюють Млу на ${20*Math.max(1,l)}%. У набігах створіння Мли ухиляються гірше.`},
+  {id:'brazier',n:'Відганяльні жаровні',max:3,base:{iron:6,oil:10},mult:1.9,tog:1,d:l=>`Палають олією (${fr(0.04*Math.max(1,l))}/с) і сповільнюють Млу на ${20*Math.max(1,l)}%. У набігах створіння Мли ухиляються гірше.${fordLampOilReserve()?' '+fordLampOilReserve()+' мір олії зберігаються для ліхтаря на броді.':''}`},
   {id:'dtraps',n:'Капкани на стежках',max:3,base:{iron:8,scrap:20},mult:1.9,d:l=>`Капкани, розставлені заздалегідь на шляху нападників: ${2*Math.max(1,l)}.`},
   {id:'bell',n:'Дзвін на сторожі',max:1,base:{iron:15,wood:40},mult:2,d:()=>'Вартовий дзвонить завчасно: у набігу ти маєш +2 ОД на першому ході.'},
   {id:'militia',n:'Ополчення',max:2,base:{iron:12,wood:40,prov:10},mult:2,req:()=>!!s.f.people,d:l=>`Поселенці з острогами б’ються поруч із тобою: ${Math.max(1,l)+(s.h.ft.leader?1:0)} бійців. Потрібні вільні руки.`},
@@ -799,8 +799,10 @@ const thrOn=()=>!!(s.floors.gallery&&s.tabs.hero&&s.f.siege1);
 function thrDrop(enc,story){const E0=ENC[enc];if(!E0)return 0;let v=0;const lc=lastCb&&lastCb.enc===enc?lastCb.u:null;
   E0.e.forEach(([t],ix)=>{const T=EN[t];if(!T||T.obj||T.ally||T.struct)return;const u=lc&&lc[ix];v+=Math.max(2,Math.round(T.hp/5))*(T.boss?2:1)*(u&&u.el?1.5:1)});
   v*=(E0.mult||1)*(story?2:1);return Math.min(60,Math.round(v))}
-function thrMul(){const br=defL('brazier')&&s.on.brazier!==false&&s.r.oil>0?1-0.2*defL('brazier'):1;return(fac('silent')>=50?0.85:1)*br*(s.f.won?0.8:1)*((s.b.hearth||0)>=5?0.9:1)*(s.h.lvl<6?1:1.5)}
-function mlaAdd(v){if(!thrOn()||s.cb||s.raid)return;const k=v*(s.h.lvl<6?1:1.5);s.threat=Math.min(100,(s.threat||0)+v*thrMul()*(wHas('mla')?.85:1));if(defL('brazier')&&s.on.brazier!==false)s.r.oil=Math.max(0,s.r.oil-0.8*k*defL('brazier'))}
+const brazierFuel=()=>Math.max(0,s.r.oil-fordLampOilReserve());
+const brazierBurning=()=>defL('brazier')&&s.on.brazier!==false&&brazierFuel()>0;
+function thrMul(){const br=brazierBurning()?1-0.2*defL('brazier'):1;return(fac('silent')>=50?0.85:1)*br*(s.f.won?0.8:1)*((s.b.hearth||0)>=5?0.9:1)*(s.h.lvl<6?1:1.5)}
+function mlaAdd(v){if(!thrOn()||s.cb||s.raid)return;const k=v*(s.h.lvl<6?1:1.5);s.threat=Math.min(100,(s.threat||0)+v*thrMul()*(wHas('mla')?.85:1));if(brazierBurning())s.r.oil-=Math.min(brazierFuel(),0.8*k*defL('brazier'))}
 const away=()=>Date.now()-(s.lastAct||0)>120000||(typeof document!=='undefined'&&!!document.hidden);
 const raidGap=()=>(s.h.lvl<6?480+Math.random()*300:300+Math.random()*200)*1000;
 function raidCheck(){if(away())return;
