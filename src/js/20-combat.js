@@ -20,7 +20,7 @@ function los(c,x0,y0,x1,y1){if(!inBounds(c,x0,y0)||!inBounds(c,x1,y1))return fal
 function cover(c,dx,dy,ax,ay){if(dist(dx,dy,ax,ay)<=1)return 0;const sx=Math.sign(ax-dx),sy=Math.sign(ay-dy);let v=0;
   const k=(x,y)=>{const t=arenaTileTraits(tileAt(c,x,y));v=Math.max(v,t.cover,arenaObjectCover(unitAt(c,x,y)))};
   if(sx)k(dx+sx,dy);if(sy)k(dx,dy+sy);if(sx&&sy)k(dx+sx,dy+sy);return v}
-const arenaStepCost=(c,mode,self,x,y)=>(mode==='fly'||mode==='swim'?1:arenaTileTraits(tileAt(c,x,y)).walkCost)+arenaWindCost(c,mode,x,y)+(self&&c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
+const arenaStepCost=(c,mode,self,x,y)=>(mode==='fly'||mode==='swim'?1:arenaTileTraits(tileAt(c,x,y)).walkCost)+arenaWindCost(c,mode,x,y)+(self&&!c.gen&&c.fire&&c.fire.some(f=>f.x===x&&f.y===y)?3:0);
 function costMap(c,sx,sy,mode,self){
   const {w,h}=gridSize(c),D=Array.from({length:h},()=>Array(w).fill(Infinity));
   if(!inBounds(c,sx,sy))return D;

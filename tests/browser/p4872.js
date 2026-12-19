@@ -528,6 +528,30 @@ module.exports=async function arenas(page,assert){
     assert(await p.locator('.wind-active').count()===0,'390: дія протягу III закінчується');
     await p.close();
   }
+  // .4: ворог бачить вогонь, обходить його за тими самими ОД, що в прогнозі.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'wrecks',rank:2,enc:ENC.t_wrecks2,seed:123,comp:'wrecks_deck'});
+      startFight('t_wrecks2','T:wrecks:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const u=c.u.find(q=>q.t==='crabArm');c.u=[u];
+      c.map=['........','........','E.......','........','........'];
+      c.hx=4;c.hy=2;u.x=2;u.y=2;u.hid=0;c.sel=0;u.focus=0;u.intDirty=0;
+      u.int0={a:'a',hx:c.hx,hy:c.hy};c.seen=[c.hx,c.hy];
+      const [x,y]=foePlan(c,u,foeV(c),u.int0).end;c.fire=[{x,y,t:3}];
+      const plan=foeSimAll(c).get(u).plan;render();
+      return {danger:[x,y],end:plan.end,hp:u.hp};
+    });
+    assert(T.danger.join()!==T.end.join(),'390: прогноз обходить клітинку з вогнем');
+    await p.locator('.cb-primary [data-a="c_end"]').tap();
+    await p.waitForFunction(()=>s.cb?.round===1);
+    assert(await p.evaluate(({end,hp})=>s.cb.u[0].x===end[0]&&s.cb.u[0].y===end[1]&&s.cb.u[0].hp===hp,T),'390: виконано той самий безпечний маршрут без шкоди');
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});
