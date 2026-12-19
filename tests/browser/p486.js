@@ -3,11 +3,12 @@
    закриті під замком), спорядження/зняття, причина недоступності, значки й «Поглинання» в бою, reload, швидкий бій. */
 const fs=require('node:fs');
 const path=require('node:path');
+const hideToasts=require('./hide-toasts.js');
 module.exports=async function artifacts(page,assert){
   for(const width of [360,390,1280]){
     const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch});
     await p.emulateMedia({reducedMotion:'reduce'});
-    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await hideToasts(p);
     const press=async loc=>{for(let n=0;;n++){try{await p.waitForFunction(()=>!dirty,null,{timeout:3000});await loc.waitFor({state:'visible',timeout:3000});await loc.scrollIntoViewIfNeeded({timeout:3000});
       if(touch)await loc.tap({timeout:3000});else{await loc.focus({timeout:3000});await p.keyboard.press('Enter')}break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
     const get=(a,i)=>p.locator(`[data-a="${a}"]${i===undefined?'':`[data-i="${i}"]`}`).first();
