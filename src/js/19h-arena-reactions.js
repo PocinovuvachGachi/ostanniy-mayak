@@ -46,6 +46,17 @@ function arenaModPlan(c){
   return p&&p.zone===g.zone&&p.rank===g.rank?p.ids:ARENA_NO_MODS;
 }
 const arenaModHas=(c,id)=>arenaModPlan(c).includes(id);
+const arenaLessonId='arenaWarnings';
+function arenaAnnounce(c,e){
+  (c.reactions??=[]).push(e);
+  if(c!==s.cb||!c.gen||s.tutSeen?.[arenaLessonId])return;
+  tutRemember(arenaLessonId);
+  c.arenaLesson={kind:e.kind,x:e.x,y:e.y,due:e.due};
+}
+function arenaLessonVisible(c){
+  const L=c.arenaLesson;
+  return !!L&&!c.over&&!!c.reactions?.some(e=>e.kind===L.kind&&e.x===L.x&&e.y===L.y&&e.due===L.due);
+}
 const ARENA_PLANK_HIT=3;
 const arenaOilHold=c=>arenaModHas(c,'oil');
 const ARENA_REACTION_STEPS=[[0,-1],[-1,0],[1,0],[0,1]];
@@ -62,7 +73,7 @@ function arenaOilSpill(c,x,y){
   if(fire)Object.assign(fire,{oil:1,t:3});else c.fire.push({x,y,t:3,oil:1});
   const to=arenaOilNeighbor(c,x,y);
   if(!to)return;
-  (c.reactions??=[]).push({kind:'oilWood',x:to[0],y:to[1],sx:x,sy:y,due:(c.round||0)+2});
+  arenaAnnounce(c,{kind:'oilWood',x:to[0],y:to[1],sx:x,sy:y,due:(c.round||0)+2});
   cbLog('Від олії димить сусідня дошка. Вона може зайнятися наприкінці наступного ходу.');
 }
 function arenaQuenchOil(c){
@@ -102,7 +113,7 @@ function arenaQueueTide(c){
     if(arenaTideSafe(c,x,y)&&!arenaReactionAt(c,x,y))list.push([x,y]);
   if(!list.length)return;
   const [x,y]=list[agHash(c.gen.seed,'arena-tide')%list.length];
-  (c.reactions??=[]).push({kind:'tide',x,y,due:2});
+  arenaAnnounce(c,{kind:'tide',x,y,due:2});
   cbLog('Приплив підступає. Позначену клітинку заллє наприкінці цього ходу.');
 }
 const arenaFogCorridor=c=>arenaModHas(c,'fog');
@@ -122,7 +133,7 @@ function arenaQueueFog(c){
     if(arenaFogSpot(c,x,y)&&!arenaReactionAt(c,x,y))spots.push([x,y]);
   if(!spots.length)return;
   const [x,y]=spots[agHash(c.gen.seed,'arena-fog')%spots.length];
-  (c.reactions??=[]).push({kind:'fogRise',x,y,due:3});
+  arenaAnnounce(c,{kind:'fogRise',x,y,due:3});
   cbLog('Туман насувається. Наприкінці цього ходу він перекриє огляд крізь позначену клітинку.');
 }
 const arenaWindShoal=c=>arenaModHas(c,'wind');
@@ -138,7 +149,7 @@ function arenaQueueWind(c){
   if(!pairs.length&&c.gen.rank===3)for(const cell of arenaWeatherSpots(c,arenaWindSpot))pairs.push([cell]);
   if(!pairs.length)return;
   const pair=pairs[agHash(c.gen.seed,'arena-wind')%pairs.length];
-  for(const [x,y] of pair)(c.reactions??=[]).push({kind:'windRise',x,y,due:2});
+  for(const [x,y] of pair)arenaAnnounce(c,{kind:'windRise',x,y,due:2});
   cbLog((c.gen.zone==='stash'?'Насувається протяг.':'Насувається порив.')+' Позначена ділянка коштуватиме на 1 ОД більше після цього ходу.');
 }
 const ARENA_CARGO_HIT=3;
@@ -152,7 +163,7 @@ function arenaQueueCargo(c){
   if(c.round!==2||!arenaCargoHull(c))return;
   const u=c.u.find(u=>u.t==='arenaCargo'&&u.hp>0);
   if(!u)return;
-  (c.reactions??=[]).push({kind:'cargo',x:u.x,y:u.y,due:3});
+  arenaAnnounce(c,{kind:'cargo',x:u.x,y:u.y,due:3});
   cbLog('Стропи тріщать. Відійди з позначеної зони або переріж їх, доки вантаж не впав сам.');
 }
 function arenaCancelCargo(c,u){
@@ -184,7 +195,7 @@ function arenaQueueMla(c){
     if(arenaMlaSpot(c,x,y))spots.push([x,y]);
   if(!spots.length)return;
   const [x,y]=spots[agHash(c.gen.seed,'arena-mla')%spots.length];
-  (c.reactions??=[]).push({kind:'mla',x,y,due:3});
+  arenaAnnounce(c,{kind:'mla',x,y,due:3});
   cbLog('Мла збирається біля землі. Наприкінці цього ходу вона вкриє позначену клітинку.');
 }
 function arenaMlaPulse(c,x,y){
@@ -222,7 +233,7 @@ function arenaValidateReactions(c){
 }
 function arenaCrackPlank(c,x,y){
   if(!arenaModHas(c,'plank')||tileAt(c,x,y)!=='p'||arenaReactionAt(c,x,y))return;
-  (c.reactions??=[]).push({kind:'plank',x,y,due:(c.round||0)+2});
+  arenaAnnounce(c,{kind:'plank',x,y,due:(c.round||0)+2});
   cbLog('Дошки тріснули. Настил проламається наприкінці наступного ходу.');
 }
 function arenaResolveReactions(c){
@@ -271,7 +282,10 @@ function arenaResolveReactions(c){
     if(u&&!isObj(u)&&!EN[u.t].fly){
       u.hp-=ARENA_PLANK_HIT;
       fxP({t:'txt',x,y,v:'−'+ARENA_PLANK_HIT,k:'hit'},80,u);
-      if(!u.hid)cbLog(E(EN[u.t].n)+': −'+ARENA_PLANK_HIT+' здоров’я від уламків.');
+      if(!u.hid){
+        cbLog(E(EN[u.t].n)+': −'+ARENA_PLANK_HIT+' здоров’я від уламків.');
+        if(!EN[u.t].ally&&!EN[u.t].struct)chronTactic('plank');
+      }
       if(u.hp<=0)kill(u);
     }
     if(c.hx===x&&c.hy===y){

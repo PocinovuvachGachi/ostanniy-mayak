@@ -298,16 +298,37 @@ function explode(u){const c=s.cb,d=10*(s.h.ft.fire?2:1);cbLog('Бочка з о�
 function inReach(u){const c=s.cb,d=dist(c.hx,c.hy,u.x,u.y);return d<=1||(d<=reach()&&los(c,c.hx,c.hy,u.x,u.y))}
 // Талант «Кровопускання»: звичайні удари ріжучою зброєю (короткий і довгий клинок, сокира) пускають кров. Кровотечі не складаються.
 function bleedOn(u){const w=meleeW(),F=IT[w]?.fam;if(s.h.ft.bleed&&['short','long','chop'].includes(F)&&!isObj(u)&&u.hp>0)bleedSet(u,3,F==='short'&&wF(w)>=1?4:2)}
+const combatNoTarget='Обери видиму ціль на полі.';
+const combatNoFocus='Бракує фокусу. Обери меншу витрату або зосередься.';
+const combatNeedAP=(c,n)=>'Потрібно '+n+' ОД, залишилося '+c.ap+'.';
+function meleeBlock(c,u,cost,spend=focusMode(c),any=false){
+  if(!meleeActive())return 'Візьми в руки ближню зброю або звільни руки. Зміна коштує '+swAP()+' ОД.';
+  if(!validTarget(u))return combatNoTarget;
+  if(!any&&!inReach(u))return dist(c.hx,c.hy,u.x,u.y)>reach()?'Підійди ближче: дальність удару '+reach()+'.':'Шлях до цілі перекрито.';
+  if(c.ap<cost)return combatNeedAP(c,cost);
+  return spend>focusValue(c)?combatNoFocus:'';
+}
+function shotBlock(c,u,cost,extra=0){
+  if(!rangedW())return 'Візьми в руки дальню зброю. Зміна коштує '+swAP()+' ОД.';
+  if(!validTarget(u))return combatNoTarget;
+  const d=dist(c.hx,c.hy,u.x,u.y);
+  if(d<=1)return 'Ціль упритул. Відійди щонайменше на одну клітинку.';
+  if(d>rngOf()+extra)return 'Ціль задалеко: дальність '+(rngOf()+extra)+'.';
+  if(!canShoot(u,extra))return 'Перекрито лінію пострілу. Зміни позицію.';
+  if(c.ap<cost)return combatNeedAP(c,cost);
+  return !focusEnough(c)?combatNoFocus:'';
+}
 // Ближній удар активною зброєю. heavy — потужний удар; free — ОД уже списано (прийом); o.any — не перевіряти дальність (випад);
 // o.pen — штраф влучності; o.brk — удар збиває зосередження (потужний чи вольовий); решта o — у dmgTo.
 function heroMelee(u,heavy,free,mult=heavy?1.8:1,spend=focusMode(s.cb),pierce=0,o={}){
   const c=s.cb,cost=meleeCost(heavy,free);
-  if(!meleeActive()||!validTarget(u)||c.ap<cost||(!o.any&&!inReach(u))||spend>focusValue(c))return false;
+  if(meleeBlock(c,u,cost,spend,!!o.any))return false;
   c.ap-=cost;
   fxP({t:'bump',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},110,u);
   if(!attackRoll(c,meleeCh(u,(heavy?10:0)+(o.pen||0),spend),spend)){delete u.markTurns;cbLog('Промах.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120,u);return false}
   if(heavy)arenaCrackPlank(c,u.x,u.y);
-  const w=meleeW(),base=wDmg();c.heavyNow=heavy;dmgTo(u,base,mult,weapPierce(w)+pierce,'m',o);c.heavyNow=0;delete u.markTurns;if(heavy||o.brk)focusAdd(u,-FOCUS.heavyLoss);if(!o.noBleed)bleedOn(u);
+  const cargo=u.t==='arenaCargo'&&arenaReactionAt(c,u.x,u.y)?.kind==='cargo';
+  const w=meleeW(),base=wDmg();c.heavyNow=heavy;dmgTo(u,base,mult,weapPierce(w)+pierce,'m',o);c.heavyNow=0;if(cargo&&u.hp<=0)chronTactic('cargo');delete u.markTurns;if(heavy||o.brk)focusAdd(u,-FOCUS.heavyLoss);if(!o.noBleed)bleedOn(u);
   if(EN[u.t].thorns){const x=EN[u.t].thorns;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},60);cbLog(`Голки впиваються в руку: −${x} здоров’я.`)}
   const F=IT[w]?.fam;
   if(F==='blunt'&&wF(w)>=2){c.oarN=(c.oarN||0)+1;if(c.oarN%3===0&&u.hp>0&&!isObj(u)){stunUnit(u);cbLog(`Підсік: ${E(EN[u.t].n)} оглушений.`)}}
@@ -315,7 +336,7 @@ function heroMelee(u,heavy,free,mult=heavy?1.8:1,spend=focusMode(s.cb),pierce=0,
   if(F==='chop'&&wF(w)>=2&&!o.noSplash){const v=c.u.find(x=>x!==u&&x.hp>0&&!isObj(x)&&dist(x.x,x.y,c.hx,c.hy)<=1);if(v){cbLog('Широкий замах зачіпає ще одного!');dmgTo(v,Math.ceil(base/2),1,weapPierce(w),'m',{noXP:1})}}
   return true}
 // Постріл активною дальньою зброєю. o.cost/o.bonus/o.mult — прийоми; o.far — далекий постріл (+2 дальності, без штрафу відстані).
-function heroShoot(u,o={}){const c=s.cb,cost=o.cost||shotAP(),ext=o.far?2:0;if(!validTarget(u)||c.ap<cost||!canShoot(u,ext)||!focusEnough(c))return false;c.ap-=cost;const w=rangedW(),F=IT[w].fam;
+function heroShoot(u,o={}){const c=s.cb,cost=o.cost||shotAP(),ext=o.far?2:0;if(shotBlock(c,u,cost,ext))return false;c.ap-=cost;const w=rangedW(),F=IT[w].fam;
   fxP({t:'shot',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},170,u);
   if(!attackRoll(c,shotCh(u,o.bonus||0,focusMode(c),!!o.far),focusMode(c))){delete u.markTurns;cbLog('Постріл мимо.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120,u);return false}
   const pr=weapPierce(w)+(F==='mech'&&wmLv(w)>=5?2:0)+(F==='mech'&&wF(w)>=1?1:0);dmgTo(u,rangedDmg()+(s.h.ft.sniper&&dist(c.hx,c.hy,u.x,u.y)>=5?5:0),o.mult||1,pr,'r');delete u.markTurns;
@@ -403,17 +424,47 @@ const SHOT_AB=['aimed','pin','qshot','f_qs','f_knock','f_far'];
 // Пряма лінія 2–3 клітинки без скель, укриттів та істот між героєм і ціллю.
 function lineClear(c,u){const dx=u.x-c.hx,dy=u.y-c.hy,d=dist(c.hx,c.hy,u.x,u.y);if(d<2||d>3||dx&&dy&&Math.abs(dx)!==Math.abs(dy))return false;
   for(let i=1;i<d;i++){const x=c.hx+sgn(dx)*i,y=c.hy+sgn(dy)*i;if(solid(tileAt(c,x,y))||unitAt(c,x,y))return false}return true}
-function abOk(id,u){const c=s.cb,A=ABL[id];if(!A||!abList().includes(id)||c.ap<A.ap||(c.cds[id]||0)>0||focusedAb(id)&&!focusEnough(c))return false;
-  if(MELEE_AB.includes(id)&&!meleeActive()||SHOT_AB.includes(id)&&!rangedW())return false;
-  if(id==='s_cover')return !c.cover;
-  if(id==='shiftCover')return movableCover(c).length>0;
-  if(A.tgt==='cell')return true;if(A.tgt==='none')return id==='vanish'?!c.hidden:id!=='whirl'||alive(c).some(v=>!v.hid&&dist(v.x,v.y,c.hx,c.hy)<=1);
-  if(A.tgt==='object')return !!u&&isObj(u)&&!u.hid&&u.hp>0&&!u.reinforced&&arenaObjectDef(u)?.brace!==false&&arenaObjectCover(u)<25&&dist(c.hx,c.hy,u.x,u.y)===1;
-  if(!validTarget(u)||isObj(u))return false;const d=dist(c.hx,c.hy,u.x,u.y);
-  if(id==='lightPush')return !!shoveSquare(c,u);
-  if(A.tgt==='adj')return d<=1;if(A.tgt==='reach')return inReach(u);if(A.tgt==='line3')return lineClear(c,u);if(A.tgt==='far')return canShoot(u,2);if(A.tgt==='ray4')return d>1&&d<=4&&los(c,c.hx,c.hy,u.x,u.y);
-  if(A.tgt==='d2'){if(d!==2)return false;const mx=c.hx+sgn(u.x-c.hx),my=c.hy+sgn(u.y-c.hy);return canStand(c,mx,my,'walk')&&!unitAt(c,mx,my)}
-  if(A.tgt==='shot')return canShoot(u);if(A.tgt==='los')return los(c,c.hx,c.hy,u.x,u.y);return false}
+function abBlock(id,u){
+  const c=s.cb,A=ABL[id];
+  if(!A)return 'Цей прийом ще недоступний.';
+  if(MELEE_AB.includes(id)&&!meleeActive())return 'Потрібна ближня зброя в руках. Зміна коштує '+swAP()+' ОД.';
+  if(SHOT_AB.includes(id)&&!rangedW())return 'Потрібна дальня зброя в руках. Зміна коштує '+swAP()+' ОД.';
+  if(!abList().includes(id))return 'Цей прийом ще недоступний.';
+  const cd=c.cds[id]||0;
+  if(cd>0)return cd>=99?'Уже використано в цьому бою.':'Перезарядка: ще '+cd+' х.';
+  if(c.ap<A.ap)return combatNeedAP(c,A.ap);
+  if(focusedAb(id)&&!focusEnough(c))return combatNoFocus;
+  if(id==='s_cover')return c.cover?'Ти вже прикриваєшся щитом.':'';
+  if(id==='shiftCover')return movableCover(c).length?'':'Поруч немає незакріпленого предмета, який можна пересунути.';
+  if(A.tgt==='cell')return '';
+  if(A.tgt==='none')return id==='vanish'&&c.hidden?'Ти вже в тіні.':id==='whirl'&&!alive(c).some(v=>!v.hid&&dist(v.x,v.y,c.hx,c.hy)<=1)?'Поруч немає видимих ворогів.':'';
+  if(A.tgt==='object'){
+    if(!u||!isObj(u)||u.hid||u.hp<=0)return 'Обери видимий предмет на полі.';
+    if(u.reinforced||arenaObjectCover(u)>=25)return 'Цей предмет уже міцний.';
+    if(arenaObjectDef(u)?.brace===false)return 'Цей предмет не можна закріпити.';
+    return dist(c.hx,c.hy,u.x,u.y)!==1?'Стань поруч із предметом.':'';
+  }
+  if(!validTarget(u)||isObj(u))return combatNoTarget;
+  const d=dist(c.hx,c.hy,u.x,u.y);
+  if(id==='lightPush')return shoveSquare(c,u)?'':'Ціль не можна зсунути з цієї позиції.';
+  if(A.tgt==='adj')return d<=1?'':'Стань поруч із ціллю.';
+  if(A.tgt==='reach')return inReach(u)?'':d>reach()?'Підійди ближче до цілі.':'Шлях до цілі перекрито.';
+  if(A.tgt==='line3')return lineClear(c,u)?'':'Потрібна вільна пряма на 2–3 клітинки.';
+  if(A.tgt==='far'||A.tgt==='shot'){
+    const extra=A.tgt==='far'?2:0;
+    return canShoot(u,extra)?'':d<=1?'Відійди від цілі.':d>rngOf()+extra?'Ціль за межами дальності '+(rngOf()+extra)+'.':'Перекрито лінію пострілу.';
+  }
+  if(A.tgt==='ray4')return d<=1||d>4?'Потрібна ціль за 2–4 клітинки.':los(c,c.hx,c.hy,u.x,u.y)?'':'Перекрито огляд.';
+  if(A.tgt==='d2'){
+    if(d!==2)return 'Ціль має бути рівно за дві клітинки.';
+    const mx=c.hx+sgn(u.x-c.hx),my=c.hy+sgn(u.y-c.hy);
+    return canStand(c,mx,my,'walk')&&!unitAt(c,mx,my)?'':'Для випаду потрібна вільна клітинка перед тобою.';
+  }
+  if(A.tgt==='los')return los(c,c.hx,c.hy,u.x,u.y)?'':'Перекрито огляд.';
+  return 'Зараз цей прийом недоступний.';
+}
+const abOk=(id,u)=>!abBlock(id,u);
+const abWhy=abBlock;
 function cellOk(id,x,y,rollMap){const c=s.cb;if(!inBounds(c,x,y))return false;if(id==='breakCover')return dist(c.hx,c.hy,x,y)===1&&(tileAt(c,x,y)==='+'||arenaObjectDef(unitAt(c,x,y))?.breakable===true);if(id==='rigTrap')return dist(c.hx,c.hy,x,y)===1&&tileAt(c,x,y)==='+'&&!unitAt(c,x,y)&&!c.traps.some(t=>t.x===x&&t.y===y);if(!canStand(c,x,y,'walk')||unitAt(c,x,y)||(x===c.hx&&y===c.hy))return false;
   if(id==='shiftCover')return movableCover(c).some(u=>coverDestination(c,u,x,y));
   if(id==='vault')return canVault(c,x,y);
@@ -478,7 +529,18 @@ function useCellAb(id,x,y){const c=s.cb,A=ABL[id];if(!abOk(id,null)||!cellOk(id,
 const hideCh=()=>{const c=s.cb;const seen=alive(c).filter(u=>!u.hid&&dist(u.x,u.y,c.hx,c.hy)<=5&&los(c,u.x,u.y,c.hx,c.hy)).length;return clamp(35+10*st('stealth')-15*seen,5,95)};
 const scareOk=u=>{const c=s.cb;return!!u&&HUMAN[u.t]&&!EN[u.t].boss&&!u.scared&&u.hp>0&&u.hp<u.max*(s.h.ft.dread?0.6:0.4)&&dist(c.hx,c.hy,u.x,u.y)<=3};
 const scareCh=()=>clamp(25+10*st('speech')+(s.h.ft.dread?25:0),5,95);
+const combatInspectCell=c=>Array.isArray(c.inspect)&&c.inspect.length===2&&inBounds(c,...c.inspect)?c.inspect:null;
 function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(a==='c_cell'&&(typeof i!=='string'||!/^\d+,\d+$/.test(i)||!inBounds(c,...i.split(',').map(Number))))return;
+  if(a==='c_arenaLesson'){delete c.arenaLesson;dirty=1;return}
+  if(a==='c_inspect'){
+    if(combatInspectCell(c))delete c.inspect;
+    else if(!c.eAnim||Date.now()>=fxBusy)c.inspect=[c.hx,c.hy];
+    dirty=1;return;
+  }
+  if(combatInspectCell(c)){
+    if(a==='c_cell'){c.inspect=i.split(',').map(Number);dirty=1}
+    return;
+  }
   if(c.eAnim){if(Date.now()<fxBusy)return;c.eAnim=0}c.fx=[];c.fxt=0;c.tok=(c.tok||0)+1;
   if(a==='c_cell'){const[x,y]=i.split(',').map(Number);
     if(c.mode){if(cellOk(c.mode,x,y))useCellAb(c.mode,x,y);else c.mode=''}

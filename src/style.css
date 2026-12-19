@@ -1475,3 +1475,11 @@ button.nw[data-q="opt"]::after{display:none}
 .grid .oil-warning{outline:2px dotted #ffb45e;outline-offset:-2px}
 .grid .plank-warning{outline:2px dashed #ffb45e;outline-offset:-2px}
 .grid .plank-mark{position:absolute;right:2px;top:1px;z-index:5;border-radius:3px;padding:0 3px;background:#29201a;color:#ffd288;font-size:12px;line-height:14px;font-weight:800;pointer-events:none}
+
+.cb-inspect-tool{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.35rem}
+.cb-inspect-tool small{color:var(--muted,#acbbbf)}
+.cb-inspection{padding:.5rem .65rem;margin:.45rem 0;border:1px solid #81bac4;background:#102628;border-radius:.4rem;overflow-wrap:anywhere}
+.grid .inspected{outline:2px solid #bcecf1;outline-offset:-2px}
+
+.cb-arena-lesson{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.45rem 0;padding:.45rem .6rem;border-left:3px solid #e2bb79;background:#20262a}
+.cb-arena-lesson p{margin:0;flex:1 1 14rem}

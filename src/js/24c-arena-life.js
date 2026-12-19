@@ -44,13 +44,27 @@ const ARENA_LOOK_R=2;// робоче правило: геометрія на 2 �
 function terrCanLook(id,z){const T=TERR[id];return !!T&&!terrWhy(id,z)&&!s.cb&&!s.raid&&localCanAct()&&terrHere(T.sc)}
 function terrLook(arg){const[id,zs]=String(arg).split(':'),z=+zs;if(terrLookSel===id+':'+z){terrLookSel='';dirty=1;return}
   if(!TERR[id]||![1,2,3].includes(z)||!terrCanLook(id,z))return;if(!terrLay(id,z,true))return;terrLookSel=id+':'+z;dirty=1}
-// Картинка будується лише з відомих клітинок: позиції ворогів, далекі клітинки та їхні типи не потрапляють ні в DOM, ні в пікселі.
-function arenaLookBuf(L){const m=L.map,H=m.length,W=m[0].length,C=6,b=pbuf(W*C,H*C),[ex,ey]=L.meta.entry?[L.meta.entry.x,L.meta.entry.y]:[0,0],ind=AGEN_PROF[L.meta.zone]?.in;
-  const col={'.':ind?'X':'N','~':'R','#':ind?'W':'E','+':ind?'Y':'G','E':'u'};
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const known=Math.max(Math.abs(x-ex),Math.abs(y-ey))<=ARENA_LOOK_R,t=known?m[y][x]:'';
-    for(let j=0;j<C;j++)for(let i=0;i<C;i++){let c=known?col[t]:((x*C+i+y*C+j)%5===0?'2':'1');if(known&&(i===0||j===0))c=arDk(c);pset(b,x*C+i,y*C+j,c)}}
-  const[hx,hy]=L.h;prect(b,hx*C+2,hy*C+2,2,2,'g');
+// Єдина видима проєкція для тексту, пікселів і кешу. Об’єкти, вороги та події бою сюди не входять.
+function arenaLookView(L){const {x:ex,y:ey}=L.meta.entry||{x:0,y:0};
+  return{map:L.map.map((row,y)=>Array.from(row,(t,x)=>Math.max(Math.abs(x-ex),Math.abs(y-ey))<=ARENA_LOOK_R?t:'?').join('')),
+    hero:L.h,ind:!!AGEN_PROF[L.meta.zone]?.in}}
+function arenaLookText(V){const tiles=new Set(V.map.join('')),parts=[];
+  if(tiles.has('.'))parts.push(V.ind?'суха підлога':'суха ділянка');
+  if(tiles.has('~'))parts.push('вода');
+  if(tiles.has('v'))parts.push('слизькі водорості');
+  if(tiles.has('p'))parts.push('старий настил');
+  if(tiles.has('m'))parts.push('низька Мла');
+  if(tiles.has('#'))parts.push(V.ind?'стіна':'скеля');
+  if(tiles.has('+'))parts.push('низьке укриття');
+  return(parts.length?'Біля входу: '+parts.join(', ')+'. ':'')+'Далі не видно.'}
+function arenaLookBuf(V){const {map:m,ind,hero:[hx,hy]}=V,H=m.length,W=m[0].length,C=6,b=pbuf(W*C,H*C);
+  const col={'.':ind?'X':'N','~':'R','#':ind?'W':'E','+':ind?'Y':'G','E':'u',v:'l',p:'d',m:'p'};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=m[y][x],known=t!=='?';
+    for(let j=0;j<C;j++)for(let i=0;i<C;i++){let c=known?(col[t]||col['.']):((x*C+i+y*C+j)%5===0?'2':'1');
+      if(known&&(i===0||j===0))c=arDk(c);pset(b,x*C+i,y*C+j,c)}}
+  if(m[hy]?.[hx]&&m[hy][hx]!=='?')prect(b,hx*C+2,hy*C+2,2,2,'g');
   for(let x=0;x<W*C;x++){pset(b,x,0,'x');pset(b,x,H*C-1,'x')}for(let y=0;y<H*C;y++){pset(b,0,y,'x');pset(b,W*C-1,y,'x')}return b}
-function terrLookHTML(id,z){const L=terrLay(id,z,false);if(!L)return'';const{w,h}=L.meta,k='alk:'+agHash(L.map.join('/'),L.h,ARENA_LOOK_R);
+function terrLookHTML(id,z){const L=terrLay(id,z,false);if(!L)return'';
+  const V=arenaLookView(L),h=V.map.length,w=V.map[0].length,k='alk:'+JSON.stringify(V);
   const wide=w>=13?'Простора ділянка':'Невелика ділянка';
-  return`<figure class="terr-look"><img src="${pxURL(k,()=>arenaLookBuf(L))}" alt="${wide}. Видно лише місце біля входу, далі — невідомо." style="aspect-ratio:${w}/${h};max-width:${w*18}px"><figcaption class="m">${wide}. Біля входу видно кілька кроків, далі все ховається з очей.</figcaption></figure>`}
+  return`<figure class="terr-look"><img src="${pxURL(k,()=>arenaLookBuf(V))}" alt="Схема місцевості біля входу" style="aspect-ratio:${w}/${h};max-width:${w*18}px"><figcaption class="m">${wide}. ${arenaLookText(V)}</figcaption></figure>`}

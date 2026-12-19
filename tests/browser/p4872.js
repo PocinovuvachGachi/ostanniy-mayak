@@ -314,6 +314,7 @@ module.exports=async function arenas(page,assert){
       assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='r'&&!arenaReactionAt(s.cb,x,y),T),'390: після відліку настил проламався рівно раз');
       await p.reload();
       assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='r',T),'390: проламаний настил збережено');
+      assert(await p.evaluate(()=>s.mom.filter(m=>m.ref==='tac:plank').length===1&&rChron().includes('Удар по нестійкому настилу')),'390: підтверджена комбінація є в літописі після reload');
     }
     await p.close();
   }
@@ -552,6 +553,87 @@ module.exports=async function arenas(page,assert){
     assert(await p.evaluate(({end,hp})=>s.cb.u[0].x===end[0]&&s.cb.u[0].y===end[1]&&s.cb.u[0].hp===hp,T),'390: виконано той самий безпечний маршрут без шкоди');
     await p.close();
   }
+  // .5: огляд відділений від вибору цілі, руху та використання прийому.
+  for(const width of [360,390]){
+    const p=await page(width,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'stash',rank:2,enc:ENC.t_stash2,seed:123,comp:'stash_cargo'});
+      startFight('t_stash2','T:stash:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const b=c.u.find(u=>u.t==='arenaCrate'),u=c.u.find(u=>!isObj(u));
+      u.hid=1;render();
+      return {box:[b.x,b.y].join(','),boxName:EN[b.t].n,hidden:[u.x,u.y].join(','),name:EN[u.t].n,ap:c.ap,pos:[c.hx,c.hy].join(','),sel:c.sel};
+    });
+    const tool=p.locator('[data-a="c_inspect"]'),read=p.locator('.cb-inspection');
+    const cell=i=>p.locator('#arena-view [data-a="c_cell"][data-i="'+i+'"]');
+    await tool.tap();
+    await cell(T.box).tap();
+    assert((await read.innerText()).includes(T.boxName)&&await tool.getAttribute('aria-pressed')==='true',width+': видно опис ящика в режимі огляду');
+    await cell(T.box).tap();
+    assert(await p.evaluate(({ap,pos,sel})=>s.cb.ap===ap&&[s.cb.hx,s.cb.hy].join(',')===pos&&s.cb.sel===sel,T),width+': повторний дотик не атакував, не змінив ціль чи ОД');
+    await cell(T.hidden).focus();
+    await p.keyboard.press('Enter');
+    assert(!(await read.innerText()).includes(T.name)&&(await read.innerText()).includes('Видимий маршрут'),width+': оглянута клавіатурою клітинка без спойлера');
+    await p.reload();
+    assert(await tool.getAttribute('aria-pressed')==='true'&&!(await read.innerText()).includes(T.name),width+': безпечний огляд відновився після reload');
+    await tool.focus();await p.keyboard.press('Escape');
+    assert(await tool.getAttribute('aria-pressed')==='false'&&await read.count()===0,width+': Escape повертає звичне керування');
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+': немає горизонтального прокручування');
+    await p.close();
+  }
+  // .5: видима причина блокування збігається з дозволом виконати дію.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.eq.ranged='sling';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      startFight('t_pools1','T:pools:1');const c=s.cb;c.lesson='';s.dlg=[];
+      c.map=['........','........','E.......','........','........'];
+      c.hx=1;c.hy=2;c.ap=0;const u=c.u[0];u.x=2;u.y=2;u.hid=0;c.u=[u];c.sel=0;render();
+    });
+    const say=p.locator('.cb-reason'),hit=p.locator('[data-a="c_atk"]'),shot=p.locator('[data-a="c_shoot"]');
+    assert((await say.innerText()).includes('залишилося 0')&&await hit.getAttribute('aria-disabled')==='true'&&(await hit.getAttribute('aria-description')).includes('залишилося 0'),'390: точна причина браку ОД видно без наведення');
+    await hit.focus();await p.keyboard.press('Enter');
+    assert(await p.evaluate(()=>s.cb.ap===0&&!s.cb.fx.length),'390: заблокована дія не виконується з клавіатури');
+    await p.evaluate(()=>{s.hand='ranged';s.cb.ap=6;s.cb.u[0].x=3;arenaWrite(s.cb,2,2,'#');render()});
+    assert((await say.innerText()).includes('Перекрито лінію пострілу')&&await shot.getAttribute('aria-disabled')==='true','390: причина пострілу відповідає перешкоді');
+    await p.evaluate(()=>{arenaWrite(s.cb,2,2,'.');Math.random=()=>0;render()});
+    assert(await say.count()===0&&await shot.getAttribute('aria-disabled')===null,'390: при вільній лінії причина і блокування зникають');
+    await shot.tap();await p.waitForFunction(()=>s.cb?.ap<6);
+    await p.close();
+  }
+  // .5: один немодальний урок з'являється лише з першим прогнозом.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)if(k!=='arenaWarnings')tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'nets',rank:2,enc:ENC.t_nets2,seed:123,comp:'nets_shoal'});
+      startFight('t_nets2','T:nets:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;foePlanAll(s.cb);render();
+    });
+    const note=p.locator('.cb-arena-lesson'),end=p.locator('.cb-primary [data-a="c_end"]');
+    assert(await note.count()===0,'390: урок не розкриває прийдешнього вітру');
+    await end.tap();await p.waitForFunction(()=>s.cb?.round===1);
+    assert(await note.count()===1&&(await note.innerText()).includes('Огляд')&&await p.evaluate(()=>s.dlg.length===0),'390: немодальний урок показано разом з першим прогнозом');
+    await p.reload();assert(await note.count()===1,'390: активний урок відновлено');
+    await p.locator('[data-a="c_inspect"]').tap();
+    await note.locator('[data-a="c_arenaLesson"]').tap();
+    assert(await note.count()===0&&await p.locator('.cb-inspection').count()===1,'390: закриття уроку не припиняє огляд');
+    await p.reload();
+    assert(await note.count()===0&&await p.evaluate(()=>tutIds().includes('arenaWarnings')),'390: урок не повернувся й доступний у довіднику');
+    await p.locator('[data-a="c_inspect"]').tap();await end.tap();
+    await p.waitForFunction(()=>s.cb?.round===2);
+    assert(await p.locator('.wind-active').count()===2,'390: урок не завадив зіграти наступний хід');
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});
@@ -572,6 +654,9 @@ module.exports=async function arenas(page,assert){
     assert(await p.locator('.bpop .terr-look img').count()===1,'огляд показано '+tag);
     await p.waitForFunction(()=>{const i=document.querySelector('.terr-look img');return i&&i.complete&&i.naturalWidth>0},null,{timeout:3000});
     const L0=await p.evaluate(()=>JSON.stringify(terrS('pools').lay[2]));const L=JSON.parse(L0);
+    const caption=p.locator('.bpop .terr-look figcaption'),summary=await caption.textContent();
+    assert(summary.includes('Біля входу:')&&summary.includes('Далі не видно.'),'підпис окреслює межі огляду '+tag);
+    assert(await caption.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1}),'підпис не обрізано '+tag);
     // Кнопки не перекриваються, картка вміщується.
     const over=await p.evaluate(()=>{const a=document.querySelector('.bpop [data-a="terrLook"][data-i="pools:2"]').getBoundingClientRect(),b=document.querySelector('.bpop [data-a="terrGo"][data-i="pools:2"]').getBoundingClientRect();
       return a.right>b.left+1&&b.right>a.left+1&&a.bottom>b.top+1&&b.bottom>a.top+1});
@@ -594,7 +679,9 @@ module.exports=async function arenas(page,assert){
     await p.evaluate(()=>save());await p.reload();await p.waitForTimeout(400);
     assert(await p.evaluate(L0=>JSON.stringify(terrS('pools').lay[2])===L0,L0),'reload — та сама арена '+tag);
     await p.evaluate(()=>{s.dlg=[];s.tab='shore';popB='tz:pools';render()});
-    await press(p.locator('.bpop [data-a="terrGo"][data-i="pools:2"]'));
+    await press(look);
+    assert(await caption.textContent()===summary,'reload і повторний огляд: той самий підпис '+tag);
+    await press(go);
     const st=await p.evaluate(()=>({map:s.cb&&s.cb.map,h:s.cb&&[s.cb.hx,s.cb.hy],pos:s.cb&&s.cb.u.filter(u=>u.ai).map(u=>[u.x,u.y]),gen:s.cb&&s.cb.gen,cells:document.querySelectorAll('#arena-view button').length}));
     assert(JSON.stringify(st.map)===JSON.stringify(L.map)&&JSON.stringify(st.h)===JSON.stringify(L.h)&&JSON.stringify(st.pos)===JSON.stringify(L.positions),'старт = огляд '+tag);
     assert(st.cells===L.map.length*L.map[0].length&&st.gen&&st.gen.comp===L.meta.comp,'поле W×H і метадані в бою '+tag);
