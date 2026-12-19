@@ -1,0 +1,25 @@
+require('../harness')(`(()=>{
+let fails=0;
+const A=(ok,m)=>{if(!ok){fails++;console.log('FAIL',m)}};
+s=fresh();s.f.crab1=1;s.eq.weapon='oar';s.eq.ranged='sling';
+startFight('t_pools1','T:pools:1');
+const c=s.cb,u=c.u[0];
+c.map=['........','........','E.......','........','........'];
+c.hx=1;c.hy=2;u.x=2;u.y=2;u.hid=0;u.hp=100;c.u=[u];c.sel=0;c.ap=0;
+const hp=u.hp,m=meleeCost(false,false);
+A(meleeBlock(c,u,m).includes('залишилося 0')&&!heroMelee(u,false)&&u.hp===hp,'одна причина і реальне блокування ОД');
+c.ap=10;u.x=5;
+A(meleeBlock(c,u,m).includes('Підійди')&&!heroMelee(u,false)&&c.ap===10,'точна причина дальності');
+u.hid=1;A(meleeBlock(c,u,m)===combatNoTarget&&!heroMelee(u,false),'прихованість не видається');
+u.hid=0;s.hand='ranged';u.x=3;
+A(!shotBlock(c,u,shotAP()),'чистий постріл доступний');
+arenaWrite(c,2,2,'#');
+A(shotBlock(c,u,shotAP()).includes('лінію пострілу')&&!heroShoot(u)&&c.ap===10,'перешкода, а не дальність');
+arenaWrite(c,2,2,'.');u.x=2;
+A(shotBlock(c,u,shotAP()).includes('упритул')&&!heroShoot(u),'постріл упритул');
+s.hand='weapon';A(shotBlock(c,u,shotAP()).includes('дальню зброю'),'зміна активної руки');
+c.focus=0;c.focusSpend=5;
+A(meleeBlock(c,u,m)===combatNoFocus&&!heroMelee(u,false),'точна причина фокусу');
+A(!abOk('aimed',u)&&abBlock('aimed',u).includes('дальня зброя в руках'),'прийом і підказка користуються одним правилом');
+console.log('fails',fails);
+})()`);

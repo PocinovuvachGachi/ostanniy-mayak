@@ -11,11 +11,11 @@ Object.assign(ENC,{fortpier:{a:'fort',h:[1,3],e:[['scout',8,2],['scout',8,4],['s
   fortyard:{a:'fort',h:[1,3],e:[['brute',8,3],['harpooner',9,1],['medic',10,4],['barrel',6,2]]}});
 /* ріг: друге сурмління — підмога (не більше двох на бій) */
 function hornAct(c,u){u.horn=(u.horn||0)+1;if(u.horn<2){cbLog(`${E(EN[u.t].n)} сурмить у ріг! Ще раз — і прибіжить підмога.`);return}
-  if((c.reinf||0)>=2){cbLog(`${E(EN[u.t].n)} сурмить, але ніхто вже не біжить.`);return}c.reinf=(c.reinf||0)+1;u.horn=0;const q=freeNear(c,GW-1,u.y);if(!q){cbLog('Ріг лунає, та підмоги не видно.');return}
-  const v=foeSummon(c,mkUnit('scout',q[0],q[1],c.mult||1));c.u.push(v);fxP({t:'appear',x:v.x,y:v.y},140);cbLog(`На поклик рогу прибігає ${E(EN.scout.n)}!`)}
+  if((c.reinf||0)>=2){cbLog(`${E(EN[u.t].n)} сурмить, але ніхто вже не біжить.`);return}c.reinf=(c.reinf||0)+1;u.horn=0;const q=freeNear(c,c.map[0].length-1,u.y);if(!q){cbLog('Ріг лунає, та підмоги не видно.');return}
+  const v=foeSummon(c,mkUnit('scout',q[0],q[1],c.mult||1));c.u.push(v);fxP({t:'appear',x:v.x,y:v.y},140,v);cbLog(`На поклик рогу прибігає ${E(EN.scout.n)}!`)}
 /* Гнат на половині сил кличе своїх (раз) */
 function gnatPhase(c,u){if(u.t!=='gnat'||u.ph||u.hp>u.max/2)return;u.ph=1;cbLog(`${E(EN.gnat.n)} реве: «До мене, мовчуни!»`);
-  for(const[x,y]of[[GW-2,1],[GW-2,GH-2]]){const q=freeNear(c,x,y);if(!q)continue;const v=foeSummon(c,mkUnit('scout',q[0],q[1],c.mult||1));c.u.push(v);fxP({t:'appear',x:v.x,y:v.y},140)}}
+  for(const[x,y]of[[c.map[0].length-2,1],[c.map[0].length-2,c.map.length-2]]){const q=freeNear(c,x,y);if(!q)continue;const v=foeSummon(c,mkUnit('scout',q[0],q[1],c.mult||1));c.u.push(v);fxP({t:'appear',x:v.x,y:v.y},140,v)}}
 /* Зошит Остапа */
 Object.assign(PG,{
   6:'Мовчуни взяли не мене — вони взяли лінзу. Я розколов її на три частини, і тепер вони думають, що мене можна змусити її скласти. Хай думають. — О.',

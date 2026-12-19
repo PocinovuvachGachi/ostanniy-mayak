@@ -101,7 +101,8 @@ function toolSelect(id){
 }
 const toolOpen=id=>!!s.tools?.open?.[id];
 const panelTools=()=>Object.keys(XTOOLS).filter(id=>toolOpen(id)&&XTOOLS[id].where());
-const toolPanelShown=()=>!s.cb&&!s.raid&&panelTools().length>0;
+const visibleTools=()=>Object.keys(XTOOLS).filter(id=>XTOOLS[id].visible?.()||(toolOpen(id)&&XTOOLS[id].where()));
+const toolPanelShown=()=>!s.cb&&!s.raid&&visibleTools().length>0;
 function toolUnlock(id){if(!XTOOLS[id]||toolOpen(id))return false;s.tools.open[id]=1;dirty=1;return true}
 // Пряме покращення: найкраще наявне світло, яке ще не в руці. Слабше не пропонуємо.
 function betterLightOwned(){

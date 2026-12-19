@@ -80,7 +80,7 @@ const artiCoreAmount=(c,u)=>Math.max(0,Math.min(10,focusValue(u),focusMax(c)-foc
 function artiCoreWhy(c,u){if(!artiOn(c,'core'))return'Не споряджено.';if(!focusOpen())return'Фокус ще не відкрито.';if((c.round||0)<(c.arti.coreR||0))return`Перезарядка: ще ${c.arti.coreR-(c.round||0)} хід.`;
   if(c.ap<1)return'Потрібно 1 ОД.';if(!artiCoreTarget(c,u))return'Обери видимого ворога до 3 клітинок.';if(!artiCoreAmount(c,u))return focusValue(u)?'Твій фокус і так повний.':'У цілі немає фокусу.';return''}
 function artiCore(c){const u=selU();if(artiCoreWhy(c,u))return;const n=artiCoreAmount(c,u);c.ap-=1;c.arti.coreR=(c.round||0)+3;
-  focusAdd(u,-n);focusAdd(c,n);fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:1},150);cbLog(`Холодна грудка Мли тягне зосередження: ${E(EN[u.t].n)} −${n}, ти +${n}.`)}
+  focusAdd(u,-n);focusAdd(c,n);fxP({t:'shot',x0:u.x,y0:u.y,x1:c.hx,y1:c.hy,cold:1},150,u);cbLog(`Холодна грудка Мли тягне зосередження: ${E(EN[u.t].n)} −${n}, ти +${n}.`)}
 
 /* ---- піктограми (12×12, палітра PAL) ---- */
 Object.assign(ICO,{
@@ -108,6 +108,8 @@ function artiMountMade(){const a=artiW();a.mounts.inner=1;s.tutSeen=s.tutSeen||{
   if(typeof tutOffer==='function')tutOffer('artifacts');save()}
 // Р2 «Спадщина вартового»: Оглядова відбудована й Р1 завершено. Запис під рамою далекогляда — загадка — схованка в майстерні.
 const artiR2Ready=()=>!!arti().mounts.inner&&!!s.floors.gallery&&!s.raid;
+// Якщо рубіж не встиг відкритися відразу після Оглядової, не додаємо його до підготовки першої облоги.
+const artiR2Window=()=>!!s.f.siege1||!s.f.mlaNote&&(!Number.isFinite(s.f.galleryAt)||(s.play||0)-s.f.galleryAt<=180);
 const artiRecordReady=()=>artiR2Ready()&&!!arti().q.r2on&&!arti().q.record;
 const artiSearchOn=()=>!!arti().q.record&&!arti().mounts.keeper;
 const ARTI_RIDDLE='«Обойму я лишив не біля вогню й не біля світла. Там, де руки працюють, а очі не дивляться в море».';
@@ -129,7 +131,7 @@ const ARTI_TRIAL_N=3;
 function artiTick(){if(s.cb||s.raid||!s.f.zinovii||(s.tutPending||[]).includes('artifacts')||!novOptional())return;const a=arti();
   const step=(k,key,msg)=>{artiW().q[k]=1;novMark(key);say(msg,'world');dirty=1};
   if(artiR1Ready()&&!a.q.r1on)return step('r1on','arti:r1','Зиновій крутить у пальцях щось маленьке й поглядає в бік «Мартина», наче хоче щось розповісти.');
-  if(artiR2Ready()&&!a.q.r2on)return step('r2on','arti:r2','Вітер в оглядовій ворушить щось під рамою далекогляда.');
+  if(artiR2Ready()&&artiR2Window()&&!a.q.r2on)return step('r2on','arti:r2','Вітер в оглядовій ворушить щось під рамою далекогляда.');
   if(artiR3Ready()&&!a.q.r3on)return step('r3on','arti:r3','Зиновій розминає плечі біля вогнища: схоже, хоче щось показати.')}
 function artiTrialWhy(){if(!artiR3Ready()||!arti().q.wall)return'—';if(s.cb||s.dlg.length||!zinoviiCardContext()||!localCanAct())return'Зиновій чекає на тебе біля маяка.';return''}
 function artiTrialStart(){if(artiTrialWhy())return;const snap=drillSnap();startFight('drillWall','drill');const c=s.cb;if(!c)return;
@@ -178,12 +180,14 @@ function artiChestArt(){const b=pbuf(26,16);prect(b,1,5,24,10,'X');prect(b,1,5,2
 /* ---- інтерфейс ---- */
 const artiTip=id=>`<b>${ARTI[id].n}</b> · комірок: ${ARTI[id].cost}<br>${ARTI[id].d}<br><i>${ARTI[id].m}</i>`;
 // Герой → «Артефакти»: 7 комірок (закриті — під замком), місткість, споряджене й колекція лише зі знайденого.
+const artiPracticeHint=()=>arti().mounts.keeper&&!arti().heart&&!artiGuardMastered()
+  ?'<p class="m arti-practice">Попрактикуй захисну стійку в бою. Коли опануєш її краще, Зиновій запропонує тобі ще одну вправу.</p>':'';
 function artiHeroHTML(){const cap=artiCap(),eq=artiSane(),used=artiUsed(),why=artiWhy();
   let cells='',k=0;for(const id of eq)for(let j=0;j<ARTI[id].cost;j++,k++)cells+=`<div class="arti-cell on${j?' cont':''}" ${TA(artiTip(id))}>${j?'':pimg(icoURL(artiIco(id)),24,24,'',ARTI[id].n)}</div>`;
   for(;k<cap;k++)cells+=`<div class="arti-cell free"><span class="sr">Вільна комірка</span></div>`;
   for(;k<ARTI_SLOTS;k++)cells+=`<div class="arti-cell lock" aria-label="Закрита комірка"><span aria-hidden="true">▪</span></div>`;
   let h=`<section class="arti"><h2>Артефакти: ${used} з ${cap}${ih('Артефакти діють лише споряджені й лише в бою. Кожен займає свої комірки; сума не більша за кількість кріплень. Перевісити можна тільки в безпечному місці — у маяку чи серед своїх людей.')}</h2>`+
-    `<div class="arti-row" role="list" aria-label="Комірки артефактів">${cells}</div>${why?`<p class="m">${why}</p>`:''}<div class="arti-list">`;
+    `<div class="arti-row" role="list" aria-label="Комірки артефактів">${cells}</div>${why?`<p class="m">${why}</p>`:''}${artiPracticeHint()}<div class="arti-list">`;
   for(const id of artiOwned()){const on=eq.includes(id),w=on?artiWhy():artiEquipWhy(id);
     h+=`<div class="cell${on?' oncell':''}" ${TA(artiTip(id))}><div class="ic" aria-hidden="true">${pimg(icoURL(artiIco(id)),36,36)}</div><b>${ARTI[id].n}</b><span class="m">Комірок: ${ARTI[id].cost}. ${ARTI[id].m}</span>`+
       `<div class="act">${on?btn('Зняти','artiUnequip',id,{ok:!w}):btn('Спорядити','artiEquip',id,{ok:!w})}</div>${w&&!on&&w!==why?`<p class="m">${w}</p>`:''}</div>`}

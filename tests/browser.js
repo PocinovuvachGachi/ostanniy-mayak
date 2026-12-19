@@ -25,7 +25,7 @@ async function settlement(page) {
     A((await p.locator('#dlg h2').innerText())==='Жарина','повторне читання уроку');
     await p.close();
   }
-  
+
   // Зиновій у дворі й на кухні. На телефоні є також справжня touch-активація.
   for(const width of [390,1280]){
     const mobile=width===390,p=await page(width,900,{hasTouch:mobile});
@@ -646,40 +646,54 @@ async function settlement(page) {
       await p.close();
     }
   }
+}
+
+async function notices(page) {
+  const live=await page(390,844,{hasTouch:true});
+  await live.evaluate(()=>{s=fresh();s.r.ember=s.tot.ember=10;s.f.lk=1;
+    s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];s.dlg=[];render()});
+  await live.evaluate(()=>{say('Фонова подія за таймером','find');render()});
+  A(await live.locator('#toast .tst').count()===0,'таймер не спиняє гру плашкою');
+  await live.locator('#stage [data-a="look"]').tap();
+  A((await live.locator('#toast').innerText()).includes('Жарині потрібне паливо'),'реальний дотик дає плашку за огляд');
+  await live.close();
   // Сповіщення внизу (баг автора 01.12.2026, рев'ю #188): «✕» закриває лише натиснуте. Три випадки: події однієї дії;
   // точна колізія старого сейву (однакові час, тип і довжина); однаковий початок тексту за різного часу (колізія DOM-ключа);
-  // після reload і після злиття ×2 адресація не змінюється.
+  // після reload плашки не повертаються, злиття ×2 не змінює адресацію.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width<500});
     const prep=async(fn)=>{await p.evaluate(fn);await p.waitForTimeout(400);await p.evaluate(()=>{s.log=s.log.filter(x=>/подія|сповіщення|предмет/.test(x.m||''));lastToast=null;render()});await p.waitForTimeout(120)};
     const texts=async()=>(await p.locator('#toast .tst .ev-text').allInnerTexts()).sort();
     const close=async(txt)=>{await p.locator('#toast .tst',{hasText:txt}).locator('.tx').click();await p.waitForTimeout(150)};
     await prep(()=>{s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];render();
-      say('Перше сповіщення','info');say('Друге сповіщення','find');say('Третє сповіщення','story');render()});
+      withActionNotice(()=>{say('Перше сповіщення','info');say('Друге сповіщення','find');say('Третє сповіщення','story')});render()});
     A((await texts()).length===3,'три сповіщення однієї дії · '+width);
     await close('Друге сповіщення');let left=await texts();
     A(left.join('|')==='Перше сповіщення|Третє сповіщення','закрито лише натиснуте · '+width+' '+left.join(' / '));
     // Старий сейв: однакові час, тип і довжина; натискаємо саме другий запис.
     await prep(()=>{const t=Date.now();s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];
       s.log=[{m:'Друга подія',t:'find',at:t},{m:'Перша подія',t:'find',at:t}];delete s.logId;save();load();render()});
-    A((await texts()).join('|')==='Друга подія|Перша подія','старий сейв: обидві події видно · '+width);
-    await close('Друга подія');left=await texts();
+    A((await texts()).length===0,'старий сейв: жодний запис не спливає · '+width);
+    await p.evaluate(()=>act('tclose',String(s.log.find(x=>x.m==='Друга подія').id)));left=await texts();
     const st=await p.evaluate(()=>s.log.filter(x=>/подія/.test(x.m)).map(x=>x.m+':'+(x.cl?1:0)).join());
-    A(left.join('|')==='Перша подія'&&st==='Друга подія:1,Перша подія:0','старий сейв: закрито саме другу, перша лишилась · '+width+' '+left+' '+st);
+    A(left.length===0&&st==='Друга подія:1,Перша подія:0','старий сейв: закрито саме другу, перша лишилась · '+width+' '+left+' '+st);
     // Однаковий початок 24 символів, різний час — два окремі вузли з правильним текстом; reload; ×2.
     await prep(()=>{s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];render();
-      const t0=Date.now();say('Знайдено стародавній предмет А','find');const D=Date.now;Date.now=()=>D()+400;say('Знайдено стародавній предмет Б','find');Date.now=D;render()});
+      withActionNotice(()=>{say('Знайдено стародавній предмет А','find');const D=Date.now;Date.now=()=>D()+400;say('Знайдено стародавній предмет Б','find');Date.now=D});render()});
     A((await texts()).join('|')==='Знайдено стародавній предмет А|Знайдено стародавній предмет Б','однаковий початок тексту: два окремі сповіщення · '+width+' '+(await texts()).join('/'));
     await p.evaluate(()=>{save();load();lastToast=null;render()});await p.waitForTimeout(120);
-    await close('предмет Б');left=await texts();
-    A(left.join('|')==='Знайдено стародавній предмет А','після reload закрито саме «Б» · '+width+' '+left.join('/'));
-    await p.evaluate(()=>{say('Знайдено стародавній предмет В','find');say('Знайдено стародавній предмет В','find');render()});await p.waitForTimeout(120);
+    A((await texts()).length===0,'після reload плашки не повертаються · '+width);
+    await p.evaluate(()=>{withActionNotice(()=>{say('Знайдено стародавній предмет А','find');say('Знайдено стародавній предмет В','find');say('Знайдено стародавній предмет В','find')});render()});await p.waitForTimeout(120);
     A((await p.locator('#toast .tst',{hasText:'предмет В'}).count())===1&&(await p.locator('#toast .tst',{hasText:'предмет В'}).locator('.tcn').innerText())==='×2','повтор зливається в ×2 · '+width);
     await close('предмет В');left=await texts();A(left.join('|')==='Знайдено стародавній предмет А','злите сповіщення закривається, сусіднє лишається · '+width+' '+left.join('/'));
     // Те саме повідомлення пізніше (не злите, бо між ними інше) показується одним сповіщенням; «✕» не відкриває старішу копію.
-    await p.evaluate(()=>{say('Інша подія','info');say('Знайдено стародавній предмет А','find');render()});await p.waitForTimeout(120);
+    await p.evaluate(()=>{withActionNotice(()=>{say('Інша подія','info');say('Знайдено стародавній предмет А','find')});render()});await p.waitForTimeout(120);
     A((await texts()).filter(x=>/предмет А/.test(x)).length===1,'повторений текст — одне сповіщення · '+width);
     await close('предмет А');A(!(await texts()).some(x=>/предмет А/.test(x)),'закрите не повертається старішою копією · '+width+' '+(await texts()).join('/'));
+    await p.evaluate(()=>{startFight('hold','x');say('Фонова подія у бою','lvl');render()});
+    A((await texts()).length===0&&!await p.locator('#dlg .dlgbox').count(),'у бою немає сторонніх плашок чи вікон · '+width);
+    await p.evaluate(()=>{s.cb=null;s.dlg=[];render()});
+    A((await texts()).length===0,'після бою не відтворюється черга · '+width);
     await p.close();
   }
 }
@@ -861,10 +875,18 @@ async function exploration(page) {
         await p.touchscreen.tap(hx,hy);await p.waitForTimeout(250);
         A(await p.evaluate(()=>s.localZone==='hold'),'новий дотик у тому самому місці одразу після скасованого працює'+tag);
         await p.evaluate(()=>{act('zoneBack','hold');render()});await p.waitForTimeout(150);
-        // Стан «клік не прийшов»: поглинання від мертвого жесту ще чекає саме в цій точці.
-        await p.evaluate(([x,y])=>{XLP.skip={gen:XL.gen,x,y,t:Date.now(),any:true}},[hx,hy]);
-        await p.touchscreen.tap(hx,hy);await p.waitForTimeout(250);
-        A(await p.evaluate(()=>s.localZone==='hold'&&!XLP.skip),'якщо старий клік не прийшов, новий дотик у тій самій точці все одно працює'+tag);
+        // Стан «клік не прийшов»: беремо актуальну точку вже на палубі після перемальовування.
+        // Старий і новий ввід мають ті самі координати, навіть якщо попередній перехід зсунув сцену.
+        const entrance=p.locator('#stage [data-k="zone:enter:hold"]');
+        await entrance.scrollIntoViewIfNeeded();
+        const point=await entrance.evaluate(el=>{
+          const {left,top,width,height}=el.getBoundingClientRect();
+          return [Math.round(left+width/2),Math.round(top+height/2)];
+        });
+        await p.evaluate(([x,y])=>{XLP.skip={gen:XL.gen,x,y,t:Date.now(),any:true}},point);
+        await p.touchscreen.tap(...point);await p.waitForTimeout(250);
+        const reentered=await p.evaluate(()=>[s.localZone,!!XLP.skip]);
+        A(reentered[0]==='hold'&&!reentered[1],'якщо старий клік не прийшов, новий дотик у тій самій точці все одно працює'+tag+' '+reentered);
       }
       // pointercancel.
       await boot(p);{const [hx,hy]=await lightOn(150,70),before=await fp(p);await touch('touchStart',hx,hy);await touch('touchCancel');await p.waitForTimeout(200);
@@ -1129,11 +1151,11 @@ async function exploration(page) {
       await key(p.locator('#main [data-a="qSel"][data-i="main.light"]').or(p.locator('#main [data-a="qSel"][data-i="main.ember"]')).first());
       const det=p.locator('#main .qdet-a');
       A(await foc()==='q-det-h'&&await det.isVisible(),'Enter відкриває картку, фокус на назві'+tag);
-      A(await p.evaluate(()=>{const q=QBY[QJ.sel],d=document.querySelector('#main .qdet-a');return d.querySelector('.qtype').innerText.includes('Головний')&&d.querySelector('.qd').innerText===q.d()&&!!d.querySelector('.qh')&&d.querySelectorAll('.goals li').length>0}),'картка: тип, чинний опис, етапи й цілі'+tag);
+      A(await p.evaluate(()=>{const q=QBY[QJ.sel],d=document.querySelector('#main .qdet-a');return d.querySelector('.qtype').innerText.includes('Головне завдання')&&d.querySelector('.qd').innerText===q.d()&&!!d.querySelector('.qh')&&d.querySelectorAll('.goals li').length>0}),'картка: тип, чинний опис, етапи й цілі'+tag);
       A(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#main .qdet-a .qd')).fontSize)>=15),'опис у картці великим шрифтом'+tag);
       if(mobile){A(!await p.locator('#main .qlist').isVisible(),'на телефоні картка на всю ширину'+tag);
         await key(p.locator('#main [data-a="qBack"]'));
-        A(/^qr-main\./.test(await foc())&&await p.locator('#main .qlist').isVisible(),'«До квестів»: список і фокус на рядку'+tag)}
+        A(/^qr-main\./.test(await foc())&&await p.locator('#main .qlist').isVisible(),'«До завдань»: список і фокус на рядку'+tag)}
       // Квест без опису: картка не вигадує тексту.
       await hit(p.locator('#main [data-a="qSel"][data-i="task.crate"]'));
       A(!await p.locator('#main .qdet-a .qd').count()&&(await det.innerText()).includes('Доручення'),'доручення без опису — без вигаданого тексту'+tag);
@@ -1280,10 +1302,29 @@ async function exploration(page) {
       const path=await p.evaluate(()=>{const k=r=>r.join(''),D={'000':[]},Q=[[0,0,0]];while(Q.length){const r=Q.shift();for(let i=0;i<3;i++)for(const d of[1,-1]){const n=klStep(r,i,d);if(!(k(n) in D)){D[k(n)]=[...D[k(r)],i+':'+(d>0?'cw':'ccw')];Q.push(n)}}}return D['231']});
       for(const st of path)await hit(p.locator(`#main [data-a="klTurn"][data-i="${st}"]`));
       A(await rings()==='231'&&await p.evaluate(()=>!s.localProgress.hall.open),'кільця на хвилі, зірці й вогні — засувка чекає перевірки'+tag);
+      // Діагностика (рев'ю #224): журнал подій від натискання «Перевірити засувку» до перевірки. Пише лише в window.__klDiag,
+      // стану гри не змінює; при першому ж збої друкує знімок, щоб причину було видно без повторного прогону.
+      await p.evaluate(()=>{const L=window.__klDiag=[],t0=performance.now(),T=()=>Math.round(performance.now()-t0),
+        k=e=>!e||e===document.body?'body':e.dataset?.a?e.dataset.a+':'+(e.dataset.i||''):e.id||e.tagName;
+        const wrap=n=>{const f=window[n];window[n]=function(...a){L.push([T(),n,n==='act'?a.join(':'):'',k(document.activeElement),JN.focus||'',s.dlg.length]);return f.apply(this,a)}};
+        for(const n of ['render','jnRestore','act'])wrap(n);
+        for(const ev of ['focusin','focusout'])document.addEventListener(ev,e=>L.push([T(),ev,k(e.target),k(e.relatedTarget)]),true);
+        for(const ev of ['pointerdown','pointerup','pointercancel','touchstart','touchend','mousedown','click'])document.addEventListener(ev,e=>L.push([T(),ev,k(e.target.closest?.('[data-a]')||e.target)]),true)});
       await hit(p.locator('#main [data-a="klCheck"]'));
       A(await p.evaluate(()=>s.localProgress.hall.open===1&&s.mom.filter(m=>m.ref==='zone:keeper').length===1),'прохід відкрито, запис у літописі один'+tag);
       await calm();
-      A(!await p.locator('#main .kl').count()&&await onTop('zone:enter:keeper')==='ok'&&await foc()==='zoneEnter:keeper','механізм більше не керується; прохід у сцені, фокус на вході'+tag);
+      {const klN=await p.locator('#main .kl').count(),top=await onTop('zone:enter:keeper'),fc=await foc();
+        A(!klN,'механізм більше не керується (.kl: '+klN+')'+tag);
+        A(top==='ok','прохід у сцені, вхід не перекрито ('+top+')'+tag);
+        A(fc==='zoneEnter:keeper','фокус на вході ('+fc+')'+tag);
+        if(klN||top!=='ok'||fc!=='zoneEnter:keeper')console.log('DIAG kl-open'+tag,JSON.stringify(await p.evaluate(()=>{
+          const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();return[r.left,r.top,r.width,r.height].map(Math.round)},ae=document.activeElement;
+          return{loc:localCurrent(),tab:s.tab,popB,dlg:s.dlg.length,JNfocus:JN.focus,dirty,ptr,scroll:[scrollX,scrollY,innerWidth,innerHeight],
+            active:ae&&ae!==document.body?{a:ae.dataset?.a,i:ae.dataset?.i,id:ae.id,tag:ae.tagName,conn:ae.isConnected,vis:ae.offsetParent!==null,r:R(ae)}:'body',
+            toastHidden:getComputedStyle(document.getElementById('toast')).display==='none',
+            toasts:[...document.querySelectorAll('#toast .tst')].map(e=>({c:e.className,r:R(e)})),
+            enters:[...document.querySelectorAll('[data-a="zoneEnter"]')].map(e=>({i:e.dataset.i,k:e.dataset.k,in:e.closest('#stage')?'stage':e.closest('#main')?'main':'?',vis:e.offsetParent!==null,r:R(e)})),
+            log:window.__klDiag}})))}
       await hit(p.locator('#main [data-a="zoneEnter"][data-i="keeper"]'));
       A(await p.evaluate(()=>localCurrent()==='keeper'),'поріг за стіною'+tag);
       await hit(p.locator('#main [data-a="zoneAct"][data-i="keeper:door"]'));
@@ -1356,21 +1397,30 @@ async function exploration(page) {
       A(await p.evaluate(()=>xlActive()),'ручне світло в кімнаті'+tag);
       if(touch)await p.evaluate(()=>{xlMove(198,108);render()});
       else{
-        // Програмний xlMove не повертає курсор, який після ввімкнення лишився поза сценою.
-        await p.mouse.move(1,1);
-        // Повторний вхід у кімнату й увімкнення світла запускають анімацію появи #stage (.tin, translateY)
-        // і чергове перемальовування. На повільному CI вимір під час анімації давав зсунуту точку, і світло
-        // проходило повз табличку. Чекаємо, поки сцена стане нерухомою, а черга перемальовування — порожньою.
-        await p.waitForFunction(()=>!dirty&&!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.target?.closest?.('#stage,#main')),null,{timeout:3000});
-        const [x,y]=await p.locator('#stage .scn').evaluate(el=>{
-          el.scrollIntoView({block:'center',behavior:'instant'});
-          const r=el.getBoundingClientRect();
-          return [r.left+el.clientLeft+198/LZW*el.clientWidth,r.top+el.clientTop+108/LZH*el.clientHeight];
-        });
-        await p.mouse.move(x,y,{steps:8});
+        // Вимірюємо лише живу сцену під курсором після прокрутки й
+        // перемальовування. Прямий рух не відкриває деталі вздовж маршруту.
+        const scene=p.locator('#stage .scn[data-scn="zone-kstudy"]');
+        await scene.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+        let arrived=false;
+        for(let attempt=0;attempt<3&&!arrived;attempt++){
+          await p.mouse.move(1,1);
+          const h=await p.waitForFunction(()=>{
+            const el=xlScene();if(!el||dirty||xlPausedNow()||XL.paused)return false;
+            const r=el.getBoundingClientRect();
+            const x=r.left+el.clientLeft+198/LZW*el.clientWidth,y=r.top+el.clientTop+108/LZH*el.clientHeight;
+            return document.elementFromPoint(x,y)?.closest('.scn')===el?[x,y]:false;
+          },null,{timeout:3000,polling:'raf'});
+          const [x,y]=await h.jsonValue();await h.dispose();
+          await p.mouse.move(x,y);
+          arrived=await p.evaluate(()=>{
+            const plate=xlTargets('kstudy').find(t=>t.k==='plate');
+            return !!plate&&!XL.away&&xlScene()?.dataset.xlin==='mouse'&&xlBoxHit(plate,XL.x,XL.y,xlCore(lightNow()));
+          });
+        }
+        A(arrived,'курсор фактично освітив табличку'+tag);
       }
-      await p.waitForTimeout(150);
-      A(await p.evaluate(()=>s.localProgress.kstudy.xl?.plate===1&&!s.localProgress.kstudy.plate),'світло виявило табличку'+tag);
+      await p.waitForFunction(()=>s.localProgress.kstudy.xl?.plate===1,null,{timeout:3000});
+      A(await p.evaluate(()=>!s.localProgress.kstudy.plate),'світло виявило табличку без огляду'+tag);
       await hit(p.locator('[data-a="xlTool"][data-i="hands"]'));
       A(await onTop('zone:kstudy:plate')==='ok','табличка — видима зона натискання'+tag);
       await hitAt('zone:kstudy:plate');
@@ -1408,8 +1458,10 @@ async function exploration(page) {
       const phase=k=>p.evaluate(k=>{s.dbgTide='';s.tideEpoch=Date.now()-({high:100,ebb:580,low:700,flood:880})[k]*1000;render()},k).then(()=>p.waitForTimeout(150));
       await p.evaluate(raw=>{const d=JSON.parse(raw);Date.now=()=>d.ts;d.eq.light='';delete d.inv.lamp;delete d.inv.storm;
         localStorage.setItem(KEY,JSON.stringify(d));load();s.dlg=[];s.tutPending=[];s.tutSeen.xlight=1;popB='';s.f.rod=1;
-        DBG.find(x=>x[0]==='Грот: щілина')[1]();s.dlg=[];render()},FX('play'));
+        s.tabs.shore=1;s.f.tideSeen=1;delete s.f.grotSeam;delete s.f.grotto;s.c.pool=0;s.cd.pool=0;s.at='';s.localZone='';s.tab='shore';s.dlg=[];render()},FX('play'));
       await phase('low');await calm();
+      A(await onTop('grot:crack')==='none','відплив без зачіпки не показує вхід'+tag);
+      await hitAt('pool');await hitAt('grot:seam');
       // Щілина: видно лише на відпливі, без пульсу, не перекриває інших точок берега.
       A(await onTop('grot:crack')==='ok'&&!await p.locator('#stage [data-k="grot:crack"]').evaluate(e=>/\bnw\b/.test(e.className)),'щілина між скелями — видима, без пульсу'+tag);
       const cross=await p.evaluate(()=>{const L=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),r=L.find(x=>x[0]==='grot:crack')[1];
@@ -1422,7 +1474,11 @@ async function exploration(page) {
       await hitAt('zone:enter:grotto');
       A(await p.evaluate(()=>localCurrent()==='grotto')&&(await p.locator('#dlg').innerText()).includes('низький грот, куди заходить море'),'вступ до гроту'+tag);
       await calm();
-      for(const k of ['ledge','chalk','minerals','algae','pool','cast','shelf','passage'])A(await onTop('zone:grotto:'+k)==='ok','«'+k+'» доступний у сцені'+tag);
+      for(const k of ['chalk','minerals','algae','pool','cast','shelf','passage'])A(await onTop('zone:grotto:'+k)==='none','«'+k+'» сховано при вході'+tag);
+      await hitAt('zone:grotto:ledge');
+      A(await onTop('zone:grotto:pool')==='ok'&&await onTop('zone:grotto:cast')==='none','виступ відкрив огляд водойми, не риболовлю'+tag);
+      await hitAt('zone:grotto:pool');
+      A(await onTop('zone:grotto:cast')==='ok'&&await onTop('zone:grotto:shelf')==='none','водойма відкрила риболовлю окремо від полиці'+tag);
       A(await onTop('zone:back:grotto')==='ok','вихід на берег доступний'+tag);
       A(await p.$$eval('#stage [data-k^="zone:grotto:"]',L=>L.every(e=>{const r=e.getBoundingClientRect();return r.width>=18&&r.height>=12})),'достатні зони натискання'+tag);
       A(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#main section p')).fontSize)>=15),'опис гроту читабельний'+tag);
@@ -1661,15 +1717,19 @@ async function exploration(page) {
     await p.evaluate(()=>{giveI('broth');giveI('breakfast');s.h.fx={catch:{left:3,w:3,p:1},salvage:{left:3,w:3,p:1}};s.tab='hero';s.ht='bag';render()});
     A(!await p.evaluate(()=>s.belt.includes('broth'))&&(await p.locator('#main').innerText()).includes('Бракує ситості'),'страва без лікування не в поясі, причину видно · '+width);
     await p.evaluate(()=>{s.h.fx={};render()});
-    const use=p.locator('#main [data-a="use"][data-i="broth"]');await use.focus();await p.keyboard.press('Enter');
-    A(await p.evaluate(()=>s.h.fx.guard?.p===6&&!has('broth')&&s.h.hp===maxHP()),'бульйон з’їдено за повного HP · '+width);
+    const use=p.locator('#main [data-a="use"][data-i="broth"]');await use.focus();
+    const brothFoc=await p.evaluate(()=>{const e=document.activeElement;return [e?.dataset?.a+':'+e?.dataset?.i,e?.isConnected]});
+    await p.keyboard.press('Enter');
+    // Діагностика (рев'ю #224): при збої видно, чи кнопка мала фокус, чи страву з'їдено і що з HP.
+    {const st=await p.evaluate(()=>({guard:s.h.fx.guard||null,broth:has('broth'),hp:s.h.hp,max:maxHP(),ae:document.activeElement?.dataset?.a||document.activeElement?.tagName,dlg:s.dlg.length}));
+      A(st.guard?.p===6&&!st.broth&&st.hp===st.max,'бульйон з’їдено за повного HP · '+width+' '+JSON.stringify({...st,before:brothFoc}))}
     A((await p.locator('#top').innerText()).length>0,'верхня панель малюється з бонусом · '+width);
     await p.evaluate(()=>{s.f.rod=1;s.tab='shore';s.tideEpoch=Date.now()-599600;while(s.dlg.length)act('dlgok');render()});await p.waitForTimeout(300);await p.evaluate(()=>{while(s.dlg.length)act('dlgok');render()});
     const salt=p.locator('#stage [data-k="saltwort"]');
     A(await salt.count()===1&&await p.locator('#main [data-a="saltwort"]').count()===1,'солонець на відпливі — у сцені й у списку дій · '+width);
     await salt.click();A(await p.evaluate(()=>s.inv.saltwort===1&&saltCycle()===null),'солонець зірвано раз за відплив · '+width);
     await p.evaluate(()=>{s.h.fx={step:{left:1,w:2,p:1}};startFight('rats','x');render()});
-    A(await p.evaluate(()=>{const c=s.cb,D=heroMoveMap(c),raw=costMap(c,c.hx,c.hy,'walk');for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(raw[y][x]===c.ap+1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y))return D[y][x]===c.ap&&!!document.querySelector(`#main [data-a="c_cell"][data-i="${x},${y}"].re`);return true}),'клітинка за знижкою першого кроку підсвічена · '+width);
+    A(await p.evaluate(()=>{const c=s.cb,D=heroMoveMap(c),raw=costMap(c,c.hx,c.hy,'walk');for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++)if(raw[y][x]===c.ap+1&&canStand(c,x,y,'walk')&&!unitAt(c,x,y))return D[y][x]===c.ap&&!!document.querySelector(`#main [data-a="c_cell"][data-i="${x},${y}"].re`);return true}),'клітинка за знижкою першого кроку підсвічена · '+width);
     await p.evaluate(()=>{s.cb.shield=6;s.cb.aim=10;render()});await p.waitForTimeout(300);
     const cbf=p.locator('#top .cb-food');
     A(await cbf.count()===1&&(await cbf.innerText()).includes('захист 6')&&(await cbf.innerText()).includes('легкий крок')&&(await cbf.innerText()).includes('+10%'),'бойовий рядок страв · '+width);
@@ -1682,24 +1742,24 @@ async function exploration(page) {
   // Журнал квестів (#170): панель, категорії, deep-link, архів, reload, бій, позначка на дії, без перекриття.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});
-    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.f.looked=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
+    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.f.looked=1;s.f.driftRack=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
       s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));questTick();while(s.dlg.length)act('dlgok');render();save()});
     const panel=p.locator('#qtrack .qtrack');
     A(await panel.count()===1&&(await panel.innerText()).includes('Жарина й берег')&&(await panel.innerText()).includes('вогнище'),'новий гравець: панель із початковою лінією · '+width);
     const hearth=p.locator('#main [data-a="bld"][data-i="hearth"]');
-    A(await hearth.getAttribute('data-q')==='req'&&(await hearth.innerText()).includes('мета квесту')===false&&await hearth.locator('.sr').count()===1,'обов’язкова ціль — тиха позначка з текстом для читача екрана · '+width);
+    A(await hearth.getAttribute('data-q')==='req'&&(await hearth.innerText()).includes('мета завдання')===false&&await hearth.locator('.sr').count()===1,'обов’язкова ціль — тиха позначка з текстом для читача екрана · '+width);
     if(width===1280){const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#main').boundingBox()]);A(a&&b&&a.x>=b.x+b.width,'на ПК панель збоку, не перекриває основну колонку')}
     else{const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#tabs').boundingBox()]);A(a&&b&&a.y>=b.y+b.height-1,'на телефоні блок під вкладками')}
     await panel.locator('[data-a="qOpen"]').click();
     A(await p.evaluate(()=>s.tab==='journal'&&s.jt==='goals'&&QJ.sel==='main.ember'&&document.activeElement?.id==='q-det-h')&&await p.locator('#q-main\\.ember').isVisible(),'назва веде одразу до картки квесту, фокус на заголовку · '+width);
     if(width<900){A(!await p.locator('#main .qlist').isVisible(),'на телефоні картка — окрема сторінка · '+width);
-      await p.locator('#main [data-a="qBack"]').click();A(await p.evaluate(()=>document.activeElement?.id==='qr-main.ember')&&await p.locator('#main .qlist').isVisible(),'«До квестів» повертає до списку й рядка · '+width)}
+      await p.locator('#main [data-a="qBack"]').click();A(await p.evaluate(()=>document.activeElement?.id==='qr-main.ember')&&await p.locator('#main .qlist').isVisible(),'«До завдань» повертає до списку й рядка · '+width)}
     else A(await p.locator('#main .qlist').isVisible(),'на ПК список і картка поруч · '+width);
-    A((await p.locator('#main').innerText()).includes('Квести')&&!(await p.locator('#main').innerText()).includes('Остап'),'вкладка «Квести» без майбутнього · '+width);
+    A((await p.locator('#main').innerText()).includes('Завдання')&&!(await p.locator('#main').innerText()).includes('Остап'),'вкладка «Завдання» без майбутнього · '+width);
     await panel.locator('[data-a="qPanel"]').click();
-    A((await panel.innerText()).trim()==='Квести · 1','згорнута панель — лише кількість · '+width);
+    A((await panel.innerText()).trim()==='Завдання · 1','згорнута панель — лише кількість · '+width);
     await p.reload();await p.waitForTimeout(500);
-    A((await p.locator('#qtrack .qtrack').innerText()).trim()==='Квести · 1'&&await p.evaluate(()=>s.jt==='goals'),'reload зберігає згортання · '+width);
+    A((await p.locator('#qtrack .qtrack').innerText()).trim()==='Завдання · 1'&&await p.evaluate(()=>s.jt==='goals'),'reload зберігає згортання · '+width);
     await p.locator('#qtrack [data-a="qPanel"]').click();
     await p.evaluate(()=>{s.b.hearth=1;s.f.rodPlan=1;Object.assign(s.met,{yarema:1});questTick();render()});
     await p.locator('#main [data-a="qCat"][data-i="task"]').click();
@@ -1725,7 +1785,7 @@ async function exploration(page) {
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});
     const q=sel=>p.evaluate(x=>{const e=document.querySelector(x);return e?e.dataset.q||'':null},sel);
-    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.tabs.shore=1;s.f.looked=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
+    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.tabs.shore=1;s.f.looked=1;s.f.driftRack=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
       s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));questTick();while(s.dlg.length)act('dlgok');render()});
     A(await q('#main [data-a="bld"][data-i="hearth"]')==='req','список дій: обов’язкова позначка · '+width);
     await p.evaluate(()=>{act('bld','hearth');while(s.dlg.length)act('dlgok');questTick();render()});
@@ -1946,6 +2006,8 @@ async function coast(page) {
     await entry.click();
     const item=id=>deck.locator('[data-i="deck:'+id+'"]');
     const inList=id=>p.locator('#main [data-i="deck:'+id+'"]');
+    // Рендер може замінити кнопку між запитом елемента та перевіркою фокусу.
+    const hasFocus=loc=>loc.and(p.locator(':focus')).waitFor({state:'attached',timeout:3000}).then(()=>true,()=>false);
     const art=loc=>loc.locator('.obi').getAttribute('src');
     const back=deck.locator('[data-a="zoneBack"]');
     // #168: низькі двері камбуза видно вже на першому огляді палуби.
@@ -2013,8 +2075,14 @@ async function coast(page) {
     const beam=deck.locator('[data-sk="deck-beam"]');
     const beamBefore=await beam.getAttribute('style');
     await install.focus();await p.keyboard.press('Enter');
-    A(await pull.evaluate(e=>e===document.activeElement)&&await checkPoints(deck)
-      &&await deck.locator('[data-sk="deck-rope"]').count()===1,'фокус, натягнута линва та точки після монтажу · '+width);
+    {// Діагностика (#228): яка з трьох умов не виконалась і що перекриває точку.
+      const focused=await hasFocus(pull),
+        points=await checkPoints(deck),rope=await deck.locator('[data-sk="deck-rope"]').count();
+      const why=focused&&points&&rope===1?'':' ['+[focused?'':'фокус: '+await p.evaluate(()=>{const a=document.activeElement;return a?a.tagName+'.'+a.className+' '+(a.dataset.a||'')+':'+(a.dataset.i||''):'немає'}),
+        points?'':'точки: '+await deck.evaluate(e=>[...e.querySelectorAll('button[data-a]')].map(b=>{b.scrollIntoView({block:'nearest',inline:'center'});const r=b.getBoundingClientRect(),f=e.getBoundingClientRect(),o=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+          return r.left>=f.left&&r.right<=f.right&&b.contains(o)?'':(b.dataset.i||b.dataset.a)+'→'+(o?o.tagName+'#'+o.id+'.'+String(o.className).slice(0,40):'null')+' '+[r.left,r.right,f.left,f.right].map(Math.round)}).filter(Boolean).join('; ')),
+        rope===1?'':'линва: '+rope].filter(Boolean).join(' | ')+']';
+      A(focused&&points&&rope===1,'фокус, натягнута линва та точки після монтажу · '+width+why)}
     await p.reload();await deck.waitFor();
     A(await deck.locator('[data-sk="deck-rope"]').count()===1&&await p.evaluate(()=>s.portableWinch.mountedAt==='deck:mount'),
       'монтаж збережено після reload · '+width);
@@ -2022,7 +2090,7 @@ async function coast(page) {
     A(!await deck.locator('[data-sk="deck-rope"]').count(),'демонтаж прибирає линву · '+width);
     await install.click();
     await pull.focus();await p.keyboard.press('Enter');
-    A(await hatch.evaluate(e=>e===document.activeElement)&&await beam.getAttribute('style')!==beamBefore,
+    A(await hasFocus(hatch)&&await beam.getAttribute('style')!==beamBefore,
       'балка змінила місце, фокус на огляді · '+width);
     A(await beam.evaluate(e=>getComputedStyle(e).animationName)===(width===390?'none':'deck-haul'),
       'підтягування поважає режим зменшеного руху · '+width);
@@ -2041,7 +2109,7 @@ async function coast(page) {
     const mouth=width===390?item('dark'):inList('dark');
     A(await hatch.count()===1&&!await descend(deck).count(),'зсунута балка ще не відкрила трюм · '+width);
     await hatch.focus();await p.keyboard.press('Enter');
-    A(await mouth.evaluate(e=>e===document.activeElement)&&!await descend(deck).count()
+    A(await hasFocus(mouth)&&!await descend(deck).count()
       &&await currentList.innerText().then(t=>!t.includes('пацюк')),'люк відкриває темряву й переводить фокус · '+width);
     await p.reload();await deck.waitFor();
     A(await mouth.count()===1&&!await hold.count(),'відкритий темний люк переживає reload · '+width);
@@ -2074,10 +2142,10 @@ async function coast(page) {
       'різні шари світла й зменшений рух · '+width);
     const fight=hold.locator('[data-i="hold:rats"]');
     const up=(width===390?hold:currentList).locator('[data-a="zoneBack"][data-i="hold"]');
-    A(await up.evaluate(e=>e===document.activeElement)&&await fight.count()===1&&await p.evaluate(()=>!s.cb),
+    A(await hasFocus(up)&&await fight.count()===1&&await p.evaluate(()=>!s.cb),
       'фокус на виході та добровільний вступ у бій · '+width);
     await p.keyboard.press('Enter');
-    A(await down.evaluate(e=>e===document.activeElement),'фокус на люку після повернення на палубу · '+width);
+    A(await hasFocus(down),'фокус на люку після повернення на палубу · '+width);
     await p.keyboard.press('Enter');
     await p.reload();await hold.waitFor();
     A(await fight.count()===1,'reload трюму не запускає бій · '+width);
@@ -2145,7 +2213,7 @@ async function coast(page) {
     await ring('ring3').click();await ring('ring3').click();
     const tryLock=ring('navTry'),goNav=lockScope.locator('[data-a="zoneEnter"][data-i="navigator"]');
     await tryLock.focus();await p.keyboard.press('Enter');
-    A(await goNav.evaluate(e=>e===document.activeElement)&&!await rings.count(),'відкрита засувка переводить фокус на вхід · '+width);
+    A(await hasFocus(goNav)&&!await rings.count(),'відкрита засувка переводить фокус на вхід · '+width);
     // Фонове перемальовування між кроками переводить фокус зі входу на «назад» (чинна поведінка після входу), тож фокусуємо знову.
     await goNav.focus();await p.keyboard.press('Enter');
     const nav=p.locator('[data-scn="zone-navigator"]');
@@ -2614,7 +2682,11 @@ async function coast(page) {
     await p.reload();
     await water.waitFor();
     A(await p.evaluate(()=>s.f.hookLimitSeen&&s.hookWater.pending.id===3&&!s.f.hookUp),'той самий ящик після завантаження');
-    const baseHookArt=await p.locator('.scn [data-sk="hook"] .obi').getAttribute('src');
+    const ownedHook=p.locator('[role="toolbar"] [data-a="xlTool"][data-i="hook"]');
+    const obsoleteHook=p.locator('.scn [data-sk="hook"]');
+    A(await ownedHook.isVisible()&&await ownedHook.textContent()==='Багор'
+      &&!await obsoleteHook.count(),'після завантаження простий багор є на панелі, а не на піску');
+    const baseHookArt=await ownedHook.locator('img').getAttribute('src');
     await p.evaluate(()=>{
       s.floors.work=1;s.tabs.work=1;s.tab='tower';ttGo('work');
       s.lastAct=Date.now();s.lastNov=null;novPlanTick(false);render();save();
@@ -2627,7 +2699,9 @@ async function coast(page) {
     await p.locator('#dlg h2',{hasText:'Посилений багор'}).waitFor();
     await p.click('#dlg [data-a="dlgok"]');
     await p.click('#tabs [data-i="shore"]');
-    A(baseHookArt!==await p.locator('.scn [data-sk="hook"] .obi').getAttribute('src'),'посилена версія має інший вигляд');
+    A(await ownedHook.isVisible()&&await ownedHook.textContent()==='Посилений багор'
+      &&baseHookArt!==await ownedHook.locator('img').getAttribute('src')&&!await obsoleteHook.count(),
+      'посилена версія має іншу назву й піктограму на панелі, не захаращуючи сцену');
     await p.emulateMedia({reducedMotion:'reduce'});
     await water.click();
     A(await pull.locator('.hook-tool').evaluate(e=>getComputedStyle(e).animationName)==='none'
@@ -2822,7 +2896,7 @@ async function coast(page) {
     A(wetRakeResult?.sprite&&wetRakeResult.shelf&&wetRakeResult.focus,
       'знахідка зі списку потрапляє на полицю, зберігає фокус і власний спрайт '+JSON.stringify(wetRakeResult));
     await p.evaluate(()=>render());
-    A(await list.locator('summary').evaluate(e=>e===document.activeElement),
+    A(await list.locator('summary:focus').waitFor({state:'attached',timeout:2500}).then(()=>true,()=>false),
       'фокус на заголовку списку переживає фоновий рендер після знахідки');
     A(await p.evaluate(()=>document.documentElement.scrollWidth<=390),'одночасні точки й список не розширюють сторінку');
     await p.close();
@@ -3161,7 +3235,7 @@ async function coast(page) {
   {
     const p = await page(1100, 900);
     const r = await p.evaluate(() => {
-      s.f.looked = 1; s.b.hearth = 0; s.seen.wood = 1; s.r.wood = 500; s.r.ember = 500; s.tabs = { home: 1 }; s.dlg = []; s.tab = 'home'; render();
+      s.f.looked = 1; s.f.driftRack = 1; s.b.hearth = 0; s.seen.wood = 1; s.r.wood = 500; s.r.ember = 500; s.tabs = { home: 1 }; s.dlg = []; s.tab = 'home'; render();
       const e = document.querySelector('.scn [data-k="ember2"]'), h = document.querySelector('.scn [data-k="hearth0"]');
       return [e && e.dataset.a, h && h.dataset.a, e && h && e.style.left !== h.style.left];
     });
@@ -3327,7 +3401,7 @@ async function secrets(page) {
 
 }
 
-const suites = {settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)}};
+const suites = {'shore-layout':async page=>{await require('./browser/p410-shore-layout.js')(page,A)},'opening-economy':async page=>{await require('./browser/opening-economy.js')(page,A)},music:async page=>{await require('./browser/p410-music.js')(page,A)},'stage-continuity':async page=>{await require('./browser/p410-continuity.js')(page,A)},'scene-camera':async page=>{await require('./browser/p410-scene-camera.js')(page,A)},finale:async page=>{await require('./browser/p49.js')(page,A)},camera:async page=>{await require('./browser/p4871.js')(page,A);await require('./browser/p4871-review.js')(page,A)},settlement, notices, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)},arenas:async page=>{await require('./browser/p4872.js')(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

@@ -35,7 +35,7 @@ function lightURL(key,srcs,W,H){if(LTC[key])return LTC[key];let u='';try{const k
   for(let q=0;q<w*h;q++)if(A[q]>0){im.data[q*4]=C[q*3];im.data[q*4+1]=C[q*3+1];im.data[q*4+2]=C[q*3+2];im.data[q*4+3]=Math.round(A[q]*255)}
   g.putImageData(im,0,0);u=cv.toDataURL('image/png')}catch(e){u=''}return LTC[key]=u}
 const WARM=[255,168,74],FIRE=[255,140,52],PALE=[255,236,168];
-function yardLights(){const fire=[],win=[];if(!s.f.looked)return{fire,win};const hs=s.b.hearth||0,on=s.on.hearth!==false;
+function yardLights(){const fire=[],win=[];if(!s.f.looked)return{fire,win};const hs=s.b.hearth||0,on=hearthBurning();
   if(hs&&on)fire.push({x:143,y:210,r:40+6*Math.min(5,hs),e:.62,c:FIRE,n:4},{x:143,y:202,r:16+2*hs,c:PALE,a:.6});
   const F=s.floors||{};if(hs){win.push({x:55,y:188,r:22,e:.8,c:WARM,a:.8})}
   for(const[k,y]of[['gallery',74],['study',113],['work',149]])if(F[k])win.push({x:55,y,r:15,c:WARM,a:.7});
@@ -90,7 +90,7 @@ function bpopHTML(){const id=popB;if(!id)return'';let nm,lvl,d,btns='',extra='';
   if(id.startsWith('kt:'))return kitPopHTML(id);
   if(id.startsWith('hr:'))return heroPopHTML(id);
   if(id.startsWith('fk:')||id.startsWith('tr:'))return villagePopHTML(id);
-  if(id==='hearth'){const n=s.b.hearth||0,c=bCost(HEARTH);nm='Вогнище';lvl=n;d=`+${2*n} жару/с, спалює ${fr(0.12*n)} плавника/с.`;
+  if(id==='hearth'){const n=s.b.hearth||0,c=bCost(HEARTH);nm='Вогнище';lvl=n;d=`До ${fr(hearthHeatRate(n)*(fuL('hall')>=1?1.25:1))} жару/с, спалює до ${fr(hearthFuelRate(n)*(fuL('hall')>=2?.7:1))} плавника/с.`;
     btns=`${btn('Підкинути дров','bld','hearth',{ok:()=>afford(c),cls:'main'})}<span class="ccs">${costChips(c)}</span>${btn(s.on.hearth===false?'Розпалити':'Пригасити','tog','hearth',{cls:'toggle'})}${reserveButton('hearth')}`;extra+=`<p class="m">${reserveText('hearth')}</p>`+earlyCookingHTML(false)}
   else{const b=BD.find(x=>x.id===id);if(!b)return'';const n=s.b[id]||0,w=(s.wk||{})[id]||0,mx=b.max&&n>=b.max,dm=(s.dmgB||{})[id];nm=b.n;lvl=n;d=typeof b.d==='function'?b.d():b.d||'';
     if(dm){const rc=repCost(b);extra+=`<p class="foe">Мла зламала будівлю. Поки її не полагодиш, вона не працює.</p>`;btns+=`${btn('Полагодити','repair',id,{ok:()=>afford(rc),cls:'main'})}<span class="ccs">${costChips(rc)}</span>`}
@@ -140,22 +140,19 @@ function homeHS(){const W=YW,H=YH;let h='';const st=yardSt2();
   if(s.b.forge){const c={scrap:4,ember:2},n=smithN();h+=s.hot?ob('anvil','smithhot','',obURL('anvil3h',()=>anvilObj3(1)),180,150,W,H,'Бити по заготовці','<b>Заготовка розжарилася!</b><br>Влуч молотом у слушну мить, і вийде більше заліза. Можна й не чіпати: метал охолоне, нічого не втратиш.',{cls:'bite',inner:'<i class="bang">!</i>'})
     :ob('anvil','smith','',obURL('anvil3',()=>anvilObj3(0)),180,150,W,H,'Кувати',`<b>Ковадло</b><br>Перекувати брухт на залізо: ${costTxt(c)} → ${R('iron',n)}.`,{pulse:1,cd:'smith',cs:4})}
   const hx=124,hy=206;
-  if(!s.b.hearth){const c=bCost(HEARTH),ok=afford(c);
+  if(!s.b.hearth){const c=bCost(HEARTH),ok=driftRackBuilt()&&afford(c);
     /* Жарина завжди лишається жариною; вогнище — окремий контур-креслення поруч */
     h+=ob('ember2','blow','',obURL('ember3',emberObj3),hx-16,hy+7,W,H,'Подмухати на жарину',`<b>Жарина</b><br>Подмухай, і вона спалахне яскравіше: +3 жару.`,{pulse:1,cd:'blow',cs:2,inner:'<i class="emb"></i>'});
-    if(s.seen.wood)h+=ob('hearth0',ok?'bld':'','hearth',obURL('hearth3g',()=>hearthObj3({hearth:1,plan:1})),hx+4,hy,W,H,ok?'Скласти вогнище':'Місце для вогнища',ok?`<b>Скласти вогнище</b><br>Обкласти жарину камінням і підкинути дров: ${costTxt(c)}.<br>Вогнище горітиме саме й даватиме жар.`:`<b>Місце для вогнища</b><br>Тут можна скласти вогнище, коли буде ${costTxt(c)}.`,{pulse:ok?1:0,always:1,cls:'ghost'+(ok?' ready':'')})}
-  else{const n=s.b.hearth,lit=s.on.hearth!==false,sp=obURL('hearth3b',()=>hearthObj3({hearth:1})),[,,hw,hh]=sp;
+    if(s.seen.wood)h+=ob('hearth0',ok?'bld':'','hearth',obURL('hearth3g',()=>hearthObj3({hearth:1,plan:1})),hx+4,hy,W,H,ok?'Скласти вогнище':'Місце для вогнища',ok?`<b>Скласти вогнище</b><br>Обкласти жарину камінням і підкинути дров: ${costTxt(c)}.<br>Вогнище дає жар, доки є плавник.`:`<b>Місце для вогнища</b><br>${driftRackBuilt()?'Тут можна скласти вогнище, коли буде '+costTxt(c)+'.':'Спершу постав уловлювач плавника на березі.'}`,{pulse:ok?1:0,always:1,cls:'ghost'+(ok?' ready':'')})}
+  else{const n=s.b.hearth,lit=hearthBurning(),sp=obURL('hearth3b',()=>hearthObj3({hearth:1})),[,,hw,hh]=sp;
     const fl=lit?innerAt(10,-22,18,27,hw,hh,'flm'+(n>=4?' big':''),`background-image:url(${flameURL()})`):'';
     h+=ob('hearth','bpop','hearth',sp,hx,hy,W,H,'Вогнище',`<b>Вогнище, рівень ${n}</b><br>Натисни, щоб підкинути дров чи пригасити.`,{inner:fl+(earlyPotVisible()?innerAt(8,-19,16,14,hw,hh,'early-pot',`background-image:url(${pxURL('early-pot',pot3)})`):'')+(upT.hearth&&Date.now()-upT.hearth<1600?`<i class="upfx" aria-hidden="true"><b>Рівень ${n}</b></i>`:''),cls:popB==='hearth'?'sel':''})}
-  if(s.tabs.shore)h+=ob('toshore','tab','shore',obURL('sign3',signObj3),196,196,W,H,'До берега','<b>Стежка до берега</b><br>Плавник, уламки й риба.',{pulse:1});
+  if(s.tabs.shore)h+=ob('toshore','tab','shore',obURL('sign3',signObj3),196,196,W,H,'До берега','<b>Стежка до берега</b><br>Веде від маяка до води.',{pulse:1});
   return h+zinoviiYardHS(buildings,W,H)+nhYardHS(W,H)+smallYardHS(W,H)}
 function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22)+mlaLayer(6,62)+fxCanvas('sh',W,H);
   h+=ob('home','tab','home',obURL('door3',doorObj3),6,51,W,H,'До маяка','<b>Двері маяка</b><br>Назад, до вогнища.');
-  if(s.f.hook){
-    const up=s.f.hookUp;
-    h+=ob('hook','','',obURL(up?'hook3:up':'hook3',()=>hookObj3(up)),104,52,W,H,up?'Посилений багор':'Багор','');
-  }
-  else if(shoreHookReady())h+=ob('hook','hook','',obURL('hook3',hookObj3),104,52,W,H,'Змайструвати багор',`<b>Багор</b><br>Довга жердина з гаком, щоб діставати плавник, який пропливає далі від берега.<br>Ціна: ${costTxt(HOOKC)}`,{pulse:1,always:1,ok:afford(HOOKC)});
+  // Після крафту багор належить панелі інструментів, а не постійній декорації.
+  if(!s.f.hook&&shoreHookReady())h+=ob('hook','hook','',obURL('hook3',hookObj3),104,52,W,H,'Змайструвати багор',`<b>Багор</b><br>Довга жердина з гаком, щоб діставати плавник, який пропливає далі від берега.<br>Ціна: ${costTxt(HOOKC)}`,{pulse:1,always:1,ok:afford(HOOKC)});
   if(s.ship)h+=ob('ship','hsgo','ship',obURL('ship3',shipObj3),168,0,W,H,'Торговий когг','<b>Торговий когг</b><br>Подивитися обміни.',{pulse:1,always:1,idle:'i-bob'});
   if(s.f.boat)h+=ob('pier','hsgo','pier',obURL('pier3'+((s.exp||[]).length?'o':''),()=>pierObj3({boatOut:!!(s.exp||[]).length})),231,48,W,H,'Пристань','<b>Пристань</b><br>Виходи в море й кораблі.');
   if(s.f.wreck)h+=ob('wreck','scrapw','',obURL('wreck3',wreckObj3),186,69,W,H,'Розбирати уламки','<b>Уламки човна</b><br>Цвяхи, скоби, обшивка: усе згодиться.'+(has('rake')?'<br>Граблі допомагають діставати дрібний брухт.':''),{pulse:1,cd:'scrapw',cs:2,inner:'<i class="spk"></i>'});
@@ -169,11 +166,23 @@ function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22
   const zcore=`class="hs zone${pul?' nw':''}" data-a="gather" data-i="" data-k="gather" data-cd="gather" data-cs="1" aria-label="Збирати плавник" ${TA('<b>Прибій</b><br>Хвилі підкочують плавник. Підбери, що винесло.')}><span class="dlw" style="left:${(rx/zw*100).toFixed(2)}%;top:${(ry/zh*100).toFixed(2)}%;width:${((lw+2*OP)/zw*100).toFixed(2)}%;height:${((lh+2*OP)/zh*100).toFixed(2)}%"><img class="obo" src="${lo}" alt=""><img class="obi" src="${lu}" alt="" style="left:${(OP*100/(lw+2*OP)).toFixed(2)}%;top:${(OP*100/(lh+2*OP)).toFixed(2)}%;width:${(lw/(lw+2*OP)*100).toFixed(2)}%;height:${(lh/(lh+2*OP)*100).toFixed(2)}%"><span class="gl" style="left:${(OP*100/(lw+2*OP)).toFixed(2)}%;top:${(OP*100/(lh+2*OP)).toFixed(2)}%;width:${(lw/(lw+2*OP)*100).toFixed(2)}%;height:${(lh/(lh+2*OP)*100).toFixed(2)}%;-webkit-mask-image:url(${lu});mask-image:url(${lu})"></span></span><span class="hsl">Збирати плавник</span>`;
   h+=`<button type="button" data-sk="gather" data-sig="${hsh(zcore)}" style="${S(zx,zy,zw,zh)};z-index:${10+zy+zh};--p:${pOf('gather').toFixed(3)}" ${zcore}</button>`;
   return h}
+function mountStage(st,html,kind){
+  st.innerHTML=`<div class="scw">${html}</div>`;
+  const frame=st.querySelector('.scw');
+  if(!frame||frame.scrollWidth<=frame.clientWidth+2)return;
+  frame.tabIndex=0;frame.setAttribute('role','region');frame.setAttribute('aria-label','Прокручувана сцена');
+  frame.insertAdjacentHTML('afterend','<p class="m scene-pan-help">Гортай сцену вбік, щоб побачити решту.</p>');
+  if(kind!=='mp'||s.visited.village)return;
+  // Перша мапа: показати вже відомий Причал, а не порожній край карти.
+  const port=frame.querySelector('[data-k="mp:village"]');
+  if(port){const r=port.getBoundingClientRect(),f=frame.getBoundingClientRect();
+    frame.scrollLeft+=r.left+r.width/2-f.left-f.width/2}
+}
 /* Сцена живе поза #main і латається на місці: незмінені вузли не від'єднуються, тож їхні анімації не перезапускаються. */
 function patchStage(html){const st=$('stage');if(!st)return;if(!st.querySelector){st.innerHTML=html?`<div class="scw">${html}</div>`:'';return}
   if(!html){if(st.firstChild)st.innerHTML='';return}
   try{const tp=document.createElement('template');tp.innerHTML=html;const nw=tp.content.firstElementChild,old=st.querySelector('.scn[data-scn]');
-    if(!old||old.dataset.scn!==nw.dataset.scn){st.innerHTML=`<div class="scw">${html}</div>`;return}
+    if(!old||old.dataset.scn!==nw.dataset.scn){mountStage(st,html,nw.dataset.scn);return}
     if(nw.dataset.tide)old.dataset.tide=nw.dataset.tide;
     const om={};for(const c of[...old.children])if(c.dataset&&c.dataset.sk)om[c.dataset.sk]=c;const used=new Set();
     for(const c of[...nw.children]){const k=c.dataset&&c.dataset.sk,o=k&&om[k];

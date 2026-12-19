@@ -43,7 +43,7 @@ module.exports.actions=async function actions(page,assert){
     await p.evaluate(()=>{
       s=fresh();s.lastAct=Date.now();s.tabs.hero=1;s.tabs.journal=1;s.nv.grow=1;s.h.bg='cabin';s.f.crab1=1;s.f.drown1=1;s.h.a.dex=4;s.h.a.con=4;s.h.a.per=4;s.h.trials={per:2};
       s.tutPending=[];startFight('rats','test');const c=s.cb;c.hx=2;c.hy=1;c.map=['.......','.......','.......'];c.hidden=0;
-      c.u=[mkUnit('crab',1,1,1),mkUnit('crab',3,1,1)];for(const u of c.u)u.focus=0;setGrid(c);c.sel=0;c.ap=3;s.dlg=[];fxBusy=0;render();
+      c.u=[mkUnit('crab',1,1,1),mkUnit('crab',3,1,1)];for(const u of c.u)u.focus=0;c.sel=0;c.ap=3;s.dlg=[];fxBusy=0;render();
     });
     const guard=get('c_guard'),evade=get('c_evade');
     assert(await guard.isEnabled()&&!await evade.isEnabled(),'захист доступний, ухилення за 3 ОД — ні '+width);
@@ -58,8 +58,12 @@ module.exports.actions=async function actions(page,assert){
     await fits('бій з меню вмінь');
     // Захист за залишок: хід завершено, щит поглинає, на новому ході запас очищено.
     const hp0=await p.evaluate(()=>s.h.hp);
-    await press(guard);
-    await p.waitForFunction(()=>!s.cb||!s.cb.eAnim||Date.now()>fxBusy,null,{timeout:8000});
+    // Відпрацьовуємо саме влучний удар: два випадкові промахи не можуть перевірити поглинання.
+    const restoreRoll=await p.evaluateHandle(()=>{const roll=Math.random;Math.random=()=>0.25;return()=>{Math.random=roll}});
+    try{
+      await press(guard);
+      await p.waitForFunction(()=>!s.cb||!s.cb.eAnim||Date.now()>fxBusy,null,{timeout:8000});
+    }finally{await restoreRoll.evaluate(restore=>restore());await restoreRoll.dispose()}
     assert(await p.evaluate(()=>s.cb&&s.cb.guard===0&&s.cb.ap===maxAP()&&(s.h.practice?.guard||0)>0),'захист спрацював, запас очищено на новому ході '+width);
     assert(await p.evaluate(hp0=>s.h.hp>=hp0-6,hp0),'щит зменшив шкоду '+width);
     // Ухилення з повним ОД: точне число зарядів, хід завершено.
@@ -97,8 +101,12 @@ module.exports.field=async function field(page,assert){
     const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch});
     await p.emulateMedia({reducedMotion:'reduce'});
     await hideToasts(p);
-    const press=async loc=>{for(let n=0;;n++){try{await p.evaluate(()=>{while(s.dlg.length)act('dlgok');s.tutPending=[]});await p.waitForFunction(()=>!dirty,null,{timeout:3000});
-      await loc.first().waitFor({state:'visible',timeout:3000});if(touch)await loc.first().tap({timeout:3000});else{await loc.first().focus({timeout:3000});await p.keyboard.press('Enter')}break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
+    const press=async (loc,nextZone)=>{for(let n=0;;n++){try{
+      if(nextZone&&await p.evaluate(id=>localCurrent()===id,nextZone))break;
+      await p.evaluate(()=>{while(s.dlg.length)act('dlgok');s.tutPending=[]});await p.waitForFunction(()=>!dirty,null,{timeout:3000});
+      await loc.first().waitFor({state:'visible',timeout:3000});if(touch)await loc.first().tap({timeout:3000});else{await loc.first().focus({timeout:3000});await p.keyboard.press('Enter')}
+      if(nextZone)await p.waitForFunction(id=>localCurrent()===id,nextZone,{timeout:900});
+      break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
     const list=(a,i)=>p.locator(`.tdet [data-a="${a}"][data-i="${i}"]`);
     const fits=label=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth).then(ok=>assert(ok,label+' без горизонтальної прокрутки '+width));
     await p.evaluate(()=>{
@@ -112,7 +120,7 @@ module.exports.field=async function field(page,assert){
         for(const arg of [false,true]){const b=HI(f)(arg);if(b.p.some(c=>c===undefined||!(c==='.'||c in PAL)))bad.push(f.name)}
       for(const k of ['a_lightPush','a_vault','a_leap','a_analyze','a_brace','a_shiftCover','a_breakCover','a_rigTrap'])if(!ICO[k]||ICO[k].length!==12)bad.push(k);
       return bad})).length===0,'нові спрайти й значки без порожніх пікселів');
-    await press(p.locator('.scn [data-a="zoneEnter"][data-i="debris"]'));
+    await press(p.locator('.scn [data-a="zoneEnter"][data-i="debris"]'),'debris');
     assert(await p.evaluate(()=>localCurrent()==='debris'),'завал: вхід '+width);
     const w0=await p.evaluate(()=>s.r.wood);
     await press(list('zoneAct','debris:dismantle'));

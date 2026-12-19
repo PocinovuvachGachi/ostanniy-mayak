@@ -60,11 +60,12 @@ function smallYardHS(W,H){
 }
 
 function nicheBankArt(night){
-  const b=pbuf(31,23);
-  ppoly(b,[[0,18],[5,8],[13,4],[21,2],[27,6],[31,16],[25,22],[2,23]],'9');
-  ppoly(b,[[0,17],[5,8],[13,4],[20,3],[17,10],[9,13]],'a');
-  ppoly(b,[[9,20],[13,14],[22,11],[25,16],[25,20]],'0');
-  if(night)for(const [x,y] of [[14,17],[18,16],[21,17],[22,19]])pset(b,x,y,'U');
+  const b=pbuf(19,13);
+  // Низький отвір між пластами; колір і край переходять у береговий скіс.
+  ppoly(b,[[0,12],[3,5],[7,2],[12,1],[16,4],[19,11],[16,13],[2,13]],'9');
+  ppoly(b,[[1,11],[3,5],[7,2],[12,1],[9,5],[6,6]],'a');
+  ppoly(b,[[5,12],[7,8],[12,5],[16,8],[17,12]],'0');
+  if(night)for(const [x,y] of [[8,11],[12,10],[14,11]])pset(b,x,y,'U');
   return b;
 }
 function shoreNicheArt(){
@@ -126,7 +127,7 @@ function smallShoreHS(W,H){
     // Клеймо й рештки в одній групі каміння. Після підказки видно місце вантажу.
     if(!item.ready()||id==='swallowBoard'&&swallowCargoVisible())continue;
     const [x,y]=SMALL_SHORE_POS[id],empty=!!s.odd.oldSounding&&id==='smallChest'||!!s.f.swallowCargo&&id==='swallowCargo';
-    h+=ob('small:'+id,'smallShore',id,obURL('small:'+id+':'+Number(empty),()=>HI(smallShoreProp)(id,empty)),x,y,W,H,item.label(),'');
+    h+=ob('small:'+id,empty?'':'smallShore',id,obURL('small:'+id+':'+Number(empty),()=>HI(smallShoreProp)(id,empty)),x,y,W,H,item.label(),'',empty?{z:2,cls:'quiet-trace'}:{});
   }
   for(const id of Object.keys(MANUAL_HOOK_TARGETS)){
     if(!manualTargetVisible(id))continue;

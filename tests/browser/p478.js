@@ -20,7 +20,25 @@ module.exports=async function checkP478(page,A){
     const hit=(a,i)=>p.locator('#stage').locator(get(a,i));
     const click=el=>el.click({timeout:5000});
     const close=()=>click(p.locator('#dlg').locator(get('dlgok')).last());
-    const tab=i=>click(p.locator('#tabs').locator(get('tab',i)));
+    let tabVisit=0;
+    const tab=async i=>{
+      const visit=++tabVisit;
+      try{
+        // Ці два повідомлення можуть прийти після завантаження підготовлених прапорців.
+        // Гортаємо тільки їх, справжньою кнопкою, а не прибираємо діалоги самих секретів.
+        const incidental=()=>p.evaluate(()=>{const d=s.dlg[0];return d?.k==='story'&&(d.chap&&d.no===2||d.title==='Настає доба Шхер')});
+        const nav=p.locator('#tabs').locator(get('tab',i));
+        for(let n=0;n<3;n++){
+          if(await incidental()){await close();continue}
+          try{await click(nav);return}catch(e){if(!await incidental())throw e}
+        }
+        throw Error('Не закрилися повідомлення про розділ 2');
+      }
+      catch(e){
+        const state=await p.evaluate(()=>({tab:s.tab,localZone:s.localZone,tabs:s.tabs,dialogs:[...document.querySelectorAll('#dlg h2')].map(e=>e.textContent),combat:!!s.cb,dirty,popB,body:document.body.className}));
+        throw Error('Перехід '+visit+' '+width+' у '+i+': '+JSON.stringify(state)+'; '+e.message);
+      }
+    };
     const shot=async (name,at=390)=>{if(out&&width===at)await p.screenshot({path:path.join(out,name+'.png'),style:'#toast { visibility: hidden }'})};
     const fits=async label=>A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' '+width);
     const talk=async (topic)=>{
@@ -231,7 +249,7 @@ module.exports=async function checkP478(page,A){
       Object.assign(s.b,{hearth:5,house:4});s.pop=8;
       s.nh={look:1,offer:1,stage:4,party:1,lesson:1};s.pk={open:1,hint:1};s.inv.kiddrawing=1;
       s.inv.rake=1;s.rakeSand.dry={id:1,kind:'dry'};s.rakeSand.wet={id:2,kind:'wet',cycle:tideCyc()};
-      s.sealCyc=tideCyc();s.dlg=[];popB='';render();
+      s.sealCyc=tideCyc();s.dlg=[];popB='';storyCheck(false);render();
     });
     for(const scene of ['home','shore']){
       if(scene==='shore'){

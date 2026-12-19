@@ -80,14 +80,14 @@ function xlLayers(id){
 function xlToolIcon(id){return id==='hands'?'xhand':XTOOLS[id].icon()}
 function xlPanelHTML(){
   if(!toolPanelShown())return '';
-  const tools=panelTools(),cur=toolActive(),fold=!!s.tools.fold;
-  const curName=cur?XTOOLS[cur].n():'Руки';
-  const b=(id,name,pressed)=>`<button type="button" class="xlb${pressed?' on':''}" data-a="xlTool" data-i="${id}" aria-pressed="${pressed}">${pimg(icoURL(xlToolIcon(id)),24,24,'','')}<span>${name}</span></button>`;
+  const ready=panelTools(),tools=visibleTools(),cur=toolActive(),fold=!!s.tools.fold;
+  const face=cur||(!ready.length&&tools[0])||'hands',curName=face==='hands'?'Руки':XTOOLS[face].n();
+  const b=(id,name,pressed,available=true)=>`<button type="button" class="xlb${pressed?' on':''}" data-a="xlTool" data-i="${id}" aria-pressed="${pressed}"${available?'':` aria-disabled="true" title="${XTOOLS[id].unavailable}"`}>${pimg(icoURL(xlToolIcon(id)),24,24,'','')}<span>${name}</span></button>`;
   let h=`<div class="xlp${fold?' fold':''}${cur?' active':''}" role="toolbar" aria-label="Дослідницькі інструменти">`+
-    `<button type="button" class="xlf" data-a="xlFold" data-i="" aria-expanded="${!fold}" aria-label="${fold?'Розгорнути інструменти':'Згорнути інструменти'}">${pimg(icoURL(xlToolIcon(cur||'hands')),24,24,'','')}<span class="xlfn">${fold?curName:'Інструменти'}</span><span class="xlfa" aria-hidden="true">${fold?'▸':'▾'}</span></button>`;
+    `<button type="button" class="xlf" data-a="xlFold" data-i="" aria-expanded="${!fold}" aria-label="${fold?'Розгорнути інструменти':'Згорнути інструменти'}">${pimg(icoURL(xlToolIcon(face)),24,24,'','')}<span class="xlfn">${fold?curName:'Інструменти'}</span><span class="xlfa" aria-hidden="true">${fold?'▸':'▾'}</span></button>`;
   if(!fold){
-    h+=b('hands','Руки',!cur);
-    for(const id of tools)h+=b(id,XTOOLS[id].n(),cur===id);
+    if(ready.length)h+=b('hands','Руки',!cur);
+    for(const id of tools)h+=b(id,XTOOLS[id].n(),cur===id,ready.includes(id));
     // Контекстне налаштування світла: лише пряме покращення, штатною дією.
     if(tools.includes('light')){const better=betterLightOwned();if(better)h+=btn('Взяти: '+IT[better].n.toLowerCase(),'equip',better,{cls:'xl-sub'})}
   }

@@ -6,7 +6,7 @@ const RND0=Math.random,DH0=dodgeHit;
 function base(){s=fresh();Object.assign(s.f,{crab1:1,looked:1,tideSeen:1,zinovii:1});s.mst=s.mst||{};s.tabs.hero=1;s.floors.work=1;s.b.hearth=1;s.eq.weapon='oar';s.h.lvl=4;s.h.hp=maxHP();s.dlg=[];NOGAP=0;s.tab='home';s.tutSeen={foeAP:1};s.tutPending=[];tacticalProgress();s.h.stances=s.h.stances||{}}
 const give=(...ids)=>{const a=artiW();for(const id of ids){if(id==='resolve'||id==='unbreak')a.stone=id;else if(id==='heart')a.heart=1;else s.odd[ARTI[id].od]=1}};
 const mounts=n=>{const a=artiW();a.mounts={};for(let i=0;i<n;i++)a.mounts['t'+i]=1};
-function arena(units,hx=1,hy=3,ar='pools',eq=[]){ENC.p486x={a:ar,h:[hx,hy],e:[['crab',9,1]]};artiW().eq=eq.slice();startFight('p486x','T:test:1');const c=s.cb;c.u=units;setGrid(c);c.hx=hx;c.hy=hy;c.sel=0;c.lesson='';c.notes=[];foePlanAll(c);return c}
+function arena(units,hx=1,hy=3,ar='pools',eq=[]){ENC.p486x={a:ar,h:[hx,hy],e:[['crab',9,1]]};artiW().eq=eq.slice();startFight('p486x','T:test:1');const c=s.cb;c.u=units;c.hx=hx;c.hy=hy;c.sel=0;c.lesson='';c.notes=[];foePlanAll(c);return c}
 const leg=(t,x,y,o={})=>Object.assign(mkUnit(t,x,y,1),o);
 const one485=(t,x,y,o={})=>{const u=mkUnit(t,x,y,1);foeInit(u,'T:test:1');return Object.assign(u,o)};
 const playNov=()=>{s.play=(s.play||0)+1000;s.lastNov=0;s.novLast='';s.lastAct=Date.now()};
@@ -40,6 +40,11 @@ const playNov=()=>{s.play=(s.play||0)+1000;s.lastNov=0;s.novLast='';s.lastAct=Da
   const inv=JSON.stringify(s.inv),r0=JSON.stringify(s.r);act('artiSearch','hall');act('artiSearch','gallery');A(artiCap()===1&&JSON.stringify(s.inv)===inv&&JSON.stringify(s.r)===r0,'не те місце — без втрат');
   act('artiSearch','work');s.dlg=[];A(artiCap()===2&&arti().mounts.keeper,'майстерня: обойма, місткість 2');act('artiSearch','work');A(artiMounts()===2,'вдруге — нічого');
   A(!/Пошукати схованку/.test(flPopHTML('work')),'дії пошуку зникли')}
+
+// Якщо перше вікно пропущене, обойма не втручається в підготовку облоги і не губиться після неї.
+{base();s.f.tracks=1;artiW().mounts={inner:1};artiW().q={r1on:1,talk:1,found:1};s.floors.gallery=1;playNov();s.f.galleryAt=s.play-181;
+  artiTick();A(!arti().q.r2on,'після перших трьох хвилин Р2 чекає облоги');
+  s.f.siege1=1;artiTick();A(arti().q.r2on,'після облоги Р2 лишається доступним')}
 
 /* 4. Р3 «Камінь серед хвиль»: після Р2 й освоєння захисної стійки; базовий герой; ізоляція; нагорода раз */
 {base();s.f.rats=1;s.f.tracks=1;give('resolve');artiW().mounts={inner:1,keeper:1};artiW().q={r1on:1,talk:1,found:1,r2on:1,record:1,keeper:1};s.floors.gallery=1;playNov();artiTick();

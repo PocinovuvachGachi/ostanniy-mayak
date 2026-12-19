@@ -16,6 +16,7 @@ function grotCrackArt(open){
   return b;
 }
 function grotShoreHS(W,H){
+  if(grotSeamVisible())return ob('grot:seam','grotSeam','',obURL('grot:crack',()=>HI(grotCrackArt)(false)),200,106,W,H,'Оглянути смугу солі','<b>Біла смуга на камені</b><br>Слід моря обривається між двома скелями.');
   if(!grotCrackVisible())return '';
   return ob('grot:crack','grotLook','',obURL('grot:crack',()=>HI(grotCrackArt)(false)),200,106,W,H,'Оглянути щілину між скелями','<b>Щілина між скелями</b><br>На відпливі між каменями біля води темніє вузький прохід.');
 }

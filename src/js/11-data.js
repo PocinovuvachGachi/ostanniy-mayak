@@ -214,12 +214,14 @@ const RS=[
   {id:'beacon',t:4,r:['optics','render'],n:'Маякова справа',c:84,d:'Як запалити великий вогонь і не дати йому згаснути.',rep:'Вічний гніт, олія, лінза й чиста ліхтарня. А ще — хранитель, який не спить, поки на морі є хоч один корабель.'},
 ];
 
+const DRIFT_RACK_COST={wood:2};
+const DRIFT_RACK_RATE=0.15;
 const HEARTH={id:'hearth',n:'Вогнище',base:{wood:10},mult:1.6};
 const CONV={smoke:{in:{fish:0.2,wood:0.1},out:{prov:0.1}},forge:{in:{scrap:0.3,ember:3},out:{iron:0.15}},kiln:{in:{wood:0.3,ember:2},out:{tar:0.1}},render:{in:{fish:0.2},out:{oil:0.2}},coalpit:{in:{wood:0.4},out:{coal:0.2}},steel:{in:{iron:0.1,coal:0.2,ember:2},out:{steel:0.05}},glass:{in:{sand:0.3,coal:0.1},out:{gls:0.1}},apoth:{in:{herb:0.1,oil:0.05},out:{med:0.04}}};
 const DIS={knife:{iron:1,scrap:1},jacket:{wood:3,tar:1},sabre:{iron:4},pistol:{iron:4,scrap:2},storm:{iron:2,oil:2}};
 const BD=[
-  {id:'pot',n:'Пастка в прибої',d:()=>'+0,15 брухту/с за рівень. Хвилі самі заносять у неї цвяхи й скоби.',base:{wood:14},mult:1.5,show:()=>!!s.b.pot||s.f.wreck&&(noGap()||!!s.bdSeen?.boom||!!s.bdSeen?.pot)},
-  {id:'boom',n:'Загорожа для плавника',d:()=>`+${fr(0.3*(s.rs.currents?2:1)*wolf())} плавника/с за рівень`,base:{wood:24},mult:1.5,show:()=>!!(s.f.hook||s.floors.work)},
+  {id:'pot',n:'Пастка в прибої',d:()=>`+${fr(0.15*shorePlantRate())} брухту/с за рівень. Хвилі самі заносять у неї цвяхи й скоби.`,base:{wood:14},mult:1.5,show:()=>!!s.b.pot||s.f.wreck&&(noGap()||!!s.bdSeen?.boom||!!s.bdSeen?.pot)},
+  {id:'boom',n:'Загорожа для плавника',d:()=>`+${fr(0.3*(s.rs.currents?2:1)*wolf()*shorePlantRate())} плавника/с за рівень`,base:{wood:24},mult:1.5,show:()=>!!(s.f.hook||s.floors.work)},
   {id:'traps',n:'Ятері',d:()=>`+${fr(trapsRate())} риби/с за рівень`,base:{wood:18,scrap:12},mult:1.5,show:()=>s.f.bpTraps},
   {id:'smoke',n:'Коптильня',conv:1,d:()=>'Риба 0,2 і плавник 0,1 → провізія 0,1 щосекунди за рівень. Провізія лікує й потрібна для виходу в море.',base:{wood:20,scrap:8},mult:1.5,show:()=>s.f.rod&&(noGap()||!!s.f.zinovii||!!s.mst.zinovii||!!s.b.smoke||!!(s.bdSeen||{}).smoke)},
   {id:'forge',n:'Кузня',conv:1,d:()=>'Брухт 0,3 і жар 3 → залізо 0,15 щосекунди за рівень.',base:{wood:30,scrap:18},mult:1.6,show:()=>s.floors.work&&!!s.f.craft1},
@@ -239,8 +241,8 @@ const BD=[
 
 const FL=[
   {id:'work',n:'Майстерня',d:'Другий поверх. Верстак, лещата й старі інструменти Остапа.',c:{wood:50,scrap:15,ember:160},req:()=>!!s.f.crab1||noGap(),why:'Спершу облаштуйся на березі й навчися добувати їжу.'},
-  {id:'gallery',n:'Оглядова',d:'Галерея з далекоглядом. Звідси видно всі шхери.',c:{wood:160,scrap:60,ember:900},req:()=>!!s.tabs.hero&&!!s.f.horpyna,why:'Звідси поки нема чого оглядати: ти ще ледь знаєш власний берег. Подбай спершу про те, що діється біля води, і про тих, кого вона приносить.'},
-  {id:'study',n:'Кабінет',d:'Кімната Остапа з книгами й записами.',c:{wood:200,scrap:80,iron:15,ember:1300},it:{key:1},why:'Двері замкнено. Ключ має бути в когось, хто знав Остапа.'},
+  {id:'gallery',n:'Оглядова',d:'Галерея з далекоглядом. Звідси видно всі шхери.',c:{wood:240,scrap:90,ember:1350},req:()=>!!s.tabs.hero&&!!s.f.horpyna,why:'Звідси поки нема чого оглядати: ти ще ледь знаєш власний берег. Подбай спершу про те, що діється біля води, і про тих, кого вона приносить.'},
+  {id:'study',n:'Кабінет',d:'Кімната Остапа з книгами й записами.',c:{wood:360,scrap:130,iron:20,ember:1900},it:{key:1},why:'Двері замкнено. Ключ має бути в когось, хто знав Остапа.'},
   {id:'lantern',n:'Ліхтарня',d:'Вершина маяка, де горів великий вогонь.',c:{wood:380,iron:55,tar:25,oil:140,ember:5000},it:{lens:1,wick:1},use:{lens:1,wick:1},req:()=>!!s.rs.beacon,why:()=>{const L=[];if(!has('lens'))L.push(U('{lens:велика лінза|щось, що збере світло в промінь}'));if(!has('wick'))L.push(U('{wick:вічний гніт|полум’я, яке не згасає}'));if(!s.rs.beacon)L.push(s.rs.optics&&s.rs.render?'знання «Маякової справи» з Кабінету':'знання, як усе це поєднати');return L.length?'Ліхтарні бракує: '+L.join('; ')+'.':''}},
 ];
 
@@ -455,6 +457,19 @@ Object.assign(EN,{
   bld:{n:'Будівля',ch:'Б',hp:40,arm:1,eva:0,mv:0,xp:0,obj:1,struct:1,d:'Будівля господарства. Якщо її зламають, вона не працюватиме, поки не полагодиш.',p:[['idle',0,'Стоїть']]},
 });
 EN.crabking.enr=1;
+// Висота, міцність та рухомість визначаються окремо.
+const ARENA_OBJECTS={
+  arenaCrate:{height:'low',movable:true,opaque:false,durability:12,weakTo:'chop'},
+  arenaCargo:{height:'mid',movable:false,brace:false,opaque:false,durability:10,weakTo:'short'},
+  arenaRack:{height:'low',cover:15,movable:false,breakable:true,opaque:false,durability:8,weakTo:'chop'},
+  arenaNet:{height:'low',cover:10,movable:false,brace:false,opaque:false,durability:6,weakTo:'short'},
+  arenaBoulder:{height:'high',movable:false,opaque:true,durability:28,weakTo:'blunt'},
+};
+EN.arenaCrate={n:'Дерев’яний ящик',ch:'Я',hp:ARENA_OBJECTS.arenaCrate.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Низьке укриття. Можна розбити.',p:[['idle',0,'Стоїть']]};
+EN.arenaCargo={n:'Підвішений вантаж',ch:'В',hp:ARENA_OBJECTS.arenaCargo.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Висить низько над проходом. Під ним не пройти; коротке лезо швидше переріже стропи.',p:[['idle',0,'Стоїть']]};
+EN.arenaRack={n:'Хитка рама',ch:'Р',hp:ARENA_OBJECTS.arenaRack.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Низька розхитана рама. Її можна закріпити, перестрибнути або розібрати.',p:[['idle',0,'Стоїть']]};
+EN.arenaNet={n:'Сплутані сіті',ch:'С',hp:ARENA_OBJECTS.arenaNet.durability,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Натягнуті на кілках: загороджують прохід, але не огляд. Коротке лезо легко ріже мотузки.',p:[['idle',0,'Стоїть']]};
+EN.arenaBoulder={n:'Кам’яна брила',ch:'Б',hp:ARENA_OBJECTS.arenaBoulder.durability,arm:2,eva:0,mv:0,xp:0,obj:1,d:'Важка й нерухома. Перекриває пряму лінію огляду.',p:[['idle',0,'Стоїть']]};
 EN.barrel={n:'Бочка з олією',ch:'О',hp:3,arm:0,eva:0,mv:0,xp:0,obj:1,d:'Вибухає від удару чи вогню.',p:[['idle',0,'Стоїть']]};
 const STANCE={stone:'урон по ньому −50%',shell:'урон по ньому −75%{oar:; весло перевертає|}{cleaver:, тесак розрубує|}',dive:'ухилення +60%{harpoon:; гарпун дістає|}',fade:'ухилення +40%; світло допомагає'};
 const ARENA={
@@ -542,11 +557,11 @@ const CH=[
     ['bottle','Лист у пляшці',()=>s.pages.includes(1),'Море принесло записку Остапа, старого хранителя. Він писав про хибні вогні на півночі й про лінзу, яку мусив уберегти.'],
     ['fire','Вогнище',()=>s.b.hearth>=1,'Полум’я знову живе в нижній залі. Його світло падає на сходи, що ведуть угору.'],
     ['stairs','Сходи',()=>!!s.tabs.tower,'Сходи вкрив попіл і мох. Поверх за поверхом башту доведеться повертати до життя.']]},
-  {id:'c2',n:'Берег і перша кров',img:{t:'scene',id:'shore'},d:'Маяк оживає поверх за поверхом, а берег під ним виявляється не таким уже й безпечним.',beats:[
+  {id:'c2',n:'Берег під маяком',img:{t:'scene',id:'shore'},d:'Біля підніжжя маяка вода приносить плавник і вимиває уламки.',beats:[
     ['work','Майстерня',()=>!!s.floors.work,'Майстерня знову пахне смолою й залізом.'],
-    ['crab','Перша кров',()=>!!s.tabs.hero,'Із прибою виліз краб завбільшки з відро. Ти відбився. Тіло пам’ятає більше, ніж розум: колись тебе вчили битися.'],
+    ['crab','Зустріч у прибої',()=>!!s.f.crab1,'Із прибою виліз краб завбільшки з відро. Ти відбився. Тіло пам’ятає більше, ніж розум: колись тебе вчили битися.'],
     ['horizon','Обрій',()=>!!s.floors.gallery,'З оглядової видно шхери. Туман лежить на воді, але старий далекогляд пробиває його.']]},
-  {id:'c3',n:'Гнилий Причал',n0:'За протокою',nk:()=>KN('village'),img:{t:'scene',id:'village'},d:'Уламки чужого корабля й люди з селища знають про Остапа більше, ніж ти.',beats:[
+  {id:'c3',n:'Гнилий Причал',n0:'За протокою',nk:()=>KN('village'),img:{t:'scene',id:'village'},d:'Перші вогні за водою вказують дорогу на інший берег.',beats:[
     ['chaika','«Чайка»',()=>s.pages.includes(2),'Капітан «Чайки» бачив світло маяка тієї ночі, коли маяк мовчав. Хтось запалив фальшивий вогонь і заманив корабель на скелі.'],
     ['village','Люди селища',()=>!!(s.met.hanna||s.met.levko||s.met.myron),'У селищі ще живуть люди. Вони пам’ятають Остапа й бояться говорити про Мовчунів.'],
     ['shard1','Перший уламок',()=>s.pages.includes(3),'Остап розколов лінзу на три частини, щоб Мовчуни не забрали її цілою. Одну ти вже тримаєш у руках.'],
@@ -584,10 +599,10 @@ const chStarted=i=>i===0||chDone(i)||CH[i].beats.some(b=>(s.bts||{})[b[0]])||(!C
 
 const GO=[
   [()=>'Не дай жарині згаснути. Роззирнися довкола.',()=>1,()=>s.f.looked],
-  [()=>'Збери плавник і склади вогнище.',()=>s.f.looked,()=>s.b.hearth>=1],
+  [()=>'Збери плавник, постав уловлювач і склади вогнище.',()=>s.f.looked,()=>s.b.hearth>=1],
   [()=>'Зроби вудку й налови риби.',()=>s.f.rodPlan||s.f.rod,()=>s.f.rod&&(s.c.fish>0||s.f.crab1)],
   [()=>'Відбудуй майстерню на другому поверсі.',()=>s.f.crab1||s.floors.work,()=>s.floors.work],
-  [()=>'Відбудуй оглядову.',()=>s.tabs.hero,()=>s.floors.gallery],
+  [()=>'Відбудуй оглядову.',()=>!!(s.floors.gallery||s.floors.work&&s.f.horpyna),()=>s.floors.gallery],
   [()=>KN('chaika')?'Досліди уламки «Чайки».':'Оглянь обрій з оглядової: що там, у тумані?',()=>s.floors.gallery,()=>s.pages.includes(2)],
   [()=>'Знайди людей, які знали Остапа.',()=>s.pages.includes(2)||s.disc.village,()=>s.met.hanna],
   [()=>'Відчини кабінет Остапа.',()=>s.met.hanna,()=>s.floors.study],

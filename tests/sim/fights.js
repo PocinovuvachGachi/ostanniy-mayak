@@ -18,7 +18,7 @@ const foes=c=>alive(c).filter(u=>!u.hid);
 function danger(c,x,y){let d=0,adj=0;for(const e of foes(c)){const T=EN[e.t],[k,v,nm,rg]=uIntent(e),de=dist(e.x,e.y,x,y);
     if(MEL.includes(k)||e.wind){const reachE=(T.mv||2)+1;if(de<=reachE)d+=(e.wind?3:1)*(v||4)}
     if(RNG.includes(k)||e.aimed){const r=rg||1;if(de<=r+(T.mv||2)&&(de<=1||los(c,e.x,e.y,x,y)))d+=((e.aimed?1.4:1)*(v||6))*(1-cover(c,x,y,e.x,e.y)/100)}
-    if(T.swim&&[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].some(([a,b])=>tileAt(c.a,x+a,y+b)==='~')&&de<=(T.mv||3)+1)d+=v||8;
+    if(T.swim&&[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].some(([a,b])=>tileAt(c,x+a,y+b)==='~')&&de<=(T.mv||3)+1)d+=v||8;
     if(de<=1)adj++}
   if(adj>=2)d+=8;return d}
 function score(c,u){const T=EN[u.t],[k]=uIntent(u);let sc=0;const dm=Math.max(1,wDmg()-(T.arm||0));
@@ -34,7 +34,7 @@ function tacFight(maxT){let g=0,lastHit=0;while(s.cb&&g++<maxT){const c=s.cb;con
    if(meleeActive()&&!inReach(tg)&&dt>2&&c.ap>=swAP()+shotAP()&&canShootAny(tg)){act('c_hand');continue}}
   /* куди стати: можна вдарити після кроку — добре; небезпека — погано */
   if(c.ap>=1){const D=heroMoveMap(c);let best=null,bv=-danger(c,c.hx,c.hy)*1.0-(dist(c.hx,c.hy,tg.x,tg.y)>1?dist(c.hx,c.hy,tg.x,tg.y)*2:0);
-    for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const cost=D[y][x];if(!(cost>0&&cost<=c.ap)||unitAt(c,x,y)||!canStand(c,x,y,'walk'))continue;const left=c.ap-cost,dt=dist(x,y,tg.x,tg.y);
+    for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++){const cost=D[y][x];if(!(cost>0&&cost<=c.ap)||unitAt(c,x,y)||!canStand(c,x,y,'walk'))continue;const left=c.ap-cost,dt=dist(x,y,tg.x,tg.y);
       const canHit=meleeActive()&&dt<=1&&left>=wAP()||(rangedW()&&dt>1&&left>=shotAP()&&los(c,x,y,tg.x,tg.y));let v=(canHit?25:-dt*2)-danger(c,x,y)*urge-cost*.5;if(v>bv+.5){bv=v;best=[x,y]}}
     if(best){const ap0=c.ap;act('c_cell',best[0]+','+best[1]);if(!s.cb||s.cb.ap!==ap0)continue}}
   if(HERO_STANCES.guard.open()&&c.ap>=1&&!c.guard&&danger(c,c.hx,c.hy)>0){act('c_guard');continue}
@@ -42,7 +42,7 @@ function tacFight(maxT){let g=0,lastHit=0;while(s.cb&&g++<maxT){const c=s.cb;con
 /* ---- прогін ---- */
 const res={};
 for(const S of SN){const key=S.enc;res[key]=res[key]||{n:0,t:S.t,dumb:{w:0,hp:0},tac:{w:0,hp:0}};
-  for(const bot of['dumb','tac'])for(let k=0;k<N;k++){s=JSON.parse(JSON.stringify(S.s));setGrid(s.cb);const w0=s.c.wins||0,hp0=s.h.hp,mx=maxHP();
+  for(const bot of['dumb','tac'])for(let k=0;k<N;k++){s=JSON.parse(JSON.stringify(S.s));const w0=s.c.wins||0,hp0=s.h.hp,mx=maxHP();
     bot==='dumb'?botFight(800):tacFight(1500);const won=(s.c.wins||0)>w0;res[key][bot].w+=won?1:0;res[key][bot].hp+=won?(hp0-s.h.hp)/mx:1;if(bot==='tac')res[key].n++}}
 console.log('\\nБій'.padEnd(22),'хв','  бездумний: перемог / втрачено HP','  тактичний: перемог / втрачено HP','  різниця');
 let flat=0;for(const k in res){const R=res[k],n=R.n,f=x=>(x*100/n).toFixed(0).padStart(3)+'%';

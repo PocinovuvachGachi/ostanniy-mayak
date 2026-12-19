@@ -49,9 +49,9 @@ A(qjs().pin.length===3,'три закріплення');
 s.log=[];questPin('main.light');A(qjs().pin.length===3&&!qjs().pin.includes('main.light')&&s.log[0]?.m.includes('щонайбільше'),'четверте — пояснення без витіснення');
 qjs().cat='main';A(questsHTML().includes('спершу відкріпи один')&&!questsHTML().includes('data-a="qPin" data-i="main.light"'),'у журналі ліміт пояснено текстом, а не вимкненою кнопкою');
 questUnpin('side.riddle-tymish');questPin('main.light');A(qjs().pin.includes('main.light'),'заміна вручну');
-s.r.herb=3;let p=questPanelHTML();A(p.includes('маєш 3')&&p.includes('Квести · 3'),'панель: лічильник і кількість');
+s.r.herb=3;let p=questPanelHTML();A(p.includes('маєш 3')&&p.includes('Завдання · 3'),'панель: лічильник і кількість');
 A(p.includes('ще ')&&p.includes('у журналі'),'решту цілей видно як «ще N — у журналі»');
-qjs().panel=1;A(questPanelHTML().includes('Квести · 3')&&!questPanelHTML().includes('маєш'),'згорнута панель — лише кількість');qjs().panel=0;
+qjs().panel=1;A(questPanelHTML().includes('Завдання · 3')&&!questPanelHTML().includes('маєш'),'згорнута панель — лише кількість');qjs().panel=0;
 s.f.crateDone=1;questTick();A(!qjs().pin.includes('task.crate')&&qState(QBY['task.crate'])==='done','завершене завдання звільняє місце');
 s.f.herbsDone=1;questTick();s.r.herb=0;A(qObjDone(QBY['main.light'].parts[0].obj.find(o=>o.id==='q.herbs')),'витрата ресурсу не скасовує історію');
 s.cb={};A(!questPanelHTML(),'у бою панелі немає');s.cb=null;
@@ -115,6 +115,8 @@ s.met.levko=1;s.f.herbsDone=1;questTick();A(questMarkTargets().get('la|village.t
 // Гарячі точки: мапа mp:<місце>, локація lc:<точка> лише у своїй локації й лише з доступною дією.
 s=fresh();s.tabs.journal=1;Object.assign(s.f,{looked:1,fordDone:1,horpyna:1,drown1:1,tracks:1,rats:1,deckSeen:1,siege1:1,mlaNote:1,fordSeen:1,zinovii:1,rod:1,crab1:1});
 s.b.hearth=1;s.c.fish=1;Object.assign(s.floors,{work:1,gallery:1});s.localProgress={deck:{hatch:1,openHatch:1}};s.tabs.hero=1;questTick();
+A(!questMarkTargets().has('bpop|mp:chaika'),'мапа не веде до ще невідомого корабля');
+s.met.levko=1;s.disc.chaika=1;questTick();
 A(questMarkTargets().get('bpop|mp:chaika')==='req','мапа-сцена: mp:chaika');
 s.pages.push(2);s.met.hanna=1;s.r.herb=6;questTick();
 A(!questMarkTargets().has('bpop|lc:hut'),'поза Причалом точка хати не позначається');

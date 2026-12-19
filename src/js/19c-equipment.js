@@ -39,6 +39,11 @@ function packWt(){return [0,1,2][s.f.pack||0]||0}
 function beltWt(){return(s.f.belt?1:0)+(s.belt||[]).filter(has).length}
 // Обмежений стос на поясі: ліки й відвар — 5, решта — 3. Решта запасу лишається вдома.
 const beltCap=id=>['heal','will'].includes(IT[id]?.use)?5:3;
+const beltCanAdd=id=>!s.cb&&has(id)&&beltItem(id)&&!s.belt.includes(id)&&s.belt.length<beltSlots();
+function beltChange(id,add){if(s.cb)return false;
+  if(add){if(!beltCanAdd(id))return false;s.belt.push(id)}
+  else{if(!s.belt.includes(id))return false;s.belt=s.belt.filter(x=>x!==id)}
+  return true}
 function beltStart(c){c.beltN={};for(const id of s.belt||[])if(has(id))c.beltN[id]=Math.min(s.inv[id],beltCap(id))}
 function beltUse(id){const c=s.cb;if(c&&c.beltN&&c.beltN[id]>0)c.beltN[id]--}
 const beltLeft=id=>{const n=s.cb&&s.cb.beltN;if(n&&(s.belt||[]).includes(id)&&!(id in n))n[id]=Math.min(s.inv[id]||0,beltCap(id));return n?Math.min(n[id]||0,s.inv[id]||0):Math.min(s.inv[id]||0,beltCap(id))};
@@ -106,9 +111,9 @@ function techPush(u,stunOnHit){const c=s.cb,T=EN[u.t];if(u.hp<=0)return;
   if(heavyU(u)){focusAdd(u,-FOCUS.stunLoss);cbLog(`${E(T.n)} не зрушив з місця, але збився з думки.`);return}
   const nx=u.x+sgn(u.x-c.hx),ny=u.y+sgn(u.y-c.hy),mode=T.swim?'swim':T.fly?'fly':'walk',o=unitAt(c,nx,ny);
   if(!canStand(c,nx,ny,mode)||o||(nx===c.hx&&ny===c.hy)){if(stunOnHit){cbLog(`${E(T.n)} врізається в перешкоду.`);techStun(u)}else cbLog(`${E(T.n)} упирається й не відступає.`);return}
-  fxP({t:'mv',x0:u.x,y0:u.y,x1:nx,y1:ny,d:180},120);u.x=nx;u.y=ny;cbLog(`${E(T.n)} відлітає назад.`);trapCheck(u);
+  fxP({t:'mv',x0:u.x,y0:u.y,x1:nx,y1:ny,d:180},120,u);u.x=nx;u.y=ny;cbLog(`${E(T.n)} відлітає назад.`);trapCheck(u);
   // P4.8.5: легка категорія опору — ще на клітинку далі, якщо вільно (без удару об перешкоду).
-  if(u.hp>0&&u.ai&&foeCtl(u)==='light'){const mx=u.x+sgn(u.x-c.hx),my=u.y+sgn(u.y-c.hy);if(canStand(c,mx,my,mode)&&!unitAt(c,mx,my)&&!(mx===c.hx&&my===c.hy)){fxP({t:'mv',x0:u.x,y0:u.y,x1:mx,y1:my,d:180},120);u.x=mx;u.y=my;trapCheck(u)}}}
+  if(u.hp>0&&u.ai&&foeCtl(u)==='light'){const mx=u.x+sgn(u.x-c.hx),my=u.y+sgn(u.y-c.hy);if(canStand(c,mx,my,mode)&&!unitAt(c,mx,my)&&!(mx===c.hx&&my===c.hy)){fxP({t:'mv',x0:u.x,y0:u.y,x1:mx,y1:my,d:180},120,u);u.x=mx;u.y=my;trapCheck(u)}}}
 // Кровотечі не складаються: нове накладання бере більшу тривалість і більшу шкоду.
 function bleedSet(u,turns,dmg){if(isObj(u)||u.hp<=0)return;const prev=u.bleed>0?(u.bleedD||0):0;u.bleed=Math.max(u.bleed||0,turns);u.bleedD=Math.max(prev,dmg);cbLog(`${E(EN[u.t].n)} стікає кров’ю.`)}
 

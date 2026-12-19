@@ -20,6 +20,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 48px}
 h1{font:700 1.7rem/1.15 var(--serif);margin:0;text-wrap:balance}
 #top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:8px 0;margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 16px;font:14px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+/* На низькому горизонтальному екрані ресурси не перекривають верхній ряд сцени при прокрутці. */
+@media (max-height:500px) and (orientation:landscape){#top{position:static}}
 #top small{color:var(--mute)}
 #tabs{display:flex;flex-wrap:wrap;gap:0 16px;margin:10px 0 0;border-bottom:1px solid var(--rule)}
 #tabs:empty{display:none}
@@ -298,6 +300,8 @@ button.ib .ibx{font:600 14px/1 var(--serif);color:#e3ebe6;white-space:nowrap}
 .scbg{display:block;position:relative}img.xf.xfin{left:0;top:0;width:100%;height:100%}
 .scn{isolation:isolate}
 .scw{margin:0 0 12px}.scw .scn{margin:0}
+.scene-pan-help{display:none}
+@media (max-width:560px){#stage .scene-pan-help{display:block;margin:-7px 0 10px}}
 @media (max-width:560px){.scw{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;margin-left:-6px;margin-right:-6px}.scw .scn{min-width:680px}#main section .scw{margin-left:-10px;margin-right:-10px}#main section .scw .scn{margin:0}}
 @media (max-width:560px){.scw .scn[data-scn^="zone-"]{min-width:0}}
 .scn .yard,.scn .scene{max-width:none!important;width:100%;height:auto}
@@ -364,6 +368,7 @@ button.ob,span.ob{position:absolute;margin:0;padding:0;border:0;background:trans
    довкола центру точки. Малюнок, розмір і місце точки не змінюються; більші точки поле не розширює. */
 .scn :is(button.ob[data-k="cl:horpyna"],button.ob[data-k="cl:petryk"],button.ob[data-k^="pk:"],button.ob[data-k="cl:amber"],button.ob[data-k="trapcatch"])::after{content:"";position:absolute;left:min(0px,calc(50% - 12px));right:min(0px,calc(50% - 12px));top:min(0px,calc(50% - 12px));bottom:min(0px,calc(50% - 12px))}
 span.ob.deco{cursor:default;pointer-events:none}
+span.ob.quiet-trace .obi{opacity:.78;filter:saturate(.8)}
 button.ob:hover:not(:disabled),button.ob:focus-visible{background:transparent;outline:none}
 .ob .obw,.ob .obj{position:absolute;inset:0;display:block;transition:transform .18s ease-out}
 .ob .obo,.ob .obi,.dlw .obo,.dlw .obi{position:absolute;image-rendering:pixelated;pointer-events:none;max-width:none}
@@ -1217,8 +1222,11 @@ button.nw[data-q="opt"]::after{display:none}
 .scn:has(.xl-spot){cursor:crosshair}
 .scn .ob.xl-known{opacity:.62;transition:opacity .25s}
 .scn .ob.xl-known.xl-lit,.scn .ob.xl-known:focus-visible{opacity:1}
-.xlp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:6px 8px;background:#ece4cf;border:2px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.35);color:var(--ink)}
+.xlp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:6px 8px;background:var(--note);border:2px solid var(--rule);box-shadow:0 3px 0 rgba(0,0,0,.35);color:var(--noteInk)}
 .xlp button{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0;padding:4px 10px 4px 6px;font-size:14px;line-height:1.1}
+.xlp button{color:inherit;border-color:currentColor}
+.xlp button[aria-disabled="true"]{cursor:default;border-color:transparent}
+.xlp button[aria-disabled="true"]:hover{background:none;color:inherit}
 .xlp button img{width:24px;height:24px;image-rendering:pixelated}
 .xlp .xlb[aria-pressed="true"]{background:var(--ink);color:#f6edd5;border-color:var(--ink)}
 .xlp.active .xlf{box-shadow:inset 0 0 0 1px var(--ink)}
@@ -1446,3 +1454,45 @@ button.nw[data-q="opt"]::after{display:none}
 .arti-ic{display:inline-flex;padding:2px;border:1px solid var(--ac,#d9a441);border-radius:4px}
 .arti-ic.spent{opacity:.45;border-style:dashed}
 .arti-q{display:block}
+
+/* Камера обмежує тільки світ, панель і журнал лишаються в потоці. */
+.arena-view{position:relative;overflow:clip;touch-action:none;user-select:none;-webkit-touch-callout:none;max-height:60dvh}
+.arena-view .gwrap{position:absolute;left:0;top:0;transform-origin:0 0}
+.arena-view .grid{gap:0;position:relative}
+.arena-view .grid button{width:48px;height:48px;min-height:0}
+.arena-view img{pointer-events:none}
+.cam-tools{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0;align-items:center}
+.cam-tools button{min-width:44px;min-height:44px;margin:0;padding:4px 8px}
+.tac>div{min-width:0}
+/* P4.8.7.2: передбойовий огляд зони */
+.terr-prep{margin:4px 0 8px;padding:6px 8px;border:1px solid var(--rule);border-radius:6px}
+.terr-prep ul{margin:0;padding:0;list-style:none}
+.terr-prep li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:4px 0}
+.terr-prep li span{min-width:0;overflow-wrap:anywhere}
+.terr-prep li small{display:block}
+.terr-look{margin:6px 0 2px}
+.terr-look img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}
+.terr-look figcaption{margin-top:4px}
+
+/* Пошкоджений настил: попередження не накриває спрайт і не перехоплює дотик. */
+.grid .mla-warning{outline:2px dashed #9edeb5;outline-offset:-2px}
+.grid .mla-warning .plank-mark{background:#b3edc6}
+.grid .cargo-warning{outline:2px dashed #ffd07f;outline-offset:-2px}
+.grid .wind-warning,.grid .wind-active{outline:2px dashed #ead8a5;outline-offset:-2px}
+.grid .wind-active{outline-style:solid}
+.grid :is(.wind-warning,.wind-active) .plank-mark{background:#ead8a5}
+.grid .fog-warning{outline:2px dotted #bdc9ea;outline-offset:-2px}
+.grid .fog-warning .plank-mark{background:#cdd8f4}
+.grid .tide-warning{outline:2px dashed #85d8f4;outline-offset:-2px}
+.grid .tide-warning .plank-mark{background:#a4e5fa}
+.grid .oil-warning{outline:2px dotted #ffb45e;outline-offset:-2px}
+.grid .plank-warning{outline:2px dashed #ffb45e;outline-offset:-2px}
+.grid .plank-mark{position:absolute;right:2px;top:1px;z-index:5;border-radius:3px;padding:0 3px;background:#29201a;color:#ffd288;font-size:12px;line-height:14px;font-weight:800;pointer-events:none}
+
+.cb-inspect-tool{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.35rem}
+.cb-inspect-tool small{color:var(--muted,#acbbbf)}
+.cb-inspection{padding:.5rem .65rem;margin:.45rem 0;border:1px solid #81bac4;background:#102628;border-radius:.4rem;overflow-wrap:anywhere}
+.grid .inspected{outline:2px solid #bcecf1;outline-offset:-2px}
+
+.cb-arena-lesson{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.45rem 0;padding:.45rem .6rem;border-left:3px solid #e2bb79;background:#20262a}
+.cb-arena-lesson p{margin:0;flex:1 1 14rem}

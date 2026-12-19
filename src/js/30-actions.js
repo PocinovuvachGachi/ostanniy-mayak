@@ -20,7 +20,7 @@ function act0(a,i){
   if(a==='dlgok'){const d=(s.dlg||[]).shift();readOddDocument(d?.odd);if(d?.winchTalk)confirmWinchTalk();dirty=1;return}
   if(a==='bellOpen'){s.bellHold=0;dirty=1;return}
   if(a==='bellDefer'){s.bellHold=1;dirty=1;return}
-  if(a==='bpop'){if(i===ZINOVII_CARD&&popB!==i&&(!zinoviiCardContext()||!localCanAct()))return;if(nhCardId(i)&&popB!==i&&(!nhCardContext()||!localCanAct()))return;popB=popB===i?'':(i||'');if(popB==='cl:shelf')shelfSelected='';dirty=1;return}
+  if(a==='bpop'){if(i===ZINOVII_CARD&&popB!==i&&(!zinoviiCardContext()||!localCanAct()))return;if(nhCardId(i)&&popB!==i&&(!nhCardContext()||!localCanAct()))return;popB=popB===i?'':(i||'');terrPrepSel='';terrScoutSel='';if(popB==='cl:shelf')shelfSelected='';dirty=1;return}
   if(a==='hsgo'||a==='hsbd'){hlT=(a==='hsbd'?'bd-':'sec-')+i;dirty=1;return}
   if(a==='novgo'){(s.dlg||[]).shift();if(!s.cb&&s.tabs.hero){s.localZone='';s.tab='hero';s.ht=i}dirty=1;return}
   if(a==='dlggo'){(s.dlg||[]).shift();if(!s.cb&&s.tabs[i]){s.localZone='';s.tab=i}dirty=1;return}
@@ -34,7 +34,7 @@ function act0(a,i){
   if(a==='raidGo'||a==='raidHide'){(s.dlg||[]).shift();raidResolve(a==='raidGo');dirty=1;return}
   if(a==='reset'){resetAsk=1;dirty=1;return}
   if(a==='resetNo'){resetAsk=0;dirty=1;return}
-  if(a==='resetYes'){s=fresh();deckHaulAt=0;xlReset();jnReset();hallSanitize();resetAsk=0;save();dirty=1;return}
+  if(a==='resetYes'){invalidBattleSave=false;s=fresh();deckHaulAt=0;xlReset();jnReset();hallSanitize();resetAsk=0;save();dirty=1;return}
   if(s.cb)return;
   if(a==='zoneEnter'){localEnter(i);return}
   if(a==='zoneBack'){localBack(i);return}
@@ -56,6 +56,7 @@ function act0(a,i){
   if(a==='medGlintLook'){medGlintLook();return}
   if(['medBench','medFlip','medClean','medInspect'].includes(a)){medAction(a);return}
   if(a==='martinObject'){martinObjectTalk(i);return}
+  if(a==='grotSeam'&&!localCurrent()){grotSeam();return}
   if(a==='grotLook'&&!localCurrent()){grotLook();return}
   if(localCurrent()&&LOCAL_OUTDOOR_ACTIONS.has(a))return;
   const F=s.f;
@@ -76,8 +77,12 @@ function act0(a,i){
   case 'qPanel':questPanel();break;
   case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти в нижній залі маяка. Сходи вгору тонуть у темряві, крізь щілину дверей чути море. Жарині потрібне паливо. Відкрито: Берег.','story')}break;
   case 'blow':if(!s.b.hearth&&!onCd('blow')){setCd('blow',2);add('ember',3);s.c.blow=(s.c.blow||0)+1;tutOffer('ember')}break;
+  case 'driftRack':if(driftRackReady()&&afford(DRIFT_RACK_COST)){
+    pay(DRIFT_RACK_COST);F.driftRack=1;
+    say('Ти закріплюєш дві жердини на березі. Між ними осідатиме плавник, який приносить прибій. Тепер у вогнища буде звідки брати паливо.','world');
+  }break;
   case 'hook':if(shoreHookReady()&&afford(HOOKC)){pay(HOOKC);F.hook=1;novUse('tool:hook');tutOffer('hook');dlg({k:'find',title:'Багор',img:{t:'ob',k:'hook3',f:'hookObj3'},body:'<p>Ти прив’язуєш до довгої жердини зігнутий цвях із уламків. Тепер плавник, що пропливає за кілька кроків від берега, теж твій.</p>'})}break;
-  case 'gather':if(!onCd('gather')){setCd('gather',1);add('wood',wolf()*(F.hook?2:1));s.c.gather++;
+  case 'gather':if(!onCd('gather')){setCd('gather',1);add('wood',wolf()*(F.hook?2:1)*shoreWorkRate());s.c.gather++;
     if(s.c.gather===6){say('Між водоростями блищить пляшка, заткнута воском. Усередині записка. Відкрито: Журнал.','story');page(1)}
     if(s.c.gather===60)odd('gull','У плавнику застрягла вирізана з дерева чайка.');
     if(F.hook&&atShore())s.hookWater.gathers=Math.min(HOOK_FIRST_GATHERS,s.hookWater.gathers+1);
@@ -93,6 +98,7 @@ function act0(a,i){
   case 'mussels':musselPick(i);break;
   case 'saltwort':saltPick(i);break;
   case 'ford':fordPart(i);break;
+  case 'fordSignal':fordSignal();break;
   case 'shfgo':shfGo(i);break;
   case 'rune':runeRead(i);break;
   case 'wfeed':wolfFeed();break;
@@ -152,6 +158,10 @@ function act0(a,i){
   case 'zinoviiAsk':zinoviiAsk(i);break;
   case 'drill':drillStart(i);break;
   case 'terrGo':terrGo(i);break;
+  case 'terrLook':terrLook(i);break;
+  case 'terrScout':terrScout(i);break;
+  case 'terrPrep':terrPrep(i);break;
+  case 'terrBelt':terrPrepBelt(i);break;
   case 'oneGo':oneGo(i);break;
   case 'hand':if(!s.cb)heroSwap('');break;
   case 'wq':wqUp(i);break;
@@ -165,7 +175,7 @@ function act0(a,i){
   case 'holdOil':holdOil();break;
   case 'scrapw':if(F.wreck&&!onCd('scrapw')){
     setCd('scrapw',2);s.c.scrap=(s.c.scrap||0)+1;
-    add('scrap',1+(s.rs.metal?1:0)+(s.h.ft.thrifty?1:0)+(has('rake')?1:0));
+    add('scrap',(1+(s.rs.metal?1:0)+(s.h.ft.thrifty?1:0)+(has('rake')?1:0))*shoreWorkRate());
     {const extra=fxAction('scrap');if(extra)add('scrap',extra)}
     rakeBeachAction();queueShoreFind('scrapw');
   }break;
@@ -178,12 +188,12 @@ function act0(a,i){
     if(!F.crab1&&!F.crabWarn&&s.c.fish>=5){F.crabWarn=1;crabWarn()}
     rakeBeachAction();fishBiteCheck(place);
   }break;
-  case 'bld':{const b=i==='hearth'?HEARTH:BD.find(x=>x.id===i);if(!b||(!noGap()&&i!=='hearth'&&!s.b[i]&&!b.show())||(b.max&&(s.b[i]||0)>=b.max))break;const c=bCost(b);if(afford(c)){pay(c);s.b[i]=(s.b[i]||0)+1;if(i==='hearth')tutOffer('hearth');novUse('b:'+i);upT[i]=Date.now();if(typeof setTimeout==="function")setTimeout(()=>{dirty=1},1700);
-    say(i==='hearth'&&s.b[i]===1?'Ти складаєш вогнище з плавника й кладеш у нього жарину. Полум’я оживає, а приплив тепер сам приносить трохи плавника до порогу.':`${b.n}: рівень ${s.b[i]}.`,'world')}break}
+  case 'bld':{const b=i==='hearth'?HEARTH:BD.find(x=>x.id===i);if(!b||i==='hearth'&&!driftRackBuilt()&&!noGap()||(!noGap()&&i!=='hearth'&&!s.b[i]&&!b.show())||(b.max&&(s.b[i]||0)>=b.max))break;const c=bCost(b);if(afford(c)){pay(c);s.b[i]=(s.b[i]||0)+1;if(i==='hearth')tutOffer('hearth');novUse('b:'+i);upT[i]=Date.now();if(typeof setTimeout==="function")setTimeout(()=>{dirty=1},1700);
+    say(i==='hearth'&&s.b[i]===1?'Ти складаєш вогнище з плавника й кладеш у нього жарину. Полум’я оживає. Плавник для нього збирає уловлювач на березі.':`${b.n}: рівень ${s.b[i]}.`,'world')}break}
   case 'floor':{const ix=FL.findIndex(x=>x.id===i),f=FL[ix];if(!f||s.floors[i])break;if(ix>0&&!s.floors[FL[ix-1].id])break;
     if((f.req&&!f.req())||!afford(f.c,f.it))break;pay(f.c,f.use);s.floors[i]=1;
     if(i==='work'){unlock('work');say('Майстерня знову пахне смолою й залізом. На верстаку знову можна працювати.','story')}
-    if(i==='gallery'){s.h.rethinkSigns=(s.h.rethinkSigns||0)+1;say('Отримано Знак переосмислення. Зиновій допоможе переглянути твій розвиток.','lvl')}
+    if(i==='gallery'){F.galleryAt=s.play||0;s.h.rethinkSigns=(s.h.rethinkSigns||0)+1;say('Отримано Знак переосмислення. Зиновій допоможе переглянути твій розвиток.','lvl')}
     if(i==='gallery'&&!s.f.fordSeen){s.f.fordSeen=1;dlg({k:'story',title:'Вогні за протокою',img:{t:'scene',id:'shore'},body:'<p>З оглядової далеко видно. За протокою, на великому острові, ночами горять вогні — там живуть люди. А на відпливі з води виходить смуга каміння: брід. Позначити б його, щоб не збитися в тумані.</p>',gains:['Відкрилося: брід на відпливі']});tutOffer('ford')}
     if(i==='study'){unlock('study');say('Ключ Ганни підходить. Відкрито: Кабінет.','story')}
     if(i==='lantern')say('Ліхтарню відбудовано. Лінза стоїть у рамі, але дзеркала треба налаштувати, щоб світло пішло в море.','story');
@@ -222,8 +232,8 @@ function act0(a,i){
   case 'equip':if(!s.cb&&has(i)&&IT[i].slot){const sl=IT[i].slot;if(sl==='weapon'||sl==='ranged'){if(!packHas(i)){if(s.pack.length>=packSlots()){const old=s.eq[sl];if(!old||!packHas(old)){say('Рюкзак повний. Виклади щось із нього у вкладці «Спорядження».');break}s.pack[s.pack.indexOf(old)]=i;say(`${IT[old].n} лишається в маяку, а в рюкзак іде ${IT[i].n}.`)}else s.pack.push(i)}s.hand=sl}s.eq[sl]=i;s.h.hp=Math.min(s.h.hp,maxHP())}break;
   case 'packAdd':if(has(i)&&IT[i].slot&&(IT[i].slot==='weapon'||IT[i].slot==='ranged')&&!packHas(i)&&s.pack.length<packSlots())s.pack.push(i);break;
   case 'packRem':if(s.cb)break;s.pack=s.pack.filter(x=>x!==i);for(const sl of['weapon','ranged'])if(s.eq[sl]===i)s.eq[sl]='';break;
-  case 'beltAdd':if(!s.cb&&has(i)&&beltItem(i)&&!s.belt.includes(i)&&s.belt.length<beltSlots())s.belt.push(i);break;
-  case 'beltRem':if(!s.cb)s.belt=s.belt.filter(x=>x!==i);break;
+  case 'beltAdd':beltChange(i,true);break;
+  case 'beltRem':beltChange(i,false);break;
   case 'wup':{const F=famOf(i),tier=wF(i),cst=wfCost(tier),rel=REL[F]&&REL[F][tier];if(s.cb||!cst||!WF[F]||!s.b.forge||!has(i)||IT[i].impro||wmLv(i)<WFM[tier]||!rel||!has(rel)||!afford(cst))break;const old=wN(i);pay(cst);s.inv[rel]--;s.wf=s.wf||{};s.wf[F]=tier+1;
     say(`Кузня: ${I(old)} тепер ${I(wN(i))}.`,'find');dlg({k:'find',title:`Удосконалено: ${wN(i)}`,img:{t:'wico',id:i},body:`<div class="fgx" aria-hidden="true"><span class="fgh"></span><b></b><b></b><b></b><b></b><b></b></div><p>${tier&&s.mst.kindrat?`${P('Кіндрат')} гартує сталь, і ${old.toLowerCase()} стає зовсім іншою зброєю.`:`Кузня гуде до ночі. ${IT[rel].n} лягає на своє місце, і ${old.toLowerCase()} виходить з горна новою зброєю.`}</p>`,gains:['+2 урону',`Нова особливість: ${WF[F][tier].tr}`,`Діє на всю бойову зброю сімейства «${WFAM[F].n}»`,'Старі особливості й прийоми майстерності лишаються']});break}
   case 'wk+':if(BD.find(b=>b.id===i)&&WKB.includes(i)&&freeW()>0&&((s.wk||{})[i]||0)<(s.b[i]||0)){s.wk=s.wk||{};s.wk[i]=(s.wk[i]||0)+1}break;
@@ -329,5 +339,6 @@ function rcVisible(rc){if(rc.id==='rod')return false;
 const MLA_A={smith:0.15,gather:0.08,scrapw:0.15,fishing:0.2,blow:0.05,bld:1.5,floor:2,craft:1,wup:1.5,schooner:2,exp:0.8};
 let paidN=0;
 let actOk=1;
-function act(a,i){manualHookGuard();orderResumeRequired=false;nhOrderResume=false;s.lastAct=Date.now();const w=MLA_A[a],fx=SFXA[a];actOk=1;if(!w&&!fx){act0(a,i);tacticalProgress();manualHookGuard();return}const cd0=s.cd[a],p0=paidN,ap0=s.cb?s.cb.ap:null;act0(a,i);tacticalProgress();
+function act(a,i){return withActionNotice(()=>actWithNotice(a,i))}
+function actWithNotice(a,i){manualHookGuard();orderResumeRequired=false;nhOrderResume=false;s.lastAct=Date.now();const w=MLA_A[a],fx=SFXA[a];actOk=1;if(!w&&!fx){act0(a,i);tacticalProgress();manualHookGuard();return}const cd0=s.cd[a],p0=paidN,ap0=s.cb?s.cb.ap:null;act0(a,i);tacticalProgress();
   actOk=s.cd[a]!==cd0||paidN!==p0||(s.cb&&ap0!==null&&s.cb.ap!==ap0)?1:0;if(actOk){if(w)mlaAdd(w);if(fx)sfx(fx)}}

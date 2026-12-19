@@ -44,6 +44,8 @@ module.exports=async function artifacts(page,assert){
       return{n:cells.length,lock:row.querySelectorAll('.lock').length,inside:cells.every(c=>{const q=c.getBoundingClientRect();return q.left>=r.left-1&&q.right<=r.right+1&&q.width>8}),w:r.width,parent:row.parentElement.getBoundingClientRect().width}});
     assert(geo.n===7&&geo.lock===6&&geo.inside&&geo.w<=geo.parent+1,'7 комірок у межах контейнера, 6 закритих '+width+' '+JSON.stringify(geo));
     await fits('панель артефактів');await shot('panel');
+    const hint=p.locator('#main .arti-practice');
+    assert(await hint.count()===0,'підказки ще немає з першим кріпленням '+width);
     await press(get('artiEquip','resolve'));
     assert(await p.evaluate(()=>artiSane().join()==='resolve'),'спорядження дотиком/клавіатурою '+width);
     let txt=await p.locator('#main').innerText();assert(/Артефакти: 1 з 1/.test(txt)&&/Клешня старого краба/.test(txt)&&/Не вистачає вільних комірок/.test(txt),'місткість і причина недоступності '+width);
@@ -56,6 +58,19 @@ module.exports=async function artifacts(page,assert){
     await press(pop('artiSearch','hall'));assert(await p.evaluate(()=>artiCap()===1),'хибна кімната — без змін '+width);
     await p.evaluate(()=>{popB='fl:work';render()});await press(pop('artiSearch','work'));
     assert(await p.evaluate(()=>artiCap()===2),'схованка в майстерні — 2 комірки '+width);await p.evaluate(()=>{s.dlg=[];popB='';render()});await fits('маяк');
+    // Повернення до панелі після реального пошуку другого кріплення.
+    await p.evaluate(()=>{s.h.practice={guard:19};s.tab='hero';s.ht='arti';render();save()});
+    await hint.waitFor({state:'visible'});
+    const guidance=(await hint.innerText()).trim();
+    assert(guidance.includes('захисну стійку')&&!/серце|хвиль|панцирник/i.test(guidance),'підказка без спойлеру '+width);
+    const hintFits=await hint.evaluate(e=>{const r=e.getBoundingClientRect(),c=e.closest('.arti').getBoundingClientRect();
+      return r.left>=c.left-1&&r.right<=c.right+1&&e.scrollWidth<=e.clientWidth+1});
+    assert(hintFits,'підказка в межах панелі '+width);await fits('підказка про стійку');await shot('practice');
+    await p.reload();await hint.waitFor({state:'visible'});
+    assert((await hint.innerText()).trim()===guidance,'підказка лишилася після перезавантаження '+width);
+    await p.evaluate(()=>{s.h.practice.guard=20;render()});
+    await hint.waitFor({state:'detached'});
+    assert(await p.evaluate(()=>artiGuardMastered()&&s.h.practice.guard===20),'підказка зникає на чинному порозі '+width);
     // Бій: значки й «Поглинання» (етап II, 3 комірки — перевірка інтерфейсу архітектури)
     await p.evaluate(()=>{Object.assign(s.f,{fordDone:1});s.odd.mlaCore=1;artiW().mounts.t3=1;artiW().eq=[];artiEquip('core');ENC.p486b={a:'pools',h:[1,3],e:[['crab',3,3],['crab',8,1]]};startFight('p486b','T:test:1');s.cb.u[0].focus=8;s.cb.lesson='';s.cb.notes=[];render()});
     txt=await p.locator('#main').innerText();assert(/Поглинання · 1 ОД/.test(txt)&&/Забереш \d+ фокусу/.test(txt),'«Поглинання» в панелі бою '+width);
@@ -71,7 +86,7 @@ module.exports=async function artifacts(page,assert){
     assert(await trial.count()===1,'вправа в «Знання» '+width);await fits('картка Зиновія');
     await press(trial);assert(await p.evaluate(()=>!!s.cb&&s.cb.drill&&s.cb.drill.trial),'вправа почалася '+width);
     // Вихід із вправи — як із будь-якого бою: зі входу на край поля.
-    await p.evaluate(()=>{const c=s.cb;for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(tileAt(c.a,x,y)==='E'&&!unitAt(c,x,y)){c.hx=x;c.hy=y}render()});
+    await p.evaluate(()=>{const c=s.cb;for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++)if(tileAt(c,x,y)==='E'&&!unitAt(c,x,y)){c.hx=x;c.hy=y}render()});
     await press(get('c_flee'));assert(await p.evaluate(()=>!s.cb&&!arti().heart),'вихід із вправи — без нагороди '+width);
     await p.close();
   }

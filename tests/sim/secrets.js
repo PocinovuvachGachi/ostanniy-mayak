@@ -46,8 +46,8 @@ function locks(){
   SCheck(hallP().open&&s.localProgress.kstudy?.plate&&['kreg','kobs','kdiary','kdraw'].every(smallRead),'замок, кабінет і документи');
 }
 function grotRoute(){
-  VT('shore');if(s.bite)SA('fishRelease');stide(true);VT('shore');SA('grotLook');VE('grotto');
-  for(const id of ['chalk','mark','algae','shelf','down','stones'])Z('grotto',id);
+  VT('shore');if(s.bite)SA('fishRelease');stide(true);VT('shore');if(!s.c.pool){while(onCd('pool'))wait(2);SA('pool')}SA('grotSeam');SA('grotLook');VE('grotto');
+  for(const id of ['ledge','pool','chalk','mark','algae','shelf','down','stones'])Z('grotto',id);
   SL(240,107);Z('grotto','crystal');SL(217,51);Z('grotto','insc');
   stide(true);if(localCurrent()!=='grotto'){VT('shore');VE('grotto')}
   SL(217,51);Z('grotto','insc');

@@ -56,7 +56,7 @@ LOCAL_ZONES.shellShoal={
   ready:()=>!!s.f.shellShoal&&(!!s.localProgress.shellShoal?.visited||tideLow()),
   entryCalm:1,entryArt:()=>shellPassArt(true),entryX:116,entryY:21,
   desc:()=>s.f.shellbackWon?'Над плесом тихо. Між скелями видно порожнє лігво.':'Під скелями розлилася неглибока водойма. Вище води тягнеться сухий кам’яний уступ.',
-  background:()=>shellShoalArt(),exitY:94,
+  background:()=>shellShoalArt(),exitArt:()=>outdoorBackArt(),exitY:94,
   objects:{
     pool:{label:'Оглянути неглибоку водойму',x:117,y:89,art:()=>shellPoolArt(),
       text:'Крізь прозору воду видно пісок і кілька розбитих стулок.'},
@@ -98,7 +98,7 @@ function shellEnemyAct(c,u,k,v,near,strike,hurtHero){
     cbLog('Панцирник ховається в панцир. Позначені клітини накриє сильний удар наприкінці наступного ходу.');
   }else if(k==='shellSweep'){
     const [x,y]=u.shellTarget;
-    fxP({t:'boom',x,y,r:1},200);
+    fxP({t:'boom',x,y,r:1},200,u);
     if(shellZoneHas(u,c.hx,c.hy))cbLog('Сильний удар Панцирника: −'+hurtHero(v)+' здоров’я.');
     else cbLog('Панцирник б’є в позначену зону. Ти поза нею.');
     delete u.shellTarget;u.shellPhase='open';
@@ -118,7 +118,7 @@ function shellCombatSanitize(){
   if(!own(SHELL_INTENTS,u.shellPhase))delete u.shellPhase;
   const p=u.shellTarget;
   if(u.shellPhase==='sweep'&&(!Array.isArray(p)||p.length!==2||
-    !p.every((n,i)=>Number.isInteger(n)&&n>=0&&n<(i?ARENA.shellback.length:ARENA.shellback[0].length)))){
+    !inBounds(c,...p))){
     delete u.shellTarget;u.shellPhase='guard';
   }
   if(u.shellPhase!=='sweep')delete u.shellTarget;

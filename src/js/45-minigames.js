@@ -36,8 +36,8 @@ function mgStart(o){const el=document.createElement('div');el.id='mg';el.classNa
   let msg0=1;const loop=n=>{if(!MG||MG.done)return;const dt=Math.min(.05,(n-MG.last)/1000);MG.last=n;const tt=(n-MG.t0)/1000-MGGR;
     if(tt>=0){if(msg0){msg0=0;if(MG.msg.textContent==='Приготуйся…')mgMsg('')}o.tick&&o.tick(dt,tt)}requestAnimationFrame(loop)};requestAnimationFrame(loop)}
 function mgMsg(x,cls){if(MG){MG.msg.textContent=x;MG.msg.className='mgmsg'+(cls?' '+cls:'');if(x)sfx(cls==='ok'?'hit':x==='Риба шарпається!'?'splash':'miss')}}
-function mgEnd(res,skip){if(!MG||MG.done)return;MG.done=1;const o=MG.o,el=MG.el;el.classList.add('mgout');if(res>0&&!skip&&o.type)mgWin(o.type);
-  setTimeout(()=>{if(el.parentNode)el.parentNode.removeChild(el);MG=null;o.end(res,skip);dirty=1;render();save()},skip?150:900)}
+function mgEnd(res,skip){if(!MG||MG.done)return;MG.done=1;const o=MG.o,el=MG.el;el.classList.add('mgout');if(res>0&&!skip&&o.type)withActionNotice(()=>mgWin(o.type));
+  setTimeout(()=>{if(el.parentNode)el.parentNode.removeChild(el);MG=null;withActionNotice(()=>o.end(res,skip));dirty=1;render();save()},skip?150:900)}
 document.addEventListener('keydown',e=>{if(!MG||MG.done)return;if(e.key==='Escape'){mgEnd(0,1);e.preventDefault();return}if((e.key===' '||e.key==='Enter')&&!e.repeat){if(e.target&&e.target.tagName==='BUTTON')return;e.preventDefault();if((performance.now()-MG.t0)/1000>=MGGR)MG.o.down&&MG.o.down(e)}},true);
 document.addEventListener('keyup',e=>{if(!MG||MG.done)return;if(e.key===' '||e.key==='Enter'){if(e.target&&e.target.tagName==='BUTTON')return;e.preventDefault();MG.o.up&&MG.o.up()}},true);
 const flotURLmg=k=>pxURL('flot3:'+k,()=>flotObj3(k));

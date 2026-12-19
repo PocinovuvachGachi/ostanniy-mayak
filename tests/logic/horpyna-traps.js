@@ -53,7 +53,7 @@ const g0=gain(()=>{s.nh={look:1,offer:1,stage:3}},10),g1=gain(()=>{s.nh={look:1,
 A(g0>0&&Math.abs(g1/g0-1.1)<1e-6&&Math.abs(g2/g0-1.2)<1e-6,'онлайн: ×1,1 і ×1,2 від тієї самої бази ('+g0+','+g1+','+g2+')');
 setup();up();s.b.traps=3;s.b.cellar=20;s.wk={};s.r.fish=0;save();{const d=JSON.parse(raw);d.ts-=600*1000;raw=JSON.stringify(d)}load();
 const off=s.r.fish;
-A(Math.abs(off-600*3*base*1.2*(mstOf('traps')?2:1))<0.6,'офлайн 10 хв: той самий множник ×1,2 ('+off.toFixed(2)+')');
+A(Math.abs(off-240*3*base*1.2*(mstOf('traps')?2:1))<0.6,'офлайн 10 хв: той самий множник ×1,2 ('+off.toFixed(2)+')');
 // Модифікатори (майстер, вовк) множаться як і раніше, лише база спільна.
 setup();up();const rU=trapsRate();s.mst.horpyna=1;s.b.traps=2;
 A(Math.abs(eff('traps',1)*trapsRate()-2*(mstOf('traps')?2:1)*rU)<1e-9,'майстер подвоює ефективність як і раніше');

@@ -23,5 +23,9 @@ odd('logpage');readOddDocument('logpage');const fp=s.h.fp;for(let k=0;k<3;k++){s
 A(['mplate','mbell','mladle'].every(k=>s.odd[k]),'тюлень приносить речі з «Мартина»');A(s.oset.martin&&s.h.fp===fp+1,'набір «Мартина» дає талант');
 s.sealCyc=-1;s.shf='sealgift';const sc0=s.r.scrap+s.r.oil+s.r.fish;act('shfgo');A(s.r.scrap+s.r.oil+s.r.fish>sc0,'далі тюлень носить дрібниці');
 /* вогник за протокою — після облоги */
-s.shf='';s.f.siege1=0;tick();A(s.shf!=='signal','вогник лише після облоги');s.f.siege1=1;s.sigT=Date.now()-4*60000;tick();A(s.shf==='signal','вогник за протокою');act('shfgo');A(s.f.signal,'відповів вогнем');
+s.f.fordSeen=1;s.f.siege1=0;A(!fordSignal()&&!s.f.signal,'вогник лише після облоги');
+s.f.siege1=1;s.shf='sealgift';s.dbgTide='high';s.dlg=[];
+A(fordSignalReady()&&rShore().includes('Відповісти вогнем'),'сигнал одразу, незалежно від води й іншої сценки');
+act('fordSignal');A(s.f.signal&&s.shf==='sealgift'&&s.dlg.some(d=>d.title==='Вогник за протокою'&&d.body.includes('Мирон')),'сигнал і впізнання, черга незмінна');
+const n=s.dlg.length,sigXP=s.h.xp;act('fordSignal');A(s.dlg.length===n&&s.h.xp===sigXP,'немає дубля сцени чи досвіду');
 console.log('fails',fails)`);

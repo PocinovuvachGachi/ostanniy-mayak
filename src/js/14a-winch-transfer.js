@@ -50,7 +50,7 @@ function potRate(fed){
   const onPaid=Math.min(paid,ordinary);
   const paidUnits=inheritedDamage.pot?0:paid+0.5*onPaid*fed;
   const transferredUnits=inheritedDamage.winch?0:grantedLevels+(transferred+0.5*(ordinary-onPaid))*fed;
-  return (paidUnits+transferredUnits)*0.15;
+  return (paidUnits+transferredUnits)*0.15*shorePlantRate();
 }
 function removeWorker(id){
   if(!(s.wk[id]>0))return;

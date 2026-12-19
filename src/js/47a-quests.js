@@ -1,9 +1,9 @@
-/* Журнал квестів (P4.6, #170). Декларативний реєстр поверх чинних умов (GO, SQ, CH, прапорці).
+/* Журнал завдань (P4.6, #170). Декларативний реєстр поверх чинних умов (GO, SQ, CH, прапорці).
    Умови прогресу не дублюються: кожна ціль читає наявний стан гри. Журнал нічого не видає й не запускає.
    Стан гравця — лише s.qj: факти «вже бачив/завершено» (щоб історія не зникала), закріплення й налаштування UI. */
 const QCATS=[['main','Головні'],['side','Другорядні'],['task','Доручення'],['personal','Особисті']];
 // Вигляд типів: піктограма, назва в однині для картки й назва групи; колір — у стилях (.qc-<тип>), завжди разом із текстом.
-const QTYPE={main:{ico:'q_main',one:'Головний квест'},side:{ico:'q_side',one:'Другорядний квест'},task:{ico:'q_task',one:'Доручення'},
+const QTYPE={main:{ico:'q_main',one:'Головне завдання'},side:{ico:'q_side',one:'Другорядне завдання'},task:{ico:'q_task',one:'Доручення'},
   personal:{ico:'q_personal',one:'Особиста історія'}};
 // Фільтри списку: «Усі» (групами за типом), кожен тип, «Завершені» (архів). Збережений вибір — s.qj.cat.
 const QVIEWS=['all',...QCATS.map(c=>c[0]),'done'];
@@ -26,7 +26,7 @@ const QUESTS=[
   {id:'main.ember',cat:'main',t:()=>'Жарина й берег',chapters:['c1','c2'],final:()=>!!s.f.fordDone,
     d:()=>'Повернути життя маяку й берегу під ним, а тоді знайти шлях за протоку.',
     parts:[
-      {id:'ember',t:()=>'Жарина',obj:[qG('q.look',0,{to:[{a:'look'}]}),qG('q.hearth',1,{to:[{a:'bld',i:'hearth'}]}),qG('q.rod',2,{to:[{a:'craft',i:'rod'},{a:'fishing'}]})]},
+      {id:'ember',t:()=>'Жарина',obj:[qG('q.look',0,{to:[{a:'look'}]}),qG('q.hearth',1,{hint:()=>driftRackBuilt()?'':'Спочатку постав уловлювач плавника на березі.',to:[{a:'driftRack'},{a:'bld',i:'hearth'}]}),qG('q.rod',2,{to:[{a:'craft',i:'rod'},{a:'fishing'}]})]},
       {id:'shore',t:()=>s.f.zinovii?'Берег і «Мартин»':'Берег і уламки',obj:[
         qG('q.work',3,{to:[{a:'floor',i:'work'}]}),
         shfObj('zinovii',()=>s.f.zinovii?'Врятувати людину на уламку щогли.':'Допомогти людині на уламку щогли.'),
@@ -34,20 +34,21 @@ const QUESTS=[
         {id:'q.hatch',t:()=>'Звільнити люк від важкої балки.',vis:()=>!!deckP().hatch,done:()=>!!deckP().openHatch,need:'req',
           hint:()=>s.portableWinch?.restored||deckP().beamMoved?'':'Сама балка не зрушить.',
           to:[{a:'winchTalk'},{a:'craft',i:'winchRestore'},{a:'zoneEnter',i:'deck'},{a:'zoneAct',i:'deck:install'},{a:'zoneAct',i:'deck:pull'},{a:'zoneAct',i:'deck:openHatch'}]},
-        {id:'q.hold',t:()=>`Спуститися в трюм ${martinName()} й упоратися з пацюками.`,vis:()=>!!deckP().openHatch,done:()=>!!s.f.rats,need:'req',
+        {id:'q.hold',t:()=>s.localProgress?.hold?.visited||s.f.rats?'Упоратися з пацюками в трюмі.':`Освітити й оглянути трюм ${martinName()}.`,vis:()=>!!deckP().openHatch,done:()=>!!s.f.rats,need:'req',
           hint:()=>!s.f.rats&&!holdLight()?'Унизу темно: без світла не спуститися.':'',to:[{a:'zoneEnter',i:'hold'},{a:'zoneAct',i:'hold:rats'},{a:'craft',i:'lamp'}]},
         shfObj('tracks',()=>'Роздивитися сліди на мокрому піску.'),
         shfObj('drown1',()=>'Розібратися з постаттю, що виходить із туману.'),
         shfObj('horpyna',()=>'Допомогти людям на плоту біля каміння.')]},
       {id:'ford',t:()=>'Брід',obj:[
         qG('q.gallery',4,{to:[{a:'floor',i:'gallery'}]}),
-        {id:'q.siege',t:()=>'Вистояти, коли Мла прийде до маяка.',vis:()=>!!s.f.mlaNote,done:()=>!!s.f.siege1,need:'req',to:[{a:'raidGo'}]},
+        {id:'q.siege',t:()=>'Пережити перший напад Мли.',vis:()=>!!s.f.mlaNote,done:()=>!!s.f.siege1,need:'req',to:[{a:'raidGo'}]},
+        {id:'q.signal',t:()=>'Відповісти вогнем через протоку.',vis:()=>!!s.f.siege1&&!!s.f.fordSeen&&(!s.f.fordDone||!!s.f.signal),done:()=>!!s.f.signal,need:'req',to:[{a:'fordSignal'}]},
         {id:'q.ford',t:()=>'Позначити брід на відпливі.',vis:()=>!!s.f.fordSeen,done:()=>!!s.f.fordDone,need:'req',
           hint:()=>s.f.fordDone?'':`Позначено частин: ${fordN()}.`,to:[{a:'bpop',i:'sh:ford'},{a:'ford'}]}]}]},
   {id:'main.light',cat:'main',t:()=>'Вогонь маяка',chapters:['c3','c4','c5','c7'],final:()=>!!s.f.won,
     d:()=>'Дізнатися, що сталося з Остапом, і знову запалити великий вогонь.',
     parts:[
-      {id:'village',t:()=>KN('village')?'Гнилий Причал':'За протокою',obj:[qG('q.chaika',5,{to:qGoTo('chaika')}),qG('q.people',6,{to:qGoTo('village')}),
+      {id:'village',t:()=>KN('village')?'Гнилий Причал':'За протокою',obj:[qG('q.chaika',5,{vis:()=>!!s.met.levko||KN('chaika')||s.pages.includes(2),to:qGoTo('chaika')}),qG('q.people',6,{to:qGoTo('village')}),
         qS('q.herbs',0,{need:'req',to:[...qLA('village.hut.give','cliffs.slope.herb'),...qGoTo('cliffs')]}),
         qS('q.nets',1,{need:'req',to:[...qLA('bay.deep.eel','village.pier.report'),...qGoTo('bay')]}),
         qS('q.boat',2,{need:'req',to:qLA('village.pier.boat','village.pier.boat2')}),
@@ -206,7 +207,7 @@ function questTick(){
   for(const [k,q,x] of Object.values(best)){
     const nm=q.t();
     // Нагороди журнал не видає: їх показує сама дія, що завершила справу.
-    if(k==='end')say(`<b>Квест завершено: ${nm}.</b>`,'quest');
+    if(k==='end')say(`<b>Завдання виконано: ${nm}.</b>`,'quest');
     else if(k==='part')say(typeof x.t==='function'?`<b>${nm}:</b> розділ «${x.t()}» завершено.`:`<b>${nm}:</b> розділ завершено.`,'quest');
     else if(k==='line')say(`Новий запис у журналі: ${nm}.`,'quest');
     else if(k==='goal')say(did[q.id]?`${nm}: виконано. Далі — ${low(qText(x))}`:`${nm}: ${qText(x)}`,'info');
@@ -236,11 +237,11 @@ function questSync(){
 function questPin(id){
   const j=qjs(),q=QBY[id];if(!q||qState(q)!=='active')return;
   if(j.pin.includes(id))return;
-  if(j.pin.length>=QPIN_MAX){say(`Можна стежити щонайбільше за ${QPIN_MAX} квестами. Спершу відкріпи один.`,'info');return}
+  if(j.pin.length>=QPIN_MAX){say(`Можна стежити щонайбільше за ${QPIN_MAX} завданнями. Спершу відкріпи один.`,'info');return}
   j.pin.push(id);delete j.unpinned[id];dirty=1;save();
 }
 function questUnpin(id){const j=qjs();if(!j.pin.includes(id))return;j.pin=j.pin.filter(x=>x!==id);j.unpinned[id]=1;dirty=1;save()}
-// Вибраний у журналі квест — лише стан інтерфейсу в пам'яті (не в сейві); завантаження й нова гра його скидають.
+// Вибране в журналі завдання — лише стан інтерфейсу в пам'яті (не в сейві); завантаження й нова гра його скидають.
 const QJ={sel:''};
 function questOpen(id){
   const q=QBY[id];if(!q||!qLineVis(q)||!s.tabs.journal||s.cb)return;
@@ -289,16 +290,16 @@ function qPinHTML(q,st){
   if(j.pin.includes(q.id))return btn('Не стежити','qUnpin',q.id,{cls:'toggle'});
   if(st!=='active')return '';
   return j.pin.length<QPIN_MAX?btn('Стежити','qPin',q.id,{cls:'toggle'}):
-    `<span class="m">Уже стежиш за ${QPIN_MAX} квестами — щоб стежити за цим, спершу відкріпи один.</span>`;
+    `<span class="m">Уже стежиш за ${QPIN_MAX} завданнями — щоб стежити за цим, спершу відкріпи один.</span>`;
 }
 function qStatHTML(q,st){
   return `<span class="qst st-${st}">${QST_LAB[st]}</span>${qjs().pin.includes(q.id)?'<span class="qst st-pin">стежиш</span>':''}`;
 }
-// Велика картка квесту: назва й тип, статус, чинний опис (якщо є), відомі етапи й цілі з виконаними, підказки, відстеження.
+// Велика картка завдання: назва й тип, статус, чинний опис (якщо є), відомі етапи й цілі з виконаними, підказки, відстеження.
 function questDetailHTML(q){
   const st=qState(q);if(!st)return '';
   return `<article class="qdet-a qc-${q.cat}" id="q-${q.id}" aria-labelledby="q-det-h">
-    <div class="act qback">${btn('До квестів','qBack','',{cls:'toggle'})}</div>
+    <div class="act qback">${btn('До завдань','qBack','',{cls:'toggle'})}</div>
     <div class="qtype">${qIco(q.cat,24)}<span>${QTYPE[q.cat].one}</span></div>
     <h3 id="q-det-h" tabindex="-1">${q.t()}</h3>
     <div class="qstat">${qStatHTML(q,st)}</div>
@@ -323,14 +324,14 @@ function questsHTML(){
   const cur=views.some(v=>v[0]===j.cat)?j.cat:views[0]?.[0]||'all';
   const list=cur==='done'?done:cur==='all'?open:open.filter(q=>q.cat===cur);
   const sq=QBY[QJ.sel]&&qLineVis(QBY[QJ.sel])?QBY[QJ.sel]:null,shown=sq||list[0]||null;
-  const fil=`<div class="qfil" role="group" aria-label="Квести за типом">${views.map(([v,n,c])=>`<button type="button" class="qfb${v in QTYPE?' qc-'+v:''}${v===cur?' on':''}" data-a="qCat" data-i="${v}" aria-pressed="${v===cur}"${v in QTYPE?` aria-label="${n}: ${c}" title="${n}"`:''}>${v in QTYPE?qIco(v):''}<span class="${v in QTYPE?'qfn':''}">${n}</span> <b>${c}</b></button>`).join('')}</div>`;
+  const fil=`<div class="qfil" role="group" aria-label="Завдання за типом">${views.map(([v,n,c])=>`<button type="button" class="qfb${v in QTYPE?' qc-'+v:''}${v===cur?' on':''}" data-a="qCat" data-i="${v}" aria-pressed="${v===cur}"${v in QTYPE?` aria-label="${n}: ${c}" title="${n}"`:''}>${v in QTYPE?qIco(v):''}<span class="${v in QTYPE?'qfn':''}">${n}</span> <b>${c}</b></button>`).join('')}</div>`;
   const rows=L=>`<ul class="qrows">${L.map(q=>qRowHTML(q,shown===q)).join('')}</ul>`;
   let lh='';
   if(!list.length)lh='<p class="m">Поки що жодного запису.</p>';
   else if(cur==='all'||cur==='done')for(const [c,n] of QCATS){const L=list.filter(q=>q.cat===c);if(L.length)lh+=`<h4 class="qgh qc-${c}">${qIco(c)}<span>${n}</span></h4>${rows(L)}`}
   else lh=rows(list);
-  lh+=`<p class="m">Стежити можна щонайбільше за ${QPIN_MAX} квестами: зараз ${j.pin.length}.</p>`;
-  return `<div class="qj${sq?' has-sel':''}">${fil}<div class="qmd"><div class="qlist" aria-label="Список квестів">${lh}</div>
+  lh+=`<p class="m">Стежити можна щонайбільше за ${QPIN_MAX} завданнями: зараз ${j.pin.length}.</p>`;
+  return `<div class="qj${sq?' has-sel':''}">${fil}<div class="qmd"><div class="qlist" aria-label="Список завдань">${lh}</div>
     <div class="qdet">${shown?questDetailHTML(shown):''}</div></div></div>`;
 }
 // Панель відстеження: лише поточні відомі цілі закріплених ліній (обов'язкові першими). Прихована в бою, мінігрі й до журналу.
@@ -341,7 +342,7 @@ function questPanelHTML(){
   if(!L.length)return '';
   const items=L.map(q=>{const st=qState(q),all=st==='active'?qCurrent(q):[],cur=all.slice(0,QPANEL_GOALS),more=all.length-cur.length;
     return `<li>${btn(q.t(),'qOpen',q.id,{cls:'qname'})}${st==='wait'?'<span class="m">очікує продовження</span>':cur.map(o=>{const h=qHint(o);return `<span class="m${o.need==='req'?' req':''}">${qText(o)}${h?` <i>${h}</i>`:''}</span>`}).join('')}${more>0?btn(`ще ${more} — у журналі`,'qOpen',q.id,{cls:'qmore'}):''}</li>`}).join('');
-  return `<aside class="qtrack${j.panel?' shut':''}" aria-label="Відстежувані квести">${btn(`Квести · ${L.length}`,'qPanel','',{cls:'qhead',exp:!j.panel})}${j.panel?'':`<ul>${items}</ul>`}</aside>`;
+  return `<aside class="qtrack${j.panel?' shut':''}" aria-label="Відстежувані завдання">${btn(`Завдання · ${L.length}`,'qPanel','',{cls:'qhead',exp:!j.panel})}${j.panel?'':`<ul>${items}</ul>`}</aside>`;
 }
 // Природні індикатори на чинних кнопках, гарячих точках сцени, NPC і локаціях мапи.
 // Пріоритет із того самого реєстру: 'req' (потрібне для проходження) — чіткіше, 'opt' — тихіше.
@@ -373,6 +374,6 @@ function questMarks(...roots){
       for(const el of root.querySelectorAll(`[data-a="${a}"]${i==='*'?'':`[data-i="${CSS.escape?CSS.escape(i):i}"]`}`)){
         if(el.disabled||el.dataset.q==='req')continue;
         el.dataset.q=lv;
-        if(!el.querySelector(':scope > .qsr'))el.insertAdjacentHTML('beforeend',`<span class="qsr sr">${lv==='req'?' — мета квесту':' — стосується квесту'}</span>`)}}}
+        if(!el.querySelector(':scope > .qsr'))el.insertAdjacentHTML('beforeend',`<span class="qsr sr">${lv==='req'?' — мета завдання':' — стосується завдання'}</span>`)}}}
 }
 function questKeys(){return QUESTS.filter(qLineVis).map(q=>'q:'+q.id+':'+qState(q)+':'+qObjs(q).filter(o=>qObjVis(o)).length+':'+qObjs(q).filter(o=>qObjVis(o)&&qObjDone(o)).length)}

@@ -4,7 +4,7 @@ function check(ok,label){if(!ok){fails++;console.log('FAIL',label)}}
 function fight(){
   s=fresh();s.f.crab1=1;startFight('rats','test');const c=s.cb;
   c.hx=1;c.hy=1;c.map=['.......','.......','.......'];c.hidden=0;
-  c.u=[mkUnit('crab',2,1,1)];c.u[0].focus=20;setGrid(c);return c;
+  c.u=[mkUnit('crab',2,1,1)];c.u[0].focus=20;return c;
 }
 let c=fight();c.dodges=1;const hp=s.h.hp;
 check(cbThreat(c)===0,'ухилення перекриває точність');
@@ -28,7 +28,7 @@ act('c_ab','lightPush');check(u.x===3&&u.hp===oldHP&&!u.stun&&c.ap===2,'пошт
 c=fight();s.h.a.dex=4;s.h.trials={dex:2};c.map=['.......','..+....','.......'];c.u=[mkUnit('crab',6,1,1)];c.ap=4;
 act('c_ab','vault');act('c_cell','3,1');check(c.hx===3&&c.ap===2,'переступити тільки низьку перешкоду');
 c=fight();s.h.a.str=7;s.h.trials={str7:2};c.map=['.......','..+....','.......'];c.u=[mkUnit('crab',6,1,1)];c.ap=4;
-act('c_ab','breakCover');act('c_cell','2,1');check(tileAt(c.a,2,1)==='.','опанований поріг сім відкриває прохід');
+act('c_ab','breakCover');act('c_cell','2,1');check(tileAt(c,2,1)==='.','опанований поріг сім відкриває прохід');
 c=fight();s.h.a.int=4;s.h.trials={int:2};c.u=[mkUnit('barrel',2,1,1),mkUnit('crab',6,1,1)];c.ap=5;
 act('c_ab','shiftCover');act('c_cell','2,2');check(c.u.length===2&&c.u[0].y===2&&c.u[0].reinforced&&c.ap===3,'укриття переміщено з існуючого предмета');
 console.log('fails',fails)
