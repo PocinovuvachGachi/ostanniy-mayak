@@ -7,7 +7,7 @@ Object.assign(ICO,{
   j_know:['...3333.....','..366663....','.36777663...','.36766663...','.36666663...','.36666663...','..366663....','...3333d....','.......dd...','........dd..','.........dd.','..........d.'],
   j_world:['...444444...','..44444444..','.444llll444.','.44lllkll44.','444llkkkll44','4444lllll444','44444ll44444','444444444ll4','.4444444lll.','.44444444l4.','..44444444..','...444444...'],
   j_ref:['............','.dddddddddd.','.deeeeeeeed.','.de999999ed.','.deeeeeeeed.','.de9999eeed.','.deeeeeeeed.','.de99999eed.','.deeeeeeeed.','.de999eeeed.','.dddddddddd.','............'],
-  // Типи квестів: головні — золота зірка, другорядні — блакитний компас, доручення — зелений аркуш із позначкою,
+  // Типи завдань: головні — золота зірка, другорядні — блакитний компас, доручення — зелений аркуш із позначкою,
   // особисті історії — фіолетове серце. Колір завжди супроводжує піктограма й назва.
   q_main:['.....ff.....','.....gg.....','....fggf....','ffffgghgffff','.fgggghhggf.','..fghhhhgf..','...fghhgf...','...fggggf...','..fgg..ggf..','..fg....gf..','.ff......ff.','............'],
   q_side:['....3333....','..33444433..','.3444ii4443.','.34466ii443.','344466ii4443','3446666ii443','344776666443','34447766.443','.34447766443','.3444444443.','..33444433..','....3333....'],
@@ -24,7 +24,7 @@ const JGLAST={};
 const jGroupOf=jt=>JGROUPS.find(g=>g.subs.includes(jt))||JGROUPS[0];
 // Чинні підвкладки (ті самі умови появи, що й до дворівневої навігації).
 function journalSubs(){
-  return [['goals','Квести',1],['story','Сюжет',s.chs.length||Object.keys(s.bts||{}).length],['pages','Записи Остапа',s.pages.length],
+  return [['goals','Завдання',1],['story','Сюжет',s.chs.length||Object.keys(s.bts||{}).length],['pages','Записи Остапа',s.pages.length],
     ['chars','Персонажі',Object.keys(s.met).length],['foes','Бестіарій',Object.keys(s.seenE).filter(k=>EN[k]&&!EN[k].obj&&!EN[k].ally).length],
     ['shelf','Полиця',physItems().length],['documents','Архів',docItems().length],['notes','Нотатки',notesTopics().length],
     ['cook','Кулінарна книга',Object.keys(s.rcp||{}).length],['gloss','Словник',Object.keys(s.glSeen||{}).length],['log','Події',1],['help','Довідник',tutIds().length]]
