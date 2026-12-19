@@ -6542,7 +6542,10 @@ function arenaResolveReactions(c){
     if(u&&!isObj(u)&&!EN[u.t].fly){
       u.hp-=ARENA_PLANK_HIT;
       fxP({t:'txt',x,y,v:'−'+ARENA_PLANK_HIT,k:'hit'},80,u);
-      if(!u.hid)cbLog(E(EN[u.t].n)+': −'+ARENA_PLANK_HIT+' здоров’я від уламків.');
+      if(!u.hid){
+        cbLog(E(EN[u.t].n)+': −'+ARENA_PLANK_HIT+' здоров’я від уламків.');
+        if(!EN[u.t].ally&&!EN[u.t].struct)chronTactic('plank');
+      }
       if(u.hp<=0)kill(u);
     }
     if(c.hx===x&&c.hy===y){
@@ -6881,7 +6884,8 @@ function heroMelee(u,heavy,free,mult=heavy?1.8:1,spend=focusMode(s.cb),pierce=0,
   fxP({t:'bump',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},110,u);
   if(!attackRoll(c,meleeCh(u,(heavy?10:0)+(o.pen||0),spend),spend)){delete u.markTurns;cbLog('Промах.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120,u);return false}
   if(heavy)arenaCrackPlank(c,u.x,u.y);
-  const w=meleeW(),base=wDmg();c.heavyNow=heavy;dmgTo(u,base,mult,weapPierce(w)+pierce,'m',o);c.heavyNow=0;delete u.markTurns;if(heavy||o.brk)focusAdd(u,-FOCUS.heavyLoss);if(!o.noBleed)bleedOn(u);
+  const cargo=u.t==='arenaCargo'&&arenaReactionAt(c,u.x,u.y)?.kind==='cargo';
+  const w=meleeW(),base=wDmg();c.heavyNow=heavy;dmgTo(u,base,mult,weapPierce(w)+pierce,'m',o);c.heavyNow=0;if(cargo&&u.hp<=0)chronTactic('cargo');delete u.markTurns;if(heavy||o.brk)focusAdd(u,-FOCUS.heavyLoss);if(!o.noBleed)bleedOn(u);
   if(EN[u.t].thorns){const x=EN[u.t].thorns;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},60);cbLog(`Голки впиваються в руку: −${x} здоров’я.`)}
   const F=IT[w]?.fam;
   if(F==='blunt'&&wF(w)>=2){c.oarN=(c.oarN||0)+1;if(c.oarN%3===0&&u.hp>0&&!isObj(u)){stunUnit(u);cbLog(`Підсік: ${E(EN[u.t].n)} оглушений.`)}}
@@ -9613,6 +9617,7 @@ const CHRON_REF={
     topic:id=>id==='keeper'?'keeper':id==='kstudy'?'legacy':id==='shellShoal'?'shells':'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
   loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
+  tac:{valid:id=>own(CHRON_TACTICS,id)},
   boss:{valid:t=>own(EN,t)&&(t===SHELL_WIN?!!s.f.shellbackWon:!!EN[t].boss)}
 };
 const refSplit=ref=>{const i=typeof ref==='string'?ref.indexOf(':'):-1;return i<1?null:[ref.slice(0,i),ref.slice(i+1)]};
@@ -19443,6 +19448,15 @@ const CHRON_F=[{id:'all',n:'Усі'},{id:'ev',n:'Події',k:['start','beat','
   {id:'res',n:'Дослідження',k:['note']},{id:'dev',n:'Розвиток',k:['lvl','fac']}];
 let chronF='all';
 function mom(k,n,d,img,mj,cid,ref){s.mom=Array.isArray(s.mom)?s.mom:[];if(ref&&s.mom.some(m=>m.ref===ref))return;const m={t:Math.round(s.play||0),k,n,d:d||'',img:img||null,mj:mj?1:0,e:Math.max(0,(s.eraT||[0]).length-1)};if(cid)m.cid=cid;if(ref)m.ref=ref;s.mom.push(m);momTrim();dirty=1}
+const CHRON_TACTICS={
+  cargo:{n:'Вантаж під контролем',d:'Коли стропи затріщали, ти вчасно збив вантаж і звільнив прохід. Уламки нікого не зачепили.'},
+  plank:{n:'Удар по нестійкому настилу',d:'Ти розхитав дошки потужним ударом. Настил проламався під ворогом.'},
+};
+function chronTactic(id){
+  if(!own(CHRON_TACTICS,id))return;
+  const {n,d}=CHRON_TACTICS[id];
+  mom('beat',n,d,null,0,null,'tac:'+id);
+}
 // Значущі факти: знахідка (усі OD унікальні), завершений набір, приховане місце, підтверджений висновок. Текст документа
 // не розкривається. Тексти — чинні (опис речі, OSET, LOC, факт нотаток), нових немає.
 const chronFindRec=id=>({k:'find',n:OD[id].n,d:OD[id].doc?'Документ лежить в архіві хранителя.':OD[id].d,img:{t:'icon',id:ODI[id]},ref:'odd:'+id});

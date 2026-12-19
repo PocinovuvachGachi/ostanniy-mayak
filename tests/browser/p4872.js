@@ -314,6 +314,7 @@ module.exports=async function arenas(page,assert){
       assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='r'&&!arenaReactionAt(s.cb,x,y),T),'390: після відліку настил проламався рівно раз');
       await p.reload();
       assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='r',T),'390: проламаний настил збережено');
+      assert(await p.evaluate(()=>s.mom.filter(m=>m.ref==='tac:plank').length===1&&rChron().includes('Удар по нестійкому настилу')),'390: підтверджена комбінація є в літописі після reload');
     }
     await p.close();
   }

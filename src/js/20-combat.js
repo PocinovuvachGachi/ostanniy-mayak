@@ -327,7 +327,8 @@ function heroMelee(u,heavy,free,mult=heavy?1.8:1,spend=focusMode(s.cb),pierce=0,
   fxP({t:'bump',x0:c.hx,y0:c.hy,x1:u.x,y1:u.y},110,u);
   if(!attackRoll(c,meleeCh(u,(heavy?10:0)+(o.pen||0),spend),spend)){delete u.markTurns;cbLog('Промах.');fxP({t:'txt',x:u.x,y:u.y,v:'мимо',k:'miss'},120,u);return false}
   if(heavy)arenaCrackPlank(c,u.x,u.y);
-  const w=meleeW(),base=wDmg();c.heavyNow=heavy;dmgTo(u,base,mult,weapPierce(w)+pierce,'m',o);c.heavyNow=0;delete u.markTurns;if(heavy||o.brk)focusAdd(u,-FOCUS.heavyLoss);if(!o.noBleed)bleedOn(u);
+  const cargo=u.t==='arenaCargo'&&arenaReactionAt(c,u.x,u.y)?.kind==='cargo';
+  const w=meleeW(),base=wDmg();c.heavyNow=heavy;dmgTo(u,base,mult,weapPierce(w)+pierce,'m',o);c.heavyNow=0;if(cargo&&u.hp<=0)chronTactic('cargo');delete u.markTurns;if(heavy||o.brk)focusAdd(u,-FOCUS.heavyLoss);if(!o.noBleed)bleedOn(u);
   if(EN[u.t].thorns){const x=EN[u.t].thorns;s.h.hp-=x;fxP({t:'txt',x:c.hx,y:c.hy,v:'−'+x,k:'hurt'},60);cbLog(`Голки впиваються в руку: −${x} здоров’я.`)}
   const F=IT[w]?.fam;
   if(F==='blunt'&&wF(w)>=2){c.oarN=(c.oarN||0)+1;if(c.oarN%3===0&&u.hp>0&&!isObj(u)){stunUnit(u);cbLog(`Підсік: ${E(EN[u.t].n)} оглушений.`)}}

@@ -25,6 +25,15 @@ const CHRON_F=[{id:'all',n:'Усі'},{id:'ev',n:'Події',k:['start','beat','
   {id:'res',n:'Дослідження',k:['note']},{id:'dev',n:'Розвиток',k:['lvl','fac']}];
 let chronF='all';
 function mom(k,n,d,img,mj,cid,ref){s.mom=Array.isArray(s.mom)?s.mom:[];if(ref&&s.mom.some(m=>m.ref===ref))return;const m={t:Math.round(s.play||0),k,n,d:d||'',img:img||null,mj:mj?1:0,e:Math.max(0,(s.eraT||[0]).length-1)};if(cid)m.cid=cid;if(ref)m.ref=ref;s.mom.push(m);momTrim();dirty=1}
+const CHRON_TACTICS={
+  cargo:{n:'Вантаж під контролем',d:'Коли стропи затріщали, ти вчасно збив вантаж і звільнив прохід. Уламки нікого не зачепили.'},
+  plank:{n:'Удар по нестійкому настилу',d:'Ти розхитав дошки потужним ударом. Настил проламався під ворогом.'},
+};
+function chronTactic(id){
+  if(!own(CHRON_TACTICS,id))return;
+  const {n,d}=CHRON_TACTICS[id];
+  mom('beat',n,d,null,0,null,'tac:'+id);
+}
 // Значущі факти: знахідка (усі OD унікальні), завершений набір, приховане місце, підтверджений висновок. Текст документа
 // не розкривається. Тексти — чинні (опис речі, OSET, LOC, факт нотаток), нових немає.
 const chronFindRec=id=>({k:'find',n:OD[id].n,d:OD[id].doc?'Документ лежить в архіві хранителя.':OD[id].d,img:{t:'icon',id:ODI[id]},ref:'odd:'+id});

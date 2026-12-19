@@ -282,7 +282,10 @@ function arenaResolveReactions(c){
     if(u&&!isObj(u)&&!EN[u.t].fly){
       u.hp-=ARENA_PLANK_HIT;
       fxP({t:'txt',x,y,v:'−'+ARENA_PLANK_HIT,k:'hit'},80,u);
-      if(!u.hid)cbLog(E(EN[u.t].n)+': −'+ARENA_PLANK_HIT+' здоров’я від уламків.');
+      if(!u.hid){
+        cbLog(E(EN[u.t].n)+': −'+ARENA_PLANK_HIT+' здоров’я від уламків.');
+        if(!EN[u.t].ally&&!EN[u.t].struct)chronTactic('plank');
+      }
       if(u.hp<=0)kill(u);
     }
     if(c.hx===x&&c.hy===y){
