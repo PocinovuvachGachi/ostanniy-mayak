@@ -26,7 +26,7 @@ const QUESTS=[
   {id:'main.ember',cat:'main',t:()=>'Жарина й берег',chapters:['c1','c2'],final:()=>!!s.f.fordDone,
     d:()=>'Повернути життя маяку й берегу під ним, а тоді знайти шлях за протоку.',
     parts:[
-      {id:'ember',t:()=>'Жарина',obj:[qG('q.look',0,{to:[{a:'look'}]}),qG('q.hearth',1,{to:[{a:'bld',i:'hearth'}]}),qG('q.rod',2,{to:[{a:'craft',i:'rod'},{a:'fishing'}]})]},
+      {id:'ember',t:()=>'Жарина',obj:[qG('q.look',0,{to:[{a:'look'}]}),qG('q.hearth',1,{hint:()=>driftRackBuilt()?'':'Спочатку постав уловлювач плавника на березі.',to:[{a:'driftRack'},{a:'bld',i:'hearth'}]}),qG('q.rod',2,{to:[{a:'craft',i:'rod'},{a:'fishing'}]})]},
       {id:'shore',t:()=>s.f.zinovii?'Берег і «Мартин»':'Берег і уламки',obj:[
         qG('q.work',3,{to:[{a:'floor',i:'work'}]}),
         shfObj('zinovii',()=>s.f.zinovii?'Врятувати людину на уламку щогли.':'Допомогти людині на уламку щогли.'),
@@ -34,21 +34,21 @@ const QUESTS=[
         {id:'q.hatch',t:()=>'Звільнити люк від важкої балки.',vis:()=>!!deckP().hatch,done:()=>!!deckP().openHatch,need:'req',
           hint:()=>s.portableWinch?.restored||deckP().beamMoved?'':'Сама балка не зрушить.',
           to:[{a:'winchTalk'},{a:'craft',i:'winchRestore'},{a:'zoneEnter',i:'deck'},{a:'zoneAct',i:'deck:install'},{a:'zoneAct',i:'deck:pull'},{a:'zoneAct',i:'deck:openHatch'}]},
-        {id:'q.hold',t:()=>`Спуститися в трюм ${martinName()} й упоратися з пацюками.`,vis:()=>!!deckP().openHatch,done:()=>!!s.f.rats,need:'req',
+        {id:'q.hold',t:()=>s.localProgress?.hold?.visited||s.f.rats?'Упоратися з пацюками в трюмі.':`Освітити й оглянути трюм ${martinName()}.`,vis:()=>!!deckP().openHatch,done:()=>!!s.f.rats,need:'req',
           hint:()=>!s.f.rats&&!holdLight()?'Унизу темно: без світла не спуститися.':'',to:[{a:'zoneEnter',i:'hold'},{a:'zoneAct',i:'hold:rats'},{a:'craft',i:'lamp'}]},
         shfObj('tracks',()=>'Роздивитися сліди на мокрому піску.'),
         shfObj('drown1',()=>'Розібратися з постаттю, що виходить із туману.'),
         shfObj('horpyna',()=>'Допомогти людям на плоту біля каміння.')]},
       {id:'ford',t:()=>'Брід',obj:[
         qG('q.gallery',4,{to:[{a:'floor',i:'gallery'}]}),
-        {id:'q.siege',t:()=>'Вистояти, коли Мла прийде до маяка.',vis:()=>!!s.f.mlaNote,done:()=>!!s.f.siege1,need:'req',to:[{a:'raidGo'}]},
+        {id:'q.siege',t:()=>'Пережити перший напад Мли.',vis:()=>!!s.f.mlaNote,done:()=>!!s.f.siege1,need:'req',to:[{a:'raidGo'}]},
         {id:'q.signal',t:()=>'Відповісти вогнем через протоку.',vis:()=>!!s.f.siege1&&!!s.f.fordSeen&&(!s.f.fordDone||!!s.f.signal),done:()=>!!s.f.signal,need:'req',to:[{a:'fordSignal'}]},
         {id:'q.ford',t:()=>'Позначити брід на відпливі.',vis:()=>!!s.f.fordSeen,done:()=>!!s.f.fordDone,need:'req',
           hint:()=>s.f.fordDone?'':`Позначено частин: ${fordN()}.`,to:[{a:'bpop',i:'sh:ford'},{a:'ford'}]}]}]},
   {id:'main.light',cat:'main',t:()=>'Вогонь маяка',chapters:['c3','c4','c5','c7'],final:()=>!!s.f.won,
     d:()=>'Дізнатися, що сталося з Остапом, і знову запалити великий вогонь.',
     parts:[
-      {id:'village',t:()=>KN('village')?'Гнилий Причал':'За протокою',obj:[qG('q.chaika',5,{to:qGoTo('chaika')}),qG('q.people',6,{to:qGoTo('village')}),
+      {id:'village',t:()=>KN('village')?'Гнилий Причал':'За протокою',obj:[qG('q.chaika',5,{vis:()=>!!s.met.levko||KN('chaika')||s.pages.includes(2),to:qGoTo('chaika')}),qG('q.people',6,{to:qGoTo('village')}),
         qS('q.herbs',0,{need:'req',to:[...qLA('village.hut.give','cliffs.slope.herb'),...qGoTo('cliffs')]}),
         qS('q.nets',1,{need:'req',to:[...qLA('bay.deep.eel','village.pier.report'),...qGoTo('bay')]}),
         qS('q.boat',2,{need:'req',to:qLA('village.pier.boat','village.pier.boat2')}),

@@ -645,40 +645,54 @@ async function settlement(page) {
       await p.close();
     }
   }
+}
+
+async function notices(page) {
+  const live=await page(390,844,{hasTouch:true});
+  await live.evaluate(()=>{s=fresh();s.r.ember=s.tot.ember=10;s.f.lk=1;
+    s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];s.dlg=[];render()});
+  await live.evaluate(()=>{say('Фонова подія за таймером','find');render()});
+  A(await live.locator('#toast .tst').count()===0,'таймер не спиняє гру плашкою');
+  await live.locator('#stage [data-a="look"]').tap();
+  A((await live.locator('#toast').innerText()).includes('Жарині потрібне паливо'),'реальний дотик дає плашку за огляд');
+  await live.close();
   // Сповіщення внизу (баг автора 01.12.2026, рев'ю #188): «✕» закриває лише натиснуте. Три випадки: події однієї дії;
   // точна колізія старого сейву (однакові час, тип і довжина); однаковий початок тексту за різного часу (колізія DOM-ключа);
-  // після reload і після злиття ×2 адресація не змінюється.
+  // після reload плашки не повертаються, злиття ×2 не змінює адресацію.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width<500});
     const prep=async(fn)=>{await p.evaluate(fn);await p.waitForTimeout(400);await p.evaluate(()=>{s.log=s.log.filter(x=>/подія|сповіщення|предмет/.test(x.m||''));lastToast=null;render()});await p.waitForTimeout(120)};
     const texts=async()=>(await p.locator('#toast .tst .ev-text').allInnerTexts()).sort();
     const close=async(txt)=>{await p.locator('#toast .tst',{hasText:txt}).locator('.tx').click();await p.waitForTimeout(150)};
     await prep(()=>{s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];render();
-      say('Перше сповіщення','info');say('Друге сповіщення','find');say('Третє сповіщення','story');render()});
+      withActionNotice(()=>{say('Перше сповіщення','info');say('Друге сповіщення','find');say('Третє сповіщення','story')});render()});
     A((await texts()).length===3,'три сповіщення однієї дії · '+width);
     await close('Друге сповіщення');let left=await texts();
     A(left.join('|')==='Перше сповіщення|Третє сповіщення','закрито лише натиснуте · '+width+' '+left.join(' / '));
     // Старий сейв: однакові час, тип і довжина; натискаємо саме другий запис.
     await prep(()=>{const t=Date.now();s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];
       s.log=[{m:'Друга подія',t:'find',at:t},{m:'Перша подія',t:'find',at:t}];delete s.logId;save();load();render()});
-    A((await texts()).join('|')==='Друга подія|Перша подія','старий сейв: обидві події видно · '+width);
-    await close('Друга подія');left=await texts();
+    A((await texts()).length===0,'старий сейв: жодний запис не спливає · '+width);
+    await p.evaluate(()=>act('tclose',String(s.log.find(x=>x.m==='Друга подія').id)));left=await texts();
     const st=await p.evaluate(()=>s.log.filter(x=>/подія/.test(x.m)).map(x=>x.m+':'+(x.cl?1:0)).join());
-    A(left.join('|')==='Перша подія'&&st==='Друга подія:1,Перша подія:0','старий сейв: закрито саме другу, перша лишилась · '+width+' '+left+' '+st);
+    A(left.length===0&&st==='Друга подія:1,Перша подія:0','старий сейв: закрито саме другу, перша лишилась · '+width+' '+left+' '+st);
     // Однаковий початок 24 символів, різний час — два окремі вузли з правильним текстом; reload; ×2.
     await prep(()=>{s=fresh();s.f.looked=1;s.b.hearth=1;s.tab='home';s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.tutPending=[];render();
-      const t0=Date.now();say('Знайдено стародавній предмет А','find');const D=Date.now;Date.now=()=>D()+400;say('Знайдено стародавній предмет Б','find');Date.now=D;render()});
+      withActionNotice(()=>{say('Знайдено стародавній предмет А','find');const D=Date.now;Date.now=()=>D()+400;say('Знайдено стародавній предмет Б','find');Date.now=D});render()});
     A((await texts()).join('|')==='Знайдено стародавній предмет А|Знайдено стародавній предмет Б','однаковий початок тексту: два окремі сповіщення · '+width+' '+(await texts()).join('/'));
     await p.evaluate(()=>{save();load();lastToast=null;render()});await p.waitForTimeout(120);
-    await close('предмет Б');left=await texts();
-    A(left.join('|')==='Знайдено стародавній предмет А','після reload закрито саме «Б» · '+width+' '+left.join('/'));
-    await p.evaluate(()=>{say('Знайдено стародавній предмет В','find');say('Знайдено стародавній предмет В','find');render()});await p.waitForTimeout(120);
+    A((await texts()).length===0,'після reload плашки не повертаються · '+width);
+    await p.evaluate(()=>{withActionNotice(()=>{say('Знайдено стародавній предмет А','find');say('Знайдено стародавній предмет В','find');say('Знайдено стародавній предмет В','find')});render()});await p.waitForTimeout(120);
     A((await p.locator('#toast .tst',{hasText:'предмет В'}).count())===1&&(await p.locator('#toast .tst',{hasText:'предмет В'}).locator('.tcn').innerText())==='×2','повтор зливається в ×2 · '+width);
     await close('предмет В');left=await texts();A(left.join('|')==='Знайдено стародавній предмет А','злите сповіщення закривається, сусіднє лишається · '+width+' '+left.join('/'));
     // Те саме повідомлення пізніше (не злите, бо між ними інше) показується одним сповіщенням; «✕» не відкриває старішу копію.
-    await p.evaluate(()=>{say('Інша подія','info');say('Знайдено стародавній предмет А','find');render()});await p.waitForTimeout(120);
+    await p.evaluate(()=>{withActionNotice(()=>{say('Інша подія','info');say('Знайдено стародавній предмет А','find')});render()});await p.waitForTimeout(120);
     A((await texts()).filter(x=>/предмет А/.test(x)).length===1,'повторений текст — одне сповіщення · '+width);
     await close('предмет А');A(!(await texts()).some(x=>/предмет А/.test(x)),'закрите не повертається старішою копією · '+width+' '+(await texts()).join('/'));
+    await p.evaluate(()=>{startFight('hold','x');say('Фонова подія у бою','lvl');render()});
+    A((await texts()).length===0&&!await p.locator('#dlg .dlgbox').count(),'у бою немає сторонніх плашок чи вікон · '+width);
+    await p.evaluate(()=>{s.cb=null;s.dlg=[];render()});
+    A((await texts()).length===0,'після бою не відтворюється черга · '+width);
     await p.close();
   }
 }
@@ -1757,7 +1771,7 @@ async function exploration(page) {
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});
     const q=sel=>p.evaluate(x=>{const e=document.querySelector(x);return e?e.dataset.q||'':null},sel);
-    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.tabs.shore=1;s.f.looked=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
+    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.tabs.shore=1;s.f.looked=1;s.f.driftRack=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
       s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));questTick();while(s.dlg.length)act('dlgok');render()});
     A(await q('#main [data-a="bld"][data-i="hearth"]')==='req','список дій: обов’язкова позначка · '+width);
     await p.evaluate(()=>{act('bld','hearth');while(s.dlg.length)act('dlgok');questTick();render()});
@@ -3201,7 +3215,7 @@ async function coast(page) {
   {
     const p = await page(1100, 900);
     const r = await p.evaluate(() => {
-      s.f.looked = 1; s.b.hearth = 0; s.seen.wood = 1; s.r.wood = 500; s.r.ember = 500; s.tabs = { home: 1 }; s.dlg = []; s.tab = 'home'; render();
+      s.f.looked = 1; s.f.driftRack = 1; s.b.hearth = 0; s.seen.wood = 1; s.r.wood = 500; s.r.ember = 500; s.tabs = { home: 1 }; s.dlg = []; s.tab = 'home'; render();
       const e = document.querySelector('.scn [data-k="ember2"]'), h = document.querySelector('.scn [data-k="hearth0"]');
       return [e && e.dataset.a, h && h.dataset.a, e && h && e.style.left !== h.style.left];
     });
@@ -3367,7 +3381,7 @@ async function secrets(page) {
 
 }
 
-const suites = {'stage-continuity':async page=>{await require('./browser/p410-continuity.js')(page,A)},'scene-camera':async page=>{await require('./browser/p410-scene-camera.js')(page,A)},finale:async page=>{await require('./browser/p49.js')(page,A)},camera:async page=>{await require('./browser/p4871.js')(page,A);await require('./browser/p4871-review.js')(page,A)},settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)},arenas:async page=>{await require('./browser/p4872.js')(page,A)}};
+const suites = {'shore-layout':async page=>{await require('./browser/p410-shore-layout.js')(page,A)},'opening-economy':async page=>{await require('./browser/opening-economy.js')(page,A)},music:async page=>{await require('./browser/p410-music.js')(page,A)},'stage-continuity':async page=>{await require('./browser/p410-continuity.js')(page,A)},'scene-camera':async page=>{await require('./browser/p410-scene-camera.js')(page,A)},finale:async page=>{await require('./browser/p49.js')(page,A)},camera:async page=>{await require('./browser/p4871.js')(page,A);await require('./browser/p4871-review.js')(page,A)},settlement, notices, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)},arenas:async page=>{await require('./browser/p4872.js')(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {

@@ -201,7 +201,7 @@ const famRs=u=>!!s.rs['a_'+FAM[u.t]];
 const pierceBonus=()=>(s.h.ft.crack?1:0)+(s.rs.weak?1:0)+(s.rs.a_stone?1:0);
 const lastStand=()=>s.h.ft.last&&s.h.hp<maxHP()/3?1.5:1;
 
-function startFight(encId,win,layout){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFightReady()||!localState('shellShoal').lair||!localCanAct()))return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=prepareArena(ENC[encId],layout||undefined);
+function startFight(encId,win,layout){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!shellFightReady()||!localState('shellShoal').lair||!localCanAct()))return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;clearToasts();const E0=prepareArena(ENC[encId],layout||undefined);
   tacticalProgress();
   const mult=(E0.mult||1)*(E0.fixed?1:E0.boss?1+(FOEST[stageNo()]-1)*.4:FOEST[stageNo()]),sn=snap(),hpm=win==='raid'&&fuL('hall')>=3?0.85:1;const DR=win==='drill';const u=E0.e.map(([t,x,y,role,ex])=>{const T=EN[t];if(!T.obj&&!T.ally&&!T.drill)s.seenE[t]=1;const v=mkUnit(t,x,y,mult*hpm,{elite:!E0.noElite&&Math.random()<eliteCh()&&stageNo()>1});if(role)v.role=role;if(ex)Object.assign(v,ex);foeInit(v,win);if(T.ally&&s.h.ft.leader){v.hp=v.max=Math.round(v.max*1.5)}return v});
   const foes=u.filter(x=>!EN[x.t].obj&&!EN[x.t].ally);
@@ -244,7 +244,7 @@ function selU(){const c=s.cb;let u=c.u[c.sel];if(!validTarget(u)){c.sel=c.u.find
 const fadeEva=()=>s.rs.a_fog?0:(s.eq.light?20:40);
 // Природне ухилення (вид ворога й ветеранство) короткий клинок зрізає вдвічі; стійки, туман і завіса — без змін.
 function evaOf(u,rg){const T=EN[u.t],sv=uStance(u),w=rg?rangedW():meleeW();if(u.pin>0)return 0;let nat=(u.el==='swift'?10:0)+(u.el==='mist'?20:0)+T.eva+(u.ai?foeEvaAdd(u):0);if(!rg&&IT[w]?.fam==='short')nat=Math.floor(nat/2);
-  return(u.veil?30:0)+nat-(T.mist&&s.cb&&s.cb.win==='raid'&&s.def&&s.def.brazier?20:0)+(sv==='dive'&&!(!rg&&w==='harpoon')?60:0)+(sv==='fade'?fadeEva():0)}
+  return(u.veil?30:0)+nat-(T.mist&&s.cb?.win==='raid'&&brazierBurning()?20:0)+(sv==='dive'&&!(!rg&&w==='harpoon')?60:0)+(sv==='fade'?fadeEva():0)}
 function meleeCh(u,pen=0,spend=focusMode(s.cb)){
   const base=isObj(u)?97:meleeAccuracy()+weapAcc(meleeW())+(u.markTurns?10:0)+(s.h.ft.grip?5:0)+(famRs(u)?10:0)-evaOf(u)-(s.cb.sand?30:0)-pen;
   return focusChance(base,spend,97);
@@ -587,7 +587,7 @@ function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(a==='c_cell'&&(typeof i!
   else if(a==='c_net'&&c.ap>=1&&beltHas('net')){const u=selU();if(u&&!isObj(u)&&dist(c.hx,c.hy,u.x,u.y)<=3&&los(c,c.hx,c.hy,u.x,u.y)){c.ap-=1;s.inv.net--;beltUse('net');u.pin=2;cbLog(`Сітка накриває ворога «${EN[u.t].n}»: 2 ходи не рухається й не ухиляється.`)}}
   else if(a==='c_smoke'&&c.ap>=1&&beltHas('smoke')){c.ap-=1;s.inv.smoke--;beltUse('smoke');c.smoke=1;for(const v of c.u)v.aimed=0;cbLog('Густий дим огортає тебе: здалеку не влучать до твого наступного ходу.')}
   else if(a==='c_flee'&&c.drill){drillEnd(false);return}
-  else if(a==='c_flee'&&!c.boss&&tileAt(c,c.hx,c.hy)==='E'){s.cb=null;s.at='';if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.85;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;raidEnd()}if(c.win===MARTIN_RATS_WIN&&s.localZone==='hold'){
+  else if(a==='c_flee'&&!c.boss&&tileAt(c,c.hx,c.hy)==='E'){s.cb=null;s.at='';if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.85;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;raidEnd('fled')}if(c.win===MARTIN_RATS_WIN&&s.localZone==='hold'){
     s.localZone='deck';say('Ти відступаєш до сходів і вибираєшся на палубу.','fight');save();
   }else if(c.win===SHELL_WIN){say('Ти відступаєш на сухий уступ мілини.','fight');save()}
   else say('Ти виходиш із бою й повертаєшся до маяка.','fight');dirty=1;return}
@@ -755,9 +755,9 @@ function finishWin(w){let m='';
     chronRec({k:'boss',n:'Переможено: Панцирник',d:m,img:{t:'spr',id:SHELL_WIN},mj:1,ref:'boss:'+SHELL_WIN});say(m,'find');
   }
   else if(w==='crab1'){s.f.crab1=1;xp(15);unlock('hero');add('fish',2);m='Ти розламуєш панцир. З краба вийде непогана вечеря.';say(m,'story')}
-  else if(w==='raid'){const L=s.h.lvl,k2=s.lure?2:1,c=lastCb||{};add('coin',5*L*k2);add('scrap',3*L*k2);xp(20*L*k2);if(s.lure){const x=['bomb','potion','net'][Math.floor(Math.random()*3)];giveI(x)}
+  else if(w==='raid'){const first=!s.f.siege1,L=s.h.lvl,k2=s.lure?2:1,c=lastCb||{};add('coin',5*L*k2);add('scrap',3*L*k2);xp(20*L*k2);if(s.lure){const x=['bomb','potion','net'][Math.floor(Math.random()*3)];giveI(x)}
     const br=[...new Set(c.broken||[])];s.dmgB=s.dmgB||{};for(const b of br)s.dmgB[b]=1;
-    m=`${s.f.siege1?'':'Перша облога витримана. '}Мла відкочується від маяка. На піску лишилося те, що принесли нападники.${br.length?` Але зламано: ${br.map(b=>BD.find(x=>x.id===b).n.toLowerCase()).join(', ')}. Полагодь у вкладці «Вогнище».`:''}${c.stolen&&Object.keys(c.stolen).length?` Злодії винесли ${costTxt(c.stolen)}.`:''}`;raidEnd();say(m,'fight');s.c.raids=(s.c.raids||0)+1;if(s.c.raids===1||s.c.raids%5===0)mom('raid',s.c.raids===1?'Перша облога':`Відбито ${s.c.raids}-й набіг`,'Мла відкотилася від маяка, не взявши його.',{t:'scene',id:'shore'})}
+    m=`${first?'Перша облога відбита. ':''}Мла відкочується від маяка. На піску лишилося те, що принесли нападники.${br.length?` Але зламано: ${br.map(b=>BD.find(x=>x.id===b).n.toLowerCase()).join(', ')}. Полагодь у вкладці «Вогнище».`:''}${c.stolen&&Object.keys(c.stolen).length?` Злодії винесли ${costTxt(c.stolen)}.`:''}`;raidEnd();say(m,'fight');s.c.raids=(s.c.raids||0)+1;if(first||s.c.raids%5===0)mom('raid',first?'Перша облога відбита':`Відбито ${s.c.raids}-й набіг`,'Мла відкотилася від маяка, не взявши його.',{t:'scene',id:'shore'})}
   else if(w&&w.indexOf('S:')===0){m=shfWin(w.slice(2));say(m,'fight')}
   else if(w&&w.indexOf('T:')===0){const[,id,z]=w.split(':');m=terrWin(id,+z,lastCb);if(m)say(m,'fight')}
   else if(w&&w.indexOf('O:')===0){m=oneWin(w.slice(2),lastCb);say(m,'fight')}
@@ -766,7 +766,7 @@ function finishWin(w){let m='';
 function lose(persist=true){const c=s.cb,lost=Math.floor(s.r.coin*0.2);s.r.coin-=lost;s.h.hp=Math.max(1,Math.round(maxHP()*0.3));s.cb=null;s.at='';
   if([MARTIN_RATS_WIN,SHELL_WIN].includes(c.win)){s.localZone='';s.tab='home'}
   if(c.win==='crab1'){s.c.fish=0;unlock('hero')}
-  if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.8;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;dmgRandom();raidEnd()}
+  if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.8;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;dmgRandom();raidEnd('lost')}
   const m=`Тебе здолали. Ти отямився біля вогнища${lost?` і недорахувався ${R('coin',lost)}`:''}.`;say(m,'fight');dlg({k:'fight',title:'Поразка',img:{t:'yard'},body:`<p>${m}</p>`,gains:[c.win==='crab1'?'Злови рибу та поїж на березі. До краба можна повернутися, коли будеш готовий.':'З’їж рибу чи провізію або скористайся лікувальним предметом.','Спробуй іншу зброю: кожна потрібна проти свого ворога.','Укриття, вміння, пояс і захисна стійка рятують життя.']});dirty=1;if(persist&&[MARTIN_RATS_WIN,SHELL_WIN].includes(c.win))save()}
 function quickOk(encId){const E0=ENC[encId];return!!s.f.quick&&!E0.boss&&!E0.noQuick&&E0.e.filter(([t])=>!EN[t].obj).every(([t])=>s.kills[t]>0)}
 function quickFight(encId,win){if(ENC[encId].noQuick||win===SHELL_WIN)return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];let hp=s.h.hp;
@@ -788,7 +788,7 @@ function quickFight(encId,win){if(ENC[encId].noQuick||win===SHELL_WIN)return;if(
 /* ---- raids of the Mist: repeatable, scale with level ---- */
 const DEF=[
   {id:'palisade',n:'Частокіл',max:3,base:{wood:60,tar:4},mult:1.9,d:l=>`Дерев’яні щити на полі оборони: ${[3,5,7][Math.min(2,l)]} укриттів${l?' (зараз '+[0,3,5,7][l]+')':''}.`},
-  {id:'brazier',n:'Відганяльні жаровні',max:3,base:{iron:6,oil:10},mult:1.9,tog:1,d:l=>`Палають олією (${fr(0.04*Math.max(1,l))}/с) і сповільнюють Млу на ${20*Math.max(1,l)}%. У набігах створіння Мли ухиляються гірше.${fordLampOilReserve()?' '+fordLampOilReserve()+' мір олії зберігаються для ліхтаря на броді.':''}`},
+  {id:'brazier',n:'Відганяльні жаровні',max:3,base:{iron:6,oil:10},mult:1.9,tog:1,d:l=>`Спалюють олію, коли твої дії прискорюють наближення Мли. Поки горять, сповільнюють її на ${20*Math.max(1,l)}%, а в набігах деякі створіння Мли гірше ухиляються. ${l?s.on.brazier===false?'Жаровні вимкнено.':brazierFuel()>0?'Жаровні горять.':'Бракує олії.':''}${fordLampOilReserve()?' '+fordLampOilReserve()+' мір олії зберігаються для ліхтаря на броді.':''}`},
   {id:'dtraps',n:'Капкани на стежках',max:3,base:{iron:8,scrap:20},mult:1.9,d:l=>`Капкани, розставлені заздалегідь на шляху нападників: ${2*Math.max(1,l)}.`},
   {id:'bell',n:'Дзвін на сторожі',max:1,base:{iron:15,wood:40},mult:2,d:()=>'Вартовий дзвонить завчасно: у набігу ти маєш +2 ОД на першому ході.'},
   {id:'militia',n:'Ополчення',max:2,base:{iron:12,wood:40,prov:10},mult:2,req:()=>!!s.f.people,d:l=>`Поселенці з острогами б’ються поруч із тобою: ${Math.max(1,l)+(s.h.ft.leader?1:0)} бійців. Потрібні вільні руки.`},
@@ -816,9 +816,14 @@ function raidCheck(){if(away())return;
 function raidFoes(){if(!s.f.siege1)return['gull','crab','gull'];const L=s.h.lvl;const b0=L<5?['gull','gull','crab']:L<8?['wraith','drowned','hound','wolf']:L<12?['wraith','drowned','scout','brute','wolf']:['witch','icedrowned','drowned','brute','smuggler','harpooner'];const b=fac('silent')<=-40&&L>=5&&!b0.includes('smuggler')?[...b0,'smuggler']:b0;return s.lure?[...b,b[1],b[0]]:b}
 const DMGB=['pot','boom','smoke','traps','kiln','render','forge','coalpit','glass','steel','apoth','garden','sandpit'];
 function dmgRandom(){const L=DMGB.filter(b=>s.b[b]&&!(s.dmgB||{})[b]);if(!L.length)return'';const b=L[Math.floor(Math.random()*L.length)];s.dmgB=s.dmgB||{};s.dmgB[b]=1;return BD.find(x=>x.id===b).n}
-function raidEnd(){s.raid=0;s.threat=0;s.lure=0;s.raidWarn=0;if(!s.f.siege1){s.f.siege1=1;
-  dlg({k:'story',title:'Мла відступила',img:{t:'yard'},body:`<p>Туман відкочується до води, лишаючи на камінні мокрі сліди. Ти знаєш: він повернеться, і щоразу густіший.</p><p class="hand">Тепер варто подумати, як берегти маяк.${ih('Угорі з’явилася шкала Мли. Коли вона дійде до 100, почнеться набіг. Перемоги над ворогами в шхерах відганяють Млу: що сильніші вороги, то далі, а сюжетні бої — удвічі. Жаровні й інші укріплення у «Вогнищі» сповільнюють її.')}</p>`,gains:['Відкрилося: «Оборона маяка» у вкладці «Вогнище»']})}}
-function raidResolve(go){const L=s.h.lvl;if(!go){for(const k of['wood','fish','prov'])s.r[k]*=0.85;const b=dmgRandom();raidEnd();say(`Ти зачиняєшся в маяку. Мла понишпорила по двору й відступила${b?`, але зламала: ${b}`:''}.`,'world');return}
+function raidEnd(outcome='won'){s.raid=0;s.threat=0;s.lure=0;s.raidWarn=0;if(!s.f.siege1){s.f.siege1=1;
+  // Перша облога веде до сигналу навіть після поразки, але літопис не називає її перемогою.
+  const escaped=outcome==='lost'?'Ти програв бій, але маяк уцілів.':
+    outcome==='fled'?'Ти відступив до маяка, поки нападники нишпорили у дворі. Вогонь не згас.':
+    outcome==='hid'?'Ти перечекав напад за дверима маяка. Коли туман відступив, вогонь іще горів.':'';
+  if(escaped)mom('raid','Перша облога: маяк уцілів',escaped,{t:'scene',id:'shore'});
+  dlg({k:'story',title:'Мла відступила',img:{t:'yard'},body:`<p>Туман відкочується до води, лишаючи на камінні мокрі сліди.</p>${escaped?`<p>${escaped}</p>`:''}<p>Ти знаєш: він повернеться, і щоразу густіший.</p><p class="hand">Тепер варто подумати, як берегти маяк.${ih('Угорі з’явилася шкала Мли. Коли вона дійде до 100, почнеться набіг. Перемоги над ворогами в шхерах відганяють Млу: що сильніші вороги, то далі, а сюжетні бої — удвічі. Жаровні й інші укріплення у «Вогнищі» сповільнюють її.')}</p>`,gains:['Відкрилося: «Оборона маяка» у вкладці «Вогнище»']})}}
+function raidResolve(go){const L=s.h.lvl;if(!go){for(const k of['wood','fish','prov'])s.r[k]*=0.85;const b=dmgRandom();raidEnd('hid');say(`Ти зачиняєшся в маяку. Мла понишпорила по двору й відступила${b?`, але зламала: ${b}`:''}.`,'world');return}
   const SP=[[10,1],[11,4],[10,7],[12,2],[12,6],[13,4],[13,1],[13,7]];const foes=raidFoes();
   const e=foes.map((t,ix)=>{const[x,y]=SP[ix%SP.length];const fast=['gull','hound','wolf','scout','rat','smuggler'].includes(t);return[t,x,y,ix===0||(ix===3&&L>=8)?(fast?'thief':'wreck'):ix===1&&L>=5?(fast?'thief':'wreck'):undefined]});
   const blds=DMGB.filter(b=>s.b[b]&&!(s.dmgB||{})[b]).sort(()=>Math.random()-.5).slice(0,2);

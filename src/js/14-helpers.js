@@ -16,8 +16,15 @@ function logIds(){let mx=0;const seen=new Set();for(const x of s.log)if(x&&typeo
   let n=Math.max(mx,Number.isInteger(s.logId)?s.logId:0);const own=new Set();
   for(let i=s.log.length-1;i>=0;i--){const x=s.log[i];if(!x||typeof x!=='object')continue;if(Number.isInteger(x.id)&&x.id>0&&!own.has(x.id)){own.add(x.id);continue}x.id=++n;own.add(x.id)}
   s.logId=n}
-function say(m,t='info'){if(!m)return;const L0=s.log[0],now=Date.now();if(L0&&!L0.cl&&L0.m===m&&L0.t===t&&now-L0.at<9000){L0.n=(L0.n||1)+1;L0.at=now;dirty=1;return}
-  if(!Number.isInteger(s.logId)||s.log.some(x=>x&&typeof x==='object'&&x.id==null))logIds();s.log.unshift({m,t,at:now,id:++s.logId});if(s.log.length>60)s.log.length=60;dirty=1}
+// Журнал зберігає й фонове, плашка належить лише дії в поточній сесії.
+let actionNotice=false, toastEntries=new WeakSet();
+function withActionNotice(run){const before=actionNotice;actionNotice=!s.cb;
+  try{return run()}finally{actionNotice=before}}
+function clearToasts(){toastEntries=new WeakSet()}
+function say(m,t='info'){if(!m)return;const L0=s.log[0],now=Date.now(),show=actionNotice&&!s.cb;
+  if(L0&&!L0.cl&&L0.m===m&&L0.t===t&&toastEntries.has(L0)===show&&now-L0.at<9000){L0.n=(L0.n||1)+1;L0.at=now;dirty=1;return}
+  if(!Number.isInteger(s.logId)||s.log.some(x=>x&&typeof x==='object'&&x.id==null))logIds();
+  const x={m,t,at:now,id:++s.logId};if(show)toastEntries.add(x);s.log.unshift(x);if(s.log.length>60)s.log.length=60;dirty=1}
 function add(k,v){s.r[k]+=v;if(v>0&&(k==='fish'||k==='prov')&&typeof capOf==='function'){const cp=capOf(k);if(s.r[k]>cp){s.r[k]=Math.max(cp,s.r[k]-v);if(!s.f.capHit&&k==='fish'){s.f.capHit=1;say('Кошик із рибою повний — більше не влазить.','world')}}}if(v>0){if(!s.seen[k]){s.seen[k]=1;dirty=1}if(s.tot[k]!==undefined)s.tot[k]+=v}}
 function giveI(id,n=1){s.inv[id]=(s.inv[id]||0)+n;s.seenI=s.seenI||{};s.seenI[id]=1;const it=IT[id];s.pack=s.pack||[];s.belt=s.belt||[];
   if(it.slot==='weapon'||it.slot==='ranged'){if(!s.pack.includes(id)&&s.pack.length<packSlots())s.pack.push(id);if(!s.eq[it.slot]&&s.pack.includes(id))s.eq[it.slot]=id}
@@ -129,6 +136,17 @@ const shoreWorkRate=()=>[1,1,3,5][shoreEconomyTier()];
 const shorePlantRate=()=>[1,1.5,2.5,4][shoreEconomyTier()];
 const OFFLINE_PRODUCTION_SHARE=0.4;
 const offlineProductionTime=seconds=>Math.max(0,seconds)*OFFLINE_PRODUCTION_SHARE;
+// Старі збереження з вогнищем зберігають уже відкритий пасивний збір. Нова гра будує його окремо.
+const driftRackBuilt=()=>!!(s.f.driftRack||s.b.hearth);
+const driftRackReady=()=>s.f.looked&&atShore()&&!localCurrent()&&!driftRackBuilt()&&(s.c.gather||0)>=2;
+const hearthHeatRate=(n=s.b.hearth||0)=>n>0?(s.floors.work?1.9+1.15*(n-1):1.35+0.75*(n-1)):0;
+const hearthFuelRate=(n=s.b.hearth||0)=>0.12*n;
+function forgeScrapReserve(){
+  if(s.f.fordDone)return 6;
+  if(s.f.fordSeen)return Math.max(6,fordReady()?.c.scrap||0);
+  if(s.f.horpyna&&!s.floors.gallery)return FL.find(f=>f.id==='gallery').c.scrap;
+  return 6;
+}
 
 function repairCost(b,level){const n=Math.max(0,level-1),c={},m=0.5*Math.max(0.5,1-0.05*st('craft'));for(const k in b.base)c[k]=Math.max(1,Math.ceil(b.base[k]*Math.pow(b.mult,n)*m));return c}
 const repCost=b=>b.id==='pot'?potRepairCost(b):repairCost(b,s.b[b.id]||0);
@@ -149,14 +167,22 @@ function loreRate(){return(fuL('study')>=1?1.5:1)*(0.2+0.1*s.books.length+(s.f.o
 // Резерви захищають лише від автоматичного споживання; ручні покупки та виготовлення не обмежуються.
 const STOCK_RESERVE={wood:10,scrap:6,fish:8,ember:160};
 const reserveOn=id=>!(s.reserveFree||{})[id];
-const reserveAmount=(id,k)=>reserveOn(id)?(STOCK_RESERVE[k]||0):0;
+function reserveAmount(id,k){
+  if(!reserveOn(id))return 0;
+  if(id==='forge'&&k==='scrap')return forgeScrapReserve();
+  if(id==='hearth'&&k==='wood'&&!s.floors.work)return 2;
+  return STOCK_RESERVE[k]||0;
+}
+// На межі резерву уловлювач уже підкидає нове паливо; нижче неї вогонь не споживає запас.
+const hearthBurning=()=>!!s.b.hearth&&s.on.hearth!==false&&s.r.wood>=reserveAmount('hearth','wood')-1e-8;
 const reserveAvailable=(id,k,v)=>Math.max(0,v-reserveAmount(id,k));
 function reserveInputs(id){return Object.keys(id==='hearth'?{wood:1}:(CONV[id]||{in:{}}).in).filter(k=>STOCK_RESERVE[k])}
-function reserveText(id){if(!reserveOn(id))return 'Резерв вимкнено: може витрачати весь запас.';const keys=reserveInputs(id);if(!keys.length)return '';const low=keys.filter(k=>s.r[k]<=STOCK_RESERVE[k]+.01);return 'Резерв: '+keys.map(k=>RN[k]+' '+STOCK_RESERVE[k]).join(', ')+(low.length&&s.on[id]!==false&&!((s.dmgB||{})[id])?' · обмежено запасом: '+low.map(k=>RN[k]).join(', '):'')+'.'}
+function reserveText(id){if(!reserveOn(id))return 'Резерв вимкнено: може витрачати весь запас.';const keys=reserveInputs(id);if(!keys.length)return '';const low=keys.filter(k=>s.r[k]<=reserveAmount(id,k)+.01);return 'Резерв: '+keys.map(k=>RN[k]+' '+reserveAmount(id,k)).join(', ')+(low.length&&s.on[id]!==false&&!((s.dmgB||{})[id])?' · обмежено запасом: '+low.map(k=>RN[k]).join(', '):'')+'.'}
 function flow(dt,dry,offline=false){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r[k]+d[k];
-  const eat=0.02*people()*(offline?Math.min(18,dt):dt);let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);if(!offline)d.prov-=eat*fed;fed=0.5+0.5*fed}
+  // Офлайн не списує припасів: годування оцінюємо за сталою нормою, а не тривалістю кроку.
+  const eat=0.02*people()*(offline?18:dt);let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);if(!offline)d.prov-=eat*fed;fed=0.5+0.5*fed}
   const E=id=>eff(id,fed),idle=Math.max(0,freeW());
-  d.wood+=((L.hearth?0.15:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()*shorePlantRate()+0.1*idle*fed)*dt;
+  d.wood+=((driftRackBuilt()?DRIFT_RACK_RATE:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()*shorePlantRate()+0.1*idle*fed)*dt;
   d.scrap+=potRate(fed)*dt;
   // Автоматичний улов не займає місця, яке гравець звільнив для особливого.
   const fishCatch=s.trapCatch?.pend,fishMade=E('traps')*trapsRate()*dt;
@@ -165,31 +191,34 @@ function flow(dt,dry,offline=false){const L=s.b,d={};for(const k of RES)d[k]=0;c
   d.sand+=E('sandpit')*0.3*(s.rs.a_shark?1.25:1)*dt;
   if(s.floors.study)d.lore+=loreRate()*dt;
   if(s.f.won)d.coin+=((s.f.won2?5:2)+(fuL('lantern')>=3?2:0))*dt;
-  d.ember+=dt;
-  const hn=L.hearth||0;if(hn&&s.on.hearth!==false){const need=0.12*hn*dt*(fuL('hall')>=2?0.7:1),ratio=Math.min(1,reserveAvailable('hearth','wood',av('wood'))/need);d.wood-=need*ratio;d.ember+=2*hn*dt*ratio*(fuL('hall')>=1?1.25:1)}
+  // Початкова жарина дає не більше ніж світла, потрібного оглянути кімнату; далі жар лише з палива.
+  if(!s.f.looked&&!L.hearth)d.ember+=Math.min(dt,Math.max(0,10-s.tot.ember));
+  const hn=L.hearth||0;if(hn&&s.on.hearth!==false){const need=hearthFuelRate(hn)*dt*(fuL('hall')>=2?0.7:1),ratio=Math.min(1,reserveAvailable('hearth','wood',av('wood'))/need);d.wood-=need*ratio;d.ember+=hearthHeatRate(hn)*dt*ratio*(fuL('hall')>=1?1.25:1)}
   for(const id in CONV){const n=E(id)*((id==='smoke'||id==='render')&&s.rs.a_eel?1.5:1)*(id==='smoke'&&fac('cape')>=50?1.25:1)*(id==='smoke'&&(s.mst||{}).zinovii?2:1)*(id==='glass'&&s.rs.a_shark?1.25:1);if(!n||s.on[id]===false)continue;const C=CONV[id];let ratio=1;
     for(const k in C.in)ratio=Math.min(ratio,reserveAvailable(id,k,av(k))/(C.in[k]*n*dt));
-    if(typeof capOf==='function')for(const k in C.out){
-      if(offline)ratio=Math.min(ratio,Math.max(0,capOf(k)-av(k))/(C.out[k]*n*dt));
-      else if(s.r[k]>=capOf(k))ratio=0;
-    }
+    if(typeof capOf==='function')for(const k in C.out)ratio=Math.min(ratio,Math.max(0,capOf(k)-av(k))/(C.out[k]*n*dt));
     if(!(ratio>0))continue;for(const k in C.in)d[k]-=C.in[k]*n*dt*ratio;for(const k in C.out)d[k]+=C.out[k]*n*dt*ratio}
   if(!dry)for(const k of RES)if(d[k]){add(k,d[k]);if(s.r[k]<0)s.r[k]=0}
   return d}
 function rates(){const d=flow(1,true);d.xp=(s.b.dummy||0)*0.08;return d}
+function scrapFlowText(){
+  const gather=potRate(1),demand=s.on.forge!==false?eff('forge',1)*CONV.forge.in.scrap:0,net=rates().scrap;
+  return 'Брухт/с: пастки до '+fr(gather)+' · потреба кузні до '+fr(demand)+' · зараз '+(net>=0?'+':'')+fr(net)+'.';
+}
 function practiceTick(dt){rdTick(dt);const dummy=s.b.dummy||0;if(dummy)xp(dummy*0.08*dt)}
-function produce(dt,heal=true){s.play=(s.play||0)+dt;flow(dt);practiceTick(dt);
+function produce(dt,heal=true){const fire=hearthBurning();s.play=(s.play||0)+dt;flow(dt);if(fire!==hearthBurning())dirty=1;practiceTick(dt);
   if(heal)healingTick(dt);
 }
 /* progression */
 function storyCheck(quiet){s.bts=s.bts||{};
   CH.forEach((ch,ix)=>{for(const b of ch.beats)if(!s.bts[b[0]]&&b[2]()){s.bts[b[0]]=1;dirty=1;if(!quiet)mom('beat',b[1],b[3],null,0,ch.id);if(!quiet&&ch.beats.length>1&&b!==ch.beats[ch.beats.length-1])say(`<b>${b[1]}.</b> ${b[3]}`,'story')}
     if(!s.chs.includes(ch.id)&&ch.beats.every(b=>s.bts[b[0]])){s.chs.push(ch.id);s.chSeen=s.chs.length;dirty=1;if(quiet)return;mom('chap',`Розділ ${ROM(ix+1)} · ${ch.n}`,ch.d,ch.img&&ch.img.t==='yard'?{t:'yard',st:yardSt()}:ch.img,1,ch.id);
-      const nx=CH.find((c,k)=>k>ix&&!c.side&&!s.chs.includes(c.id));
+      // На першому етапі наступний розділ не анонсуємо раніше за спостереження.
+      const nx=ix>=2&&CH.find((c,k)=>k>ix&&!c.side&&!s.chs.includes(c.id));
       s.dlg=s.dlg||[];s.dlg.push({k:'story',chap:1,no:ix+1,sub:ch.n,title:`Розділ ${ix+1}. ${ch.n}`,img:ch.img,body:`<p>${ch.beats.map(b=>b[3]).join(' ')}</p>${nx&&!ch.side&&chStarted(CH.indexOf(nx))?`<p class="m">${nx.d}</p>`:''}<p class="stamp">✎ ${dateTxt(s.play)}</p>`});eraCheck()}})}
 function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tacticalProgress();tutTick(false);mgHelpCheck();
   if(!F.lk&&s.tot.ember>=10){F.lk=1;dirty=1}
-  if(!F.wreck&&s.c.gather>=18&&s.b.hearth&&novCan()){novMark();F.wreck=1;dlg({k:'world',title:'Уламки в прибої',img:{t:'ob',k:'wreck3',f:'wreckObj3'},body:'<p>Збираючи плавник, ти забрідаєш далі вздовж берега — і натрапляєш на щось більше за гілляку. Між каменями застряг розбитий рибальський човен: ребра шпангоутів, дошки обшивки, іржаві цвяхи.</p><p>Хвилі приносять його по шматку. Добре залізо тут на вагу золота.</p>',gains:['Відкрилося: розбирати уламки']});tutOffer('wreck')}
+  if(!F.wreck&&s.c.gather>=18&&s.b.hearth&&novCan()){novMark();F.wreck=1;dlg({k:'world',title:'Уламки в прибої',img:{t:'ob',k:'wreck3',f:'wreckObj3'},body:'<p>Збираючи плавник, ти забрідаєш далі вздовж берега — і натрапляєш на щось більше за гілляку. Між каменями застряг розбитий рибальський човен: шпангоути, дошки обшивки й іржаві цвяхи.</p><p>Хвилі приносять його по шматку. Добре залізо тут на вагу золота.</p>',gains:['Відкрилося: розбирати уламки']});tutOffer('wreck')}
   earlyToolTick();
   if(!F.barrel&&s.tot.scrap>=5){F.barrel=1;add('oil',8);say(`Серед уламків застрягла розбита бочка. На дні ще хлюпає ${R('oil',8)}.`,'find')}
   if(!s.tabs.tower&&s.tot.ember>=105&&s.b.hearth&&novCan()){unlock('tower');say('Вогонь розгорівся. Тепер видно сходи, що ведуть угору. Відкрито: Маяк.','story')}

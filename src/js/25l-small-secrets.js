@@ -129,7 +129,9 @@ function manualHookGuard(){if(manualHookOn&&(!manualHookHere()||!smallReady()))m
 const manualHookActive=()=>manualHookOn&&manualHookHere()&&smallReady();
 XTOOLS.hook={
   n:()=>s.f.hookUp?'Посилений багор':'Багор',icon:()=>s.f.hookUp?'hookUp':'xhook',
-  where:manualHookHere,active:manualHookActive,
+  // Володіння видно й на повній воді. Ручний режим вмикається тільки за наявності поміченої цілі.
+  visible:()=>atShore()&&!!s.f.hook,where:manualHookHere,active:manualHookActive,
+  unavailable:'Ручне зачеплення доступне біля поміченої знахідки на відпливі.',
   start(){if(!manualHookHere()||!smallReady())return false;manualHookOn=true;dirty=1;return true},
   stop:manualHookStop
 };
@@ -193,9 +195,9 @@ const BLUE_ALGAE='Між мокрими каменями видно тонкі �
 LOCAL_ZONES.shoreNiche={
   tab:'shore',at:'',parent:'',title:()=>'Затінок між камінням',entry:'Зазирнути між камінням',
   ready:()=>!!blueP().visited||tideLow()||dayPh()==='n',entryCalm:1,
-  entryArt:()=>nicheBankArt(dayPh()==='n'),entryX:6,entryY:23,entryArtKey:()=>dayPh()==='n'?'night':'day',
+  entryArt:()=>nicheBankArt(dayPh()==='n'),entryX:35,entryY:36,entryArtKey:()=>dayPh()==='n'?'night':'day',
   desc:'Між валунами темно навіть удень. Біля краю лишається сухий пісок.',
-  background:()=>shoreNicheArt(),exitY:94,
+  background:()=>shoreNicheArt(),exitArt:()=>outdoorBackArt(),exitY:94,
   extra:p=>p.glow&&!p.xl?.blueContrast?smallLightHint():'',
   objects:{
     glow:{label:'Придивитися до блакитних вогників',x:173,y:65,art:()=>blueGlowArt(),

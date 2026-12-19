@@ -176,6 +176,13 @@ function localExitArt(){
   pline(b,0,1,12,19,'e');pline(b,26,1,37,19,'e');
   return b;
 }
+// Знак переходу на відкритому березі; справжні внутрішні сходи залишаються окремим спрайтом.
+function outdoorBackArt(){
+  const b=pbuf(23,16);
+  ppoly(b,[[1,8],[10,0],[10,4],[21,4],[22,11],[10,11],[10,15]],'z');
+  ppoly(b,[[4,8],[9,3],[9,6],[19,6],[19,9],[9,9],[9,12]],'Y');
+  return b;
+}
 function localEntryHS(W,H){
   return localEntries().map(id=>{
     const z=localDef(id);

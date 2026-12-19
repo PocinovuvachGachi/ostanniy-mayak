@@ -8,7 +8,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
     if(!f.cb.scenario&&f.cb.win!=='raid'&&own(ENC,f.cb.enc))f.cb.scenario=arenaScenario(ENC[f.cb.enc]);
     validateArena(f.cb);
   }catch(err){invalidBattleSave=true;console.error(err);return}
-  invalidBattleSave=false;s=f;
+  invalidBattleSave=false;s=f;clearToasts();
   const migratedHold=migrateMartinHold();
   zhSanitize();
   nhSanitize();

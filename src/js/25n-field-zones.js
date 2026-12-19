@@ -11,7 +11,7 @@ LOCAL_ZONES.debris={
   entryArt:()=>debrisEntryArt(),entryX:93,entryY:35,
   desc:()=>'Вище лінії прибою громадяться викинуті штормами брус, обшивка й шматки корпусу.'+
     (fwCanHaul()||fwCanDismantle()?'':' Важкі уламки самотужки не зрушити.')+(fwSlotFree('debris')?'':' Цього припливу тут уже працював.'),
-  background:()=>debrisBg(),exitY:96,
+  background:()=>debrisBg(),exitArt:()=>outdoorBackArt(),exitY:96,
   objects:{
     heap:{label:'Оглянути завал',x:40,y:70,art:seen=>debrisHeapArt(seen),
       text:'Брус переплетений линвами, обшивка придавлена шматком борту. Після кожної великої води завал трохи зсувається.'},
@@ -26,7 +26,9 @@ LOCAL_ZONES.ledge={
   ready:fwLedgeOpen,entryCalm:1,
   entryArt:()=>ledgeEntryArt(),entryX:263,entryY:99,
   desc:()=>'Вузький уступ нависає над калюжами. '+(tideLow()||fw().path?'Камінь сухий, зачепи видно.':'Хвилі заливають нижні зачепи.'),
-  background:()=>ledgeBg(),exitY:100,bgKey:()=>tideLow()||fw().path?'low':'high',
+  background:()=>ledgeBg(),exitArt:()=>outdoorBackArt(),exitY:76,bgKey:()=>tideLow()||fw().path?'low':'high',
+  scenery:()=>fwOnce('fishCache')?ob('ledge:cache-trace','','',obURL('ledge:cache-trace',()=>HI(smallShoreProp)('smallChest',true)),
+    250,44,LZW,LZH,'','',{z:2,cls:'quiet-trace'}):'',
   objects:{
     gather:fwWorkObj('rock','Зібрати плавник і трави на уступі',170,70,()=>ledgeTwigArt(),
       {ready:()=>fwCanRock('ledge')}),
@@ -43,7 +45,7 @@ LOCAL_ZONES.cliffs={
   tab:'shore',at:'',parent:'ledge',title:()=>'Верхні скелі',entry:'Видертися на верхні скелі',
   ready:fwCliffsOpen,entryArt:()=>cliffsEntryArt(),entryX:206,entryY:30,backLabel:'На уступ',
   desc:()=>'Звідси видно весь берег і '+(s.f.zinovii?'нахилений корпус «Мартина»':'нахилений корпус великого корабля')+'. Вода сюди не дістає.',
-  background:()=>cliffsBg(),exitY:104,
+  background:()=>cliffsBg(),exitArt:()=>outdoorBackArt(),exitY:104,
   objects:{
     gather:fwWorkObj('rock','Зібрати плавник і трави між скелями',110,80,()=>ledgeTwigArt(),
       {ready:()=>fwCanRock('cliffs')}),

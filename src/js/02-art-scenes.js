@@ -53,7 +53,8 @@ const BLD3={
   house:g=>hut(26,13,10,{wall:['V','W','X'],roof:['t','v','w'],door:1,dw:5,dh:8,win:[18],lit:1,chim:1,chimX:5})};
 /* bottom-center anchors on the 432x240 yard */
 const BANC={forge:[174,146],smoke:[232,154],kiln:[270,158],dummy:[150,186],boom:[402,186],traps:[386,236],pot:[322,224],render:[204,186],steel:[290,142],coalpit:[262,196],glass:[334,172],apoth:[240,222],garden:[100,236],sandpit:[296,224],shipyard:[364,186]};
-const HOUSES=[[20,186],[46,164],[16,232],[60,218]];
+// Дві хати праворуч від основи маяка, ще дві нижче його фасаду: двері й двір не перекриті.
+const HOUSES=[[171,183],[106,208],[24,232],[85,226]];
 // Додаток до ключа кешу зображення будівлі, коли вигляд залежить не лише від рівня (ятері Горпини).
 const BKEY={};
 const BSMK3={forge:'chim',smoke:'chim',kiln:'top',steel:'chim',coalpit:'top',house:'chim',render:'top'};
@@ -140,6 +141,10 @@ function shoreBg3(st){const W=SW,H=SH,b=pbuf(W,H),ph=st.ph||'n';rampV(b,0,0,W,24
       if(st.phase==='flood'&&y<top(x)+2.1&&n>.42)return'U';
       if(r>.72)return r>.8?'F':'E';if(r>.69)return'D';if(n<.25)return n<.21?'S':'R';if(n>.78&&r<.5)return'Z';return'M'})}
   rampV(b,0,78,W,12,['M','L','M']);hiRect(b,0,87,W,33,(i,j,x,y)=>sandC(i,j,y<100?'N':'O'));pnoise(b,0,78,W,12,'T',0.06,46);
+  // Скіс природної скелі виходить з-під кладки до води, а не висить на фасаді.
+  polyFill(b,[[26,32],[36,32],[46,38],[53,47],[54,61],[47,70],[33,76],[26,76]],
+    (x,y)=>pset(b,x,y,hh2(EXX,EXY)>.87?'a':x<34||y>62?'8':'9'));
+  pline(b,36,32,46,38,'a');pline(b,47,41,53,49,'a');
   /* брід: камені від підніжжя маяка до обрію; на повній воді видно лише верхівки */
   if(st.fordSeen||td>.5){const F=st.ford||{},P=[];for(let k=0;k<26;k++){const t=k/25,x=44+t*58+Math.sin(t*7)*4,y=88-t*64,sz=Math.max(.8,4.6*(1-t*.85));P.push([x,y,sz,t,k])}
     for(const[x,y,sz,t,k]of P){const wet=td>.5||y>78;if(!wet&&hh2(Math.round(x),9)>.35)continue;hiRect(b,x-sz,y-sz*.55,sz*2,sz*1.1,(i,j,px,py)=>{const u=(px-x)/sz,v=(py-y)/(sz*.55);if(u*u+v*v>1)return;return v<-.3?'G':u>.4||v>.4?'D':'F'});

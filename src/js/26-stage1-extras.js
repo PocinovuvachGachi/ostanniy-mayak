@@ -29,7 +29,7 @@ if(typeof BK!=='undefined')BK.keeper='Зошит хранителя';
 // Три різні камені в межах колишнього сліду 16×10 (сусідні точки берега розставлено під нього): плаский на піску з обточеними
 // краями, обліплений мідіями на відпливі, тесана плита фундаменту з кутами й мохом.
 function runeArt(k,read){
-  const b=pbuf(16,10);const mark=(xs,y,hgt)=>{if(read)for(const x of xs)prect(b,x,y,1,hgt,'q')};
+  const b=pbuf(16,10);const mark=(xs,y,hgt)=>{if(read)for(const x of xs)prect(b,x,y,1,hgt,'b')};
   if(k==='b'){polyFill(b,[[0,9],[2,3],[6,1],[11,0],[15,3],[16,9]],(x,y)=>pset(b,x,y,y<3?'a':y>7?'8':'9'));
     for(const[x,y]of[[2,6],[4,8],[12,7],[14,5],[8,9]]){pset(b,x,y,'1');pset(b,x+1,y,'2')}
     for(const x of[6,9,12])prect(b,x,3,1,3,'8');mark([6,9,12],3,3);pline(b,2,3,6,1,'b');return b}
@@ -44,7 +44,7 @@ const runeSketchURL=k=>runeOwn(k)?pxURL('runeSk:'+k,()=>runeArt(k)):'';
 // Петрика, піщаних ділянок тощо). Повторний огляд — списком і в нотатках, із замальовкою.
 const RUNE_POS={a:[244,96],b:[84,70],c:[34,100]};
 function shoreRuneHS(W,H){let h='';for(const k in RUNE){if(!RUNE[k].ok())continue;const[x,y]=RUNE_POS[k],read=!!(s.runes||{})[k];
-    h+=read?ob('runeRead:'+k,'','',obURL('rune3r:'+k,()=>runeArt(k,1)),x,y,W,H,'','',{z:-40}):
+    h+=read?ob('runeRead:'+k,'','',obURL('rune3r:'+k,()=>runeArt(k,1)),x,y,W,H,'','',{z:2,cls:'quiet-trace'}):
       ob('rune:'+k,'rune',k,obURL('rune3:'+k,()=>runeArt(k)),x,y,W,H,'Оглянути камінь','<b>Камінь</b><br>Щось у ньому не таке, як у сусідніх.')}return h}
 // Списком — ті самі камені, щойно вони на березі.
 function shoreRuneList(){return Object.keys(RUNE).filter(k=>RUNE[k].ok()).map(k=>`<div class="act">${btn((s.runes||{})[k]?'Камінь із написом '+RUNE[k].t:k==='b'?'Оглянути камінь на відпливі':k==='c'?'Оглянути плиту біля фундаменту':'Оглянути плаский камінь','rune',k)}</div>`).join('')}

@@ -11,13 +11,44 @@ function awayFor(sec){const z=JSON.parse(blank);z.ts=Date.now()-sec*1000;raw=JSO
 const two=awayFor(7200),day=awayFor(86400),week=awayFor(604800),quick=awayFor(300),halfHour=awayFor(1800);
 const near=(a,b)=>Math.abs(a-b)<.03;
 A(near(two[0],432)&&near(day[0],5184)&&near(week[0],36288),'нарахування за дві години, добу й тиждень без ліміту');
-A(near(day[1],34560)&&day[2]===7200&&near(quick[0],18),'жар, коротка перерва і окремий календар');
+A(near(day[1],0)&&day[2]===7200&&near(quick[0],18),'погашене вогнище не генерує жару, коротка перерва і окремий календар');
 const before=s.r.wood;load();A(s.r.wood===before,'reload не видає той самий офлайн ще раз');
 s=JSON.parse(blank);save();
 for(let i=0;i<6;i++){const z=JSON.parse(raw);z.ts-=5*60*1000;raw=JSON.stringify(z);load()}
 const shortVisits=s.r.wood;
 s=JSON.parse(blank);for(let i=0;i<180;i++)produce(10);
 A(near(halfHour[0],108)&&near(shortVisits,halfHour[0])&&shortVisits<s.r.wood,'один довгий захід і шість коротких дають однаково; активне виробництво швидше');
+
+// Перший уловлювач відкриває джерело палива, вогнище не генерує власний плавник.
+NOGAP=0;s=fresh();
+produce(30);A(s.r.ember===10&&s.r.wood===0,'жарина без дій дає лише початкові 10 жару');
+checks();act('look');act('tab','shore');const t0=s.r.ember;produce(30);
+A(s.r.ember===t0&&s.r.wood===0,'після огляду таймер не дає жару чи плавника');
+s.r.wood=10;act('bld','hearth');A(!s.b.hearth&&s.r.wood===10,'до уловлювача вогнище не збудувати');s.r.wood=0;
+act('gather');__adv(1001);act('gather');act('driftRack');
+A(s.f.driftRack&&s.r.wood===0&&!s.b.hearth,'уловлювач побудовано з двох зібраних гілок');
+produce(80);A(near(s.r.wood,12)&&s.r.ember===t0,'до вогнища є окремий пасивний плавник');
+act('tab','home');act('bld','hearth');produce(10);
+A(s.b.hearth===1&&s.r.ember>t0&&near(s.r.wood,2.3),'вогнище спалює саме плавник із берега');
+act('tog','hearth');const apag=s.r.ember;produce(60);
+A(s.r.ember===apag&&near(s.r.wood,11.3),'погашене вогнище не дає жару; уловлювач далі працює');
+NOGAP=1;
+
+state();s.f.looked=1;s.b.smoke=1;s.r.wood=100;s.r.fish=20;s.r.prov=99.99;
+produce(1);A(near(s.r.wood,100.14)&&near(s.r.fish,19.98)&&s.r.prov===100,'коптильня не спалює зайву сировину при майже повній коморі');
+
+state();s.f.looked=1;s.floors.work=1;s.b.boom=1;s.pop=1;s.wk.boom=1;s.r.prov=.1;
+const oldNow=Date.now;let fixedTime=Date.now();Date.now=()=>fixedTime;
+save();const hungry=raw;fixedTime+=300000;load();const once=s.r.wood;
+raw=hungry;fixedTime=JSON.parse(hungry).ts;for(let i=0;i<30;i++){fixedTime+=10000;load()}
+A(Math.abs(s.r.wood-once)<1e-8&&s.r.prov===.1,'за ті ж п’ять хвилин 30 входів не дають бонусу; їжу не списано');Date.now=oldNow;
+
+state();s.b.forge=1;s.f.horpyna=1;s.r.scrap=90;s.r.ember=300;
+A(rates().scrap===0&&forgeScrapReserve()===90,'кузня береже відомий запас для Оглядової');
+s.f.fordSeen=1;s.floors.gallery=1;
+A(forgeScrapReserve()===6,'відомі вішки не потребують брухту');
+s.ford={poles:1};A(forgeScrapReserve()===42,'тепер захищені сходинки, а не всі майбутні роботи');
+s.reserveFree.forge=1;A(reserveAmount('forge','scrap')===0,'гравець може відключити захист кузні');
 
 // Повернення зі збереження не змінює усталені правила тренування й читання.
 state();s.tabs.hero=1;s.rs.tactics=1;s.r.wood=21;s.r.scrap=10;act('bld','dummy');
