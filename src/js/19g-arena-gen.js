@@ -336,6 +336,7 @@ function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
   if(Es[0]&&(!edge(...ex)||corner(...ex)))F('вихід не на краю');
   const [hx,hy]=L.h||[];const c={map,hx,hy,u:[],fire:[]};
   if(!inBounds(c,hx,hy)||map[hy][hx]!=='.')return{ok:false,why:[...why,'герой не на сухій клітинці'],m:{}};
+  if(o.rank===3&&!arenaWeatherSpots({map,gen:{entry:{x:ex[0],y:ex[1]}}},arenaWeatherGround).length)F('немає безпечної ділянки для модифікатора III');
   if(!Array.isArray(L.positions)||L.positions.length!==n)return{ok:false,why:[...why,'неповна розкладка'],m:{}};
   const keys=new Set([hx+','+hy]);
   for(let i=0;i<n;i++){const[x,y]=L.positions[i]||[],t=enc.e[i][0],mode=EN[t]&&EN[t].fly?'fly':'walk';

@@ -1,6 +1,11 @@
 /* Реакції належать бою й відраховують раунди, не реальний час. */
 const ARENA_MOD_LIMITS={1:[0,1],2:[0,2],3:[1,2]};
 const ARENA_MOD_GROUP={plank:'object',oil:'object',cargo:'object',tide:'terrain',fog:'terrain',wind:'terrain',mla:'terrain'};
+const ARENA_MOD_III={
+  pools_slab:['pools',['tide','wind']],nests_crown:['nests',['wind']],
+  wrecks_martin:['wrecks',['wind']],stash_core:['stash',['wind']],
+  nets_tangle:['nets',['wind']],mist_islet:['mist',['mla','wind']],
+};
 const ARENA_MOD_SUPPORTED={
   wrecks_deck:['wrecks',2,['plank']],wrecks_hold:['wrecks',2,['oil']],wrecks_hull:['wrecks',2,['cargo']],
   pools_flood:['pools',2,['tide']],mist_corr:['mist',2,['fog']],nets_shoal:['nets',2,['wind']],mist_ring:['mist',2,['mla']],
@@ -24,7 +29,19 @@ function arenaModsBudgetOk(rank,ids){
 const ARENA_NO_MODS=Object.freeze([]);
 const ARENA_MOD_PLANS=Object.fromEntries(Object.entries(ARENA_MOD_SUPPORTED).map(([comp,[zone,rank,choices]])=>
   [comp,{zone,rank,ids:Object.freeze(arenaSelectModifiers(rank,choices))}]));
+const arenaIIIOptions=g=>{
+  const v=g?.rank===3&&Object.hasOwn(ARENA_MOD_III,g.comp)?ARENA_MOD_III[g.comp]:null;
+  return v?.[0]===g?.zone&&v?v[1]:ARENA_NO_MODS;
+};
+function arenaModInit(c){
+  for(const id of arenaIIIOptions(c.gen)){
+    if(id==='tide'&&!arenaWeatherSpots(c,arenaTideGround).length)continue;
+    if(id!=='tide'&&!arenaWeatherSpots(c,arenaWeatherGround).length)continue;
+    c.arenaMod3=id;return;
+  }
+}
 function arenaModPlan(c){
+  if(c.gen?.rank===3)return arenaIIIOptions(c.gen).includes(c.arenaMod3)?[c.arenaMod3]:ARENA_NO_MODS;
   const g=c.gen,p=g&&own(ARENA_MOD_PLANS,g.comp)?ARENA_MOD_PLANS[g.comp]:null;
   return p&&p.zone===g.zone&&p.rank===g.rank?p.ids:ARENA_NO_MODS;
 }
@@ -54,9 +71,16 @@ function arenaQuenchOil(c){
   if(c.reactions)c.reactions=c.reactions.filter(e=>e.kind!=='oilWood'||
     arenaOilTarget(c,e.x,e.y)&&arenaOilSource(c,e.sx,e.sy));
 }
+const arenaWeatherGround=(c,x,y)=>tileAt(c,x,y)==='.'&&!!c.gen?.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4;
+function arenaWeatherSpots(c,match){
+  const spots=[];
+  for(let y=1;y<c.map.length-1;y++)for(let x=1;x<c.map[y].length-1;x++)if(match(c,x,y))spots.push([x,y]);
+  return spots;
+}
 const arenaTidePool=c=>arenaModHas(c,'tide');
-function arenaTideSafe(c,x,y){
-  if(!arenaTidePool(c)||tileAt(c,x,y)!=='.'||!c.gen.entry||dist(x,y,c.gen.entry.x,c.gen.entry.y)<4)return false;
+const arenaTideSafe=(c,x,y)=>arenaTidePool(c)&&arenaTideGround(c,x,y);
+function arenaTideGround(c,x,y){
+  if(!arenaWeatherGround(c,x,y))return false;
   const near=ARENA_REACTION_STEPS.map(([dx,dy])=>[x+dx,y+dy]);
   if(!near.some(([tx,ty])=>tileAt(c,tx,ty)==='~'))return false;
   const dry=(tx,ty)=>['.','v','E'].includes(tileAt(c,tx,ty));
@@ -102,7 +126,7 @@ function arenaQueueFog(c){
   cbLog('Туман насувається. Наприкінці цього ходу він перекриє огляд крізь позначену клітинку.');
 }
 const arenaWindShoal=c=>arenaModHas(c,'wind');
-const arenaWindSpot=(c,x,y)=>arenaWindShoal(c)&&tileAt(c,x,y)==='.'&&!!c.gen.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4;
+const arenaWindSpot=(c,x,y)=>arenaWindShoal(c)&&arenaWeatherGround(c,x,y);
 const arenaWindCost=(c,mode,x,y)=>mode!=='swim'&&arenaWindShoal(c)&&arenaReactionAt(c,x,y)?.kind==='windOn'?1:0;
 function arenaQueueWind(c){
   if(c.round!==1||!arenaWindShoal(c))return;
@@ -111,10 +135,11 @@ function arenaQueueWind(c){
     if(!arenaWindSpot(c,x,y))continue;
     for(const [dx,dy] of [[1,0],[0,1]])if(arenaWindSpot(c,x+dx,y+dy))pairs.push([[x,y],[x+dx,y+dy]]);
   }
+  if(!pairs.length&&c.gen.rank===3)for(const cell of arenaWeatherSpots(c,arenaWindSpot))pairs.push([cell]);
   if(!pairs.length)return;
   const pair=pairs[agHash(c.gen.seed,'arena-wind')%pairs.length];
   for(const [x,y] of pair)(c.reactions??=[]).push({kind:'windRise',x,y,due:2});
-  cbLog('Насувається порив. Позначена смуга коштуватиме на 1 ОД більше після цього ходу.');
+  cbLog((c.gen.zone==='stash'?'Насувається протяг.':'Насувається порив.')+' Позначена ділянка коштуватиме на 1 ОД більше після цього ходу.');
 }
 const ARENA_CARGO_HIT=3;
 const arenaCargoHull=c=>arenaModHas(c,'cargo');
@@ -151,7 +176,7 @@ function arenaDropCargo(c,e){
 }
 const ARENA_MLA_FOCUS=3;
 const arenaMlaRing=c=>arenaModHas(c,'mla');
-const arenaMlaSpot=(c,x,y)=>arenaMlaRing(c)&&!!c.gen.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4&&tileAt(c,x,y)==='.';
+const arenaMlaSpot=(c,x,y)=>arenaMlaRing(c)&&arenaWeatherGround(c,x,y);
 function arenaQueueMla(c){
   if(c.round!==2||!arenaMlaRing(c))return;
   const spots=[];
@@ -171,6 +196,7 @@ function arenaMlaPulse(c,x,y){
 }
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
+  if(c.arenaMod3!=null&&(c.gen?.rank!==3||!arenaModsBudgetOk(3,arenaModPlan(c))))throw Error('Некоректний модифікатор арени III');
   if(c.reactions==null)return;
   if(!Array.isArray(c.reactions))throw Error('Некоректні реакції арени');
   const keys=new Set(),winds=[];let oilCount=0,tideCount=0,fogCount=0,mlaCount=0;
@@ -190,7 +216,7 @@ function arenaValidateReactions(c){
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
-  if(winds.length&&(winds.length!==2||Math.abs(winds[0].x-winds[1].x)+Math.abs(winds[0].y-winds[1].y)!==1))
+  if(winds.length&&((winds.length===1?c.gen.rank!==3:winds.length!==2||Math.abs(winds[0].x-winds[1].x)+Math.abs(winds[0].y-winds[1].y)!==1)))
     throw Error('Некоректна смуга вітру');
 
 }

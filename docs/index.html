@@ -6200,6 +6200,7 @@ function arenaCheck(L,enc,o={}){const why=[],F=m=>why.push(m),map=L&&L.map;
   if(Es[0]&&(!edge(...ex)||corner(...ex)))F('вихід не на краю');
   const [hx,hy]=L.h||[];const c={map,hx,hy,u:[],fire:[]};
   if(!inBounds(c,hx,hy)||map[hy][hx]!=='.')return{ok:false,why:[...why,'герой не на сухій клітинці'],m:{}};
+  if(o.rank===3&&!arenaWeatherSpots({map,gen:{entry:{x:ex[0],y:ex[1]}}},arenaWeatherGround).length)F('немає безпечної ділянки для модифікатора III');
   if(!Array.isArray(L.positions)||L.positions.length!==n)return{ok:false,why:[...why,'неповна розкладка'],m:{}};
   const keys=new Set([hx+','+hy]);
   for(let i=0;i<n;i++){const[x,y]=L.positions[i]||[],t=enc.e[i][0],mode=EN[t]&&EN[t].fly?'fly':'walk';
@@ -6252,6 +6253,11 @@ const arenaCbMetaOk=g=>!!g&&typeof g==='object'&&own(AGEN_PROF,g.zone)&&Number.i
 /* Реакції належать бою й відраховують раунди, не реальний час. */
 const ARENA_MOD_LIMITS={1:[0,1],2:[0,2],3:[1,2]};
 const ARENA_MOD_GROUP={plank:'object',oil:'object',cargo:'object',tide:'terrain',fog:'terrain',wind:'terrain',mla:'terrain'};
+const ARENA_MOD_III={
+  pools_slab:['pools',['tide','wind']],nests_crown:['nests',['wind']],
+  wrecks_martin:['wrecks',['wind']],stash_core:['stash',['wind']],
+  nets_tangle:['nets',['wind']],mist_islet:['mist',['mla','wind']],
+};
 const ARENA_MOD_SUPPORTED={
   wrecks_deck:['wrecks',2,['plank']],wrecks_hold:['wrecks',2,['oil']],wrecks_hull:['wrecks',2,['cargo']],
   pools_flood:['pools',2,['tide']],mist_corr:['mist',2,['fog']],nets_shoal:['nets',2,['wind']],mist_ring:['mist',2,['mla']],
@@ -6275,7 +6281,19 @@ function arenaModsBudgetOk(rank,ids){
 const ARENA_NO_MODS=Object.freeze([]);
 const ARENA_MOD_PLANS=Object.fromEntries(Object.entries(ARENA_MOD_SUPPORTED).map(([comp,[zone,rank,choices]])=>
   [comp,{zone,rank,ids:Object.freeze(arenaSelectModifiers(rank,choices))}]));
+const arenaIIIOptions=g=>{
+  const v=g?.rank===3&&Object.hasOwn(ARENA_MOD_III,g.comp)?ARENA_MOD_III[g.comp]:null;
+  return v?.[0]===g?.zone&&v?v[1]:ARENA_NO_MODS;
+};
+function arenaModInit(c){
+  for(const id of arenaIIIOptions(c.gen)){
+    if(id==='tide'&&!arenaWeatherSpots(c,arenaTideGround).length)continue;
+    if(id!=='tide'&&!arenaWeatherSpots(c,arenaWeatherGround).length)continue;
+    c.arenaMod3=id;return;
+  }
+}
 function arenaModPlan(c){
+  if(c.gen?.rank===3)return arenaIIIOptions(c.gen).includes(c.arenaMod3)?[c.arenaMod3]:ARENA_NO_MODS;
   const g=c.gen,p=g&&own(ARENA_MOD_PLANS,g.comp)?ARENA_MOD_PLANS[g.comp]:null;
   return p&&p.zone===g.zone&&p.rank===g.rank?p.ids:ARENA_NO_MODS;
 }
@@ -6305,9 +6323,16 @@ function arenaQuenchOil(c){
   if(c.reactions)c.reactions=c.reactions.filter(e=>e.kind!=='oilWood'||
     arenaOilTarget(c,e.x,e.y)&&arenaOilSource(c,e.sx,e.sy));
 }
+const arenaWeatherGround=(c,x,y)=>tileAt(c,x,y)==='.'&&!!c.gen?.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4;
+function arenaWeatherSpots(c,match){
+  const spots=[];
+  for(let y=1;y<c.map.length-1;y++)for(let x=1;x<c.map[y].length-1;x++)if(match(c,x,y))spots.push([x,y]);
+  return spots;
+}
 const arenaTidePool=c=>arenaModHas(c,'tide');
-function arenaTideSafe(c,x,y){
-  if(!arenaTidePool(c)||tileAt(c,x,y)!=='.'||!c.gen.entry||dist(x,y,c.gen.entry.x,c.gen.entry.y)<4)return false;
+const arenaTideSafe=(c,x,y)=>arenaTidePool(c)&&arenaTideGround(c,x,y);
+function arenaTideGround(c,x,y){
+  if(!arenaWeatherGround(c,x,y))return false;
   const near=ARENA_REACTION_STEPS.map(([dx,dy])=>[x+dx,y+dy]);
   if(!near.some(([tx,ty])=>tileAt(c,tx,ty)==='~'))return false;
   const dry=(tx,ty)=>['.','v','E'].includes(tileAt(c,tx,ty));
@@ -6353,7 +6378,7 @@ function arenaQueueFog(c){
   cbLog('Туман насувається. Наприкінці цього ходу він перекриє огляд крізь позначену клітинку.');
 }
 const arenaWindShoal=c=>arenaModHas(c,'wind');
-const arenaWindSpot=(c,x,y)=>arenaWindShoal(c)&&tileAt(c,x,y)==='.'&&!!c.gen.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4;
+const arenaWindSpot=(c,x,y)=>arenaWindShoal(c)&&arenaWeatherGround(c,x,y);
 const arenaWindCost=(c,mode,x,y)=>mode!=='swim'&&arenaWindShoal(c)&&arenaReactionAt(c,x,y)?.kind==='windOn'?1:0;
 function arenaQueueWind(c){
   if(c.round!==1||!arenaWindShoal(c))return;
@@ -6362,10 +6387,11 @@ function arenaQueueWind(c){
     if(!arenaWindSpot(c,x,y))continue;
     for(const [dx,dy] of [[1,0],[0,1]])if(arenaWindSpot(c,x+dx,y+dy))pairs.push([[x,y],[x+dx,y+dy]]);
   }
+  if(!pairs.length&&c.gen.rank===3)for(const cell of arenaWeatherSpots(c,arenaWindSpot))pairs.push([cell]);
   if(!pairs.length)return;
   const pair=pairs[agHash(c.gen.seed,'arena-wind')%pairs.length];
   for(const [x,y] of pair)(c.reactions??=[]).push({kind:'windRise',x,y,due:2});
-  cbLog('Насувається порив. Позначена смуга коштуватиме на 1 ОД більше після цього ходу.');
+  cbLog((c.gen.zone==='stash'?'Насувається протяг.':'Насувається порив.')+' Позначена ділянка коштуватиме на 1 ОД більше після цього ходу.');
 }
 const ARENA_CARGO_HIT=3;
 const arenaCargoHull=c=>arenaModHas(c,'cargo');
@@ -6402,7 +6428,7 @@ function arenaDropCargo(c,e){
 }
 const ARENA_MLA_FOCUS=3;
 const arenaMlaRing=c=>arenaModHas(c,'mla');
-const arenaMlaSpot=(c,x,y)=>arenaMlaRing(c)&&!!c.gen.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4&&tileAt(c,x,y)==='.';
+const arenaMlaSpot=(c,x,y)=>arenaMlaRing(c)&&arenaWeatherGround(c,x,y);
 function arenaQueueMla(c){
   if(c.round!==2||!arenaMlaRing(c))return;
   const spots=[];
@@ -6422,6 +6448,7 @@ function arenaMlaPulse(c,x,y){
 }
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
+  if(c.arenaMod3!=null&&(c.gen?.rank!==3||!arenaModsBudgetOk(3,arenaModPlan(c))))throw Error('Некоректний модифікатор арени III');
   if(c.reactions==null)return;
   if(!Array.isArray(c.reactions))throw Error('Некоректні реакції арени');
   const keys=new Set(),winds=[];let oilCount=0,tideCount=0,fogCount=0,mlaCount=0;
@@ -6441,7 +6468,7 @@ function arenaValidateReactions(c){
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
-  if(winds.length&&(winds.length!==2||Math.abs(winds[0].x-winds[1].x)+Math.abs(winds[0].y-winds[1].y)!==1))
+  if(winds.length&&((winds.length===1?c.gen.rank!==3:winds.length!==2||Math.abs(winds[0].x-winds[1].x)+Math.abs(winds[0].y-winds[1].y)!==1)))
     throw Error('Некоректна смуга вітру');
 
 }
@@ -6720,7 +6747,7 @@ function startFight(encId,win,layout){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!s
   if(E0.palis)s.cb.map=s.cb.map.map((r,y)=>r.split('').map((ch,x)=>E0.palis.some(q=>q[0]===x&&q[1]===y)&&ch==='.'?'+':ch).join(''));
   if(E0.traps)s.cb.traps=E0.traps.map(([x,y])=>({x,y}));if(E0.bell)s.cb.ap+=2;
   if(!DR&&st('stealth')>=2&&Math.random()<0.06*st('stealth')){s.cb.hidden=1;if(s.h.ft.shadow){s.cb.ap+=2;cbLog('Тінь: +2 ОД за непомітний початок бою.')}cbLog('Ти підкрався непомітно: вороги тебе ще не бачать, а перший удар буде критичним.')}
-  if(layout&&layout.meta)s.cb.gen=arenaCbMeta(layout.meta);beltStart(s.cb);artiFight(s.cb);foresight(s.cb);foePlanAll(s.cb);dirty=1}
+  if(layout&&layout.meta){s.cb.gen=arenaCbMeta(layout.meta);arenaModInit(s.cb);}beltStart(s.cb);artiFight(s.cb);foresight(s.cb);foePlanAll(s.cb);dirty=1}
 // Перевіряємо учасників до додавання в чергу, навіть після hp=0.
 // Видимість не можна відновити за координатою або станом наприкінці ходу.
 function fxP(e,adv,subject,target){
@@ -14341,7 +14368,7 @@ function combatParts(){
     if(t==='m'&&(me||u))lab+=' · Згустки Мли';
     if(t==='f')cls+=' fogc';const fire=fireAt(x,y);if(fire){cls+=' firec';lab=(lab?lab+' · ':'')+'Вогонь'}if(me&&c.smoke)cls+=' smk';
     const warn=arenaCargoWarning(c,x,y)||arenaReactionAt(c,x,y),cargo=warn?.kind==='cargo',mla=warn?.kind==='mla',oil=warn?.kind==='oilWood',tide=warn?.kind==='tide',fog=warn?.kind==='fogRise',clearing=warn?.kind==='fogClear',gust=warn?.kind==='windRise',windy=warn?.kind==='windOn';
-    const warnLabel=mla?'Мла осідає':cargo?'Зона падіння вантажу':gust?'Насувається порив':windy?'Сильний вітер':fog?'Насувається туман':tide?'Підступає вода':oil?'Дошка димить':'Настил тріщить';
+    const warnLabel=mla?'Мла осідає':cargo?'Зона падіння вантажу':gust?(c.gen?.zone==='stash'?'Насувається протяг':'Насувається порив'):windy?(c.gen?.zone==='stash'?'Сильний протяг':'Сильний вітер'):fog?'Насувається туман':tide?'Підступає вода':oil?'Дошка димить':'Настил тріщить';
     const warnWhen=warn?.due>(c.round||0)+1?'наприкінці наступного ходу':'наприкінці цього ходу';
     const warning=clearing?'<br>Туман розвіється '+warnWhen+'.':warn?'<br><b>'+warnLabel+'.</b> '+(mla?'Клітинка вкриється Млою '+warnWhen+'. Крок пішки коштуватиме 2 ОД, огляд лишиться.'+(focusOpen()?' Під час появи той, хто стоїть тут на землі, втратить до '+ARENA_MLA_FOCUS+' фокусу.':''):cargo?'Вантаж упаде '+warnWhen+' і завдасть '+ARENA_CARGO_HIT+' шкоди в цій зоні. Відійди або переріж стропи.':gust?'Після цього ходу на один хід: +1 ОД за крок пішки або в польоті.':windy?'До кінця цього ходу: +1 ОД за крок пішки або в польоті.':fog?'Перекриє огляд '+warnWhen+' на два ходи. Крок не дорожчає.':tide?'Заллє '+warnWhen+'. Після цього крок пішки коштує 2 ОД.':oil
       ?'Може зайнятися '+warnWhen+'. Першу шкоду завдасть наприкінці ходу вже після займання.'

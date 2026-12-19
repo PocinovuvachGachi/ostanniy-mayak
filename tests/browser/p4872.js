@@ -495,6 +495,39 @@ module.exports=async function arenas(page,assert){
     assert((await cell.getAttribute('aria-label')).includes('Згустки Мли')&&!(await cell.getAttribute('class')).includes('fogc'),'390: видимий згусток без туману після reload');
     await p.close();
   }
+  // .4: поле III справді отримує попередження та активний модифікатор.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'stash',rank:3,enc:ENC.t_stash3,seed:123,comp:'stash_core'});
+      startFight('t_stash3','T:stash:3',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    assert(await p.locator('.wind-warning').count()===0,'390: немає завчасного розкриття протягу III');
+    await next(1);
+    await p.waitForFunction(()=>document.querySelector('.wind-warning'));
+    assert((await p.locator('.wind-warning').first().getAttribute('aria-label')).includes('Насувається протяг'),'390: у вантажній коморі III з’явився прогноз протягу');
+    await p.reload();
+    await next(2);
+    await p.waitForFunction(()=>document.querySelector('.wind-active'));
+    assert((await p.locator('.wind-active').first().getAttribute('data-tip')).includes('+1 ОД'),'390: протяг III перейшов з прогнозу в дію');
+    await p.reload();
+    assert(await p.evaluate(()=>s.cb.arenaMod3==='wind'&&s.cb.reactions.some(e=>e.kind==='windOn')),'390: вибір і дія лишилися після reload');
+    await next(3);
+    assert(await p.locator('.wind-active').count()===0,'390: дія протягу III закінчується');
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

@@ -212,7 +212,7 @@ function startFight(encId,win,layout){if(encId===SHELL_WIN&&(win!==SHELL_WIN||!s
   if(E0.palis)s.cb.map=s.cb.map.map((r,y)=>r.split('').map((ch,x)=>E0.palis.some(q=>q[0]===x&&q[1]===y)&&ch==='.'?'+':ch).join(''));
   if(E0.traps)s.cb.traps=E0.traps.map(([x,y])=>({x,y}));if(E0.bell)s.cb.ap+=2;
   if(!DR&&st('stealth')>=2&&Math.random()<0.06*st('stealth')){s.cb.hidden=1;if(s.h.ft.shadow){s.cb.ap+=2;cbLog('Тінь: +2 ОД за непомітний початок бою.')}cbLog('Ти підкрався непомітно: вороги тебе ще не бачать, а перший удар буде критичним.')}
-  if(layout&&layout.meta)s.cb.gen=arenaCbMeta(layout.meta);beltStart(s.cb);artiFight(s.cb);foresight(s.cb);foePlanAll(s.cb);dirty=1}
+  if(layout&&layout.meta){s.cb.gen=arenaCbMeta(layout.meta);arenaModInit(s.cb);}beltStart(s.cb);artiFight(s.cb);foresight(s.cb);foePlanAll(s.cb);dirty=1}
 // Перевіряємо учасників до додавання в чергу, навіть після hp=0.
 // Видимість не можна відновити за координатою або станом наприкінці ходу.
 function fxP(e,adv,subject,target){

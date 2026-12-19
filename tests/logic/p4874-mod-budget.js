@@ -19,7 +19,7 @@ for(const zone of Object.keys(AGEN_PROF))for(const rank of [1,2,3])for(const com
   const enc='t_'+zone+rank,layout=arenaGenerate({zone,rank,enc:ENC[enc],seed:123,comp});
   startFight(enc,'T:'+zone+':'+rank,layout);
   const c=s.cb,p=arenaModPlan(c);
-  A(p.join(',')===(rank===2&&expected[comp]||''),'чинна композиція '+zone+rank+' '+comp);
+  A(rank===3?arenaModsBudgetOk(3,p):p.join(',')===(rank===2&&expected[comp]||''),'чинна композиція '+zone+rank+' '+comp);
   const get=localStorage.getItem,raw=JSON.stringify(s);localStorage.getItem=()=>raw;load();localStorage.getItem=get;
   A(arenaModPlan(s.cb).join(',')===p.join(','),'стабільність після reload '+zone+rank+' '+comp);
 }
