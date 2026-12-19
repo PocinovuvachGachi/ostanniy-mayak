@@ -138,7 +138,8 @@ const OFFLINE_PRODUCTION_SHARE=0.4;
 const offlineProductionTime=seconds=>Math.max(0,seconds)*OFFLINE_PRODUCTION_SHARE;
 // Старі збереження з вогнищем зберігають уже відкритий пасивний збір. Нова гра будує його окремо.
 const driftRackBuilt=()=>!!(s.f.driftRack||s.b.hearth);
-const driftRackReady=()=>s.f.looked&&atShore()&&!localCurrent()&&!driftRackBuilt()&&(s.c.gather||0)>=2;
+const driftRackReady=()=>s.f.looked&&!driftRackBuilt()&&(s.c.gather||0)>=2;
+const driftRackCanBuild=()=>driftRackReady()&&s.tab==='home'&&!s.at&&!localCurrent()&&afford(DRIFT_RACK_COST);
 const hearthHeatRate=(n=s.b.hearth||0)=>n>0?(s.floors.work?1.9+1.15*(n-1):1.35+0.75*(n-1)):0;
 const hearthFuelRate=(n=s.b.hearth||0)=>0.12*n;
 function forgeScrapReserve(){
@@ -206,7 +207,12 @@ function scrapFlowText(){
   return 'Брухт/с: пастки до '+fr(gather)+' · потреба кузні до '+fr(demand)+' · зараз '+(net>=0?'+':'')+fr(net)+'.';
 }
 function practiceTick(dt){rdTick(dt);const dummy=s.b.dummy||0;if(dummy)xp(dummy*0.08*dt)}
-function produce(dt,heal=true){const view=s.tab==='home'&&!s.cb&&!localCurrent(),fire=view&&hearthBurning();s.play=(s.play||0)+dt;flow(dt);if(view&&fire!==hearthBurning())dirty=1;practiceTick(dt);
+function produce(dt,heal=true){
+  const view=s.tab==='home'&&!s.cb&&!localCurrent(),fire=view&&hearthBurning();
+  const firstHearth=view&&!s.b.hearth&&driftRackBuilt(),couldBuild=firstHearth&&afford(bCost(HEARTH));
+  s.play=(s.play||0)+dt;flow(dt);
+  if(view&&(fire!==hearthBurning()||firstHearth&&couldBuild!==afford(bCost(HEARTH))))dirty=1;
+  practiceTick(dt);
   if(heal)healingTick(dt);
 }
 /* progression */

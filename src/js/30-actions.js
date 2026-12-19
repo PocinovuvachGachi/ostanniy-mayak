@@ -77,7 +77,7 @@ function act0(a,i){
   case 'qPanel':questPanel();break;
   case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти в нижній залі маяка. Сходи вгору тонуть у темряві, крізь щілину дверей чути море. Жарині потрібне паливо. Відкрито: Берег.','story')}break;
   case 'blow':if(!s.b.hearth&&!onCd('blow')){setCd('blow',2);add('ember',3);s.c.blow=(s.c.blow||0)+1;tutOffer('ember')}break;
-  case 'driftRack':if(driftRackReady()&&afford(DRIFT_RACK_COST)){
+  case 'driftRack':if(driftRackCanBuild()){
     pay(DRIFT_RACK_COST);F.driftRack=1;
     say('Ти закріплюєш дві жердини на березі. Між ними осідатиме плавник, який приносить прибій. Тепер у вогнища буде звідки брати паливо.','world');
   }break;

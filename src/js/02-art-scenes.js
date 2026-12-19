@@ -122,6 +122,12 @@ function hearthObj3(st){const b=pbuf(38,18);if(!st.hearth){prect(b,13,11,12,4,'D
 function emberObj3(){const b=pbuf(14,9);prect(b,4,5,6,3,'D');pset(b,6,5,'K');pset(b,7,5,'J');pset(b,7,4,'I');pset(b,6,4,'J');prect(b,3,8,8,1,'E');return b}
 function flame3Strip(){const b=pbuf(54,27);for(let k=0;k<3;k++){const R=rng(290+k);for(let y=0;y<27;y++){const t=y/26,w=Math.max(1,Math.min(18,Math.round(1+t*15+(R()-.5)*3))),sh=y<15?Math.round((R()-.5)*3.4*(1-t)):0,x0=k*18+9-Math.floor(w/2)+sh;
   for(let x=0;x<w;x++){const e=x===0||x===w-1,c=y<4?'K':e?'K':y>14&&x>2&&x<w-3?(y>20&&x>4&&x<w-5?'y':'I'):'J';pset(b,x0+x,y,c)}}for(let s=0;s<4;s++){pset(b,k*18+3+Math.floor(R()*12),Math.floor(R()*8),'J')}}return b}
+function driftRackArt(){const b=pbuf(40,17);
+  pline(b,2,14,38,10,'V');pline(b,4,15,34,11,'W');pline(b,8,11,29,12,'X');
+  pline(b,8,15,10,3,'W');pline(b,9,15,11,3,'Y');
+  pline(b,30,13,31,1,'W');pline(b,31,13,32,1,'Y');
+  pline(b,10,7,31,5,'X');pline(b,10,9,31,7,'V');
+  pset(b,11,7,'H');pset(b,31,6,'H');return b}
 function signObj3(){const b=pbuf(21,27);prect(b,9,6,3,21,'W');prect(b,9,6,1,21,'X');prect(b,0,4,19,9,'X');prect(b,0,4,19,1,'Y');prect(b,0,12,19,1,'W');polyFill(b,[[19,4],[21,8],[19,13]],(x,y)=>pset(b,x,y,'X'));prect(b,3,7,12,1,'V');prect(b,3,9,9,1,'V');return b}
 function fogBuf3(seed){const b=pbuf(144,30);const R=rng(seed);for(let k=0;k<9;k++){const cx=Math.floor(R()*144),cy=8+Math.floor(R()*14),rx=14+Math.floor(R()*22),ry=4+Math.floor(R()*5);
   for(let y=cy-ry;y<=cy+ry;y++)for(let x=cx-rx;x<=cx+rx;x++){const d=((x-cx)/rx)**2+((y-cy)/ry)**2;if(d<1&&(1-d)>bay((x+144)%144,y)*0.9)pset(b,(x+144)%144,y,d<.4?'6':'5')}}return b}

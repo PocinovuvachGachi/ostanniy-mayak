@@ -26,7 +26,7 @@ const QUESTS=[
   {id:'main.ember',cat:'main',t:()=>'Жарина й берег',chapters:['c1','c2'],final:()=>!!s.f.fordDone,
     d:()=>'Повернути життя маяку й берегу під ним, а тоді знайти шлях за протоку.',
     parts:[
-      {id:'ember',t:()=>'Жарина',obj:[qG('q.look',0,{to:[{a:'look'}]}),qG('q.hearth',1,{hint:()=>driftRackBuilt()?'':'Спочатку постав уловлювач плавника на березі.',to:[{a:'driftRack'},{a:'bld',i:'hearth'}]}),qG('q.rod',2,{to:[{a:'craft',i:'rod'},{a:'fishing'}]})]},
+      {id:'ember',t:()=>'Жарина',obj:[qG('q.look',0,{to:[{a:'look'}]}),qG('q.hearth',1,{hint:()=>driftRackBuilt()?'':'Збери дві гілки на березі. Місце для уловлювача видно праворуч у вкладці «Вогнище».',to:[{a:'driftRack'},{a:'bld',i:'hearth'}]}),qG('q.rod',2,{to:[{a:'craft',i:'rod'},{a:'fishing'}]})]},
       {id:'shore',t:()=>s.f.zinovii?'Берег і «Мартин»':'Берег і уламки',obj:[
         qG('q.work',3,{to:[{a:'floor',i:'work'}]}),
         shfObj('zinovii',()=>s.f.zinovii?'Врятувати людину на уламку щогли.':'Допомогти людині на уламку щогли.'),

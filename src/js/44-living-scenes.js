@@ -132,10 +132,19 @@ function homeHS(){const W=YW,H=YH;let h='';const st=yardSt2();
     if(upT[id]&&Date.now()-upT[id]<1600&&!ghost)inner+=`<i class="upfx" aria-hidden="true"><b>${lvl>1?'Рівень '+lvl:'Збудовано'}</b></i>`;
     if(dm)inner+=`<i class="dmgx" aria-hidden="true"></i>`;
     return ob(n?'b:'+id+n:'b:'+id,'bpop',id,spec,x,y,W,H,ghost?`${B.n}: збудувати`:B.n,`<b>${B.n}</b>${ghost?'<br>Тут можна збудувати.':`, рівень ${lvl}${dm?'<br><span class="foe">пошкоджено</span>':''}`}`,{pulse:1,cls:(ghost?'ghost':'')+(dm?' dmg':'')+(popB===id?' sel':''),idle:['boom','traps','pot'].includes(id)?'i-bob':'',inner})};
-  const vis=BD.filter(b=>b.show());
+  const vis=BD.filter(b=>b.show()&&(b.id!=='boom'||driftRackBuilt()));
   for(const B of vis){const id=B.id,lvl=s.b[id]||0;
     if(id==='house'){const nH=Math.max(1,Math.min(4,lvl));for(let k=0;k<nH;k++){const sp=obURL('h3:house',()=>BLD3.house(1));h+=bob('house','house',HOUSES[k][0],HOUSES[k][1],sp,lvl,!lvl,k)}continue}
     if(!BANC[id])continue;const g=lvl?stageOf(lvl):1,key=id+g+(BKEY[id]?BKEY[id]():''),sp=obURL('b3:'+key,()=>BLD3[id](g));h+=bob(id,key,BANC[id][0],BANC[id][1],sp,lvl,!lvl)}
+  // Початкове місце для плавника в тому ж кінці двору, що й пізніша загорожа.
+  if(s.tabs.shore&&!vis.some(b=>b.id==='boom')){
+    const built=driftRackBuilt(),ok=driftRackCanBuild();
+    const lab=built?'Уловлювач плавника':'Поставити уловлювач плавника';
+    h+=ob('driftRack',built?'':'driftRack','',obURL('drift-rack',()=>HI(driftRackArt)()),
+      BANC.boom[0]-20,BANC.boom[1]-18,W,H,lab,
+      `<b>Уловлювач плавника</b><br>Збери дві гілки на березі й закріпи їх тут: ${costTxt(DRIFT_RACK_COST)}.`,
+      {pulse:ok?1:0,always:1,ok:built||ok,cls:built?'':'ghost'+(ok?' ready':'')});
+  }
   h+=trapCatchHS(W,H);
   if(s.b.forge){const c={scrap:4,ember:2},n=smithN();h+=s.hot?ob('anvil','smithhot','',obURL('anvil3h',()=>anvilObj3(1)),180,150,W,H,'Бити по заготовці','<b>Заготовка розжарилася!</b><br>Влуч молотом у слушну мить, і вийде більше заліза. Можна й не чіпати: метал охолоне, нічого не втратиш.',{cls:'bite',inner:'<i class="bang">!</i>'})
     :ob('anvil','smith','',obURL('anvil3',()=>anvilObj3(0)),180,150,W,H,'Кувати',`<b>Ковадло</b><br>Перекувати брухт на залізо: ${costTxt(c)} → ${R('iron',n)}.`,{pulse:1,cd:'smith',cs:4})}
@@ -149,13 +158,17 @@ function homeHS(){const W=YW,H=YH;let h='';const st=yardSt2();
     h+=ob('hearth','bpop','hearth',sp,hx,hy,W,H,'Вогнище',`<b>Вогнище, рівень ${n}</b><br>Натисни, щоб підкинути дров чи пригасити.`,{inner:fl+(earlyPotVisible()?innerAt(8,-19,16,14,hw,hh,'early-pot',`background-image:url(${pxURL('early-pot',pot3)})`):'')+(upT.hearth&&Date.now()-upT.hearth<1600?`<i class="upfx" aria-hidden="true"><b>Рівень ${n}</b></i>`:''),cls:popB==='hearth'?'sel':''})}
   if(s.tabs.shore)h+=ob('toshore','tab','shore',obURL('sign3',signObj3),196,196,W,H,'До берега','<b>Стежка до берега</b><br>Веде від маяка до води.',{pulse:1});
   return h+zinoviiYardHS(buildings,W,H)+nhYardHS(W,H)+smallYardHS(W,H)}
+// Контур корпуса й маска води мають спільну прив’язку до піксельної сітки.
+const WRECK_SHORE_X=186,WRECK_SHORE_Y=Math.round(69*SK)/SK;
+let shoreWreck=null;
+const getShoreWreck=()=>shoreWreck??=wreckObj3();
 function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22)+mlaLayer(6,62)+fxCanvas('sh',W,H);
   h+=ob('home','tab','home',obURL('door3',doorObj3),6,51,W,H,'До маяка','<b>Двері маяка</b><br>Назад, до вогнища.');
   // Після крафту багор належить панелі інструментів, а не постійній декорації.
   if(!s.f.hook&&shoreHookReady())h+=ob('hook','hook','',obURL('hook3',hookObj3),104,52,W,H,'Змайструвати багор',`<b>Багор</b><br>Довга жердина з гаком, щоб діставати плавник, який пропливає далі від берега.<br>Ціна: ${costTxt(HOOKC)}`,{pulse:1,always:1,ok:afford(HOOKC)});
   if(s.ship)h+=ob('ship','hsgo','ship',obURL('ship3',shipObj3),168,0,W,H,'Торговий когг','<b>Торговий когг</b><br>Подивитися обміни.',{pulse:1,always:1,idle:'i-bob'});
   if(s.f.boat)h+=ob('pier','hsgo','pier',obURL('pier3'+((s.exp||[]).length?'o':''),()=>pierObj3({boatOut:!!(s.exp||[]).length})),231,48,W,H,'Пристань','<b>Пристань</b><br>Виходи в море й кораблі.');
-  if(s.f.wreck)h+=ob('wreck','scrapw','',obURL('wreck3',wreckObj3),186,69,W,H,'Розбирати уламки','<b>Уламки човна</b><br>Цвяхи, скоби, обшивка: усе згодиться.'+(has('rake')?'<br>Граблі допомагають діставати дрібний брухт.':''),{pulse:1,cd:'scrapw',cs:2,inner:'<i class="spk"></i>'});
+  if(s.f.wreck)h+=ob('wreck','scrapw','',obURL('wreck3',getShoreWreck),WRECK_SHORE_X,WRECK_SHORE_Y,W,H,'Розбирати уламки','<b>Уламки човна</b><br>Цвяхи, скоби, обшивка: усе згодиться.'+(has('rake')?'<br>Граблі допомагають діставати дрібний брухт.':''),{pulse:1,cd:'scrapw',cs:2,inner:'<i class="spk"></i>'});
   h+=localEntryHS(W,H)+grotShoreHS(W,H)+shellShoreHS(W,H)+terrHS('',W,H);
   if(s.f.rod)h+=shoreRodHS(W,H);
   else if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;h+=ob('rod','craft','rod',obURL('rod3',rodObj3),162,45,W,H,'Змайструвати просту вудку',`<b>Проста вудка</b><br>Жердина, линва й гачок.<br>Ціна: ${costTxt(c)}`,{pulse:1,always:1,ok:afford(c)})}
