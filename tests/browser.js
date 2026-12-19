@@ -1708,6 +1708,9 @@ async function exploration(page) {
       Object.assign(s.tabs,{tower:1,kitchen:1,shore:1,chron:1,hero:1,journal:1});s.nv.bag=1;s.b.hearth=1;
       s.rcp={ash:1,soup:1,broth:1,fishcake:1,breakfast:1};s.quiet={soup:1};s.r.fish=30;s.r.wood=30;s.r.prov=10;s.h.hp=maxHP();
       s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));s.lastNov=-100;
+      // Креслення й рецепти вже бачені: інакше вікно «Нові креслення» спливало на такті гри посеред кроку
+      // й перехоплювало фокус перед Enter (збій «бульйон з’їдено за повного HP», CI #226).
+      s.bdSeen=Object.fromEntries(BD.map(b=>[b.id,1]));s.rcSeen=Object.fromEntries(RC.map(r=>[r.id,1]));
       s.tab='journal';s.jt='cook';render();save();
     });
     const book=p.locator('#main .cookbook');
