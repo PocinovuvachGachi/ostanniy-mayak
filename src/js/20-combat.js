@@ -478,7 +478,17 @@ function useCellAb(id,x,y){const c=s.cb,A=ABL[id];if(!abOk(id,null)||!cellOk(id,
 const hideCh=()=>{const c=s.cb;const seen=alive(c).filter(u=>!u.hid&&dist(u.x,u.y,c.hx,c.hy)<=5&&los(c,u.x,u.y,c.hx,c.hy)).length;return clamp(35+10*st('stealth')-15*seen,5,95)};
 const scareOk=u=>{const c=s.cb;return!!u&&HUMAN[u.t]&&!EN[u.t].boss&&!u.scared&&u.hp>0&&u.hp<u.max*(s.h.ft.dread?0.6:0.4)&&dist(c.hx,c.hy,u.x,u.y)<=3};
 const scareCh=()=>clamp(25+10*st('speech')+(s.h.ft.dread?25:0),5,95);
+const combatInspectCell=c=>Array.isArray(c.inspect)&&c.inspect.length===2&&inBounds(c,...c.inspect)?c.inspect:null;
 function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(a==='c_cell'&&(typeof i!=='string'||!/^\d+,\d+$/.test(i)||!inBounds(c,...i.split(',').map(Number))))return;
+  if(a==='c_inspect'){
+    if(combatInspectCell(c))delete c.inspect;
+    else if(!c.eAnim||Date.now()>=fxBusy)c.inspect=[c.hx,c.hy];
+    dirty=1;return;
+  }
+  if(combatInspectCell(c)){
+    if(a==='c_cell'){c.inspect=i.split(',').map(Number);dirty=1}
+    return;
+  }
   if(c.eAnim){if(Date.now()<fxBusy)return;c.eAnim=0}c.fx=[];c.fxt=0;c.tok=(c.tok||0)+1;
   if(a==='c_cell'){const[x,y]=i.split(',').map(Number);
     if(c.mode){if(cellOk(c.mode,x,y))useCellAb(c.mode,x,y);else c.mode=''}

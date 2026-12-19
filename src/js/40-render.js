@@ -525,6 +525,7 @@ function combatParts(){
     return(TT[t]||TT['.'])+(cvx===-1?'<br>Звідси тебе не побачить жоден стрілець: огляд закриває перешкода.':cvx===-3?'<br>Стрільці сюди не дістануть.':cvx>0?`<br>Укриття від стрільців: −${cvx}%.`:cvx===0?'<br>Тут ти відкритий для пострілу.':'')+(c.traps.some(q=>q.x===x&&q.y===y)?'<br>Тут твій капкан.':'')+(solid(t)?'':D[y][x]<=c.ap?`<br>Дійдеш за ${D[y][x]} ОД.`:'<br>Цього ходу не дійдеш.')};
   const shell=alive(c).find(u=>u.t===SHELL_WIN&&u.shellPhase==='sweep');
   const fireAt=(x,y)=>c.fire?.some(f=>f.x===x&&f.y===y);
+  const inspect=combatInspectCell(c),inspectReach=inspect?heroMoveMap({...c,u:c.u.filter(u=>!u.hid)}):null;let inspected='';
   const reachMap=heroMoveMap(c);const isTrap=(x,y)=>c.traps.some(t=>t.x===x&&t.y===y);let g='';const usePx=!!tileURL('floor',fl),arU=usePx?arenaURL(c):'';
   for(let y=0;y<rows;y++)for(let x=0;x<w;x++){const t=tileAt(c,x,y),occupant=unitAt(c,x,y),u=occupant?.hid?null:occupant,me=c.hx===x&&c.hy===y;const warned=shell&&shellZoneHas(shell,x,y)&&!solid(t);let ch='·',cls='',lab='',spr='';
     if(me){ch='@';cls='me'+(c.hidden?' hidme':'');lab='Ти';spr='hero'}
@@ -547,11 +548,16 @@ function combatParts(){
       ?'Може зайнятися '+warnWhen+'. Першу шкоду завдасть наприкінці ходу вже після займання.'
       :'Проламається '+warnWhen+'. Хто лишиться на дошках, втратить '+ARENA_PLANK_HIT+' здоров’я.'):'';
     if(warn&&!clearing){cls+=mla?' mla-warning':cargo?' cargo-warning':gust?' wind-warning':windy?' wind-active':fog?' fog-warning':tide?' tide-warning':oil?' oil-warning':' plank-warning';lab+=(lab?' · ':'')+warnLabel}
-    if(c.mode){if(cellOk(c.mode,x,y,rollMap))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
+    if(inspect){if(x===inspect[0]&&y===inspect[1])cls+=' inspected'}else if(c.mode){if(cellOk(c.mode,x,y,rollMap))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
     const inner=(warn&&!clearing?'<span class="plank-mark" aria-hidden="true">'+(gust||windy?'≈':'!')+'</span>':'')+(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+foeBadges(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
     if(warned){cls+=' shell-danger';lab=(lab?lab+' · ':'')+'Зона сильного удару';}
-    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${x===c.hx&&y===c.hy?0:-1}"${validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(cellTip(x,y,t,u,me,reachMap)+warning+(fire?'<br><b>Вогонь:</b> 3 шкоди наприкінці ходу ворогів.':''))}${bg}>${inner}</button>`}
+    const fireTip=fire?'<br><b>Вогонь:</b> 3 шкоди наприкінці ходу ворогів.':'';
+    const looked=inspect&&x===inspect[0]&&y===inspect[1];
+    const routeTip=inspectReach&&!u&&!me&&!solid(t)&&Number.isFinite(inspectReach[y][x])?'<br>Видимий маршрут: '+inspectReach[y][x]+' ОД.':'';
+    const tipHere=inspect?(TT[t]||TT['.'])+(u||me?'<br>'+cellTip(x,y,t,u,me,inspectReach):'')+routeTip+warning+fireTip:cellTip(x,y,t,u,me,reachMap)+warning+fireTip;
+    if(looked)inspected='<strong>Клітинка '+(x+1)+', '+(y+1)+'</strong><br>'+tipHere;
+    g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${inspect?(looked?0:-1):x===c.hx&&y===c.hy?0:-1}"${!inspect&&validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(tipHere)}${bg}>${inner}</button>`}
   const pad=[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,''],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].map(([dx,dy,a])=>dx||dy?btn(a,'c_mv',`${dx},${dy}`,{lab:'Крок'}):btn('кінець','c_end','',{lab:'Завершити хід',cls:'toggle'})).join('');
 const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   const PP=(x,y)=>`left:${(x+0.5)/w*100}%;top:${(y+0.5)/rows*100}%`,SH=(cl,sz)=>`<svg viewBox="0 0 10 12"><path d="M5 .5L9.5 2.3V6c0 2.8-2.2 4.7-4.5 5.5C2.7 10.7.5 8.8.5 6V2.3Z" fill="${cl}" stroke="#0b1418" stroke-width="1"/></svg>`;
@@ -656,7 +662,9 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   </div>`;
   if(c.mode)BAR+=`<p class="m"><b>Обери підсвічену клітинку</b> для вміння «${ABL[c.mode].n}». Натисни іконку ще раз, щоб скасувати.</p>`;
   if(overPen())BAR+=`<p class="m foe">Перевантаження: −${overPen()} ОД.</p>`;
-  return {c,title,field,hud:help+BAR+log,side,wide:w>11};
+  const viewer=c.over?'':`<div class="cb-inspect-tool">${btn('Огляд','c_inspect','',{pressed:!!inspect,cls:inspect?'on':''})}${inspect?'<small>Торкнися клітинки. «Огляд» або Esc повертає до бою.</small>':''}</div>`;
+  const reading=inspect?`<div class="cb-inspection" role="status" aria-label="Огляд клітинки">${inspected}</div>`:'';
+  return {c,title,field:viewer+field,hud:reading+(inspect?`<div inert>${help+BAR+log}</div>`:help+BAR+log),side:inspect?`<div inert>${side}</div>`:side,wide:w>11};
 }
 function rCombat({title,field,hud,side,wide}=combatParts()){
   return `<section><h2>${title}</h2><div class="tac${wide?' wide':''}"><div>${field}${cameraButtons()}<div class="combat-hud">${hud}</div></div><div class="combat-side">${side}</div></div></section>`;

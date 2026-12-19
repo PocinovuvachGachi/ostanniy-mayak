@@ -105,7 +105,11 @@ document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.target
   clearTimeout(lpT);lpF=0;const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{lpF=1;showTip(el,x,y)},450)});
 document.addEventListener('pointerup',()=>clearTimeout(lpT));
 document.addEventListener('click',e=>{if(popB&&!e.target.closest('.bpop,[data-a="bpop"]')&&!((popB==='cl:shelf'||residentCard(popB))&&e.target.closest('#dlg'))){popB='';dirty=1;if(!e.target.closest('[data-a]'))render()}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&manualHookStop()){render();return}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.cb&&combatInspectCell(s.cb)&&e.target.closest?.('.tac')){
+  e.preventDefault();cAct('c_inspect');render();save();
+  document.querySelector('.tac [data-a="c_inspect"]')?.focus({preventScroll:true});return;
+}
+if(e.key==='Escape'&&manualHookStop()){render();return}
   if(e.key==='Escape'&&popB){
   const zinovii=popB===ZINOVII_CARD,resident=nhCardId(popB)?popB:'';
   if((zinovii||resident)&&!localCanAct())return;

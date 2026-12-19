@@ -552,6 +552,37 @@ module.exports=async function arenas(page,assert){
     assert(await p.evaluate(({end,hp})=>s.cb.u[0].x===end[0]&&s.cb.u[0].y===end[1]&&s.cb.u[0].hp===hp,T),'390: виконано той самий безпечний маршрут без шкоди');
     await p.close();
   }
+  // .5: огляд відділений від вибору цілі, руху та використання прийому.
+  for(const width of [360,390]){
+    const p=await page(width,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'stash',rank:2,enc:ENC.t_stash2,seed:123,comp:'stash_cargo'});
+      startFight('t_stash2','T:stash:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const b=c.u.find(u=>u.t==='arenaCrate'),u=c.u.find(u=>!isObj(u));
+      u.hid=1;render();
+      return {box:[b.x,b.y].join(','),boxName:EN[b.t].n,hidden:[u.x,u.y].join(','),name:EN[u.t].n,ap:c.ap,pos:[c.hx,c.hy].join(','),sel:c.sel};
+    });
+    const tool=p.locator('[data-a="c_inspect"]'),read=p.locator('.cb-inspection');
+    const cell=i=>p.locator('#arena-view [data-a="c_cell"][data-i="'+i+'"]');
+    await tool.tap();
+    await cell(T.box).tap();
+    assert((await read.innerText()).includes(T.boxName)&&await tool.getAttribute('aria-pressed')==='true',width+': видно опис ящика в режимі огляду');
+    await cell(T.box).tap();
+    assert(await p.evaluate(({ap,pos,sel})=>s.cb.ap===ap&&[s.cb.hx,s.cb.hy].join(',')===pos&&s.cb.sel===sel,T),width+': повторний дотик не атакував, не змінив ціль чи ОД');
+    await cell(T.hidden).focus();
+    await p.keyboard.press('Enter');
+    assert(!(await read.innerText()).includes(T.name)&&(await read.innerText()).includes('Видимий маршрут'),width+': оглянута клавіатурою клітинка без спойлера');
+    await p.reload();
+    assert(await tool.getAttribute('aria-pressed')==='true'&&!(await read.innerText()).includes(T.name),width+': безпечний огляд відновився після reload');
+    await tool.focus();await p.keyboard.press('Escape');
+    assert(await tool.getAttribute('aria-pressed')==='false'&&await read.count()===0,width+': Escape повертає звичне керування');
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+': немає горизонтального прокручування');
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});
