@@ -650,6 +650,17 @@ module.exports=async function arenas(page,assert){
     const look=p.locator('.bpop [data-a="terrLook"][data-i="pools:2"]'),go=p.locator('.bpop [data-a="terrGo"][data-i="pools:2"]');
     assert(await look.count()===1&&await go.count()===1,'кнопки «Оглянути» й «До бою» '+tag);
     assert(await p.evaluate(()=>!terrS('pools').lay),'до огляду розкладки немає '+tag);
+    if(width===390){
+      await p.evaluate(()=>{s.inv.bandage=9;s.inv.net=4;render()});
+      const open=p.locator('[data-a="terrPrep"][data-i="pools"]'),panel=p.locator('.terr-prep');
+      await press(open);
+      assert(await open.getAttribute('aria-expanded')==='true'&&(await panel.innerText()).includes('Бинт × 5'),'390: підготовку відкрито дотиком');
+      const add=panel.locator('[data-i="pools:add:bandage"]'),rem=panel.locator('[data-i="pools:rem:bandage"]');
+      await press(add);await press(rem);await press(add);
+      assert(await p.evaluate(()=>s.inv.bandage===9&&s.belt.includes('bandage')&&!s.cb&&!terrS('pools').lay),'390: пояс змінюється, запас і стан бою ні');
+      await fits('підготовка');await press(open);
+      assert(await panel.count()===0,'390: панель можна згорнути');
+    }
     await press(look);
     assert(await p.locator('.bpop .terr-look img').count()===1,'огляд показано '+tag);
     await p.waitForFunction(()=>{const i=document.querySelector('.terr-look img');return i&&i.complete&&i.naturalWidth>0},null,{timeout:3000});
@@ -682,6 +693,7 @@ module.exports=async function arenas(page,assert){
     await press(look);
     assert(await caption.textContent()===summary,'reload і повторний огляд: той самий підпис '+tag);
     await press(go);
+    if(width===390)assert(await p.evaluate(()=>s.cb?.beltN?.bandage===5&&s.inv.bandage===9),'390: після reload бій стартує з підготовленим поясом');
     const st=await p.evaluate(()=>({map:s.cb&&s.cb.map,h:s.cb&&[s.cb.hx,s.cb.hy],pos:s.cb&&s.cb.u.filter(u=>u.ai).map(u=>[u.x,u.y]),gen:s.cb&&s.cb.gen,cells:document.querySelectorAll('#arena-view button').length}));
     assert(JSON.stringify(st.map)===JSON.stringify(L.map)&&JSON.stringify(st.h)===JSON.stringify(L.h)&&JSON.stringify(st.pos)===JSON.stringify(L.positions),'старт = огляд '+tag);
     assert(st.cells===L.map.length*L.map[0].length&&st.gen&&st.gen.comp===L.meta.comp,'поле W×H і метадані в бою '+tag);
