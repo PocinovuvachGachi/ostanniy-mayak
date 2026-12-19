@@ -169,6 +169,9 @@ function loreRate(){return(fuL('study')>=1?1.5:1)*(0.2+0.1*s.books.length+(s.f.o
 const STOCK_RESERVE={wood:10,scrap:6,fish:8,ember:160};
 const reserveOn=id=>!(s.reserveFree||{})[id];
 function reserveAmount(id,k){
+  return Math.max(fordStockTarget()?.c[k]||0,baseReserve(id,k))
+}
+function baseReserve(id,k){
   if(!reserveOn(id))return 0;
   if(id==='forge'&&k==='scrap')return forgeScrapReserve();
   if(id==='hearth'&&k==='wood'&&!s.floors.work)return 2;
@@ -178,10 +181,15 @@ function reserveAmount(id,k){
 const hearthBurning=()=>!!s.b.hearth&&s.on.hearth!==false&&s.r.wood>=reserveAmount('hearth','wood')-1e-8;
 const reserveAvailable=(id,k,v)=>Math.max(0,v-reserveAmount(id,k));
 function reserveInputs(id){return Object.keys(id==='hearth'?{wood:1}:(CONV[id]||{in:{}}).in).filter(k=>STOCK_RESERVE[k])}
-function reserveText(id){if(!reserveOn(id))return 'Резерв вимкнено: може витрачати весь запас.';const keys=reserveInputs(id);if(!keys.length)return '';const low=keys.filter(k=>s.r[k]<=reserveAmount(id,k)+.01);return 'Резерв: '+keys.map(k=>RN[k]+' '+reserveAmount(id,k)).join(', ')+(low.length&&s.on[id]!==false&&!((s.dmgB||{})[id])?' · обмежено запасом: '+low.map(k=>RN[k]).join(', '):'')+'.'}
-function flow(dt,dry,offline=false){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r[k]+d[k];
+function reserveText(id){if(!reserveOn(id)&&!reserveInputs(id).some(k=>fordStockTarget()?.c[k]))return 'Резерв вимкнено: може витрачати весь запас.';const keys=reserveInputs(id);if(!keys.length)return '';const low=keys.filter(k=>s.r[k]<=reserveAmount(id,k)+.01);return (keys.some(k=>fordStockTarget()?.c[k])?'Резерв з урахуванням броду: ':'Резерв: ')+keys.map(k=>RN[k]+' '+reserveAmount(id,k)).join(', ')+(low.length&&s.on[id]!==false&&!((s.dmgB||{})[id])?' · обмежено запасом: '+low.map(k=>RN[k]).join(', '):'')+'.'}
+function flow(dt,dry,offline=false){
+  const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r[k]+d[k];
+  // Під час перерви зберігаємо вхідний запас кожного ресурсу.
+  // Цехи можуть взяти лише те, що прибуло за цей крок понад звичайний резерв.
+  const keep=s.keepStores&&(offline||(!dry&&away()));
+  const input=(id,k)=>Math.min(reserveAvailable(id,k,av(k)),keep?Math.max(0,d[k]):Infinity);
   // Офлайн не списує припасів: годування оцінюємо за сталою нормою, а не тривалістю кроку.
-  const eat=0.02*people()*(offline?18:dt);let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);if(!offline)d.prov-=eat*fed;fed=0.5+0.5*fed}
+  const eat=0.02*people()*(offline?18:dt);let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);if(!offline&&!keep)d.prov-=eat*fed;fed=0.5+0.5*fed}
   const E=id=>eff(id,fed),idle=Math.max(0,freeW());
   d.wood+=((driftRackBuilt()?DRIFT_RACK_RATE:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()*shorePlantRate()+0.1*idle*fed)*dt;
   d.scrap+=potRate(fed)*dt;
@@ -194,9 +202,9 @@ function flow(dt,dry,offline=false){const L=s.b,d={};for(const k of RES)d[k]=0;c
   if(s.f.won)d.coin+=((s.f.won2?5:2)+(fuL('lantern')>=3?2:0))*dt;
   // Початкова жарина дає не більше ніж світла, потрібного оглянути кімнату; далі жар лише з палива.
   if(!s.f.looked&&!L.hearth)d.ember+=Math.min(dt,Math.max(0,10-s.tot.ember));
-  const hn=L.hearth||0;if(hn&&s.on.hearth!==false){const need=hearthFuelRate(hn)*dt*(fuL('hall')>=2?0.7:1),ratio=Math.min(1,reserveAvailable('hearth','wood',av('wood'))/need);d.wood-=need*ratio;d.ember+=hearthHeatRate(hn)*dt*ratio*(fuL('hall')>=1?1.25:1)}
+  const hn=L.hearth||0;if(hn&&s.on.hearth!==false){const need=hearthFuelRate(hn)*dt*(fuL('hall')>=2?0.7:1),ratio=Math.min(1,input('hearth','wood')/need);d.wood-=need*ratio;d.ember+=hearthHeatRate(hn)*dt*ratio*(fuL('hall')>=1?1.25:1)}
   for(const id in CONV){const n=E(id)*((id==='smoke'||id==='render')&&s.rs.a_eel?1.5:1)*(id==='smoke'&&fac('cape')>=50?1.25:1)*(id==='smoke'&&(s.mst||{}).zinovii?2:1)*(id==='glass'&&s.rs.a_shark?1.25:1);if(!n||s.on[id]===false)continue;const C=CONV[id];let ratio=1;
-    for(const k in C.in)ratio=Math.min(ratio,reserveAvailable(id,k,av(k))/(C.in[k]*n*dt));
+    for(const k in C.in)ratio=Math.min(ratio,input(id,k)/(C.in[k]*n*dt));
     if(typeof capOf==='function')for(const k in C.out)ratio=Math.min(ratio,Math.max(0,capOf(k)-av(k))/(C.out[k]*n*dt));
     if(!(ratio>0))continue;for(const k in C.in)d[k]-=C.in[k]*n*dt*ratio;for(const k in C.out)d[k]+=C.out[k]*n*dt*ratio}
   if(!dry)for(const k of RES)if(d[k]){add(k,d[k]);if(s.r[k]<0)s.r[k]=0}
@@ -228,10 +236,10 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tacticalProgr
   earlyToolTick();
   if(!F.barrel&&s.tot.scrap>=5){F.barrel=1;add('oil',8);say(`Серед уламків застрягла розбита бочка. На дні ще хлюпає ${R('oil',8)}.`,'find')}
   if(!s.tabs.tower&&s.tot.ember>=105&&s.b.hearth&&novCan()){unlock('tower');say('Вогонь розгорівся. Тепер видно сходи, що ведуть угору. Відкрито: Маяк.','story')}
-  if(!F.quick&&s.c.wins>=5){F.quick=1;say('Ти набрався бойового досвіду. Відтепер сутички з уже знайомими ворогами можна вирішувати швидким боєм.','lvl')}
+  if(!F.quick&&s.c.wins>=5){F.quick=1;say('Ти набрався бойового досвіду. Відтепер сутички зі знайомими ворогами можна вирішувати швидким боєм, якщо вони не чекають підкріплення.','lvl')}
   storyCheck(false);
   if(F.people){const cap=2*(s.b.house||0);
-    if((s.pop||0)<cap&&s.r.prov>=5){if(!s.popT)s.popT=Date.now()+60000/(1+0.1*st('speech'))*(fac('rot')>=80?0.7:1);else if(Date.now()>=s.popT){s.popT=0;s.pop=(s.pop||0)+1;s.r.prov-=5;
+    if((s.pop||0)<cap&&s.r.prov>=5&&!(s.keepStores&&away())){if(!s.popT)s.popT=Date.now()+60000/(1+0.1*st('speech'))*(fac('rot')>=80?0.7:1);else if(Date.now()>=s.popT){s.popT=0;s.pop=(s.pop||0)+1;s.r.prov-=5;
       const who=settlerWho((s.pop-1)%7);
       say(`До маяка прийшов поселенець: ${who}. Він з’їв ${R('prov',5)} і питає, де працювати.`,'world');
       if(s.pop===1)dlg({k:'world',title:'Перший поселенець',img:{t:'yard'},body:`<p>До маяка прийшов ${who}. Каже, що бачив, як тут горить вогонь, і що біля вогню не так страшно.</p>`,gains:['До маяка прийшла людина']});if(s.pop===1)tutOffer('people')}}

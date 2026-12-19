@@ -43,6 +43,17 @@ module.exports=async function openingEconomy(page,A){
       await p.clock.fastForward(3000);
       A(await p.evaluate(()=>s.b.hearth===1&&s.r.ember>10),'збудоване й забезпечене паливом вогнище дає жар');
       A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'стартова економіка без горизонтальної прокрутки');
+      await dismiss();
+      await click('#main [data-a="yardTrace"][data-i="rack"]');
+      await p.waitForFunction(()=>!!s.yardRead?.rack);
+      A(await p.locator('#dlg h2').innerText()==='Перший плавник','спостереження за власним бажанням');
+      await dismiss();
+      await click('#foot .sett summary');
+      await click('#foot [data-a="quietLessons"]');
+      await click('#foot [data-a="keepStores"]');
+      A(await p.evaluate(()=>s.keepStores&&s.quietLessons&&document.documentElement.scrollWidth<=innerWidth),'обидва перемикачі на екрані '+width);
+      await p.reload();
+      A(await p.evaluate(()=>s.keepStores&&s.quietLessons&&s.mom.filter(m=>m.ref==='yard:rack').length===1),'режим і спостереження після повернення');
     }finally{await p.close()}
   }
 };

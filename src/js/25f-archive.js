@@ -234,6 +234,7 @@ const CHRON_REF={
     topic:id=>id==='keeper'?'keeper':id==='kstudy'?'legacy':id==='shellShoal'?'shells':'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
   loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
+  yard:{valid:id=>!!s.yardRead?.[id]&&YARD_TRACES.some(row=>row[0]===id)},
   tac:{valid:id=>own(CHRON_TACTICS,id)},
   boss:{valid:t=>own(EN,t)&&(t===SHELL_WIN?!!s.f.shellbackWon:!!EN[t].boss)}
 };

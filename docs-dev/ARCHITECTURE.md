@@ -233,3 +233,10 @@
 
 
 Спорядження (P4.8.4) — `19c-equipment.js`: активна рука `s.hand` (`handW/actW/meleeW/rangedW`), ціна зміни `swAP`, щит `shieldOn/shieldGuard/coverV`, шкода `weapDmg` (формула сімейства, якість `s.wq`, модифікації `s.mod`), вага `weapWt/packWt/beltWt`, стоси поясу `beltStart/beltUse/beltLeft` (`c.beltN`), майстерність сімейства (`wmHit/wmWin/wmGain`, `s.wm[fam]`, `s.wmSeen`), прийоми `techOf/techStun/techPush/bleedSet`, майстерність щита `s.sm`, практичні вправи Зиновія `DRILLS` (`s.drill`; сутичка `startFight(...,'drill')`, стан `c.drill`, події `drillEvent` з `dmgTo/hurtHero`, завершення `drillEnd`; опудала `EN.dummy*` і `EN.trainer`; ізоляція `drillSnap/drillRestore`, здійсненність `drillWhy/drillCan`, перехоплення в `cbEnd`/`cbOverTick` і `kill`), важкий рух обладунку `moveTax(c)` (`IT.mvTax`, `c.mvPaid`, у `heroMoveMap/heroMove`), XP швидкого бою `quickMastery`, кузня `forgeOwn`, санітизація `equipLoad`. Дані сімейств — `WFAM/WT/WF/REL` у `11-data.js` (ключ — сімейство), прийоми — `ABL` і `techUse` у `20-combat.js`. Детально — [P4-8-4-DESIGN.md](P4-8-4-DESIGN.md).
+
+## Перший етап P4.11
+
+- У 40-render.js yardTrace вибирає лише перше непрочитане спостереження за подіями острова. readYardTrace повторно перевіряє стан, записує yardRead і захищений ref yard у літописі. Черга сюжетних відкриттів не змінюється.
+- quietLessons змінює тільки автоматичний показ tutTick. Бій і вибір підготовки, ручне читання й історії лишаються.
+- У 14-helpers.js keepStores обмежує автоматичні витрати новим надходженням кроку під час перерви. У 23-tide-ford.js fordStock адресує лише поточну відкриту роботу. Враховується навіть із вимкненим резервом цеху, не заважає ручним витратам, знімається після оплати.
+- У 20-combat.js shoreRelief враховує перемоги на острові після відкриття шкали Мли. У відкладених боях досвід показує підсумок, а не окремі повідомлення за ворога. Швидкі перемоги проходять через killPay і збільшують лічильник. Сценарії з підкріпленням проходять тактично.

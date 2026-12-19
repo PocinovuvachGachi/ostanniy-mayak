@@ -85,7 +85,7 @@ function terrWhy(id,z){const T=TERR[id],o=terrS(id);if(!T.open())return T.gate;
   if(z===2&&o.w1<2)return`Глибше пустять після ${2-o.w1===1?'ще однієї перемоги':'двох перемог'} у першій зоні.`;
   if(z===3){if(o.done)return'Завершено.';const n1=Math.max(0,3-o.w1),n2=Math.max(0,2-o.w2);
     if(n1||n2)return`Щоб дістатися сюди, потрібні ще перемоги: ${[n1?`у першій зоні — ${n1}`:'',n2?`у другій — ${n2}`:''].filter(Boolean).join(', ')}.`;return''}
-  if(!terrPopReady(id))return T.pop===TIDE_POP?(tideLow()?'Цього відпливу тут уже билися — популяція повернеться з наступним.':'Чекай відпливу: зараз тут вода.'):`Популяція відновлюється — повернись згодом (≈ ${Math.max(1,Math.ceil(((terrS(id).next||0)-Date.now())/60000))} хв).`;
+  if(!terrPopReady(id))return T.pop===TIDE_POP?(tideLow()?'Цього відпливу тут уже билися. Повертайся з наступним відпливом.':'Чекай відпливу: зараз тут вода.'):`Тут поки тихо. Зазирни пізніше (≈ ${Math.max(1,Math.ceil(((terrS(id).next||0)-Date.now())/60000))} хв).`;
   return''}
 const terrVisible=id=>TERR[id].open();
 // Бій починається лише зі сцени, де стоїть точка входу (берег чи палуба «Мартина»).
@@ -150,14 +150,14 @@ function terrPrepHTML(id){if(!terrCanPrep(id))return'';const open=terrPrepSel===
   </section>`}
 function terrPopHTML(pid){const head=(n)=>`<div class="bpop" role="dialog" aria-label="${n}"><div class="bph"><b>${n}</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>`;
   if(pid.startsWith('tz:o:')){const id=pid.slice(5),O=ONEOFF[id];if(!O)return'';
-    return head(O.n)+`<p class="m">${O.d}</p><p class="m">Одноразова сутичка: після перемоги сюди вже не повернешся.</p><div class="act">${btn('До бою','oneGo',id,{ok:()=>O.ok()&&!(s.oneoff||{})[id]&&!s.cb})}</div></div>`}
+    return head(O.n)+`<p class="m">${O.d}</p><p class="m">Можеш повернутися пізніше. Після перемоги цей бій не повториться.</p><div class="act">${btn('До бою','oneGo',id,{ok:()=>O.ok()&&!(s.oneoff||{})[id]&&!s.cb})}</div></div>`}
   const id=pid.slice(3),T=TERR[id];if(!T)return'';const o=terrS(id);
   const row=z=>{const why=terrWhy(id,z),hidden3=z===3&&!o.done&&(o.w1<3||o.w2<2),nm=hidden3?'Глибше':T.z[z-1];
     const cnt=z<3?`<span class="m"> · перемог тут: ${o['w'+z]}</span>`:'';
     const st=z===3&&o.done?'<span class="st">Завершено</span>':'';
-    return`<div class="terr-row"><b>${z===3?'III':z===2?'II':'I'}. ${nm}</b>${cnt} ${st}<br><span class="m">${z===3?(hidden3?'Щось ховається в самій глибині.':o.done?'Тут уже порожньо. Нагороду отримано.':T.z3d+' Одноразова сутичка, без поспіху: приплив і час тут не важать.'):''}${why&&!(z===3&&o.done)?' '+why:''}</span>
+    return`<div class="terr-row"><b>${z===3?'III':z===2?'II':'I'}. ${nm}</b>${cnt} ${st}<br><span class="m">${z===3?(hidden3?'Щось ховається в самій глибині.':o.done?'Тут уже тихо. Ти забрав знахідку.':T.z3d+' Можеш підготуватись і прийти за будь-якої води. Після перемоги цей бій не повториться.'):''}${why&&!(z===3&&o.done)?' '+why:''}</span>
       ${z===3&&o.done?'':`<div class="act">${btn('Оглянути','terrLook',id+':'+z,{ok:()=>terrCanLook(id,z),pressed:terrLookSel===id+':'+z,cls:'toggle'})}${terrCanScout(id,z)?btn('Розвідати підхід','terrScout',id+':'+z,{exp:terrScoutSel===id+':'+z,cls:'toggle'}):''}${btn('До бою','terrGo',id+':'+z,{ok:()=>!terrWhy(id,z)&&!s.cb})}</div>`}${terrLookSel===id+':'+z&&terrCanLook(id,z)?terrLookHTML(id,z):''}${terrScoutHTML(id,z)}</div>`};
-  return head(T.n)+`<p class="m">${T.d}</p>${terrPrepHTML(id)}${row(1)}${row(2)}${row(3)}<p class="m">Території не обов’язкові. Популяція перших двох зон відновлюється з часом; поразка чи відступ не зараховуються.</p></div>`}
+  return head(T.n)+`<p class="m">${T.d}</p>${terrPrepHTML(id)}${row(1)}${row(2)}${row(3)}<p class="m">Можна пройти повз і повернутися пізніше.${ih('Перші дві ділянки відновлюються разом. Після першої перемоги на кожній з них повторний бій дає 35% досвіду. Відступ або поразка не забирають наступної спроби.')}</p></div>`}
 // Доступний список дій (клавіатура, читач екрана): ті самі картки, що й точки на сцені.
 function terrList(sc){let h='';for(const id in TERR)if(TERR[id].sc===sc&&terrVisible(id))h+=`<div class="act">${btn(TERR[id].n,'bpop','tz:'+id)}</div>`;
   for(const id in ONEOFF){const O=ONEOFF[id];if(O.sc===sc&&O.ok()&&!(s.oneoff||{})[id])h+=`<div class="act">${btn(O.n,'bpop','tz:o:'+id)}</div>`}return h}

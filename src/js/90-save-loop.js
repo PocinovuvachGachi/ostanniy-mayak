@@ -82,12 +82,18 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   const now=Date.now(),absent=Math.max(0,(now-(s.ts||now))/1000),off=Math.min(absent,7200);
   if(absent>5){
     // Повний час для господарства; календар, лікування й тренування окремі.
-    const work=offlineProductionTime(absent),steps=Math.min(120,Math.ceil(work/18));
+    const before={...s.r},work=offlineProductionTime(absent),steps=Math.min(120,Math.ceil(work/18));
     s.play=(s.play||0)+off;
     for(let i=0;i<steps;i++)flow(work/steps,false,true);
     // Як у попередній версії: до 2 годин тренування; rdTick сам враховує темп читання.
     for(let i=0;i<20;i++)practiceTick(off/20);
-    if(absent>60)say('Поки тебе не було, господарство працювало у повільнішому темпі.','world');
+    if(absent>60&&driftRackBuilt()){
+      const changes=RES.map(k=>{
+        const n=Math.floor(s.r[k]+1e-9)-Math.floor(before[k]+1e-9);
+        return n?RN[k]+' '+(n>0?'+':'')+n:''
+      }).filter(Boolean);
+      if(changes.length)say('Поки тебе не було, запаси змінилися. '+changes.join(' · ')+'.','world')
+    }
   }
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
