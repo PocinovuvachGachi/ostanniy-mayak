@@ -9,6 +9,7 @@ const ARENA_TRAITS={
   '~':{...ARENA_OPEN,water:true,walkCost:2},
   v:{...ARENA_OPEN,walkCost:2}, // прядки водоростей на оголеній кромці
   m:{...ARENA_OPEN,walkCost:2}, // низькі згустки Мли не затуляють огляд
+  r:{...ARENA_OPEN,walkCost:4}, // проламаний настил, що лишається прохідним
   p:{...ARENA_OPEN,walkCost:3}, // прогнилі дошки: потрібен обережний крок
   f:{...ARENA_OPEN,opaque:true},
 };
@@ -18,12 +19,13 @@ function arenaWrite(c,x,y,t){
   if(!inBounds(c,x,y)||!arenaRow(t)||t.length!==1)throw RangeError('Клітинка поза картою');
   c.map[y]=c.map[y].slice(0,x)+t+c.map[y].slice(x+1);
 }
-const arenaRow=r=>typeof r==='string'&&/^[.~fvpm+#E]+$/.test(r);
+const arenaRow=r=>typeof r==='string'&&/^[.~fvpmr+#E]+$/.test(r);
 function validateArena(c){
   if(!Array.isArray(c.map)||!c.map.length||!c.map.every(r=>arenaRow(r)&&r.length===c.map[0].length))
     throw Error('Некоректна карта бою');
   const check=(x,y)=>{if(!inBounds(c,x,y))throw RangeError('Координати арени '+x+','+y)};
   check(c.hx,c.hy);
+  arenaValidateReactions(c);
   for(const u of c.u){if(!own(EN,u.t))throw Error('Невідомий учасник '+u.t);check(u.x,u.y)}
   for(const p of [...c.traps,...c.fire])check(p.x,p.y);
   for(const [round,wave] of c.scenario.waves){

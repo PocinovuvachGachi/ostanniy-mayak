@@ -68,10 +68,11 @@ function arenaBuf(a,m,G){const K=ARK[a]||{fl:AFL[a]||'sand'},H=m.length,W=m[0].l
         if(d<=1)pset(b,x0+x,y0+y,d>.7?'D':hh2(x0+x,y0+y)<.19?'H':'F')
       }
       continue}
-    if(t==='p'){ // поперечні дошки зі щілинами та діагональною тріщиною
+    if(t==='p'||t==='r'){ // поперечні дошки зі щілинами та діагональною тріщиною
       for(let y=P(2);y<C-P(2);y++)for(let x=P(2);x<C-P(2);x++){const ix=Math.floor(x/q),iy=Math.floor(y/q),seam=(iy-2)%4;
         let c=seam===3||ix===2||ix===13?'x':seam===0?'Y':woodC(x0+x,y0+y,WD,.2,5);
-        if(iy>=4&&iy<=9&&ix===8+(iy%3))c='x';
+        if(t==='r'&&iy>=5&&iy<=10&&ix>5+iy%3&&ix<11-iy%2)c=iy===5||iy===10?'D':'x';
+        else if(iy>=4&&iy<=9&&ix===8+(iy%3))c='x';
         if((ix===3||ix===12)&&seam===1)c='E';
         pset(b,x0+x,y0+y,c)}
       continue}

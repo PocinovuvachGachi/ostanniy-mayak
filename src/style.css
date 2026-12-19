@@ -1460,3 +1460,18 @@ button.nw[data-q="opt"]::after{display:none}
 .terr-look{margin:6px 0 2px}
 .terr-look img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}
 .terr-look figcaption{margin-top:4px}
+
+/* Пошкоджений настил: попередження не накриває спрайт і не перехоплює дотик. */
+.grid .mla-warning{outline:2px dashed #9edeb5;outline-offset:-2px}
+.grid .mla-warning .plank-mark{background:#b3edc6}
+.grid .cargo-warning{outline:2px dashed #ffd07f;outline-offset:-2px}
+.grid .wind-warning,.grid .wind-active{outline:2px dashed #ead8a5;outline-offset:-2px}
+.grid .wind-active{outline-style:solid}
+.grid :is(.wind-warning,.wind-active) .plank-mark{background:#ead8a5}
+.grid .fog-warning{outline:2px dotted #bdc9ea;outline-offset:-2px}
+.grid .fog-warning .plank-mark{background:#cdd8f4}
+.grid .tide-warning{outline:2px dashed #85d8f4;outline-offset:-2px}
+.grid .tide-warning .plank-mark{background:#a4e5fa}
+.grid .oil-warning{outline:2px dotted #ffb45e;outline-offset:-2px}
+.grid .plank-warning{outline:2px dashed #ffb45e;outline-offset:-2px}
+.grid .plank-mark{position:absolute;right:2px;top:1px;z-index:5;border-radius:3px;padding:0 3px;background:#29201a;color:#ffd288;font-size:12px;line-height:14px;font-weight:800;pointer-events:none}

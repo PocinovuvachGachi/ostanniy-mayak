@@ -162,11 +162,14 @@ module.exports=async function arenas(page,assert){
       const id='t_'+zone+'2',L=arenaGenerate({zone,rank:2,enc:ENC[id],seed:123,comp});
       startFight(id,'T:'+zone+':2',L);const c=s.cb;c.lesson='';s.dlg=[];
       const u=c.u.find(v=>v.t===t);if(!u)return null;
+      const to=t==='barrel'?arenaOilNeighbor(c,u.x,u.y):null;
+      if(t==='barrel'&&!to)return null;
+      for(const v of c.u)if(v!==u)v.stun=6;
       const D=heroMoveMap(c);
       for(let y=0;y<c.map.length;y++)for(let x=0;x<c.map[0].length;x++){
         if(!Number.isFinite(D[y][x])||dist(x,y,u.x,u.y)!==1||tileAt(c,x,y)!=='.')continue;
         c.hx=x;c.hy=y;c.ap=6;u.hp=t==='barrel'?3:4;Math.random=()=>0;foePlanAll(c);render();
-        return{x:u.x,y:u.y,hp:u.hp,heroHP:s.h.hp};
+        return{x:u.x,y:u.y,hp:u.hp,heroHP:s.h.hp,to};
       }
       return null;
     },{zone,comp,t});
@@ -185,8 +188,25 @@ module.exports=async function arenas(page,assert){
       assert(await p.evaluate(aftermath,{...T,t}),'390: правильний наслідок удару: '+label);
       if(t==='barrel')assert((await cell.getAttribute('aria-label')).includes('Вогонь')&&
         (await cell.getAttribute('data-tip')).includes('3 шкоди наприкінці ходу ворогів'),'390: вогонь має окреме попередження про шкоду');
+      const warning=t==='barrel'?p.locator('#arena-view button[data-i="'+T.to.join(',')+'"]'):null;
+      if(warning){
+        const tip=await warning.getAttribute('data-tip');
+        assert(await warning.locator('.plank-mark').isVisible()&&tip.includes('Дошка димить')&&tip.includes('наприкінці наступного ходу'),'390: видно, куди піде вогонь, і є повний хід');
+      }
       await p.reload();
       assert(await p.evaluate(aftermath,{...T,t}),'390: наслідок удару збережено: '+label);
+      if(warning){
+        assert(await warning.locator('.plank-mark').isVisible(),'390: попередження про вогонь після reload');
+        const end=p.locator('.cb-primary [data-a="c_end"]');
+        for(const round of [1,2]){
+          await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+          await end.tap();
+          await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+          if(round===1)assert((await warning.getAttribute('data-tip')).includes('наприкінці цього ходу'),'390: відлік вогню оновився');
+        }
+        await p.waitForFunction(([x,y])=>s.cb?.fire.some(f=>f.x===x&&f.y===y&&f.oil===2),T.to,{timeout:4000});
+        assert((await warning.getAttribute('aria-label')).includes('Вогонь'),'390: підсвічено активний вогонь замість попередження');
+      }
     }
     await p.close();
   }
@@ -252,6 +272,284 @@ module.exports=async function arenas(page,assert){
       await p.reload();
       assert(await p.evaluate(({x,y})=>!!s.cb&&!unitAt(s.cb,x,y),T),'390: звільнений прохід зберігся: '+label);
     }
+    await p.close();
+  }
+  // .4: важке влучання, попередження, повний хід на відхід і reload.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'wrecks',rank:2,enc:ENC.t_wrecks2,seed:123,comp:'wrecks_deck'});
+      startFight('t_wrecks2','T:wrecks:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const y=c.map.findIndex(r=>r.includes('p')),x=c.map[y]?.indexOf('p');if(y<0)return null;
+      const D=heroMoveMap(c);
+      for(let hy=0;hy<c.map.length;hy++)for(let hx=0;hx<c.map[0].length;hx++){
+        if(!Number.isFinite(D[hy][hx])||dist(hx,hy,x,y)!==1||tileAt(c,hx,hy)!=='.')continue;
+        c.hx=hx;c.hy=hy;const u=c.u[0];u.x=x;u.y=y;u.hp=u.max=100;u.hid=0;c.sel=0;c.ap=12;
+        for(const v of c.u)v.stun=6;
+        Math.random=()=>0;foePlanAll(c);render();return {x,y};
+      }
+      return null;
+    });
+    assert(!!T,'390: є досяжний настил для потужного удару');
+    if(T){
+      const target=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      await p.locator('[data-a="c_heavy"]').tap();
+      await p.waitForFunction(({x,y})=>!!s.cb&&arenaReactionAt(s.cb,x,y)?.due===2,T,{timeout:4000});
+      assert(await target.locator('.plank-mark').isVisible()&&(await target.getAttribute('data-tip')).includes('наприкінці наступного ходу'),'390: видиме завчасне попередження');
+      await p.reload();
+      assert(await target.locator('.plank-mark').isVisible(),'390: позначка відновлена');
+      const end=p.locator('.cb-primary [data-a="c_end"]');
+      const pressEnd=async round=>{
+        await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+        await end.tap();
+        await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+      };
+      await pressEnd(1);
+      assert((await target.getAttribute('data-tip')).includes('наприкінці цього ходу'),'390: один повний хід для відходу');
+      await pressEnd(2);
+      assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='r'&&!arenaReactionAt(s.cb,x,y),T),'390: після відліку настил проламався рівно раз');
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='r',T),'390: проламаний настил збережено');
+    }
+    await p.close();
+  }
+  // .4: приплив на окремій композиції, доступний прогноз і нова ціна клітинки.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'pools',rank:2,enc:ENC.t_pools2,seed:123,comp:'pools_flood'});
+      startFight('t_pools2','T:pools:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=6;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    assert(await p.locator('.tide-warning').count()===0,'390: перед першою фазою ще немає підтоплення');
+    await next(1);
+    const T=await p.evaluate(()=>s.cb.reactions?.find(r=>r.kind==='tide'));
+    assert(!!T,'390: після реального ходу з’явився прогноз на одну клітинку');
+    if(T){
+      const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      const tip=await cell.getAttribute('data-tip');
+      assert(await cell.locator('.plank-mark').isVisible()&&tip.includes('Підступає вода')&&tip.includes('наприкінці цього ходу')&&tip.includes('2 ОД'),'390: видно час і майбутню ціну кроку');
+      await p.reload();
+      assert((await cell.getAttribute('class')).includes('tide-warning'),'390: прогноз припливу відновлено після reload');
+      await next(2);
+      await p.waitForFunction(({x,y})=>tileAt(s.cb,x,y)==='~',T,{timeout:4000});
+      assert((await cell.getAttribute('aria-label')).includes('Вода')&&!((await cell.getAttribute('class')).includes('tide-warning')),'390: вода замінила попередження');
+      await p.reload();
+      assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='~'&&arenaStepCost(s.cb,'walk',false,x,y)===2&&foeStepC(s.cb,'walk',x,y)===2,T),'390: збережено затоплення й ціну кроку для героя та ШІ');
+    }
+    await p.close();
+  }
+  // .4: туман тимчасово перекриває огляд, але не рух.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'mist',rank:2,enc:ENC.t_mist2,seed:123,comp:'mist_corr'});
+      startFight('t_mist2','T:mist:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    await next(1);await next(2);
+    const T=await p.evaluate(()=>s.cb.reactions?.find(r=>r.kind==='fogRise'));
+    assert(!!T,'390: прогноз туману з’явився після двох ходів');
+    if(T){
+      const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+      assert(await cell.locator('.plank-mark').isVisible()&&(await cell.getAttribute('data-tip')).includes('Перекриє огляд наприкінці цього ходу'),'390: прогноз повідомляє про втрату огляду, не про заборону руху');
+      await p.reload();
+      assert((await cell.getAttribute('class')).includes('fog-warning'),'390: прогноз збережено');
+      await next(3);
+      const fogTip=await cell.getAttribute('data-tip');
+      assert((await cell.getAttribute('class')).includes('fogc')&&fogTip.includes('розвіється наприкінці наступного ходу'),'390: туман і строк дії видно');
+      await p.reload();
+      await next(4);
+      assert((await cell.getAttribute('data-tip')).includes('розвіється наприкінці цього ходу'),'390: залишився рівно один хід');
+      await next(5);
+      assert(!(await cell.getAttribute('class')).includes('fogc')&&await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='.',T),'390: туман сам розсіявся');
+    }
+    await p.close();
+  }
+  // .4: короткий порив на відкритій мілині; позначки й фактичні витрати.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'nets',rank:2,enc:ENC.t_nets2,seed:123,comp:'nets_shoal'});
+      startFight('t_nets2','T:nets:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    await next(1);
+    await p.waitForFunction(()=>document.querySelectorAll('.wind-warning').length===2);
+    assert((await p.locator('.wind-warning').first().getAttribute('data-tip')).includes('+1 ОД'),'390: видно смугу та майбутню ціну');
+    await p.reload();
+    assert(await p.locator('.wind-warning').count()===2,'390: прогноз вітру після reload');
+    await next(2);
+    await p.waitForFunction(()=>document.querySelectorAll('.wind-active').length===2);
+    await p.reload();
+    const T=await p.evaluate(()=>{
+      const c=s.cb,[e,f]=c.reactions;
+      for(const u of c.u)if((u.x===e.x&&u.y===e.y)||(u.x===f.x&&u.y===f.y))u.hp=0;
+      c.hx=f.x;c.hy=f.y;c.ap=6;render();return {x:e.x,y:e.y};
+    });
+    const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+    assert((await cell.getAttribute('data-tip')).includes('Дійдеш за 2 ОД'),'390: порив відбивається в підказці руху');
+    await cell.tap();
+    await p.waitForFunction(({x,y})=>s.cb?.hx===x&&s.cb?.hy===y&&s.cb?.ap===4,T,{timeout:4000});
+    await next(3);
+    assert(await p.locator('.wind-active').count()===0,'390: вітер ущух за один хід');
+    await p.close();
+  }
+  // .4: видимий прогноз падіння вантажу, збереження і вільний прохід.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='knife';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'wrecks',rank:2,enc:ENC.t_wrecks2,seed:123,comp:'wrecks_hull'});
+      startFight('t_wrecks2','T:wrecks:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const b=c.u.find(u=>u.t==='arenaCargo');
+      for(const v of c.u)if(v!==b)v.stun=8;
+      foePlanAll(c);render();
+      return {x:b.x,y:b.y};
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    await next(1);await next(2);
+    const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+    assert((await cell.getAttribute('data-tip')).includes('Вантаж упаде наприкінці цього ходу')&&await p.locator('.cargo-warning').count()>1,'390: позначено вантаж і сусідню зону');
+    await p.reload();
+    assert((await cell.getAttribute('class')).includes('cargo-warning'),'390: відлік падіння збережено');
+    await next(3);
+    assert(await p.evaluate(({x,y})=>!unitAt(s.cb,x,y)&&canStand(s.cb,x,y,'walk'),T)&&await p.locator('.cargo-warning').count()===0,'390: вантаж упав, прогноз зник, прохід вільний');
+    await p.close();
+  }
+  // .4: імпульс Мли не є туманом; прогрес і ефект переживають reload.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'mist',rank:2,enc:ENC.t_mist2,seed:123,comp:'mist_ring'});
+      startFight('t_mist2','T:mist:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    await next(1);await next(2);
+    const T=await p.evaluate(()=>s.cb.reactions.find(r=>r.kind==='mla'));
+    const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+    const tip=await cell.getAttribute('data-tip');
+    assert(tip.includes('огляд лишиться')&&tip.includes('до 3 фокусу'),'390: прогноз пояснює відмінність Мли від туману');
+    await p.reload();
+    assert((await cell.getAttribute('class')).includes('mla-warning'),'390: прогноз Мли відновлено');
+    await p.evaluate(({x,y})=>{const c=s.cb;for(const u of c.u)if(u.x===x&&u.y===y)u.hp=0;c.hx=x;c.hy=y;c.focus=5;render()},T);
+    await next(3);
+    assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='m'&&focusValue(s.cb)===2,T),'390: єдиний імпульс забрав 3 фокусу');
+    await p.reload();
+    assert((await cell.getAttribute('aria-label')).includes('Згустки Мли')&&!(await cell.getAttribute('class')).includes('fogc'),'390: видимий згусток без туману після reload');
+    await p.close();
+  }
+  // .4: поле III справді отримує попередження та активний модифікатор.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'stash',rank:3,enc:ENC.t_stash3,seed:123,comp:'stash_core'});
+      startFight('t_stash3','T:stash:3',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    assert(await p.locator('.wind-warning').count()===0,'390: немає завчасного розкриття протягу III');
+    await next(1);
+    await p.waitForFunction(()=>document.querySelector('.wind-warning'));
+    assert((await p.locator('.wind-warning').first().getAttribute('aria-label')).includes('Насувається протяг'),'390: у вантажній коморі III з’явився прогноз протягу');
+    await p.reload();
+    await next(2);
+    await p.waitForFunction(()=>document.querySelector('.wind-active'));
+    assert((await p.locator('.wind-active').first().getAttribute('data-tip')).includes('+1 ОД'),'390: протяг III перейшов з прогнозу в дію');
+    await p.reload();
+    assert(await p.evaluate(()=>s.cb.arenaMod3==='wind'&&s.cb.reactions.some(e=>e.kind==='windOn')),'390: вибір і дія лишилися після reload');
+    await next(3);
+    assert(await p.locator('.wind-active').count()===0,'390: дія протягу III закінчується');
+    await p.close();
+  }
+  // .4: ворог бачить вогонь, обходить його за тими самими ОД, що в прогнозі.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    const T=await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'wrecks',rank:2,enc:ENC.t_wrecks2,seed:123,comp:'wrecks_deck'});
+      startFight('t_wrecks2','T:wrecks:2',L);const c=s.cb;c.lesson='';s.dlg=[];
+      const u=c.u.find(q=>q.t==='crabArm');c.u=[u];
+      c.map=['........','........','E.......','........','........'];
+      c.hx=4;c.hy=2;u.x=2;u.y=2;u.hid=0;c.sel=0;u.focus=0;u.intDirty=0;
+      u.int0={a:'a',hx:c.hx,hy:c.hy};c.seen=[c.hx,c.hy];
+      const [x,y]=foePlan(c,u,foeV(c),u.int0).end;c.fire=[{x,y,t:3}];
+      const plan=foeSimAll(c).get(u).plan;render();
+      return {danger:[x,y],end:plan.end,hp:u.hp};
+    });
+    assert(T.danger.join()!==T.end.join(),'390: прогноз обходить клітинку з вогнем');
+    await p.locator('.cb-primary [data-a="c_end"]').tap();
+    await p.waitForFunction(()=>s.cb?.round===1);
+    assert(await p.evaluate(({end,hp})=>s.cb.u[0].x===end[0]&&s.cb.u[0].y===end[1]&&s.cb.u[0].hp===hp,T),'390: виконано той самий безпечний маршрут без шкоди');
     await p.close();
   }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
