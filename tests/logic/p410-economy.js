@@ -61,6 +61,16 @@ act('holdOil');A(!s.r.oil,'олія для броду не доступна на
 s.f.signal=1;
 for(let i=0;i<8;i++)act('holdOil');
 A(s.r.oil===6&&s.r.fish===4&&!holdOilReady(),'Зиновій витоплює до ціни ліхтаря, не безмежно');
+// Жаровні використовують лише надлишок, поки остання робота на броді ще не виконана.
+s.f.siege1=1;s.def.brazier=1;s.on.brazier=true;s.raid=0;s.cb=null;
+s.r.oil=5;mlaAdd(1);A(s.r.oil===5&&!brazierBurning()&&fordOilReady(),'жаровня не витрачає недобраний запас і не додає олії');
+act('holdOil');A(s.r.oil===6,'дією Зиновія добирається реальна міра');
+mlaAdd(40);A(s.r.oil===6&&!brazierBurning(),'жаровня не з’їдає витоплену олію до оплати ліхтаря');
+s.r.oil=7;A(brazierBurning(),'надлишок живить жаровні');mlaAdd(2);A(s.r.oil===6,'надлишок витрачено, шість мір лишилися');
+s.f.fordSeen=1;s.dbgTide='low';const lamp=FORD.find(p=>p.id==='lamp');
+for(const [k,v] of Object.entries(lamp.c))s.r[k]=v;
+A(fordPart('lamp')&&s.r.oil===0&&!fordLampOilReserve(),'ліхтар штатно сплачує олію і знімає резерв');
+s.r.oil=1;mlaAdd(1);A(s.r.oil<1,'після завершення броду розхід звичайний');
 s.f.fordDone=1;A(shoreWorkRate()===5&&shorePlantRate()===4,'після броду наступна ставка');
 s.b.traps=2;s.r.fish=capOf('fish')-6;s.trapCatch={pend:{k:'fish',q:4},n:1,b:0};
 produce(30);A(s.r.fish<=capOf('fish')-4+1e-9,'пасивний вилов не займає місце особливого улову');
