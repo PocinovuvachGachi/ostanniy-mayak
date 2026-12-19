@@ -94,6 +94,7 @@ s.f.horpyna=1;s.dbgTide='low';s.r.fish=10;s.shf='seal';act('shfgo');drain();
 for(let i=0;i<3;i++){s.sealCyc=tideCyc()-1;s.shf='sealgift';act('shfgo');drain()}
 A(s.oset.martin&&s.f.martinSet&&!s.f.martinLadleStory,'набір і прощання завершено без розмови про черпак');
 s.f.fordSeen=1;s.f.siege1=1;for(const k of RES)s.r[k]=1000;
+act('tab','shore');act('fordSignal');drain();A(s.f.signal,'відповіли на вогник до завершення броду');
 for(const part of FORD){act('ford',part.id);drain()}
 act('go','village');A(s.at==='village','після броду дійсно перейшли до Причалу');drain();
 act('leave');s.jt='odd';save();

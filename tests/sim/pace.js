@@ -260,6 +260,7 @@ function misc(){let d=0;
     return 1;
   }
   if(martinRoute())return 1;
+  if(fordSignalReady()&&!s.at&&!s.dlg.length){if(!atShore())act('tab','shore');if(atShore()){A('fordSignal','',2);return 1}}
   if(!s.at&&shfVisible()&&(SHF[s.shf].npc||s.h.hp>=maxHP()*.7)){
     if(!atShore())act('tab','shore');
     A('shfgo',shfActionId(s.shf),2);if(s.cb)fight();d=1;
@@ -443,10 +444,10 @@ function artiRoute(){if(!${!!process.env.SIMARTI}||${process.env.SIMARTI==='late
   if(a.q.wall&&!a.heart&&!artiTrialWhy()&&s.h.hp>=maxHP()*.5){A('artiTrial');let g=0;while(s.cb&&g++<40){A('c_guard',null,2)}dialogs();if(arti().heart)artiMark('heart','кам’яне серце');return 'arti'}
   if(artiOpen()&&!artiWhy()){const want=['unbreak','resolve','claw','heart','plume'].filter(artiHas);for(const id of want)if(!artiSane().includes(id)&&!artiEquipWhy(id)){A('artiEquip',id);artiMark('eq:'+id,'споряджено: '+ARTI[id].n);return 'arti'}}
   return false}
-/* SIMARTI=shell: живий шлях до фрагмента Панцирника ДО броду — мушлі з калюж, огляд на полиці, Горпина, смуга на відпливі, бій.
+/* SIMARTI=shell / shell-late: шлях до фрагмента; shell-late відкладає пошук до Причалу — мушлі з калюж, огляд на полиці, Горпина, смуга на відпливі, бій.
    Без debug і без підстановки стану: лише дії гравця; бій — штатний botFight, поразка допустима, повтор за повного здоров’я. */
 let shellTries=0;
-function shellRoute(){if(${process.env.SIMARTI==='shell'}!==true||s.f.shellbackWon||s.at||s.cb||s.dlg.length||s.raid||!s.tabs.shore)return false;
+function shellRoute(){if(!${['shell','shell-late'].includes(process.env.SIMARTI)}||${process.env.SIMARTI==='shell-late'}&&!s.f.fordDone||s.f.shellbackWon||s.at||s.cb||s.dlg.length||s.raid||!s.tabs.shore)return false;
   const ids=Object.keys(SHELL_OBSERVATIONS);
   const look=ids.find(id=>s.odd[id]&&!shellStudied(id));
   if(look){act('tab','journal');act('jt','shelf');act('artOpen',look);A('shellInspect',look);dialogs();if(shellStudied(look)){artiMark('shell:'+look,'мушля оглянута');return 'shell'}return false}

@@ -36,6 +36,7 @@ function shfCheckTide(){
 }
 /* Події спливають, поки гравець поруч. Вода звільняє слот і без гравця. */
 function shfTick(){
+  if(s.shf==='signal'){s.shf='';s.shfCyc=null;dirty=1}
   shfCheckTide();
   if(s.cb||s.raid||s.shf||away()||!s.tabs.shore)return;
   const now=Date.now();s.shfT=s.shfT||{};

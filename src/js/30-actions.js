@@ -93,6 +93,7 @@ function act0(a,i){
   case 'mussels':musselPick(i);break;
   case 'saltwort':saltPick(i);break;
   case 'ford':fordPart(i);break;
+  case 'fordSignal':fordSignal();break;
   case 'shfgo':shfGo(i);break;
   case 'rune':runeRead(i);break;
   case 'wfeed':wolfFeed();break;
