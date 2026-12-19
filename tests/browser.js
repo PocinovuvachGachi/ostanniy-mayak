@@ -1369,21 +1369,30 @@ async function exploration(page) {
       A(await p.evaluate(()=>xlActive()),'ручне світло в кімнаті'+tag);
       if(touch)await p.evaluate(()=>{xlMove(198,108);render()});
       else{
-        // Програмний xlMove не повертає курсор, який після ввімкнення лишився поза сценою.
-        await p.mouse.move(1,1);
-        // Повторний вхід у кімнату й увімкнення світла запускають анімацію появи #stage (.tin, translateY)
-        // і чергове перемальовування. На повільному CI вимір під час анімації давав зсунуту точку, і світло
-        // проходило повз табличку. Чекаємо, поки сцена стане нерухомою, а черга перемальовування — порожньою.
-        await p.waitForFunction(()=>!dirty&&!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.target?.closest?.('#stage,#main')),null,{timeout:3000});
-        const [x,y]=await p.locator('#stage .scn').evaluate(el=>{
-          el.scrollIntoView({block:'center',behavior:'instant'});
-          const r=el.getBoundingClientRect();
-          return [r.left+el.clientLeft+198/LZW*el.clientWidth,r.top+el.clientTop+108/LZH*el.clientHeight];
-        });
-        await p.mouse.move(x,y,{steps:8});
+        // Вимірюємо лише живу сцену під курсором після прокрутки й
+        // перемальовування. Прямий рух не відкриває деталі вздовж маршруту.
+        const scene=p.locator('#stage .scn[data-scn="zone-kstudy"]');
+        await scene.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+        let arrived=false;
+        for(let attempt=0;attempt<3&&!arrived;attempt++){
+          await p.mouse.move(1,1);
+          const h=await p.waitForFunction(()=>{
+            const el=xlScene();if(!el||dirty||xlPausedNow()||XL.paused)return false;
+            const r=el.getBoundingClientRect();
+            const x=r.left+el.clientLeft+198/LZW*el.clientWidth,y=r.top+el.clientTop+108/LZH*el.clientHeight;
+            return document.elementFromPoint(x,y)?.closest('.scn')===el?[x,y]:false;
+          },null,{timeout:3000,polling:'raf'});
+          const [x,y]=await h.jsonValue();await h.dispose();
+          await p.mouse.move(x,y);
+          arrived=await p.evaluate(()=>{
+            const plate=xlTargets('kstudy').find(t=>t.k==='plate');
+            return !!plate&&!XL.away&&xlScene()?.dataset.xlin==='mouse'&&xlBoxHit(plate,XL.x,XL.y,xlCore(lightNow()));
+          });
+        }
+        A(arrived,'курсор фактично освітив табличку'+tag);
       }
-      await p.waitForTimeout(150);
-      A(await p.evaluate(()=>s.localProgress.kstudy.xl?.plate===1&&!s.localProgress.kstudy.plate),'світло виявило табличку'+tag);
+      await p.waitForFunction(()=>s.localProgress.kstudy.xl?.plate===1,null,{timeout:3000});
+      A(await p.evaluate(()=>!s.localProgress.kstudy.plate),'світло виявило табличку без огляду'+tag);
       await hit(p.locator('[data-a="xlTool"][data-i="hands"]'));
       A(await onTop('zone:kstudy:plate')==='ok','табличка — видима зона натискання'+tag);
       await hitAt('zone:kstudy:plate');
@@ -2847,7 +2856,7 @@ async function coast(page) {
     A(wetRakeResult?.sprite&&wetRakeResult.shelf&&wetRakeResult.focus,
       'знахідка зі списку потрапляє на полицю, зберігає фокус і власний спрайт '+JSON.stringify(wetRakeResult));
     await p.evaluate(()=>render());
-    A(await list.locator('summary').evaluate(e=>e===document.activeElement),
+    A(await list.locator('summary:focus').waitFor({state:'attached',timeout:2500}).then(()=>true,()=>false),
       'фокус на заголовку списку переживає фоновий рендер після знахідки');
     A(await p.evaluate(()=>document.documentElement.scrollWidth<=390),'одночасні точки й список не розширюють сторінку');
     await p.close();
