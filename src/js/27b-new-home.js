@@ -32,7 +32,7 @@ const nhHut=()=>s.localProgress?.hut||{};
 const nhCostPlain=c=>Object.keys(c).map(k=>c[k]+' '+({wood:'плавника',scrap:'брухту'}[k]||RN[k])).join(', ');
 // Єдине джерело коефіцієнта ятерів: виробництво (онлайн і офлайн через flow) та описи.
 // Множники переселення (+10%) і вдосконалення (+10%) — від спільної бази, див. trapsMult у 27d.
-const trapsRate=()=>0.25*wolf()*trapsMult();
+const trapsRate=()=>0.25*wolf()*trapsMult()*shorePlantRate();
 // Чинний слот оберега: множник лише до базового шансу рідкісних берегових знахідок (SHORE_FINDS).
 const shoreFindMult=()=>{const id=s.eq?.charm;return id&&IT[id]?.rareFind?IT[id].rareFind:1};
 

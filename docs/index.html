@@ -3442,8 +3442,8 @@ const HEARTH={id:'hearth',n:'Вогнище',base:{wood:10},mult:1.6};
 const CONV={smoke:{in:{fish:0.2,wood:0.1},out:{prov:0.1}},forge:{in:{scrap:0.3,ember:3},out:{iron:0.15}},kiln:{in:{wood:0.3,ember:2},out:{tar:0.1}},render:{in:{fish:0.2},out:{oil:0.2}},coalpit:{in:{wood:0.4},out:{coal:0.2}},steel:{in:{iron:0.1,coal:0.2,ember:2},out:{steel:0.05}},glass:{in:{sand:0.3,coal:0.1},out:{gls:0.1}},apoth:{in:{herb:0.1,oil:0.05},out:{med:0.04}}};
 const DIS={knife:{iron:1,scrap:1},jacket:{wood:3,tar:1},sabre:{iron:4},pistol:{iron:4,scrap:2},storm:{iron:2,oil:2}};
 const BD=[
-  {id:'pot',n:'Пастка в прибої',d:()=>'+0,15 брухту/с за рівень. Хвилі самі заносять у неї цвяхи й скоби.',base:{wood:14},mult:1.5,show:()=>!!s.b.pot||s.f.wreck&&(noGap()||!!s.bdSeen?.boom||!!s.bdSeen?.pot)},
-  {id:'boom',n:'Загорожа для плавника',d:()=>`+${fr(0.3*(s.rs.currents?2:1)*wolf())} плавника/с за рівень`,base:{wood:24},mult:1.5,show:()=>!!(s.f.hook||s.floors.work)},
+  {id:'pot',n:'Пастка в прибої',d:()=>`+${fr(0.15*shorePlantRate())} брухту/с за рівень. Хвилі самі заносять у неї цвяхи й скоби.`,base:{wood:14},mult:1.5,show:()=>!!s.b.pot||s.f.wreck&&(noGap()||!!s.bdSeen?.boom||!!s.bdSeen?.pot)},
+  {id:'boom',n:'Загорожа для плавника',d:()=>`+${fr(0.3*(s.rs.currents?2:1)*wolf()*shorePlantRate())} плавника/с за рівень`,base:{wood:24},mult:1.5,show:()=>!!(s.f.hook||s.floors.work)},
   {id:'traps',n:'Ятері',d:()=>`+${fr(trapsRate())} риби/с за рівень`,base:{wood:18,scrap:12},mult:1.5,show:()=>s.f.bpTraps},
   {id:'smoke',n:'Коптильня',conv:1,d:()=>'Риба 0,2 і плавник 0,1 → провізія 0,1 щосекунди за рівень. Провізія лікує й потрібна для виходу в море.',base:{wood:20,scrap:8},mult:1.5,show:()=>s.f.rod&&(noGap()||!!s.f.zinovii||!!s.mst.zinovii||!!s.b.smoke||!!(s.bdSeen||{}).smoke)},
   {id:'forge',n:'Кузня',conv:1,d:()=>'Брухт 0,3 і жар 3 → залізо 0,15 щосекунди за рівень.',base:{wood:30,scrap:18},mult:1.6,show:()=>s.floors.work&&!!s.f.craft1},
@@ -3463,8 +3463,8 @@ const BD=[
 
 const FL=[
   {id:'work',n:'Майстерня',d:'Другий поверх. Верстак, лещата й старі інструменти Остапа.',c:{wood:50,scrap:15,ember:160},req:()=>!!s.f.crab1||noGap(),why:'Спершу облаштуйся на березі й навчися добувати їжу.'},
-  {id:'gallery',n:'Оглядова',d:'Галерея з далекоглядом. Звідси видно всі шхери.',c:{wood:160,scrap:60,ember:900},req:()=>!!s.tabs.hero&&!!s.f.horpyna,why:'Звідси поки нема чого оглядати: ти ще ледь знаєш власний берег. Подбай спершу про те, що діється біля води, і про тих, кого вона приносить.'},
-  {id:'study',n:'Кабінет',d:'Кімната Остапа з книгами й записами.',c:{wood:200,scrap:80,iron:15,ember:1300},it:{key:1},why:'Двері замкнено. Ключ має бути в когось, хто знав Остапа.'},
+  {id:'gallery',n:'Оглядова',d:'Галерея з далекоглядом. Звідси видно всі шхери.',c:{wood:240,scrap:90,ember:1350},req:()=>!!s.tabs.hero&&!!s.f.horpyna,why:'Звідси поки нема чого оглядати: ти ще ледь знаєш власний берег. Подбай спершу про те, що діється біля води, і про тих, кого вона приносить.'},
+  {id:'study',n:'Кабінет',d:'Кімната Остапа з книгами й записами.',c:{wood:360,scrap:130,iron:20,ember:1900},it:{key:1},why:'Двері замкнено. Ключ має бути в когось, хто знав Остапа.'},
   {id:'lantern',n:'Ліхтарня',d:'Вершина маяка, де горів великий вогонь.',c:{wood:380,iron:55,tar:25,oil:140,ember:5000},it:{lens:1,wick:1},use:{lens:1,wick:1},req:()=>!!s.rs.beacon,why:()=>{const L=[];if(!has('lens'))L.push(U('{lens:велика лінза|щось, що збере світло в промінь}'));if(!has('wick'))L.push(U('{wick:вічний гніт|полум’я, яке не згасає}'));if(!s.rs.beacon)L.push(s.rs.optics&&s.rs.render?'знання «Маякової справи» з Кабінету':'знання, як усе це поєднати');return L.length?'Ліхтарні бракує: '+L.join('; ')+'.':''}},
 ];
 
@@ -4458,7 +4458,13 @@ function xp(n){if(!n)return;n=xpGain(n);if(!s.tabs.hero){s.h.xpb=(s.h.xpb||0)+n;
   const q=s.dlg||[],last=q[q.length-1],g=[s.nv.grow?`Вільних очок характеристик: ${s.h.pts}`:'',s.nv.grow?`Вільних очок умінь: ${s.h.sp}`:'',s.nv.tal?`Талантів до вибору: ${s.h.fp}`:'',s.nv.grow?`Стеля вмінь тепер ${skillCap()}`:'',`Максимум здоров’я — ${maxHP()}`].filter(Boolean);
   if(last&&last.lvup){last.title=`Новий рівень: ${s.h.lvl}`;last.gains=g}else dlg({k:'lvl',lvup:1,title:`Новий рівень: ${s.h.lvl}`,img:{t:'hero'},body:s.nv.grow?'<p>Ти став сильнішим. Розподіли очки у вкладці «Герой → Розвиток».</p>':'<p>Ти став сильнішим і витривалішим. Тіло пригадує, як воно колись рухалося.</p>',gains:g})}}
 
-/* economy */
+/* economy — кожен рубіж потребує завершеної споруди, не просто часу. */
+const shoreEconomyTier=()=>s.f.fordDone?3:s.floors.gallery?2:s.floors.work?1:0;
+const shoreWorkRate=()=>[1,1,3,5][shoreEconomyTier()];
+const shorePlantRate=()=>[1,1.5,2.5,4][shoreEconomyTier()];
+const OFFLINE_PRODUCTION_CAP=900,OFFLINE_PRODUCTION_SHARE=0.4;
+const offlineProductionTime=seconds=>Math.min(OFFLINE_PRODUCTION_CAP,Math.max(0,seconds))*OFFLINE_PRODUCTION_SHARE;
+
 function repairCost(b,level){const n=Math.max(0,level-1),c={},m=0.5*Math.max(0.5,1-0.05*st('craft'));for(const k in b.base)c[k]=Math.max(1,Math.ceil(b.base[k]*Math.pow(b.mult,n)*m));return c}
 const repCost=b=>b.id==='pot'?potRepairCost(b):repairCost(b,s.b[b.id]||0);
 function bCost(b){const n=b.id==='pot'?potPaidLevel():s.b[b.id]||0,c={};for(const k in b.base)c[k]=Math.ceil(b.base[k]*Math.pow(b.mult,n));if(b.id==='hearth'&&n>=3)c.scrap=Math.ceil(4*Math.pow(1.6,n-3));return fwBuildAdjust(b,c)}
@@ -4482,12 +4488,14 @@ const reserveAmount=(id,k)=>reserveOn(id)?(STOCK_RESERVE[k]||0):0;
 const reserveAvailable=(id,k,v)=>Math.max(0,v-reserveAmount(id,k));
 function reserveInputs(id){return Object.keys(id==='hearth'?{wood:1}:(CONV[id]||{in:{}}).in).filter(k=>STOCK_RESERVE[k])}
 function reserveText(id){if(!reserveOn(id))return 'Резерв вимкнено: може витрачати весь запас.';const keys=reserveInputs(id);if(!keys.length)return '';const low=keys.filter(k=>s.r[k]<=STOCK_RESERVE[k]+.01);return 'Резерв: '+keys.map(k=>RN[k]+' '+STOCK_RESERVE[k]).join(', ')+(low.length&&s.on[id]!==false&&!((s.dmgB||{})[id])?' · обмежено запасом: '+low.map(k=>RN[k]).join(', '):'')+'.'}
-function flow(dt,dry){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r[k]+d[k];
-  const eat=0.02*people()*dt;let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);d.prov-=eat*fed;fed=0.5+0.5*fed}
+function flow(dt,dry,offline=false){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r[k]+d[k];
+  const eat=0.02*people()*dt;let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);if(!offline)d.prov-=eat*fed;fed=0.5+0.5*fed}
   const E=id=>eff(id,fed),idle=Math.max(0,freeW());
-  d.wood+=((L.hearth?0.15:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()+0.1*idle*fed)*dt;
+  d.wood+=((L.hearth?0.15:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()*shorePlantRate()+0.1*idle*fed)*dt;
   d.scrap+=potRate(fed)*dt;
-  d.fish+=E('traps')*trapsRate()*dt;
+  // Автоматичний улов не займає місця, яке гравець звільнив для особливого.
+  const fishCatch=s.trapCatch?.pend,fishMade=E('traps')*trapsRate()*dt;
+  d.fish+=fishCatch?.k==='fish'?Math.min(fishMade,Math.max(0,capOf('fish')-fishCatch.q-av('fish'))):fishMade;
   d.herb+=E('garden')*0.12*dt;
   d.sand+=E('sandpit')*0.3*(s.rs.a_shark?1.25:1)*dt;
   if(s.floors.study)d.lore+=loreRate()*dt;
@@ -4501,7 +4509,7 @@ function flow(dt,dry){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r
   if(!dry)for(const k of RES)if(d[k]){add(k,d[k]);if(s.r[k]<0)s.r[k]=0}
   return d}
 function rates(){const d=flow(1,true);d.xp=(s.b.dummy||0)*0.08;return d}
-function produce(dt,heal=true){s.play=(s.play||0)+dt;flow(dt);rdTick(dt);const L=s.b;
+function produce(dt,heal=true,offline=false){s.play=(s.play||0)+dt;flow(dt,false,offline);rdTick(dt);const L=s.b;
   if(L.dummy)xp(L.dummy*0.08*dt);
   if(heal)healingTick(dt);
 }
@@ -4601,7 +4609,7 @@ function potRate(fed){
   const onPaid=Math.min(paid,ordinary);
   const paidUnits=inheritedDamage.pot?0:paid+0.5*onPaid*fed;
   const transferredUnits=inheritedDamage.winch?0:grantedLevels+(transferred+0.5*(ordinary-onPaid))*fed;
-  return (paidUnits+transferredUnits)*0.15;
+  return (paidUnits+transferredUnits)*0.15*shorePlantRate();
 }
 function removeWorker(id){
   if(!(s.wk[id]>0))return;
@@ -8134,10 +8142,10 @@ function tideStatus(){
 const tideTxt=()=>tideStatus().filter(Boolean).join(' · ');
 /* Частини броду */
 const FORD=[
-  {id:'poles',n:'Вішки',d:'Жердини вздовж каміння, щоб не збитися зі стежки.',c:{wood:60}},
-  {id:'steps',n:'Сходинки',d:'Плаский камінь і дошки на слизьких місцях.',c:{wood:40,scrap:30}},
-  {id:'rope',n:'Поруччя',d:'Мотузка між вішками: тримає, коли хвиля б’є під ноги.',c:{wood:30,fish:20,scrap:20}},
-  {id:'lamp',n:'Ліхтар на дальньому кінці',d:'Світло, що веде бродом і в тумані.',c:{oil:6,scrap:40,ember:300},req:()=>!!s.f.siege1&&!!s.f.signal,reqT:'Спершу вистояти під час облоги й відповісти на сигнал.'}];
+  {id:'poles',n:'Вішки',d:'Жердини вздовж каміння, щоб не збитися зі стежки.',c:{wood:80}},
+  {id:'steps',n:'Сходинки',d:'Плаский камінь і дошки на слизьких місцях.',c:{wood:60,scrap:42}},
+  {id:'rope',n:'Поруччя',d:'Мотузка між вішками: тримає, коли хвиля б’є під ноги.',c:{wood:52,fish:30,scrap:32}},
+  {id:'lamp',n:'Ліхтар на дальньому кінці',d:'Світло, що веде бродом і в тумані.',c:{oil:6,scrap:65,ember:520},req:()=>!!s.f.siege1&&!!s.f.signal,reqT:'Спершу вистояти під час облоги й відповісти на сигнал.'}];
 const fordN=()=>FORD.filter(p=>(s.ford||{})[p.id]).length;
 const fordNext=()=>FORD.find(p=>!(s.ford||{})[p.id]);
 const fordReady=()=>{const p=fordNext();return p&&(!p.req||p.req())?p:null};
@@ -8165,6 +8173,7 @@ function shoreFordHS(W,H){let h='';
 function fordPopHTML(){const low=tideLow();return`<div class="bpop" role="dialog" aria-label="Брід"><div class="bph"><b>Брід на великий острів</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>
   <p class="m">${V(tideTxt)}</p>${fordSignalReady()?`<div class="act">${btn('Відповісти вогнем','fordSignal')}</div>`:''}<div class="rlist">${fordVisible().map(P=>{const done=(s.ford||{})[P.id],lock=P.req&&!P.req();return`<div class="row"><span><b>${P.n}</b>${done?' ✓':''}<br><span class="m">${lock?P.reqT:P.d}</span></span>${done?'':btn('Зробити','ford',P.id,{ok:()=>tideLow()&&!lock&&afford(P.c)})}${done?'':`<span class="ccs">${costTxt(P.c)}</span>`}</div>`}).join('')}</div>
   ${!fordReady()&&!s.f.fordDone?`<p class="hint">${s.f.siege1?'На тому боці хтось подав знак. Спершу відповідай вогнем.':s.f.mlaNote?'Спершу вистояти, коли Мла прийде до маяка.':'Стежку вже позначено. Залишилося зробити її безпечною в тумані.'}</p>`:''}
+  ${fordOilReady()&&s.f.zinovii?'<p class="hint">Якщо бракує олії, Зиновій витопить її для броду з риби.</p>':''}
   ${low?'':'<p class="hint">Камінь зараз під водою — чекай відпливу.</p>'}</div>`}
 
 /* перший відплив пояснюється (#40): море відступає — на березі з'являються калюжі */
@@ -8856,7 +8865,8 @@ function martinHoldReady(){return holdDarkSeen()&&!!holdLight()}
 function martinRatsReady(){return !s.f.rats&&martinHoldReady()}
 const legacyLampPlan=()=>!!(s.disc.chaika||s.disc.cave);
 const holdOilNeeded=()=>rcCost(RC.find(r=>r.id==='lamp')).oil;
-const holdOilReady=()=>!!((holdDarkSeen()||kstudyDarkSeen()||grottoDarkSeen()||smallLightPath())&&s.f.zinovii&&!holdOwnedLight()&&s.r.oil<holdOilNeeded());
+const fordOilReady=()=>!!(s.f.signal&&!s.f.fordDone&&fordNext()?.id==='lamp'&&s.r.oil<FORD.find(p=>p.id==='lamp').c.oil);
+const holdOilReady=()=>!!(s.f.zinovii&&(fordOilReady()||((holdDarkSeen()||kstudyDarkSeen()||grottoDarkSeen()||smallLightPath())&&!holdOwnedLight()&&s.r.oil<holdOilNeeded())));
 
 function holdOil(){
   if(!zinoviiInteractionHere()||s.at||!localCanAct()||!holdOilReady()||s.r.fish<1)return;
@@ -8866,7 +8876,7 @@ function holdOil(){
 }
 function holdOilHTML(){
   if(!holdOilReady())return '';
-  return '<p class="m">Зиновій може витопити олію з риби біля вогнища.</p>'+
+  return (fordOilReady()?'<p class="m">Зиновій може витопити трохи олії для ліхтаря на броді.</p>':'<p class="m">Зиновій може витопити олію з риби біля вогнища.</p>')+
     btn('Витопити олію (1 риба)','holdOil','',{ok:()=>s.r.fish>=1&&holdOilReady()});
 }
 function holdDeckHint(p){
@@ -11281,7 +11291,7 @@ const nhHut=()=>s.localProgress?.hut||{};
 const nhCostPlain=c=>Object.keys(c).map(k=>c[k]+' '+({wood:'плавника',scrap:'брухту'}[k]||RN[k])).join(', ');
 // Єдине джерело коефіцієнта ятерів: виробництво (онлайн і офлайн через flow) та описи.
 // Множники переселення (+10%) і вдосконалення (+10%) — від спільної бази, див. trapsMult у 27d.
-const trapsRate=()=>0.25*wolf()*trapsMult();
+const trapsRate=()=>0.25*wolf()*trapsMult()*shorePlantRate();
 // Чинний слот оберега: множник лише до базового шансу рідкісних берегових знахідок (SHORE_FINDS).
 const shoreFindMult=()=>{const id=s.eq?.charm;return id&&IT[id]?.rareFind?IT[id].rareFind:1};
 
@@ -13569,7 +13579,7 @@ function act0(a,i){
   case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти в нижній залі маяка. Сходи вгору тонуть у темряві, крізь щілину дверей чути море. Жарині потрібне паливо. Відкрито: Берег.','story')}break;
   case 'blow':if(!s.b.hearth&&!onCd('blow')){setCd('blow',2);add('ember',3);s.c.blow=(s.c.blow||0)+1;tutOffer('ember')}break;
   case 'hook':if(shoreHookReady()&&afford(HOOKC)){pay(HOOKC);F.hook=1;novUse('tool:hook');tutOffer('hook');dlg({k:'find',title:'Багор',img:{t:'ob',k:'hook3',f:'hookObj3'},body:'<p>Ти прив’язуєш до довгої жердини зігнутий цвях із уламків. Тепер плавник, що пропливає за кілька кроків від берега, теж твій.</p>'})}break;
-  case 'gather':if(!onCd('gather')){setCd('gather',1);add('wood',wolf()*(F.hook?2:1));s.c.gather++;
+  case 'gather':if(!onCd('gather')){setCd('gather',1);add('wood',wolf()*(F.hook?2:1)*shoreWorkRate());s.c.gather++;
     if(s.c.gather===6){say('Між водоростями блищить пляшка, заткнута воском. Усередині записка. Відкрито: Журнал.','story');page(1)}
     if(s.c.gather===60)odd('gull','У плавнику застрягла вирізана з дерева чайка.');
     if(F.hook&&atShore())s.hookWater.gathers=Math.min(HOOK_FIRST_GATHERS,s.hookWater.gathers+1);
@@ -13662,7 +13672,7 @@ function act0(a,i){
   case 'holdOil':holdOil();break;
   case 'scrapw':if(F.wreck&&!onCd('scrapw')){
     setCd('scrapw',2);s.c.scrap=(s.c.scrap||0)+1;
-    add('scrap',1+(s.rs.metal?1:0)+(s.h.ft.thrifty?1:0)+(has('rake')?1:0));
+    add('scrap',(1+(s.rs.metal?1:0)+(s.h.ft.thrifty?1:0)+(has('rake')?1:0))*shoreWorkRate());
     {const extra=fxAction('scrap');if(extra)add('scrap',extra)}
     rakeBeachAction();queueShoreFind('scrapw');
   }break;
@@ -14183,6 +14193,7 @@ function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяко
   if(tideKnown()||s.tideEpoch!=null)h+=`<p class="tide-status"><strong aria-live="polite">${V(()=>tideStatus()[0])}</strong><span class="tide-clock">${V(()=>tideStatus()[1])}</span></p>`;
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
   if(fordSignalReady())h+=`<div class="tdet ford-signal"><b>Вогник за протокою</b><p class="m">Між темними хатами блимає ліхтар: три спалахи, пауза, ще три.</p><div class="act">${btn('Відповісти вогнем','fordSignal')}</div></div>`;
+  if(shoreEconomyTier())h+=`<p class="m">${shoreWorkRate()>1?`Збір плавника й брухту ×${shoreWorkRate()}. `:''}Загорожа, пастки й ятері: виробіток ×${fr(shorePlantRate())} за рівень.</p>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
   if(s.f.wreck)al+=`<div class="act">${btn('Розбирати уламки човна','scrapw','',{cd:'scrapw',cs:2})}</div>`;
   al+=grotShoreList()+shellShoreList()+smallShoreList()+localEntryButtons();
@@ -19867,7 +19878,13 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(s.cb?.win!=='raid')s.raid=0;s.log=s.log.map(logOf);logIds();if(s.eq.ranged===undefined)s.eq.ranged='';
   loadKitchenOrder();loadNhOrder();loadTrapCatch();loadPk();loadAmber();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
-  if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
+  if(off>5){
+    const work=offlineProductionTime(off);
+    // Календар і відновлення бачать час відсутності; виробництво сповільнене, припаси поселенців не списуються.
+    s.play=(s.play||0)+off-work;
+    for(let i=0;i<20;i++)produce(work/20,false,true);
+    if(off>60)say(`Поки тебе не було, господарство працювало повільніше: зараховано ${Math.round(work/60)} хв виробництва.`,'world');
+  }
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
   if(migratedChron||migratedFx||quietDone||migratedHold||resolvedLocalFight||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();

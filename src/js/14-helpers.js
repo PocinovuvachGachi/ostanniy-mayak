@@ -123,7 +123,13 @@ function xp(n){if(!n)return;n=xpGain(n);if(!s.tabs.hero){s.h.xpb=(s.h.xpb||0)+n;
   const q=s.dlg||[],last=q[q.length-1],g=[s.nv.grow?`Вільних очок характеристик: ${s.h.pts}`:'',s.nv.grow?`Вільних очок умінь: ${s.h.sp}`:'',s.nv.tal?`Талантів до вибору: ${s.h.fp}`:'',s.nv.grow?`Стеля вмінь тепер ${skillCap()}`:'',`Максимум здоров’я — ${maxHP()}`].filter(Boolean);
   if(last&&last.lvup){last.title=`Новий рівень: ${s.h.lvl}`;last.gains=g}else dlg({k:'lvl',lvup:1,title:`Новий рівень: ${s.h.lvl}`,img:{t:'hero'},body:s.nv.grow?'<p>Ти став сильнішим. Розподіли очки у вкладці «Герой → Розвиток».</p>':'<p>Ти став сильнішим і витривалішим. Тіло пригадує, як воно колись рухалося.</p>',gains:g})}}
 
-/* economy */
+/* economy — кожен рубіж потребує завершеної споруди, не просто часу. */
+const shoreEconomyTier=()=>s.f.fordDone?3:s.floors.gallery?2:s.floors.work?1:0;
+const shoreWorkRate=()=>[1,1,3,5][shoreEconomyTier()];
+const shorePlantRate=()=>[1,1.5,2.5,4][shoreEconomyTier()];
+const OFFLINE_PRODUCTION_CAP=900,OFFLINE_PRODUCTION_SHARE=0.4;
+const offlineProductionTime=seconds=>Math.min(OFFLINE_PRODUCTION_CAP,Math.max(0,seconds))*OFFLINE_PRODUCTION_SHARE;
+
 function repairCost(b,level){const n=Math.max(0,level-1),c={},m=0.5*Math.max(0.5,1-0.05*st('craft'));for(const k in b.base)c[k]=Math.max(1,Math.ceil(b.base[k]*Math.pow(b.mult,n)*m));return c}
 const repCost=b=>b.id==='pot'?potRepairCost(b):repairCost(b,s.b[b.id]||0);
 function bCost(b){const n=b.id==='pot'?potPaidLevel():s.b[b.id]||0,c={};for(const k in b.base)c[k]=Math.ceil(b.base[k]*Math.pow(b.mult,n));if(b.id==='hearth'&&n>=3)c.scrap=Math.ceil(4*Math.pow(1.6,n-3));return fwBuildAdjust(b,c)}
@@ -147,12 +153,14 @@ const reserveAmount=(id,k)=>reserveOn(id)?(STOCK_RESERVE[k]||0):0;
 const reserveAvailable=(id,k,v)=>Math.max(0,v-reserveAmount(id,k));
 function reserveInputs(id){return Object.keys(id==='hearth'?{wood:1}:(CONV[id]||{in:{}}).in).filter(k=>STOCK_RESERVE[k])}
 function reserveText(id){if(!reserveOn(id))return 'Резерв вимкнено: може витрачати весь запас.';const keys=reserveInputs(id);if(!keys.length)return '';const low=keys.filter(k=>s.r[k]<=STOCK_RESERVE[k]+.01);return 'Резерв: '+keys.map(k=>RN[k]+' '+STOCK_RESERVE[k]).join(', ')+(low.length&&s.on[id]!==false&&!((s.dmgB||{})[id])?' · обмежено запасом: '+low.map(k=>RN[k]).join(', '):'')+'.'}
-function flow(dt,dry){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r[k]+d[k];
-  const eat=0.02*people()*dt;let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);d.prov-=eat*fed;fed=0.5+0.5*fed}
+function flow(dt,dry,offline=false){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r[k]+d[k];
+  const eat=0.02*people()*dt;let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);if(!offline)d.prov-=eat*fed;fed=0.5+0.5*fed}
   const E=id=>eff(id,fed),idle=Math.max(0,freeW());
-  d.wood+=((L.hearth?0.15:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()+0.1*idle*fed)*dt;
+  d.wood+=((L.hearth?0.15:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()*shorePlantRate()+0.1*idle*fed)*dt;
   d.scrap+=potRate(fed)*dt;
-  d.fish+=E('traps')*trapsRate()*dt;
+  // Автоматичний улов не займає місця, яке гравець звільнив для особливого.
+  const fishCatch=s.trapCatch?.pend,fishMade=E('traps')*trapsRate()*dt;
+  d.fish+=fishCatch?.k==='fish'?Math.min(fishMade,Math.max(0,capOf('fish')-fishCatch.q-av('fish'))):fishMade;
   d.herb+=E('garden')*0.12*dt;
   d.sand+=E('sandpit')*0.3*(s.rs.a_shark?1.25:1)*dt;
   if(s.floors.study)d.lore+=loreRate()*dt;
@@ -166,7 +174,7 @@ function flow(dt,dry){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r
   if(!dry)for(const k of RES)if(d[k]){add(k,d[k]);if(s.r[k]<0)s.r[k]=0}
   return d}
 function rates(){const d=flow(1,true);d.xp=(s.b.dummy||0)*0.08;return d}
-function produce(dt,heal=true){s.play=(s.play||0)+dt;flow(dt);rdTick(dt);const L=s.b;
+function produce(dt,heal=true,offline=false){s.play=(s.play||0)+dt;flow(dt,false,offline);rdTick(dt);const L=s.b;
   if(L.dummy)xp(L.dummy*0.08*dt);
   if(heal)healingTick(dt);
 }

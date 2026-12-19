@@ -102,7 +102,10 @@ const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[
   if(s.b.shipyard&&!s.f.schooner)L.unshift(['schooner','',SCHOONER]);
   // SIMTERR=3: маршрут «усі шість територій до броду» — останній крок броду лише після шести III (межа — 6 годин гри);
   // попередні кроки броду й сюжет (облога) — як завжди.
-  const holdFord=${process.env.SIMTERR==='3'}&&+mins()<360&&fordN()===FORD.length-1&&Object.keys(TERR).some(id=>!terrS(id).done);
+  const holdFord=fordN()===FORD.length-1&&(
+    ${process.env.SIMTERR==='3'}&&+mins()<360&&Object.keys(TERR).some(id=>!terrS(id).done)
+    ||${process.env.SIMARTI==='shell-before'}&&+mins()<90&&!arti().q.fused
+  );
   if(s.f.fordSeen&&!s.f.fordDone&&!holdFord){const P=fordReady();if(P)L.unshift(['ford',P.id,P.c])}
   /* провізія на походи: якщо є куди плисти, а нема з чим */
   for(const l in s.disc){const Lc=LOC[l];if(!Lc||!Lc.sea||l===s.at)continue;if(typeof locTodo==='function'&&!locTodo(l).length)continue;const need=seaCost(Lc)*2;if(s.r.prov<need){L.push(['trip',l,{prov:need}]);break}}
@@ -261,6 +264,7 @@ function misc(){let d=0;
   }
   if(martinRoute())return 1;
   if(fordSignalReady()&&!s.at&&!s.dlg.length){if(!atShore())act('tab','shore');if(atShore()){A('fordSignal','',2);return 1}}
+  if(fordOilReady()&&holdOilReady()&&s.r.fish>=1&&!s.at&&!s.dlg.length&&!localCurrent()){act('tab','home');if(zinoviiInteractionHere()){A('holdOil');return 1}}
   if(!s.at&&shfVisible()&&(SHF[s.shf].npc||s.h.hp>=maxHP()*.7)){
     if(!atShore())act('tab','shore');
     A('shfgo',shfActionId(s.shf),2);if(s.cb)fight();d=1;
@@ -324,6 +328,9 @@ function homeRoute(){
   if(nhOrdersOpen()&&!s.nhOrder&&!HM.order&&s.r.wood>=30&&homeCtx()){if(localCurrent()!=='hut')A('zoneEnter','hut',2);A('nhOrder','2');act('zoneBack','hut');if(s.nhOrder)hmark('order','замовлення Горпині');return '7'}
   if(s.nhOrder?.ready&&homeCtx()){if(localCurrent()!=='hut')A('zoneEnter','hut',2);A('nhOrderCollect');act('zoneBack','hut');hmark('orderDone','сітки забрано');return '8'}
   if(trapUpReady()&&afford(TRAP_UP_COST)&&homeCtx()){act('bpop','cl:horpyna');A('trapUp');dialogs();hmark('trapUp','ятері вдосконалено');return '9'}
+  if(trapCatchShort(trapCatch().pend)&&homeCtx()&&!localCurrent()&&s.f.dryRack&&!dryBusy()&&s.r.fish>=DRYF){
+    A('dryload');return 'fishRoom';
+  }
   if(trapCatch().pend&&!trapCatchShort(trapCatch().pend)&&homeCtx()&&!localCurrent()){A('trapCatch');dialogs();hmark('catch'+trapCatch().n,'особливий улов №'+trapCatch().n);return '10'}
   if(pkBottleReady()&&homeCtx()){act('bpop','cl:petryk');A('pkOpen');dialogs();hmark('open','пляшку відкрито');return '11'}
   if(pkHunt()&&hmHint<2&&homeCtx()){wait(P.think);dialogs();if(!homeCtx())return 0;act('bpop','cl:petryk');A('pkHint');dialogs();hmHint++;hmark('hint'+hmHint,'підказка Петрика '+hmHint);return '12'}
@@ -444,10 +451,10 @@ function artiRoute(){if(!${!!process.env.SIMARTI}||${process.env.SIMARTI==='late
   if(a.q.wall&&!a.heart&&!artiTrialWhy()&&s.h.hp>=maxHP()*.5){A('artiTrial');let g=0;while(s.cb&&g++<40){A('c_guard',null,2)}dialogs();if(arti().heart)artiMark('heart','кам’яне серце');return 'arti'}
   if(artiOpen()&&!artiWhy()){const want=['unbreak','resolve','claw','heart','plume'].filter(artiHas);for(const id of want)if(!artiSane().includes(id)&&!artiEquipWhy(id)){A('artiEquip',id);artiMark('eq:'+id,'споряджено: '+ARTI[id].n);return 'arti'}}
   return false}
-/* SIMARTI=shell / shell-late: шлях до фрагмента; shell-late відкладає пошук до Причалу — мушлі з калюж, огляд на полиці, Горпина, смуга на відпливі, бій.
+/* SIMARTI=shell / shell-before / shell-late: звичайний, навмисно ранній або пізній маршрут — мушлі з калюж, огляд на полиці, Горпина, смуга на відпливі, бій.
    Без debug і без підстановки стану: лише дії гравця; бій — штатний botFight, поразка допустима, повтор за повного здоров’я. */
 let shellTries=0;
-function shellRoute(){if(!${['shell','shell-late'].includes(process.env.SIMARTI)}||${process.env.SIMARTI==='shell-late'}&&!s.f.fordDone||s.f.shellbackWon||s.at||s.cb||s.dlg.length||s.raid||!s.tabs.shore)return false;
+function shellRoute(){if(!${['shell','shell-before','shell-late'].includes(process.env.SIMARTI)}||${process.env.SIMARTI==='shell-late'}&&!s.f.fordDone||s.f.shellbackWon||s.at||s.cb||s.dlg.length||s.raid||!s.tabs.shore)return false;
   const ids=Object.keys(SHELL_OBSERVATIONS);
   const look=ids.find(id=>s.odd[id]&&!shellStudied(id));
   if(look){act('tab','journal');act('jt','shelf');act('artOpen',look);A('shellInspect',look);dialogs();if(shellStudied(look)){artiMark('shell:'+look,'мушля оглянута');return 'shell'}return false}
@@ -490,7 +497,14 @@ while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();bu
   if(${!!process.env.SIMLOG}&&Math.floor(T/600)!==Math.floor((T-P.idle)/600)){const L=want().map(([a,i,c,it])=>a+':'+i+'['+Object.keys(c).filter(k=>s.r[k]<c[k]).map(k=>k+' '+Math.floor(s.r[k])+'/'+c[k]).join(',')+']').filter(x=>!x.endsWith('[]'));const fl=flow(1,1);
     console.log('LOG',mins(),'хв | rates',Object.keys(fl).filter(k=>Math.abs(fl[k])>.01).map(k=>k+' '+fl[k].toFixed(2)).join(' '),'| b',JSON.stringify(s.b),'| on',JSON.stringify(s.on),'| ціль',JSON.stringify(target()),'| хоче',L.slice(0,4).join(' '),'| lens',has('lens'),'wick',has('wick'),'beacon',!!s.rs.beacon,'craft',st('craft'),'skills',JSON.stringify(s.h.k),'sp',s.h.sp,'lvl',s.h.lvl)}
   if(SECRETS&&secretRouteFinished())break;
-  if(!SECRETS&&MARTIN&&s.f.fordDone&&(TACTICAL!=='keeper'||tacticalKeeperDone)&&(!STORM||has('storm'))){if(STORM)navigatorRoute();break}
+  if(!SECRETS&&MARTIN&&s.f.fordDone&&(TACTICAL!=='keeper'||tacticalKeeperDone)&&(!STORM||has('storm'))){
+    if(STORM)navigatorRoute();
+    if(${process.env.SIMTO==='village'}&&!s.visited.village){
+      if(s.at)A('leave');act('tab','map');A('go','village',P.travel);dialogs();
+      CK(s.visited.village,'дійсний перший перехід після броду');
+    }
+    break;
+  }
   if(s.f.heartDone||s.chs.length>=10&&s.f.won&&!LOC.heart.spots.some(S=>locTodo('heart').length))if(s.chs.length>=10)break}
 scan();
 /* звіт */

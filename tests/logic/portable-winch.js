@@ -84,7 +84,7 @@ A(repCost(pot).wood===24,'звичайний ремонт може переви�
 for(const seconds of [0,3,60,8000]){
   for(const [damage,rate] of [[{},1.125],[{pot:1},.75],[{winch:1},.375]]){
     const d=oldSave(2,2,2,2);d.r.scrap=6;d.dmgB=damage;
-    const elapsed=seconds>5?Math.min(seconds+.01,7200):0;
+    const elapsed=seconds>5?Math.min(seconds+.01,900)*.4:0;
     importSave(d,seconds);
     A(Math.abs(s.r.scrap-(6+elapsed*rate))<.03,'міграція до офлайн-виробництва '+seconds+' с');
     A(JSON.parse(raw).winchMigrationV===1&&JSON.parse(raw).b.pot===6,'версія одразу записана');
@@ -96,7 +96,7 @@ for(const offline of [false,true]){
     d.b.forge=2;d.wk.forge=2;d.mst.kindrat=1;d.on.forge=enabled;
     importSave(d,offline?7200:0);
     if(!offline)for(let i=0;i<120;i++)produce(5);
-    const t=offline?7200:600;
+    const t=offline?360:600;
     A(near(s.r.scrap,6+(enabled?0:1.35*t))&&near(s.r.iron,enabled?.675*t:0),'Кіндрат, резерв і перемикач кузні · '+offline+'/'+enabled);
   }
 }

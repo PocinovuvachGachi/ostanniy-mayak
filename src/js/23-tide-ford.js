@@ -48,10 +48,10 @@ function tideStatus(){
 const tideTxt=()=>tideStatus().filter(Boolean).join(' · ');
 /* Частини броду */
 const FORD=[
-  {id:'poles',n:'Вішки',d:'Жердини вздовж каміння, щоб не збитися зі стежки.',c:{wood:60}},
-  {id:'steps',n:'Сходинки',d:'Плаский камінь і дошки на слизьких місцях.',c:{wood:40,scrap:30}},
-  {id:'rope',n:'Поруччя',d:'Мотузка між вішками: тримає, коли хвиля б’є під ноги.',c:{wood:30,fish:20,scrap:20}},
-  {id:'lamp',n:'Ліхтар на дальньому кінці',d:'Світло, що веде бродом і в тумані.',c:{oil:6,scrap:40,ember:300},req:()=>!!s.f.siege1&&!!s.f.signal,reqT:'Спершу вистояти під час облоги й відповісти на сигнал.'}];
+  {id:'poles',n:'Вішки',d:'Жердини вздовж каміння, щоб не збитися зі стежки.',c:{wood:80}},
+  {id:'steps',n:'Сходинки',d:'Плаский камінь і дошки на слизьких місцях.',c:{wood:60,scrap:42}},
+  {id:'rope',n:'Поруччя',d:'Мотузка між вішками: тримає, коли хвиля б’є під ноги.',c:{wood:52,fish:30,scrap:32}},
+  {id:'lamp',n:'Ліхтар на дальньому кінці',d:'Світло, що веде бродом і в тумані.',c:{oil:6,scrap:65,ember:520},req:()=>!!s.f.siege1&&!!s.f.signal,reqT:'Спершу вистояти під час облоги й відповісти на сигнал.'}];
 const fordN=()=>FORD.filter(p=>(s.ford||{})[p.id]).length;
 const fordNext=()=>FORD.find(p=>!(s.ford||{})[p.id]);
 const fordReady=()=>{const p=fordNext();return p&&(!p.req||p.req())?p:null};
@@ -79,6 +79,7 @@ function shoreFordHS(W,H){let h='';
 function fordPopHTML(){const low=tideLow();return`<div class="bpop" role="dialog" aria-label="Брід"><div class="bph"><b>Брід на великий острів</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>
   <p class="m">${V(tideTxt)}</p>${fordSignalReady()?`<div class="act">${btn('Відповісти вогнем','fordSignal')}</div>`:''}<div class="rlist">${fordVisible().map(P=>{const done=(s.ford||{})[P.id],lock=P.req&&!P.req();return`<div class="row"><span><b>${P.n}</b>${done?' ✓':''}<br><span class="m">${lock?P.reqT:P.d}</span></span>${done?'':btn('Зробити','ford',P.id,{ok:()=>tideLow()&&!lock&&afford(P.c)})}${done?'':`<span class="ccs">${costTxt(P.c)}</span>`}</div>`}).join('')}</div>
   ${!fordReady()&&!s.f.fordDone?`<p class="hint">${s.f.siege1?'На тому боці хтось подав знак. Спершу відповідай вогнем.':s.f.mlaNote?'Спершу вистояти, коли Мла прийде до маяка.':'Стежку вже позначено. Залишилося зробити її безпечною в тумані.'}</p>`:''}
+  ${fordOilReady()&&s.f.zinovii?'<p class="hint">Якщо бракує олії, Зиновій витопить її для броду з риби.</p>':''}
   ${low?'':'<p class="hint">Камінь зараз під водою — чекай відпливу.</p>'}</div>`}
 
 /* перший відплив пояснюється (#40): море відступає — на березі з'являються калюжі */

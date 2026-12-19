@@ -80,7 +80,13 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   if(s.cb?.win!=='raid')s.raid=0;s.log=s.log.map(logOf);logIds();if(s.eq.ranged===undefined)s.eq.ranged='';
   loadKitchenOrder();loadNhOrder();loadTrapCatch();loadPk();loadAmber();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
   const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
-  if(off>5){for(let i=0;i<20;i++)produce(off/20,false);if(off>60)say(`Поки тебе не було, вогнище горіло ${Math.round(off/60)} хв.`,'world')}
+  if(off>5){
+    const work=offlineProductionTime(off);
+    // Календар і відновлення бачать час відсутності; виробництво сповільнене, припаси поселенців не списуються.
+    s.play=(s.play||0)+off-work;
+    for(let i=0;i<20;i++)produce(work/20,false,true);
+    if(off>60)say(`Поки тебе не було, господарство працювало повільніше: зараховано ${Math.round(work/60)} хв виробництва.`,'world');
+  }
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
   if(migratedChron||migratedFx||quietDone||migratedHold||resolvedLocalFight||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
