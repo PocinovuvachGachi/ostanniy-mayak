@@ -177,8 +177,8 @@ function flow(dt,dry,offline=false){const L=s.b,d={};for(const k of RES)d[k]=0;c
   if(!dry)for(const k of RES)if(d[k]){add(k,d[k]);if(s.r[k]<0)s.r[k]=0}
   return d}
 function rates(){const d=flow(1,true);d.xp=(s.b.dummy||0)*0.08;return d}
-function produce(dt,heal=true,offline=false){s.play=(s.play||0)+dt;flow(dt,false,offline);rdTick(dt);const L=s.b;
-  if(L.dummy)xp(L.dummy*0.08*dt);
+function practiceTick(dt){rdTick(dt);const dummy=s.b.dummy||0;if(dummy)xp(dummy*0.08*dt)}
+function produce(dt,heal=true){s.play=(s.play||0)+dt;flow(dt);practiceTick(dt);
   if(heal)healingTick(dt);
 }
 /* progression */

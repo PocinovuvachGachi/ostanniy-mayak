@@ -57,8 +57,12 @@ module.exports.actions=async function actions(page,assert){
     await fits('бій з меню вмінь');
     // Захист за залишок: хід завершено, щит поглинає, на новому ході запас очищено.
     const hp0=await p.evaluate(()=>s.h.hp);
-    await press(guard);
-    await p.waitForFunction(()=>!s.cb||!s.cb.eAnim||Date.now()>fxBusy,null,{timeout:8000});
+    // Відпрацьовуємо саме влучний удар: два випадкові промахи не можуть перевірити поглинання.
+    const restoreRoll=await p.evaluateHandle(()=>{const roll=Math.random;Math.random=()=>0.25;return()=>{Math.random=roll}});
+    try{
+      await press(guard);
+      await p.waitForFunction(()=>!s.cb||!s.cb.eAnim||Date.now()>fxBusy,null,{timeout:8000});
+    }finally{await restoreRoll.evaluate(restore=>restore());await restoreRoll.dispose()}
     assert(await p.evaluate(()=>s.cb&&s.cb.guard===0&&s.cb.ap===maxAP()&&(s.h.practice?.guard||0)>0),'захист спрацював, запас очищено на новому ході '+width);
     assert(await p.evaluate(hp0=>s.h.hp>=hp0-6,hp0),'щит зменшив шкоду '+width);
     // Ухилення з повним ОД: точне число зарядів, хід завершено.
