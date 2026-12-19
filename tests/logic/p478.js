@@ -91,7 +91,7 @@ for(const first of ['shore','grotto']){
   giveI('lamp');clock(first==='shore'?13:22);
   if(first==='grotto'){
     act('zoneEnter','grotto');drain();
-    Z('grotto','algae');act('zoneBack','grotto');
+    Z('grotto','ledge');Z('grotto','pool');Z('grotto','algae');act('zoneBack','grotto');
     A(grotP().algae&&!blueMatch(),'сам огляд у гроті не дає збігу');
     s.dbgTide='high';
   }
@@ -104,7 +104,7 @@ for(const first of ['shore','grotto']){
   act('zoneBack','shoreNiche');s.tab='home';act('nhTalk','horpyna');act('nhAsk','horpyna:blueLights');drain();
   reload();A(s.f.blueHint&&blueObserved()&&!s.h.xpb,'пояснення Горпини без нагород і persist');
   if(first==='shore'){
-    s.tab='shore';act('zoneEnter','grotto');drain();Z('grotto','algae');
+    s.tab='shore';act('zoneEnter','grotto');drain();Z('grotto','ledge');Z('grotto','pool');Z('grotto','algae');
   }
   A(blueMatch()&&s.mom.filter(m=>m.ref==='note:blueLights').length===1,'обидва порядки дають один висновок');
   A(s.f.shellShoal&&s.odd.medallion&&s.f.cache&&!s.f.reunion,'мілина, медальйон, сховок і Мирон незалежні');

@@ -17,8 +17,9 @@ const base=()=>{Math.random=rnd;s=fresh();Object.assign(s.tabs,{shore:1,hero:1,j
   s.lastAct=Date.now();popB='';jnReset();phase('low')};
 const gp=()=>s.localProgress.grotto||{};
 const Z=k=>act('zoneAct','grotto:'+k);
-const open=()=>{phase('low');act('grotLook')};
-const enter=()=>{act('zoneEnter','grotto');drain()};
+const clue=()=>{phase('low');s.cd.pool=0;act('pool');drain();act('grotSeam')};
+const open=()=>{clue();act('grotLook')};
+const enter=()=>{act('zoneEnter','grotto');drain();for(const k of ['ledge','pool','chalk','mark','shelf'])Z(k);drain()};
 const lamp=()=>{s.inv.lamp=1;s.eq.light='lamp'};
 const cast=()=>{s.cd.fishing=0;Z('cast')};
 const lightAt=k=>{const t=xlTargets('grotto').find(t=>t.k===k)||(k==='pool'?{...GROT_POOL}:null);if(!xlActive())xlStart([t.x+t.w/2,t.y+t.h/2]);else xlMove(t.x+t.w/2,t.y+t.h/2)};
@@ -28,7 +29,10 @@ const lightAway=()=>{if(!xlActive())xlStart([20,20]);else xlMove(20,20)};
 base();s.f.tideSeen=0;s.tideEpoch=null;
 A(!grotCrackVisible()&&!rShore().includes('щілину між скелями'),'до знайомства з припливом щілини немає');
 act('grotLook');A(!s.f.grotto,'до знайомства — огляд нічого не відкриває');
-base();for(const k of['high','ebb','flood']){phase(k);A(!grotCrackVisible()&&!rShore().includes('щілину між скелями'),'щілини не видно: '+k);act('grotLook');A(!s.f.grotto,'не відкривається: '+k)}
+base();act('grotLook');A(!s.f.grotto&&!grotSeamVisible(),'без огляду калюж сам відплив нічого не видає');
+phase('low');act('pool');drain();A(grotSeamVisible()&&!grotCrackVisible(),'калюжі вказують на смугу, а не на готовий вхід');
+phase('high');act('grotSeam');save();load();A(s.f.grotSeam&&!grotCrackVisible(),'смуга збережена, але висока вода ховає щілину');
+for(const k of['high','ebb','flood']){phase(k);A(!grotCrackVisible()&&!rShore().includes('щілину між скелями'),'щілини не видно: '+k);act('grotLook');A(!s.f.grotto,'не відкривається: '+k)}
 phase('low');A(grotCrackVisible()&&rShore().includes('Оглянути щілину між скелями'),'на відпливі — у списку дій');
 A(!/«|N з|\d+ з \d+/.test(grotShoreList()),'без спойлерів і лічильників');
 const xp0=XP(),r0=JSON.stringify(s.r),d0=JSON.stringify(s.disc),rs0=JSON.stringify(s.rs);
@@ -49,8 +53,10 @@ for(const k of['high','ebb','low','flood']){phase(k);act('zoneBack','grotto');A(
   A(localEntries().includes('grotto'),'вхід видно: '+k);act('zoneEnter','grotto');A(localCurrent()==='grotto'&&!s.dlg.length,'вхід без вступу: '+k)}
 A(s.mom.filter(m=>m.ref==='zone:grotto').length===1,'повторні входи без нових записів');
 A(rLocalZone().includes('Сухий виступ біля входу безпечний'),'опис: безпечний виступ');
-for(const k of['ledge','minerals','algae','pool','passage'])Z(k);
-A(['ledge','minerals','algae','pool','passage'].every(k=>gp()[k]===1),'верхні об’єкти доступні');
+A(Object.keys(localDef('grotto').objects).filter(k=>{const o=localDef('grotto').objects[k];return !o.ready||o.ready(gp())}).join()==='ledge','перший вхід: лише безпечний виступ');
+Z('cast');Z('shelf');A(!gp().cast&&!gp().shelf,'приховані дії не можна запустити напряму');
+Z('ledge');Z('pool');Z('algae');Z('chalk');Z('mark');Z('minerals');phase('low');Z('shelf');Z('down');Z('stones');drain();Z('passage');
+A(['ledge','minerals','algae','pool','passage'].every(k=>gp()[k]===1),'гілки відкриваються від спостережень, не автоматично');
 A(!/веде до|квест|потрібн/i.test(GROT_TXT.passage)&&GROT_TXT.passage.includes('Куди він веде — не видно'),'прохід — лише спостереження');
 A(!Object.keys(localDef('grotto').objects).some(k=>/passage./.test(k)),'жодної дії з майбутньою вимогою');
 
@@ -87,7 +93,7 @@ act('zoneBack','grotto');grotTick();A(!gp().down,'вихід із гроту з�
 act('zoneEnter','grotto');A(!gp().down,'повторний вхід — на виступі');
 
 /* 5. Крейда: одна знахідка, одна постійна позначка, без фарму. */
-base();open();enter();
+base();open();act('zoneEnter','grotto');drain();Z('ledge');
 A(!localDef('grotto').objects.mark.ready(gp()),'позначка — після крейди');
 const inv1=JSON.stringify(s.inv);Z('chalk');A(gp().chalk===1&&JSON.stringify(s.inv)===inv1,'крейдяний камінь — у руці, не ресурс');
 Z('mark');A(gp().mark===1&&grotExtra(gp()).includes('крейдяна риска'),'позначка на стіні');
@@ -128,7 +134,7 @@ const openPassage=()=>{hall();for(const k of['plate','plateTest','plateLift'])ac
   const D={'000':[]},Q=[[0,0,0]],K=r=>r.join('');while(Q.length){const r=Q.shift();for(let i=0;i<3;i++)for(const d of[1,-1]){const n=klStep(r,i,d);if(!(K(n) in D)){D[K(n)]=[...D[K(r)],i+':'+(d>0?'cw':'ccw')];Q.push(n)}}}
   for(const st of D['231'])act('klTurn',st);act('klCheck');drain()};
 const plate=(inspect=true)=>{hall();act('zoneEnter','keeper');act('zoneEnter','kstudy');drain();xlStart([198,108]);xlStop();if(inspect)act('zoneAct','kstudy:plate');act('zoneBack','kstudy');act('zoneBack','keeper');act('zoneBack','hall')};
-const grotInsc=()=>{act('tab','shore');phase('low');if(!s.f.grotto)act('grotLook');act('zoneEnter','grotto');drain();xlStart([230,68]);lightAt('insc');Z('insc');xlStop();act('zoneBack','grotto')};
+const grotInsc=()=>{act('tab','shore');phase('low');if(!s.f.grotto)open();enter();xlStart([230,68]);lightAt('insc');Z('insc');xlStop();act('zoneBack','grotto')};
 // Порядок А: спершу табличка, потім напис.
 towerBase();openPassage();lamp();plate();
 A(s.localProgress.kstudy.plate===1&&kstudyPlateText().includes('Такого знака ти ще не бачив'),'табличка до гроту — знак ще невідомий');

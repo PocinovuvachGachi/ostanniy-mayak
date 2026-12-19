@@ -1,7 +1,7 @@
 /* ============ ПРИПЛИВНИЙ ГРОТ (P4.7.6, #199) ============
    Мирна дослідницька локальна зона `grotto` під скелями берега. Не плутати з печерою контрабандистів (мапа, бої).
-   Відкриття: після знайомства з припливом (tideKnown) на відпливі (tideLow) на березі видно природну щілину; явний огляд
-   (дія grotLook) ставить s.f.grotto. Далі вхід і вихід на сухий верхній виступ — за всіх фаз.
+   Відкриття: після огляду калюж знайди соляний слід. Лише після сліду
+   на відпливі видно щілину; огляд відкриває сухий виступ за всіх фаз.
    Вода — лише чинний цикл TIDE (tideStage/tideLow/shoreTideLevel/tideCyc), власного таймера немає.
    Виступ, водойма й верхні об'єкти доступні завжди; нижня полиця, її знахідки й повний огляд напису — лише на відпливі,
    перевірка фази — в самій дії (ready). Небезпечний стан один: p.down (на нижній полиці). Коли вода прибуває, grotTick
@@ -18,6 +18,7 @@ const grotInscSeen=()=>!!grotP().insc;
 const grotMatch=()=>grotInscSeen()&&!!(s.localProgress?.kstudy&&s.localProgress.kstudy.plate);
 const GROT_MATCH='Один зі знаків на камені повторює знак на табличці невідомого приладу. Навряд чи це випадковість.';
 const GROT_TXT={
+  seam:'Соляний слід обривається біля двох каменів. На повній хвилі б’ються просто між ними. Глянь сюди, коли спаде вода.',
   crack:'Між скелями біля води, там, де щойно стояло море, темніє вузька щілина. Ти протискаєшся кілька кроків — далі прохід ширшає, а знизу чути, як хлюпає вода.',
   intro:'За щілиною — низький грот, куди заходить море. Під склепінням тихо хлюпає вода, на стінах поблискують прожилки, а біля води ледь світяться водорості. Біля входу — сухий кам’яний виступ.',
   ledge:'Виступ біля входу сухий: на камені ні солі, ні водоростей. Сюди вода не сягає навіть на повній.',
@@ -59,12 +60,21 @@ const grotShelfText=()=>tideLow()?GROT_TXT.shelfLow:tideStage()==='high'?GROT_TX
 const grotLowHere=p=>tideLow()&&!!p.down;
 
 /* ---- берег: щілина між скелями ---- */
-const grotCrackVisible=()=>atShore()&&!s.f.grotto&&tideKnown()&&tideLow();
+const grotSeamVisible=()=>atShore()&&tideKnown()&&!!s.c.pool&&!s.f.grotSeam&&!s.f.grotto;
+const grotCrackVisible=()=>atShore()&&!s.f.grotto&&!!s.f.grotSeam&&tideKnown()&&tideLow();
+function grotSeam(){
+  if(!grotSeamVisible()||!localCanAct()||s.dlg.length)return false;
+  s.f.grotSeam=1;say(GROT_TXT.seam,'world');dirty=1;save();return true;
+}
 function grotLook(){
   if(!grotCrackVisible()||!localCanAct()||s.dlg.length)return;
   s.f.grotto=1;say(GROT_TXT.crack,'world');dirty=1;save();
 }
-function grotShoreList(){return grotCrackVisible()?`<div class="act">${btn('Оглянути щілину між скелями','grotLook')}</div>`:''}
+function grotShoreList(){
+  if(grotSeamVisible())return `<div class="act">${btn('Оглянути смугу солі','grotSeam')}</div>`;
+  if(grotCrackVisible())return `<div class="act">${btn('Оглянути щілину між скелями','grotLook')}</div>`;
+  return s.f.grotSeam&&!s.f.grotto?'<p class="m">Там, де обривається смуга солі, каміння ще під водою.</p>':'';
+}
 
 /* ---- риба: один кидок на вид за монотонний цикл ---- */
 const grotFishState=()=>s.grotFish&&typeof s.grotFish==='object'&&!Array.isArray(s.grotFish)?s.grotFish:(s.grotFish={});
@@ -95,7 +105,7 @@ function grotKeep(){
   if(GROT_SPECIES.includes(sp))g[sp]=Math.max(Number.isInteger(g[sp])?g[sp]:0,cyc);
 }
 function grotCast(){
-  if(localCurrent()!=='grotto'||!s.f.rod||grotBite()||onCd('fishing')||!localCanAct())return;
+  if(localCurrent()!=='grotto'||!grotP().pool||!s.f.rod||grotBite()||onCd('fishing')||!localCanAct())return;
   setCd('fishing',3);add('fish',wolf());s.c.fish++;
   if(s.r.fish<capOf('fish')){const extra=fxAction('fish');if(extra)add('fish',extra)}
   localState('grotto').cast=1;
@@ -112,22 +122,22 @@ LOCAL_ZONES.grotto={tab:'shore',at:'',parent:'',title:()=>'Припливний 
   onEnter:p=>grotOnEnter(p),extra:p=>grotExtra(p),
   objects:{
     ledge:{label:'Оглянути виступ',x:54,y:38,art:seen=>grotLedgeArt(seen),text:GROT_TXT.ledge},
-    chalk:{label:p=>p.chalk?'Оглянути місце біля виступу':'Оглянути білий камінь',x:96,y:37,art:(seen,p)=>grotChalkArt(!!p.chalk),artKey:p=>Number(!!p.chalk),
+    chalk:{ready:p=>!!p.ledge||!!p.chalk,label:p=>p.chalk?'Оглянути місце біля виступу':'Оглянути білий камінь',x:96,y:37,art:(seen,p)=>grotChalkArt(!!p.chalk),artKey:p=>Number(!!p.chalk),
       text:p=>p.chalk?GROT_TXT.chalkAgain:GROT_TXT.chalk,next:'mark',
       run(p){const again=!!p.chalk;p.chalk=1;say(again?GROT_TXT.chalkAgain:GROT_TXT.chalk,again?'world':'find')}},
     // Одним каменем — одна позначка; вона лишається на стіні назавжди.
     mark:{label:'Позначити крейдою безпечний рівень',ready:p=>!!p.chalk&&!p.mark,run(p){p.mark=1;say(GROT_TXT.mark,'world')}},
-    minerals:{label:'Оглянути прожилки під склепінням',x:140,y:12,art:seen=>grotMineralArt(seen),text:GROT_TXT.minerals},
-    algae:{label:'Оглянути водорості',x:173,y:52,art:seen=>grotAlgaeArt(seen),text:GROT_TXT.algae,
+    minerals:{ready:p=>!!p.mark||!!p.minerals,label:'Оглянути прожилки під склепінням',x:140,y:12,art:seen=>grotMineralArt(seen),text:GROT_TXT.minerals},
+    algae:{ready:p=>!!p.pool||!!p.algae,label:'Оглянути водорості',x:173,y:52,art:seen=>grotAlgaeArt(seen),text:GROT_TXT.algae,
       run(p){p.algae=1;say(GROT_TXT.algae,'world');blueCompare()}},
-    pool:{label:'Оглянути водойму',x:GROT_POOL.x,y:GROT_POOL.y,art:seen=>grotPoolArt(seen),text:()=>grotPoolText()},
+    pool:{ready:p=>!!p.ledge||!!p.pool,label:'Оглянути водойму',x:GROT_POOL.x,y:GROT_POOL.y,art:seen=>grotPoolArt(seen),text:()=>grotPoolText()},
     // Закидання — штатна дія вудки з тим самим cooldown; особливий улов вирішує grotRoll.
-    cast:{label:'Закинути вудку',ready:()=>!!s.f.rod&&!grotBite(),x:90,y:70,art:()=>grotRodArt(false),artKey:()=>0,
+    cast:{label:'Закинути вудку',ready:p=>!!p.pool&&!!s.f.rod&&!grotBite(),x:90,y:70,art:()=>grotRodArt(false),artKey:()=>0,
       cd:'fishing',cs:3,opts:()=>({cls:'grot-rod',idle:'i-sway',inner:'<i class="bob" aria-hidden="true"></i>'}),run:()=>grotCast()},
     catch:{label:()=>fishBiteLabel()+': витягнути',ready:()=>grotBite(),x:90,y:70,art:()=>grotRodArt(true),artKey:()=>1,
       opts:()=>({cls:'grot-rod rod-catch',inner:'<i class="bob" aria-hidden="true"></i>'}),run(){if(grotBite())grotKeep()}},
     release:{label:'Відпустити',ready:()=>grotBite(),run(){if(grotBite())fishBiteResolve(false)}},
-    shelf:{label:'Оглянути нижню полицю',ready:p=>!p.down&&!(p.shelf&&tideLow()),x:196,y:108,art:()=>grotShelfArt(),artKey:()=>0,
+    shelf:{label:'Оглянути нижню полицю',ready:p=>(!!p.mark||!!p.shelf)&&!p.down&&!(p.shelf&&tideLow()),x:196,y:108,art:()=>grotShelfArt(),artKey:()=>0,
       text:()=>grotShelfText(),next:'down',run(p){p.shelf=1;say(grotShelfText(),'world')}},
     down:{label:'Спуститися на нижню полицю',ready:p=>!!p.shelf&&tideLow()&&!p.down,x:196,y:108,art:()=>grotShelfArt(),artKey:()=>0,
       next:'stones',run(p){p.down=1;say(GROT_TXT.down,'world')}},
@@ -148,7 +158,7 @@ LOCAL_ZONES.grotto={tab:'shore',at:'',parent:'',title:()=>'Припливний 
         if(!tideLow()){p.inscTop=1;say(GROT_TXT.inscHigh,'world');return}
         say(GROT_TXT.inscDim,'world');
       }},
-    passage:{label:'Оглянути затоплений прохід',x:282,y:66,art:seen=>grotPassageArt(seen),text:GROT_TXT.passage}
+    passage:{ready:p=>!!p.stones||!!p.passage,label:'Оглянути затоплений прохід',x:282,y:66,art:seen=>grotPassageArt(seen),text:GROT_TXT.passage}
   }};
 XL_ZONES.grotto={
   areas:[{n:'біля виходу',x:0,y:0,w:60,h:44},{n:'над сухим виступом',x:0,y:44,w:110,h:40},{n:'під склепінням',x:110,y:0,w:90,h:56},
@@ -156,10 +166,11 @@ XL_ZONES.grotto={
     {n:'над нижньою полицею',x:190,y:96,w:86,h:54},{n:'біля затопленого проходу',x:276,y:0,w:44,h:150},{n:'у темряві під стелею',x:60,y:0,w:50,h:44}],
   look:['ledge','chalk','minerals','algae','pool','shelf','stones','passage'],
   details:{
-    insc:{kind:'inspect',cue:'На стіні над полицею в світлі проступають рівні борозни.',ready:()=>tideLow()},
+    insc:{kind:'inspect',cue:'На стіні над полицею в світлі проступають рівні борозни.',ready:()=>!!grotP().shelf&&tideLow()},
     crystal:{kind:'plain',cue:'У щілині полиці в світлі щось ледь блищить.',ready:()=>tideLow()&&!!grotP().down&&!grotP().crystal}
   }};
 LOCAL_OUTDOOR_ACTIONS.add('grotLook');
+LOCAL_OUTDOOR_ACTIONS.add('grotSeam');
 
 const GROT_REC={zone:{k:'disc',n:'Припливний грот',d:'Між скелями берега на відпливі відкрилася щілина, а за нею — грот, куди заходить море.',img:null,mj:1,ref:'zone:grotto'},
   crystal:{k:'find',n:'Прозорий кристал',d:'Знайдено на нижній полиці припливного гроту.',img:{t:'icon',id:'gcrystal'},ref:'grot:crystal'},
@@ -178,6 +189,8 @@ function grotOnEnter(p){
 }
 function grotExtra(p){
   let h='';
+  if(!p.ledge)h+='<p class="m">Спершу роздивись, де тут можна стояти, коли прибуде вода.</p>';
+  else if(p.chalk&&!p.mark)h+='<p class="m">Білий камінь лишає слід. Ним можна позначити межу сухого виступу.</p>';
   if(grotBite())h+=`<p class="m" role="status">${s.bite.species&&s.f[s.bite.species+'Caught']?'На гачку знову печерна риба.':'На гачку — щось незнайоме.'} Улов почекає, поки ти його забереш.</p>`;
   if(p.down)h+='<p class="m">Ти на нижній полиці. Коли вода почне прибувати, доведеться піднятися.</p>';
   if(p.mark)h+='<p class="m">На стіні біліє твоя крейдяна риска — рівень сухого виступу.</p>';
