@@ -1461,6 +1461,7 @@ button.nw[data-q="opt"]::after{display:none}
 .terr-prep ul{margin:0;padding:0;list-style:none}
 .terr-prep li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:4px 0}
 .terr-prep li span{min-width:0;overflow-wrap:anywhere}
+.terr-prep li small{display:block}
 .terr-look{margin:6px 0 2px}
 .terr-look img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}
 .terr-look figcaption{margin-top:4px}

@@ -141,8 +141,8 @@ function terrPrepHTML(id){if(!terrCanPrep(id))return'';const open=terrPrepSel===
   if(!open)return `<div class="act">${toggle}</div>`;
   const belt=s.belt.filter(k=>beltItem(k)),avail=Object.keys(s.inv).filter(k=>beltItem(k)&&has(k)&&!belt.includes(k)),pen=overPen();
   const row=(k,add)=>{const n=Math.min(s.inv[k]||0,beltCap(k)),name=esc(IT[k].n);
-    const a=add?'Почепити':'Зняти';
-    return `<li><span>${name} × ${n}</span>${btn(a,'terrBelt',id+':'+(add?'add':'rem')+':'+k,{lab:a+': '+name,ok:!add||beltCanAdd(k),cls:'toggle'})}</li>`};
+    const a=add?'Почепити':'Зняти',effect=k==='snare'?'Зупиняє рух на один хід, але не ухилення':itemShort(k),spare=(s.inv[k]||0)-n;
+    return `<li><span>${name} × ${n}<small class="m">${esc(effect)}${spare>0?` · у запасі ще ${spare}`:''}</small></span>${btn(a,'terrBelt',id+':'+(add?'add':'rem')+':'+k,{lab:a+': '+name,ok:!add||beltCanAdd(k),cls:'toggle'})}</li>`};
   return `<div class="act">${toggle}</div><section class="terr-prep" aria-label="Підготовка до бою">
     <p class="m">Здоров’я: ${Math.max(0,Math.ceil(s.h.hp))} / ${maxHP()}. Пояс: ${belt.length} з ${beltSlots()}.${pen?' Перевантаження: −'+pen+' ОД у бою.':''}</p>
     <p class="m">На поясі</p>${belt.length?'<ul>'+belt.map(k=>row(k,false)).join('')+'</ul>':'<p class="m">Поки порожньо.</p>'}

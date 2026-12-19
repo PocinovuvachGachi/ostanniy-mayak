@@ -3,14 +3,14 @@ require('../harness')(`(()=>{
 let fails=0;const A=(c,m)=>{if(!c){fails++;console.log('FAIL',m)}};
 s=fresh();Object.assign(s.f,{crab1:1,looked:1,tideSeen:1});s.tabs.hero=1;s.tabs.shore=1;
 s.tab='shore';s.dbgTide='low';s.dlg=[];s.eq.weapon='oar';s.h.hp=4;
-s.inv.bandage=9;s.inv.net=4;s.inv.smoke=1;s.inv.oar=1;s.belt=[];
+s.inv.bandage=9;s.inv.net=4;s.inv.smoke=1;s.inv.oar=1;s.inv.snare=1;s.inv.mussel=1;s.inv.musselsoup=1;s.belt=[];
 act('bpop','tz:pools');A(!terrPrepHTML('pools'),'без відкритої торби панелі немає');
 s.nv.bag=1;
 const state=()=>JSON.stringify([s.inv,s.r,s.h,s.eq,s.arenaHist,terrS('pools').lay,s.cb]);
 const old=state();act('terrBelt','pools:add:net');A(!s.belt.length,'при закритій панелі дія недоступна');
 act('terrPrep','pools');A(state()===old&&terrPrepSel==='pools','відкриття не генерує арену, не міняє запаси, HP або бій');
 let h=terrPrepHTML('pools');
-A(h.includes('Здоров’я: 4 /')&&h.includes('Бинт × 5')&&h.includes('Рибальська сітка × 3')&&!h.includes('potion')&&!h.includes('add:oar'),'видно тільки належні до поясу наявні речі й бойову кількість');
+A(h.includes('Здоров’я: 4 /')&&h.includes('Бинт × 5')&&h.includes('Рибальська сітка × 3')&&h.includes('у запасі ще 4')&&h.includes('але не ухилення')&&h.includes('Мідії × 1')&&!h.includes('musselsoup')&&!h.includes('potion')&&!h.includes('add:oar'),'видно тільки належні до поясу наявні речі й бойову кількість');
 act('terrBelt','nests:add:smoke');act('terrBelt','pools:add:potion');act('terrBelt','pools:add:oar');
 A(!s.belt.length,'не можна змінити чужу картку, почепити відсутню чи непридатну річ');
 act('terrBelt','pools:add:bandage');act('terrBelt','pools:add:bandage');act('terrBelt','pools:add:net');act('terrBelt','pools:add:smoke');
