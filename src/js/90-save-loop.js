@@ -79,17 +79,19 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   equipLoad(d);
   if(s.cb?.win!=='raid')s.raid=0;s.log=s.log.map(logOf);logIds();if(s.eq.ranged===undefined)s.eq.ranged='';
   loadKitchenOrder();loadNhOrder();loadTrapCatch();loadPk();loadAmber();loadQuiet();loadFoodFx();{const oldQ=!d.qj;loadQuests(oldQ);if(oldQ)markSeen('journal','q:')}const migratedFx=migrateFoodFx();
-  const now=Date.now(),off=clamp((now-(s.ts||now))/1000,0,7200);
-  if(off>5){
-    const work=offlineProductionTime(off);
-    // Календар і відновлення бачать час відсутності; виробництво сповільнене, припаси поселенців не списуються.
-    s.play=(s.play||0)+off-work;
-    for(let i=0;i<20;i++)produce(work/20,false,true);
-    if(off>60)say(`Поки тебе не було, господарство працювало повільніше: зараховано ${Math.round(work/60)} хв виробництва.`,'world');
+  const now=Date.now(),absent=Math.max(0,(now-(s.ts||now))/1000),off=Math.min(absent,7200);
+  if(absent>5){
+    // Повний час для господарства; календар, лікування й тренування окремі.
+    const work=offlineProductionTime(absent),steps=Math.min(120,Math.ceil(work/18));
+    s.play=(s.play||0)+off;
+    for(let i=0;i<steps;i++)flow(work/steps,false,true);
+    const practice=offlineProductionTime(Math.min(absent,900));
+    rdTick(practice);if(s.b.dummy)xp(s.b.dummy*0.08*practice);
+    if(absent>60)say('Поки тебе не було, господарство працювало у повільнішому темпі.','world');
   }
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();
-  if(migratedChron||migratedFx||quietDone||migratedHold||resolvedLocalFight||migratedWinch||migratedSand||olderHealing||healed||migrated||off>5)save();
+  if(migratedChron||migratedFx||quietDone||migratedHold||resolvedLocalFight||migratedWinch||migratedSand||olderHealing||healed||migrated||absent>5)save();
   }catch(e){s=fresh();if(typeof xlReset==='function')xlReset()}finally{if(typeof jnReset==='function')jnReset()}}
 
 let tipEl=null,lpT=0,lpF=0;
