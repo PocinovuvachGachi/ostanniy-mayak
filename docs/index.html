@@ -440,7 +440,8 @@ button.hs.zone:hover,button.hs.zone:focus-visible{background:transparent;border:
 .mgw{position:absolute;left:44%;top:8%;width:12%;image-rendering:pixelated}
 .mgheat{position:absolute;left:20%;right:20%;top:70%;height:10px;background:#0b1418}.mgheat i{display:block;height:100%;background:linear-gradient(90deg,#e5662a,#fff0b0)}
 /* v19: depth, popovers, fx */
-.ob:hover,.ob:focus-visible,.zone:hover{z-index:1000!important}
+/* Поверх — тло для його предметів: підсвічування не міняє порядок шарів у розрізі вежі. */
+.ob:is(:hover,:focus-visible):not(:where(.scn.tw [data-k^="fl:"])),.zone:hover{z-index:1000!important}
 .ob.sel .obo{opacity:1}
 .ob.ghost .obi{opacity:.32;filter:grayscale(.6) brightness(1.4)}
 .ob.ghost .obo{opacity:.35}
@@ -889,26 +890,49 @@ body.th-home #main section.chr::before,body.th-home #main section.chrp::before{l
 body.th-home #main section.chr::after,body.th-home #main section.chrp::after{right:-6px}
 body.th-home #main section.chr h2,body.th-home #main section.chrp h2{color:#3a2718}
 body.th-home #main section.chr .chip,body.th-home #main section.chrp .chip{background:rgba(58,39,24,.08);color:#3a2718;border-color:#8a6a44}
-body.th-home #main section.jr{--ink:#22313a;--panel:#e8e2cf;--mute:#4d5a60;--rule:#8a9aa0;--lamp:#8f2f2b;color:#22313a;background:#e8e2cf var(--tx-ruled);background-size:32px 32px;border:0;border-image:none;position:relative;
-  padding:18px 18px 18px 56px;box-shadow:0 8px 0 rgba(0,0,0,.4);image-rendering:pixelated}
-body.th-home #main section.jr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:26px;background:#3a2718 var(--tx-plank);border-right:3px solid #1d140d;
-  -webkit-mask:radial-gradient(circle at 13px 50%,transparent 4px,#000 5px) 0 0/26px 28px repeat-y;mask:radial-gradient(circle at 13px 50%,transparent 4px,#000 5px) 0 0/26px 28px repeat-y}
-body.th-home #main section.jr::after{content:"";position:absolute;left:44px;top:0;bottom:0;width:4px;border-left:1px solid rgba(143,47,43,.55);border-right:1px solid rgba(143,47,43,.55);pointer-events:none}
-body.th-home #main section.jr h2{color:#22313a}
-body.th-home #main section.jr .chip{background:rgba(34,49,58,.06);color:#22313a;border-color:#8a9aa0}
-body.th-home #main section.jr .bm{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 12px}
-body.th-home #main section.jr .bm button{background:#c9584a;color:#fff0b0;border:0;border-bottom:3px solid #8f2f2b;padding:4px 10px;font:600 12px var(--mono)}
-body.th-home #main section.jr .bm button:nth-child(3n+2){background:#4a7486;border-bottom-color:#2f5163}
-body.th-home #main section.jr .bm button:nth-child(3n){background:#6f8a4c;border-bottom-color:#3d5a34}
-body.th-home #main section.jr .bm button.on{transform:translateY(-3px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
-body.th-home #main section.jr .card,body.th-home #main section.jr .note{background:rgba(255,255,255,.35);border:1px solid #8a9aa0}
-@media (max-width:560px){body.th-home #main section.jr{padding-left:40px}body.th-home #main section.jr::before{width:20px}body.th-home #main section.jr::after{left:32px}body.th-home #main section.chr,body.th-home #main section.chrp{padding:14px 26px}}
-body.th-home #main section.jr .note{color:#22313a;background:#f3eedf;border:1px solid #8a9aa0;box-shadow:0 3px 0 rgba(0,0,0,.12)}
-body.th-home #main section.jr .note .no,body.th-home #main section.jr .note .sig{color:#8f2f2b}
-body.th-home #main section.jr .m,body.th-home #main section.jr .hand{color:#4d5a60}
-body.th-home #main section.jr .jh,body.th-home #main section.chr .jh,body.th-home #main section.chrp .jh{color:#8f2f2b}
+body.th-home #main section.jr{
+  --ink:#282c30;--panel:#f4ecd9;--mute:#50534e;--rule:#a7977b;--lamp:#813c32;
+  --jr-sheet:#fbf6ea;--jr-inset:#efe4ce;--jr-line:#c5b598;
+  color:var(--ink);background:linear-gradient(145deg,#f7efdd,var(--panel) 65%);
+  border:1px solid var(--jr-line);border-image:none;position:relative;
+  padding:18px 20px 20px 48px;box-shadow:0 6px 0 rgba(0,0,0,.32)
+}
+/* Переплетення лишається на краю, а не під текстом сторінки. */
+body.th-home #main section.jr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;background:#4b3528 var(--tx-plank);border-right:2px solid #2d211a;pointer-events:none;
+  -webkit-mask:radial-gradient(circle at 11px 50%,transparent 3px,#000 4px) 0 0/22px 30px repeat-y;mask:radial-gradient(circle at 11px 50%,transparent 3px,#000 4px) 0 0/22px 30px repeat-y}
+body.th-home #main section.jr::after{content:"";position:absolute;left:34px;top:0;bottom:0;width:1px;background:#b99379;opacity:.48;pointer-events:none}
+body.th-home #main section.jr h2{color:var(--ink)}
+body.th-home #main section.jr .chip{background:var(--jr-sheet);color:var(--mute);border-color:var(--jr-line)}
+body.th-home #main section.jr .card,body.th-home #main section.jr .note{background:var(--jr-sheet);border:1px solid var(--jr-line)}
+@media (max-width:560px){
+  body.th-home #main section.jr{padding:14px 12px 16px 23px}
+  body.th-home #main section.jr::before{width:9px;-webkit-mask:none;mask:none}
+  body.th-home #main section.jr::after{left:15px}
+  body.th-home #main section.chr,body.th-home #main section.chrp{padding:14px 26px}
+}
+body.th-home #main section.jr .note{color:var(--ink);line-height:1.5;box-shadow:0 2px 0 rgba(60,45,24,.1)}
+body.th-home #main section.jr .note .no,body.th-home #main section.jr .note .sig{color:var(--lamp)}
+body.th-home #main section.jr .m,body.th-home #main section.jr .hand{color:var(--mute)}
+body.th-home #main section.chr .jh,body.th-home #main section.chrp .jh{color:#8f2f2b}
+body.th-home #main section.jr .jh{color:var(--lamp)}
 body.th-home #main section.jr h3,body.th-home #main section.jr h4,body.th-home #main section.jr b{color:inherit}
 body.th-home #main section.jr .npc{color:#7a2e5a}body.th-home #main section.jr .foe{color:#8f2f2b}body.th-home #main section.jr .itm{color:#7a3f04}
+.jr .jhead .hand{font:italic 500 .95rem/1.45 var(--serif)}
+.jr .tl>li{margin:0 0 10px;padding:9px 12px;background:var(--jr-sheet);border:1px solid var(--jr-line)}
+.jr .tl .dot{left:-30px;top:8px}
+.jr .tl>li>b{color:var(--ink);font-size:1.1rem}
+.jr .tl .beats{margin-top:8px;line-height:1.5}
+.jr .tl .stt.dn{color:#35532c}.jr .tl .stt.on{color:#813c32}
+.jr :is(.notes-p,.art-detail){padding:10px 12px;background:var(--jr-sheet);border:1px solid var(--jr-line)}
+.jr .art-detail .shelf-item{margin-top:0}
+.jr .notes-t{gap:6px}
+.jr .notes-t button{background:var(--jr-sheet);color:var(--ink);border-color:var(--jr-line);min-height:36px}
+.jr .notes-t button.on{background:var(--lamp);color:var(--jr-sheet);border-color:var(--lamp)}
+.jr .tut-list button{background:var(--jr-sheet);color:var(--ink);border-color:var(--jr-line)}
+.jr .logl{padding:0 10px;background:var(--jr-sheet);border:1px solid var(--jr-line)}
+.jr .logl li{border-top:1px solid var(--jr-line)}
+.jr .logl li:first-child{border-top:0}
+@media (max-width:560px){.jr .logl li{grid-template-columns:auto 1fr;gap:2px 8px}.jr .logl .ev-text{grid-column:1/-1;grid-row:2}.jr .logl time{justify-self:end}}
 /* Сцена місця на мапі */
 .ob.lcp .mpl{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:italic 600 12px/1.1 var(--serif);color:#efe3c8;text-shadow:0 1px 0 #0b1418,0 0 3px #0b1418,0 0 6px #0b1418;pointer-events:none}
 .ob.lcp .lcface{position:absolute;left:5.56%;top:4.35%;width:88.9%;image-rendering:pixelated;pointer-events:none}
@@ -1281,20 +1305,20 @@ button.nw[data-q="opt"]::after{display:none}
 #main section.jr{--jg-story:#8f2f2b;--jg-know:#2f5163;--jg-world:#3d5a34;--jg-ref:#7a5232;--qc-main:#a8763f;--qc-main-bg:#f0b84a;--qc-side:#2f5163;--qc-task:#3d5a34;--qc-personal:#5c4a6e}
 .jnav{margin:10px 0 14px}
 .jnav .jg{display:flex;flex-wrap:wrap;gap:6px}
-.jnav .jgb{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px 4px 8px;background:rgba(255,255,255,.45);color:#22313a;border:1px solid #8a9aa0;border-bottom:3px solid var(--jgc,#8a9aa0);font:700 13px var(--mono);cursor:pointer}
+.jnav .jgb{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px 4px 8px;background:var(--jr-sheet);color:var(--ink);border:1px solid var(--jr-line);border-bottom:3px solid var(--jgc,var(--rule));font:700 13px var(--mono);cursor:pointer}
 .jnav .jgb img{flex:none}
 .jnav .jgb.g-story{--jgc:var(--jg-story)}.jnav .jgb.g-know{--jgc:var(--jg-know)}.jnav .jgb.g-world{--jgc:var(--jg-world)}.jnav .jgb.g-ref{--jgc:var(--jg-ref)}
 .jnav .jgb.on{background:var(--jgc);color:#fff8e0;border-color:var(--jgc)}
 .jnav.g-story{--jgc:var(--jg-story)}.jnav.g-know{--jgc:var(--jg-know)}.jnav.g-world{--jgc:var(--jg-world)}.jnav.g-ref{--jgc:var(--jg-ref)}
-.jnav .js{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:0;padding:6px 10px;border-top:3px solid var(--jgc);background:rgba(255,255,255,.25)}
-.jnav .jsb{background:none;border:0;border-bottom:2px solid transparent;padding:4px 2px;min-height:32px;font:600 13px var(--mono);color:#22313a;cursor:pointer}
+.jnav .js{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:0;padding:6px 10px;border-top:2px solid var(--jgc);background:var(--jr-inset)}
+.jnav .jsb{background:none;border:0;border-bottom:2px solid transparent;padding:4px 2px;min-height:36px;font:600 13px var(--mono);color:var(--ink);cursor:pointer}
 .jnav .jsb.on{border-bottom-color:var(--jgc);color:var(--jgc)}
 .jnav button:focus-visible{outline:2px solid #22313a;outline-offset:2px}
 @media (max-width:560px){.jnav .jg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.jnav .jgb{flex-direction:column;justify-content:center;gap:2px;padding:4px 2px 2px;font-size:12px;min-height:48px}.jnav .js{gap:2px 12px;padding:4px 8px}
   }
 .qc-main{--qc:var(--qc-main)}.qc-side{--qc:var(--qc-side)}.qc-task{--qc:var(--qc-task)}.qc-personal{--qc:var(--qc-personal)}
 .qj .qfil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.qj .qfb{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:3px 10px 3px 6px;background:rgba(255,255,255,.45);color:#22313a;border:1px solid #8a9aa0;border-left:4px solid var(--qc,#8a9aa0);font:600 12px var(--mono);cursor:pointer}
+.qj .qfb{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:3px 10px 3px 6px;background:var(--jr-sheet);color:var(--ink);border:1px solid var(--jr-line);border-left:4px solid var(--qc,var(--rule));font:600 12px var(--mono);cursor:pointer}
 .qj .qfb b{font-weight:700}
 .qj .qfb.on{background:#22313a;color:#fff8e0;border-color:#22313a;border-left-color:var(--qc,#22313a)}
 .qj .qfb.qc-main.on{border-left-color:var(--qc-main-bg)}
@@ -1302,18 +1326,18 @@ button.nw[data-q="opt"]::after{display:none}
 .qj .qgh{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font:700 13px var(--mono);color:var(--qc)}
 .qj .qgh.qc-main{color:#7a5232}
 .qj .qrows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.qj .qrow{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;padding:6px 8px;background:rgba(255,255,255,.4);color:#22313a;border:1px solid #8a9aa0;border-left:5px solid var(--qc);font:inherit;cursor:pointer}
+.qj .qrow{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;padding:6px 8px;background:var(--jr-sheet);color:var(--ink);border:1px solid var(--jr-line);border-left:5px solid var(--qc);font:inherit;cursor:pointer}
 .qj .qrow.qc-main{border-left-color:var(--qc-main-bg)}
 .qj .qrow img{flex:none}
 .qj .qrow .qrt{flex:1;min-width:0;display:grid;gap:1px}
 .qj .qrow .qrt b{overflow-wrap:anywhere}
-.qj .qrow .qrs{font-size:13px;color:#4d5a60;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qj .qrow .qrs{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qj .qrow .qrb{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
 .qj .qrow.on{background:#fff8e0;box-shadow:inset 0 0 0 2px var(--qc)}
 .qj .qrow:focus-visible,.qj .qfb:focus-visible{outline:2px solid #22313a;outline-offset:2px}
 .qj .qst{display:inline-block;font:600 11px var(--mono);padding:1px 6px;border:1px solid currentColor;white-space:nowrap}
 .qj .qst.st-active{color:#2f5a1f}.qj .qst.st-wait{color:#5c4a6e}.qj .qst.st-done{color:#4d5a60}.qj .qst.st-pin{color:#8f2f2b}
-.qj .qdet-a{background:rgba(255,255,255,.5);border:1px solid #8a9aa0;border-top:6px solid var(--qc);padding:12px 14px}
+.qj .qdet-a{background:var(--jr-sheet);border:1px solid var(--jr-line);border-top:4px solid var(--qc);padding:12px 14px}
 .qj .qdet-a.qc-main{border-top-color:var(--qc-main-bg)}
 .qj .qtype{display:flex;align-items:center;gap:6px;font:700 12px var(--mono);color:var(--qc)}
 .qj .qdet-a.qc-main .qtype{color:#7a5232}
@@ -1322,6 +1346,11 @@ button.nw[data-q="opt"]::after{display:none}
 .qj .qdet-a .qd{font-size:16px;line-height:1.5;margin:6px 0 10px}
 .qj .qdet-a .qh{margin:12px 0 6px;font:700 13px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:#4d5a60}
 .qj .qdet-a .jh .stt{margin-left:6px}
+.qj .qdet-a .goals li{background:var(--jr-inset);line-height:1.48}
+.qj .qdet-a .goals li.off{background:var(--jr-sheet);border-color:var(--jr-line)}
+.qj .qdet-a .goals li.off>span:not(.box){text-decoration:none}
+.qj .qdet-a .goals li.now:not(.req){border-color:var(--jr-line)}
+.qj .qdet-a .goals li.now:not(.req) .box{border-color:var(--rule)}
 .qj .qback{display:none;margin:0 0 6px}
 /* Телефон: список або окрема повноширинна сторінка картки з поверненням. */
 @media (max-width:899px){
@@ -2354,6 +2383,12 @@ function hearthObj3(st){const b=pbuf(38,18);if(!st.hearth){prect(b,13,11,12,4,'D
 function emberObj3(){const b=pbuf(14,9);prect(b,4,5,6,3,'D');pset(b,6,5,'K');pset(b,7,5,'J');pset(b,7,4,'I');pset(b,6,4,'J');prect(b,3,8,8,1,'E');return b}
 function flame3Strip(){const b=pbuf(54,27);for(let k=0;k<3;k++){const R=rng(290+k);for(let y=0;y<27;y++){const t=y/26,w=Math.max(1,Math.min(18,Math.round(1+t*15+(R()-.5)*3))),sh=y<15?Math.round((R()-.5)*3.4*(1-t)):0,x0=k*18+9-Math.floor(w/2)+sh;
   for(let x=0;x<w;x++){const e=x===0||x===w-1,c=y<4?'K':e?'K':y>14&&x>2&&x<w-3?(y>20&&x>4&&x<w-5?'y':'I'):'J';pset(b,x0+x,y,c)}}for(let s=0;s<4;s++){pset(b,k*18+3+Math.floor(R()*12),Math.floor(R()*8),'J')}}return b}
+function driftRackArt(){const b=pbuf(40,17);
+  pline(b,2,14,38,10,'V');pline(b,4,15,34,11,'W');pline(b,8,11,29,12,'X');
+  pline(b,8,15,10,3,'W');pline(b,9,15,11,3,'Y');
+  pline(b,30,13,31,1,'W');pline(b,31,13,32,1,'Y');
+  pline(b,10,7,31,5,'X');pline(b,10,9,31,7,'V');
+  pset(b,11,7,'H');pset(b,31,6,'H');return b}
 function signObj3(){const b=pbuf(21,27);prect(b,9,6,3,21,'W');prect(b,9,6,1,21,'X');prect(b,0,4,19,9,'X');prect(b,0,4,19,1,'Y');prect(b,0,12,19,1,'W');polyFill(b,[[19,4],[21,8],[19,13]],(x,y)=>pset(b,x,y,'X'));prect(b,3,7,12,1,'V');prect(b,3,9,9,1,'V');return b}
 function fogBuf3(seed){const b=pbuf(144,30);const R=rng(seed);for(let k=0;k<9;k++){const cx=Math.floor(R()*144),cy=8+Math.floor(R()*14),rx=14+Math.floor(R()*22),ry=4+Math.floor(R()*5);
   for(let y=cy-ry;y<=cy+ry;y++)for(let x=cx-rx;x<=cx+rx;x++){const d=((x-cx)/rx)**2+((y-cy)/ry)**2;if(d<1&&(1-d)>bay((x+144)%144,y)*0.9)pset(b,(x+144)%144,y,d<.4?'6':'5')}}return b}
@@ -4488,7 +4523,8 @@ const OFFLINE_PRODUCTION_SHARE=0.4;
 const offlineProductionTime=seconds=>Math.max(0,seconds)*OFFLINE_PRODUCTION_SHARE;
 // Старі збереження з вогнищем зберігають уже відкритий пасивний збір. Нова гра будує його окремо.
 const driftRackBuilt=()=>!!(s.f.driftRack||s.b.hearth);
-const driftRackReady=()=>s.f.looked&&atShore()&&!localCurrent()&&!driftRackBuilt()&&(s.c.gather||0)>=2;
+const driftRackReady=()=>s.f.looked&&!driftRackBuilt()&&(s.c.gather||0)>=2;
+const driftRackCanBuild=()=>driftRackReady()&&s.tab==='home'&&!s.at&&!localCurrent()&&afford(DRIFT_RACK_COST);
 const hearthHeatRate=(n=s.b.hearth||0)=>n>0?(s.floors.work?1.9+1.15*(n-1):1.35+0.75*(n-1)):0;
 const hearthFuelRate=(n=s.b.hearth||0)=>0.12*n;
 function forgeScrapReserve(){
@@ -4556,7 +4592,12 @@ function scrapFlowText(){
   return 'Брухт/с: пастки до '+fr(gather)+' · потреба кузні до '+fr(demand)+' · зараз '+(net>=0?'+':'')+fr(net)+'.';
 }
 function practiceTick(dt){rdTick(dt);const dummy=s.b.dummy||0;if(dummy)xp(dummy*0.08*dt)}
-function produce(dt,heal=true){const view=s.tab==='home'&&!s.cb&&!localCurrent(),fire=view&&hearthBurning();s.play=(s.play||0)+dt;flow(dt);if(view&&fire!==hearthBurning())dirty=1;practiceTick(dt);
+function produce(dt,heal=true){
+  const view=s.tab==='home'&&!s.cb&&!localCurrent(),fire=view&&hearthBurning();
+  const firstHearth=view&&!s.b.hearth&&driftRackBuilt(),couldBuild=firstHearth&&afford(bCost(HEARTH));
+  s.play=(s.play||0)+dt;flow(dt);
+  if(view&&(fire!==hearthBurning()||firstHearth&&couldBuild!==afford(bCost(HEARTH))))dirty=1;
+  practiceTick(dt);
   if(heal)healingTick(dt);
 }
 /* progression */
@@ -13655,7 +13696,7 @@ function act0(a,i){
   case 'qPanel':questPanel();break;
   case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти в нижній залі маяка. Сходи вгору тонуть у темряві, крізь щілину дверей чути море. Жарині потрібне паливо. Відкрито: Берег.','story')}break;
   case 'blow':if(!s.b.hearth&&!onCd('blow')){setCd('blow',2);add('ember',3);s.c.blow=(s.c.blow||0)+1;tutOffer('ember')}break;
-  case 'driftRack':if(driftRackReady()&&afford(DRIFT_RACK_COST)){
+  case 'driftRack':if(driftRackCanBuild()){
     pay(DRIFT_RACK_COST);F.driftRack=1;
     say('Ти закріплюєш дві жердини на березі. Між ними осідатиме плавник, який приносить прибій. Тепер у вогнища буде звідки брати паливо.','world');
   }break;
@@ -14244,7 +14285,12 @@ function rHome(){let h=`<div>`;
   h+=`<section><div class="big">${V(()=>fmt(s.r.ember))}</div><p class="m">жару, ${V(()=>{const v=rates().ember;return(v>=0?'+':'')+fr(v)})} за секунду</p><p>${homeText()}</p>`;
   let al='';if(!s.b.hearth)al+=btn('Подмухати на жарину','blow','',{cd:'blow',cs:2});
   if(!s.f.looked&&s.f.lk)al+=btn('Роззирнутися','look','',{cls:'main'});
-  if(s.f.looked&&!driftRackBuilt())h+='<p class="m">Спершу постав на березі уловлювач плавника, щоб мати паливо для вогнища.</p>';
+  if(s.f.looked&&!s.b.hearth){
+    if(!driftRackBuilt()){
+      h+='<p class="m">Збери дві гілки на березі й постав уловлювач праворуч на сцені маяка.</p>';
+      al+=btn('Поставити уловлювач ('+costTxt(DRIFT_RACK_COST)+')','driftRack','',{ok:driftRackCanBuild,cls:'main'});
+    }else h+=`<p class="m">Уловлювач працює: прибій приносить ${fr(DRIFT_RACK_RATE)} плавника/с.</p>`;
+  }
   if(s.f.looked&&s.seen.wood&&driftRackBuilt()){const n=s.b.hearth||0;
     al+=`<div class="act">${btn(`${n?'Підкинути дров':'Скласти вогнище'} (${costTxt(bCost(HEARTH))})`,'bld','hearth',{ok:()=>afford(bCost(HEARTH)),cls:n?'':'main'})}${n?btn(s.on.hearth===false?'Розпалити':'Пригасити','tog','hearth',{cls:'toggle'}):''}</div>`;
     if(n)h+=`<p class="m">Вогнище, рівень ${n}: дає до ${fr(hearthHeatRate(n)*(fuL('hall')>=1?1.25:1))} жару/с і спалює до ${fr(hearthFuelRate(n)*(fuL('hall')>=2?.7:1))} плавника/с. Без палива жар не накопичується.</p><p class="m">${V(()=>reserveText('hearth'))}</p>${reserveButton('hearth')}`}
@@ -14277,7 +14323,6 @@ function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяко
   if(tideKnown()||s.tideEpoch!=null)h+=`<p class="tide-status"><strong aria-live="polite">${V(()=>tideStatus()[0])}</strong><span class="tide-clock">${V(()=>tideStatus()[1])}</span></p>`;
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
   if(fordSignalReady())h+=`<div class="tdet ford-signal"><b>Вогник за протокою</b><p class="m">Між темними хатами блимає ліхтар: три спалахи, пауза, ще три.</p><div class="act">${btn('Відповісти вогнем','fordSignal')}</div></div>`;
-  if(!s.b.hearth&&s.f.looked)h+=`<div class="tdet"><b>Уловлювач плавника</b>${driftRackBuilt()?`<p class="m">Прибій приносить ${fr(DRIFT_RACK_RATE)} плавника/с. Можна скласти вогнище в маяку.</p><div class="act">${btn('До вогнища','tab','home')}</div>`:`<p class="m">Збери дві гілки й закріпи їх на березі. Плавник лишатиметься між ними.</p><div class="act">${btn('Поставити уловлювач (2 плавника)','driftRack','',{ok:()=>driftRackReady()&&afford(DRIFT_RACK_COST),cls:'main'})}</div>`}</div>`;
   if(shoreEconomyTier())h+=`<p class="m">${shoreWorkRate()>1?`Збір плавника й брухту ×${shoreWorkRate()}. `:''}Загорожа, пастки й ятері: виробіток ×${fr(shorePlantRate())} за рівень.</p>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
   if(s.f.wreck)al+=`<div class="act">${btn('Розбирати уламки човна','scrapw','',{cd:'scrapw',cs:2})}</div>`;
@@ -16040,10 +16085,19 @@ function homeHS(){const W=YW,H=YH;let h='';const st=yardSt2();
     if(upT[id]&&Date.now()-upT[id]<1600&&!ghost)inner+=`<i class="upfx" aria-hidden="true"><b>${lvl>1?'Рівень '+lvl:'Збудовано'}</b></i>`;
     if(dm)inner+=`<i class="dmgx" aria-hidden="true"></i>`;
     return ob(n?'b:'+id+n:'b:'+id,'bpop',id,spec,x,y,W,H,ghost?`${B.n}: збудувати`:B.n,`<b>${B.n}</b>${ghost?'<br>Тут можна збудувати.':`, рівень ${lvl}${dm?'<br><span class="foe">пошкоджено</span>':''}`}`,{pulse:1,cls:(ghost?'ghost':'')+(dm?' dmg':'')+(popB===id?' sel':''),idle:['boom','traps','pot'].includes(id)?'i-bob':'',inner})};
-  const vis=BD.filter(b=>b.show());
+  const vis=BD.filter(b=>b.show()&&(b.id!=='boom'||driftRackBuilt()));
   for(const B of vis){const id=B.id,lvl=s.b[id]||0;
     if(id==='house'){const nH=Math.max(1,Math.min(4,lvl));for(let k=0;k<nH;k++){const sp=obURL('h3:house',()=>BLD3.house(1));h+=bob('house','house',HOUSES[k][0],HOUSES[k][1],sp,lvl,!lvl,k)}continue}
     if(!BANC[id])continue;const g=lvl?stageOf(lvl):1,key=id+g+(BKEY[id]?BKEY[id]():''),sp=obURL('b3:'+key,()=>BLD3[id](g));h+=bob(id,key,BANC[id][0],BANC[id][1],sp,lvl,!lvl)}
+  // Початкове місце для плавника в тому ж кінці двору, що й пізніша загорожа.
+  if(s.tabs.shore&&!vis.some(b=>b.id==='boom')){
+    const built=driftRackBuilt(),ok=driftRackCanBuild();
+    const lab=built?'Уловлювач плавника':'Поставити уловлювач плавника';
+    h+=ob('driftRack',built?'':'driftRack','',obURL('drift-rack',()=>HI(driftRackArt)()),
+      BANC.boom[0]-20,BANC.boom[1]-18,W,H,lab,
+      `<b>Уловлювач плавника</b><br>Збери дві гілки на березі й закріпи їх тут: ${costTxt(DRIFT_RACK_COST)}.`,
+      {pulse:ok?1:0,always:1,ok:built||ok,cls:built?'':'ghost'+(ok?' ready':'')});
+  }
   h+=trapCatchHS(W,H);
   if(s.b.forge){const c={scrap:4,ember:2},n=smithN();h+=s.hot?ob('anvil','smithhot','',obURL('anvil3h',()=>anvilObj3(1)),180,150,W,H,'Бити по заготовці','<b>Заготовка розжарилася!</b><br>Влуч молотом у слушну мить, і вийде більше заліза. Можна й не чіпати: метал охолоне, нічого не втратиш.',{cls:'bite',inner:'<i class="bang">!</i>'})
     :ob('anvil','smith','',obURL('anvil3',()=>anvilObj3(0)),180,150,W,H,'Кувати',`<b>Ковадло</b><br>Перекувати брухт на залізо: ${costTxt(c)} → ${R('iron',n)}.`,{pulse:1,cd:'smith',cs:4})}
@@ -16057,13 +16111,17 @@ function homeHS(){const W=YW,H=YH;let h='';const st=yardSt2();
     h+=ob('hearth','bpop','hearth',sp,hx,hy,W,H,'Вогнище',`<b>Вогнище, рівень ${n}</b><br>Натисни, щоб підкинути дров чи пригасити.`,{inner:fl+(earlyPotVisible()?innerAt(8,-19,16,14,hw,hh,'early-pot',`background-image:url(${pxURL('early-pot',pot3)})`):'')+(upT.hearth&&Date.now()-upT.hearth<1600?`<i class="upfx" aria-hidden="true"><b>Рівень ${n}</b></i>`:''),cls:popB==='hearth'?'sel':''})}
   if(s.tabs.shore)h+=ob('toshore','tab','shore',obURL('sign3',signObj3),196,196,W,H,'До берега','<b>Стежка до берега</b><br>Веде від маяка до води.',{pulse:1});
   return h+zinoviiYardHS(buildings,W,H)+nhYardHS(W,H)+smallYardHS(W,H)}
+// Контур корпуса й маска води мають спільну прив’язку до піксельної сітки.
+const WRECK_SHORE_X=186,WRECK_SHORE_Y=Math.round(69*SK)/SK;
+let shoreWreck=null;
+const getShoreWreck=()=>shoreWreck??=wreckObj3();
 function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22)+mlaLayer(6,62)+fxCanvas('sh',W,H);
   h+=ob('home','tab','home',obURL('door3',doorObj3),6,51,W,H,'До маяка','<b>Двері маяка</b><br>Назад, до вогнища.');
   // Після крафту багор належить панелі інструментів, а не постійній декорації.
   if(!s.f.hook&&shoreHookReady())h+=ob('hook','hook','',obURL('hook3',hookObj3),104,52,W,H,'Змайструвати багор',`<b>Багор</b><br>Довга жердина з гаком, щоб діставати плавник, який пропливає далі від берега.<br>Ціна: ${costTxt(HOOKC)}`,{pulse:1,always:1,ok:afford(HOOKC)});
   if(s.ship)h+=ob('ship','hsgo','ship',obURL('ship3',shipObj3),168,0,W,H,'Торговий когг','<b>Торговий когг</b><br>Подивитися обміни.',{pulse:1,always:1,idle:'i-bob'});
   if(s.f.boat)h+=ob('pier','hsgo','pier',obURL('pier3'+((s.exp||[]).length?'o':''),()=>pierObj3({boatOut:!!(s.exp||[]).length})),231,48,W,H,'Пристань','<b>Пристань</b><br>Виходи в море й кораблі.');
-  if(s.f.wreck)h+=ob('wreck','scrapw','',obURL('wreck3',wreckObj3),186,69,W,H,'Розбирати уламки','<b>Уламки човна</b><br>Цвяхи, скоби, обшивка: усе згодиться.'+(has('rake')?'<br>Граблі допомагають діставати дрібний брухт.':''),{pulse:1,cd:'scrapw',cs:2,inner:'<i class="spk"></i>'});
+  if(s.f.wreck)h+=ob('wreck','scrapw','',obURL('wreck3',getShoreWreck),WRECK_SHORE_X,WRECK_SHORE_Y,W,H,'Розбирати уламки','<b>Уламки човна</b><br>Цвяхи, скоби, обшивка: усе згодиться.'+(has('rake')?'<br>Граблі допомагають діставати дрібний брухт.':''),{pulse:1,cd:'scrapw',cs:2,inner:'<i class="spk"></i>'});
   h+=localEntryHS(W,H)+grotShoreHS(W,H)+shellShoreHS(W,H)+terrHS('',W,H);
   if(s.f.rod)h+=shoreRodHS(W,H);
   else if(shoreRodReady()){const c=RC.find(r=>r.id==='rod').c;h+=ob('rod','craft','rod',obURL('rod3',rodObj3),162,45,W,H,'Змайструвати просту вудку',`<b>Проста вудка</b><br>Жердина, линва й гачок.<br>Ціна: ${costTxt(c)}`,{pulse:1,always:1,ok:afford(c)})}
@@ -17865,15 +17923,23 @@ function fxStars(dt,yMax,W){if(GR==='y')return;if(Math.random()<dt*4)FX.stars.pu
   for(const st of FX.stars){const a=Math.sin(st.l/st.m*Math.PI)*fxNight();fxPx(st.x,st.y,fxCol('y',a));if(a>.6){fxPx(st.x+1,st.y,fxCol('6',a*.5));fxPx(st.x-1,st.y,fxCol('6',a*.5));fxPx(st.x,st.y-1,fxCol('6',a*.5));fxPx(st.x,st.y+1,fxCol('6',a*.5))}}}
 /* Відблиски на воді; inSea(x,y) — логічні координати */
 /* Відблиски на воді: нечасті, кожен плавно спалахує й гасне на своєму місці (не мерехтливий шум) */
-function fxGlints(dt,n,area,inSea,warm){FX.gl=FX.gl||[];if(FX.gl.length<n*6&&Math.random()<dt*n*3){const x=fxR(area[0],area[2]),y=fxR(area[1],area[3]);if(inSea(x,y))FX.gl.push({x:Math.round(x*SK),y:Math.round(y*SK),l:0,m:fxR(.7,1.6),w:Math.random()<.4?2:1,c:warm?'h':'U'})}
-  FX.gl=FX.gl.filter(g=>(g.l+=dt)<g.m);for(const g of FX.gl){const a=Math.sin(g.l/g.m*Math.PI)*(GR==='y'?.65:.5);for(let i=0;i<g.w;i++)fxPx(g.x+i,g.y,fxCol(g.c,a))}}
+function fxGlints(dt,n,area,inSea,warm,clip){FX.gl=FX.gl||[];if(FX.gl.length<n*6&&Math.random()<dt*n*3){const x=fxR(area[0],area[2]),y=fxR(area[1],area[3]);if(inSea(x,y))FX.gl.push({x:Math.round(x*SK),y:Math.round(y*SK),l:0,m:fxR(.7,1.6),w:Math.random()<.4?2:1,c:warm?'h':'U'})}
+  FX.gl=FX.gl.filter(g=>(g.l+=dt)<g.m);for(const g of FX.gl){const a=Math.sin(g.l/g.m*Math.PI)*(GR==='y'?.65:.5);for(let i=0;i<g.w;i++)if(!clip||!clip(g.x+i,g.y))fxPx(g.x+i,g.y,fxCol(g.c,a))}}
 /* Пасма Мли біля землі */
 function fxWisps(dt,y0,y1,W,m=mlaV()){if(m<.3)return;const a=(m-.3)/.7;for(const w of FX.wisp){w.x-=w.v*dt/W;if(w.x<-.2)w.x=1.2;const cx=w.x*W*SK,cy=(y0+w.y*(y1-y0))*SK,rx=w.r*SK,ry=rx*.28;
   for(let j=-ry;j<=ry;j+=1)for(let i=-rx;i<=rx;i+=1){const d=(i*i)/(rx*rx)+(j*j)/(ry*ry);if(d>=1)continue;const x=cx+i,y=cy+j;if((1-d)*a*.9>bay(x|0,y|0))fxPx(x,y,fxCol(d<.4?'6':'o',.35*a))}}}
 
 /* ---------- Двір ---------- */
 const YARD_COAST=[[285,132],[318,137],[342,146],[356,158],[366,176],[374,200],[380,240]];
-function yardSea(x,y){if(y<120)return false;if(y<130)return true;if(x<30)return y<160-(x/30)*12;for(let i=0;i<YARD_COAST.length-1;i++){const[a,c]=[YARD_COAST[i],YARD_COAST[i+1]];if(y>=a[1]&&y<=c[1]){const ex=a[0]+(y-a[1])*(c[0]-a[0])/(c[1]-a[1]);return x>ex+2}}return false}
+// Вода може зайти в прозорі пікселі контуру, але не перекриває сам спрайт.
+function waterArtPx(x,y,X,Y,art){
+  const i=(x|0)-Math.round(X*SK),j=(y|0)-Math.round(Y*SK);
+  if(i<0||j<0)return false;
+  const b=art();
+  return i<b.W&&j<b.H&&b.p[j*b.W+i]!=='.';
+}
+const yardRockPx=(x,y)=>s.f.looked&&waterArtPx(x,y,OLD_TREE_BANK_X,OLD_TREE_BANK_Y,getOldTreeBank);
+function yardSea(x,y){if(y<120||yardRockPx(x*SK,y*SK))return false;if(y<130)return true;if(x<30)return y<160-(x/30)*12;for(let i=0;i<YARD_COAST.length-1;i++){const[a,c]=[YARD_COAST[i],YARD_COAST[i+1]];if(y>=a[1]&&y<=c[1]){const ex=a[0]+(y-a[1])*(c[0]-a[0])/(c[1]-a[1]);return x>ex+2}}return false}
 function fxYard(dt){const k=SK,W=YW,nt=fxNight(),hl=s.b.hearth||0,lit=hl&&s.on.hearth!==false;
   fxStars(dt,95,W);fxShoot(dt,90,W);fxGulls(dt,30,95,W);
   /* іскри вогнища, кузні, жарини */
@@ -17885,7 +17951,7 @@ function fxYard(dt){const k=SK,W=YW,nt=fxNight(),hl=s.b.hearth||0,lit=hl&&s.on.h
   /* мошкара біля ліхтаря */
   if((s.f.won||(s.floors||{}).lantern)&&GR!=='y')for(const m of FX.moth){const a=FX.t*m.w+m.ph;fxPx((55+Math.cos(a)*m.r)*k,(30+Math.sin(a*1.3)*m.r*.55)*k,fxCol('u',.75))}
   /* піна біля берега й відблиски */
-  fxCoast(dt);fxGlints(dt,GR==='n'?1.5:2.5,[0,121,W,240],yardSea);
+  fxCoast(dt);fxGlints(dt,GR==='n'?1.5:2.5,[0,121,W,240],yardSea,false,yardRockPx);
   fxWalkers(dt);fxWisps(dt,150,232,W)}
 function fxBeam(dt){const k=SK,th=FX.t*.42,c=Math.cos(th),sn=Math.sin(th),side=c>=0?1:-1,L=(20+(side>0?240:60)*Math.abs(c)),br=(.16+.55*Math.max(0,sn))*(GR==='y'?.3:1);
   const x0=55+side*12,y0=33;for(let i=0;i<L*k;i++){const lx=x0*k+side*i,cy=(y0-(i/k)*.22)*k,hw=(1.2+(i/k)*.06)*k,ai=br*Math.pow(1-i/(L*k),.7);if(lx<0||lx>=FX.W)break;
@@ -17893,7 +17959,8 @@ function fxBeam(dt){const k=SK,th=FX.t*.42,c=Math.cos(th),sn=Math.sin(th),side=c
   const halo=(3+10*Math.pow(Math.max(0,sn),3))*k;if(halo>4)for(let j=-halo;j<=halo;j++)for(let i=-halo;i<=halo;i++){const d=Math.hypot(i,j)/halo;if(d<1&&(1-d)*.7*Math.max(0,sn)>bay((55*k+i)|0,(31*k+j)|0))fxPx(55*k+i,31*k+j,fxCol('h',.55))}}
 function fxCoast(dt){const k=SK,t=FX.t;let s0=0;for(let i=0;i<YARD_COAST.length-1;i++){const[a,c]=[YARD_COAST[i],YARD_COAST[i+1]],len=Math.hypot(c[0]-a[0],c[1]-a[1]),nx=(c[1]-a[1])/len,ny=-(c[0]-a[0])/len;
   for(let q=0;q<len*k;q+=1){const u=q/(len*k),x=a[0]+(c[0]-a[0])*u,y=a[1]+(c[1]-a[1])*u,sp=s0+q/k,d=1.2+1.4*(.5+.5*Math.sin(t*1.1-sp*.07)),h=hh2(q|0,i);if(h<.25)continue;
-    fxPx((x+nx*d)*k,(y+ny*d)*k,fxCol('u',.75));if(h>.7)fxPx((x+nx*(d+1.2))*k,(y+ny*(d+1.2))*k,fxCol('U',.5))}s0+=len}}
+    const px=(x+nx*d)*k,py=(y+ny*d)*k;if(!yardRockPx(px,py))fxPx(px,py,fxCol('u',.75));
+    if(h>.7){const px=(x+nx*(d+1.2))*k,py=(y+ny*(d+1.2))*k;if(!yardRockPx(px,py))fxPx(px,py,fxCol('U',.5))}}s0+=len}}
 /* Поселенці ходять стежкою між вогнищем і берегом; уночі — з ліхтариком */
 const WALK_PATH=t=>[156+t*1.75*90,201+t*.42*90-1];
 function fxWalkers(dt){const n=Math.min(2,Math.floor((s.pop||0)/2));while(FX.walk.length<n)FX.walk.push({t:Math.random(),d:Math.random()<.5?1:-1,wait:fxR(0,4),c:['X','S','r','v','T'][FX.walk.length%5]});FX.walk.length=n;
@@ -17904,14 +17971,19 @@ function fxWalkers(dt){const n=Math.min(2,Math.floor((s.pop||0)/2));while(FX.wal
     if(GR!=='y'){const lx=X+(w.d>0?2:-2),ly=Y-6,fl=.75+.25*Math.sin(FX.t*9+w.t*40);fxB(lx,ly,fxCol('J',1));for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const d=Math.hypot(i,j)/4.5;if(d<1&&d>.25&&(1-d)*.55*fl>bay((lx*SK+i)|0,(ly*SK+j)|0))fxPx(lx*SK+i+1,ly*SK+j+1,fxCol('J',.35))}}}}
 
 /* ---------- Берег ---------- */
-function shoreSea(x,y){return y>=24&&y<78}
-function fxShore(dt){const k=SK,W=SW,t=FX.t;fxStars(dt,20,W);fxShoot(dt,20,W);fxGulls(dt,4,22,W);fxGlints(dt,GR==='n'?1.2:2,[34,24,W,77],shoreSea);
-  /* накат: піна набігає на пісок і відкочується, лишаючи мокру смугу */
-  const P=7.5,ph=(t%P)/P,run=ph<.32?Math.sin(ph/.32*Math.PI/2):Math.pow(1-(ph-.32)/.68,1.6),reach=77.5+6*run;
-  if(fxEvery('peak',P,P)){for(let i=0;i<14;i++)FX.ps.push({x:fxR(196,232)*k,y:fxR(72,76)*k,vx:fxR(-25,25),vy:fxR(-70,-30),gr:200,life:0,max:fxR(.5,.9),kind:'splash'})}
+const wreckWaterPx=(x,y)=>s.f.wreck&&waterArtPx(x,y,WRECK_SHORE_X,WRECK_SHORE_Y,getShoreWreck);
+function shoreSea(x,y){return y>=24&&y<78&&!wreckWaterPx(x*SK,y*SK)}
+function fxShoreWash(t,run){
+  const k=SK,W=SW,reach=77.5+6*run;
   for(let hx=Math.round(34*k);hx<W*k;hx++){const x=hx/k,yf=reach+1.1*Math.sin(x/13+t*.6)+.6*Math.sin(x/5.3-t*.9),wet=78+6.5+1.1*Math.sin(x/13);
-    for(let hy=Math.round(78*k);hy<wet*k;hy++){const y=hy/k;if(y<yf){if(.32>bay(hx,hy))fxPx(hx,hy,fxCol('T',.45))}else if(.22*(1-run*.6)>bay(hx,hy))fxPx(hx,hy,fxCol('L',.55))}
-    const fy=Math.round(yf*k);if(hh2(hx,3)>.1){fxPx(hx,fy,fxCol('u',.9));if(hh2(hx+7,5)>.55)fxPx(hx,fy-1,fxCol('U',.7))}}
+    for(let hy=Math.round(78*k);hy<wet*k;hy++){if(wreckWaterPx(hx,hy))continue;const y=hy/k;if(y<yf){if(.32>bay(hx,hy))fxPx(hx,hy,fxCol('T',.45))}else if(.22*(1-run*.6)>bay(hx,hy))fxPx(hx,hy,fxCol('L',.55))}
+    const fy=Math.round(yf*k);if(hh2(hx,3)>.1){if(!wreckWaterPx(hx,fy))fxPx(hx,fy,fxCol('u',.9));if(hh2(hx+7,5)>.55&&!wreckWaterPx(hx,fy-1))fxPx(hx,fy-1,fxCol('U',.7))}}
+}
+function fxShore(dt){const k=SK,W=SW,t=FX.t;fxStars(dt,20,W);fxShoot(dt,20,W);fxGulls(dt,4,22,W);fxGlints(dt,GR==='n'?1.2:2,[34,24,W,77],shoreSea,false,wreckWaterPx);
+  /* накат: піна набігає на пісок і відкочується, лишаючи мокру смугу */
+  const P=7.5,ph=(t%P)/P,run=ph<.32?Math.sin(ph/.32*Math.PI/2):Math.pow(1-(ph-.32)/.68,1.6);
+  if(fxEvery('peak',P,P)){for(let i=0;i<14;i++)FX.ps.push({x:fxR(196,232)*k,y:fxR(72,76)*k,vx:fxR(-25,25),vy:fxR(-70,-30),gr:200,life:0,max:fxR(.5,.9),kind:'splash'})}
+  fxShoreWash(t,run);
   /* водорості гойдаються на мілині */
   for(const w of FX.weed){const x=w.x+Math.sin(t*.3+w.ph)*3,y=74.5+run*2+Math.sin(t*1.1+w.ph)*.6;for(let i=0;i<5;i++){fxB(x+i,y+(i%2)*.5,fxCol(i%2?'s':'Z',.9))}}
   /* краб: вибігає, бігає боком, зупиняється, ховається */
@@ -18087,6 +18159,9 @@ function morningShadowArt(){
     [SHADOW_STONE_X+17,SHADOW_STONE_Y+14],[SHADOW_STONE_X+5,SHADOW_STONE_Y+13],[45,216]],'8');
   return b;
 }
+const OLD_TREE_BANK_X=342,OLD_TREE_BANK_Y=138;
+let oldTreeBank=null;
+const getOldTreeBank=()=>oldTreeBank??=HI(oldTreeBankArt)();
 function oldTreeBankArt(){
   const b=pbuf(85,35);
   polyFill(b,[[0,33],[6,20],[23,13],[42,8],[68,9],[84,18],[83,25],[58,33]],
@@ -18105,7 +18180,7 @@ function smallYardHS(W,H){
   // Крона та коріння лишаються в одному місці на всіх рівнях забудови.
   const id=SMALL_YARD.treeBox.ready()?'treeBox':SMALL_YARD.treeSign.ready()?'treeSign':'oldTree';
   const key=Number(!!s.f.treeSign)+':'+Number(id==='treeBox');
-  h+=ob('small:tree-bank','','',obURL('small:tree-bank',()=>HI(oldTreeBankArt)()),342,138,W,H,'','',{z:7});
+  h+=ob('small:tree-bank','','',obURL('small:tree-bank',getOldTreeBank),OLD_TREE_BANK_X,OLD_TREE_BANK_Y,W,H,'','',{z:7});
   return h+ob('small:tree','smallYard',id,obURL('small:tree:'+key,()=>HI(oldTreeArt)(!!s.f.treeSign,id==='treeBox')),
     381,94,W,H,SMALL_YARD[id].label(),s.f.treeSign?'Твоя зарубка поруч зі старими іменами.':'На корі видніються зарубки.');
 }
@@ -19228,7 +19303,7 @@ const QUESTS=[
   {id:'main.ember',cat:'main',t:()=>'Жарина й берег',chapters:['c1','c2'],final:()=>!!s.f.fordDone,
     d:()=>'Повернути життя маяку й берегу під ним, а тоді знайти шлях за протоку.',
     parts:[
-      {id:'ember',t:()=>'Жарина',obj:[qG('q.look',0,{to:[{a:'look'}]}),qG('q.hearth',1,{hint:()=>driftRackBuilt()?'':'Спочатку постав уловлювач плавника на березі.',to:[{a:'driftRack'},{a:'bld',i:'hearth'}]}),qG('q.rod',2,{to:[{a:'craft',i:'rod'},{a:'fishing'}]})]},
+      {id:'ember',t:()=>'Жарина',obj:[qG('q.look',0,{to:[{a:'look'}]}),qG('q.hearth',1,{hint:()=>driftRackBuilt()?'':'Збери дві гілки на березі. Місце для уловлювача видно праворуч у вкладці «Вогнище».',to:[{a:'driftRack'},{a:'bld',i:'hearth'}]}),qG('q.rod',2,{to:[{a:'craft',i:'rod'},{a:'fishing'}]})]},
       {id:'shore',t:()=>s.f.zinovii?'Берег і «Мартин»':'Берег і уламки',obj:[
         qG('q.work',3,{to:[{a:'floor',i:'work'}]}),
         shfObj('zinovii',()=>s.f.zinovii?'Врятувати людину на уламку щогли.':'Допомогти людині на уламку щогли.'),

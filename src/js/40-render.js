@@ -134,7 +134,12 @@ function rHome(){let h=`<div>`;
   h+=`<section><div class="big">${V(()=>fmt(s.r.ember))}</div><p class="m">жару, ${V(()=>{const v=rates().ember;return(v>=0?'+':'')+fr(v)})} за секунду</p><p>${homeText()}</p>`;
   let al='';if(!s.b.hearth)al+=btn('Подмухати на жарину','blow','',{cd:'blow',cs:2});
   if(!s.f.looked&&s.f.lk)al+=btn('Роззирнутися','look','',{cls:'main'});
-  if(s.f.looked&&!driftRackBuilt())h+='<p class="m">Спершу постав на березі уловлювач плавника, щоб мати паливо для вогнища.</p>';
+  if(s.f.looked&&!s.b.hearth){
+    if(!driftRackBuilt()){
+      h+='<p class="m">Збери дві гілки на березі й постав уловлювач праворуч на сцені маяка.</p>';
+      al+=btn('Поставити уловлювач ('+costTxt(DRIFT_RACK_COST)+')','driftRack','',{ok:driftRackCanBuild,cls:'main'});
+    }else h+=`<p class="m">Уловлювач працює: прибій приносить ${fr(DRIFT_RACK_RATE)} плавника/с.</p>`;
+  }
   if(s.f.looked&&s.seen.wood&&driftRackBuilt()){const n=s.b.hearth||0;
     al+=`<div class="act">${btn(`${n?'Підкинути дров':'Скласти вогнище'} (${costTxt(bCost(HEARTH))})`,'bld','hearth',{ok:()=>afford(bCost(HEARTH)),cls:n?'':'main'})}${n?btn(s.on.hearth===false?'Розпалити':'Пригасити','tog','hearth',{cls:'toggle'}):''}</div>`;
     if(n)h+=`<p class="m">Вогнище, рівень ${n}: дає до ${fr(hearthHeatRate(n)*(fuL('hall')>=1?1.25:1))} жару/с і спалює до ${fr(hearthFuelRate(n)*(fuL('hall')>=2?.7:1))} плавника/с. Без палива жар не накопичується.</p><p class="m">${V(()=>reserveText('hearth'))}</p>${reserveButton('hearth')}`}
@@ -167,7 +172,6 @@ function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяко
   if(tideKnown()||s.tideEpoch!=null)h+=`<p class="tide-status"><strong aria-live="polite">${V(()=>tideStatus()[0])}</strong><span class="tide-clock">${V(()=>tideStatus()[1])}</span></p>`;
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
   if(fordSignalReady())h+=`<div class="tdet ford-signal"><b>Вогник за протокою</b><p class="m">Між темними хатами блимає ліхтар: три спалахи, пауза, ще три.</p><div class="act">${btn('Відповісти вогнем','fordSignal')}</div></div>`;
-  if(!s.b.hearth&&s.f.looked)h+=`<div class="tdet"><b>Уловлювач плавника</b>${driftRackBuilt()?`<p class="m">Прибій приносить ${fr(DRIFT_RACK_RATE)} плавника/с. Можна скласти вогнище в маяку.</p><div class="act">${btn('До вогнища','tab','home')}</div>`:`<p class="m">Збери дві гілки й закріпи їх на березі. Плавник лишатиметься між ними.</p><div class="act">${btn('Поставити уловлювач (2 плавника)','driftRack','',{ok:()=>driftRackReady()&&afford(DRIFT_RACK_COST),cls:'main'})}</div>`}</div>`;
   if(shoreEconomyTier())h+=`<p class="m">${shoreWorkRate()>1?`Збір плавника й брухту ×${shoreWorkRate()}. `:''}Загорожа, пастки й ятері: виробіток ×${fr(shorePlantRate())} за рівень.</p>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
   if(s.f.wreck)al+=`<div class="act">${btn('Розбирати уламки човна','scrapw','',{cd:'scrapw',cs:2})}</div>`;

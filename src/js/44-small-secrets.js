@@ -36,6 +36,9 @@ function morningShadowArt(){
     [SHADOW_STONE_X+17,SHADOW_STONE_Y+14],[SHADOW_STONE_X+5,SHADOW_STONE_Y+13],[45,216]],'8');
   return b;
 }
+const OLD_TREE_BANK_X=342,OLD_TREE_BANK_Y=138;
+let oldTreeBank=null;
+const getOldTreeBank=()=>oldTreeBank??=HI(oldTreeBankArt)();
 function oldTreeBankArt(){
   const b=pbuf(85,35);
   polyFill(b,[[0,33],[6,20],[23,13],[42,8],[68,9],[84,18],[83,25],[58,33]],
@@ -54,7 +57,7 @@ function smallYardHS(W,H){
   // Крона та коріння лишаються в одному місці на всіх рівнях забудови.
   const id=SMALL_YARD.treeBox.ready()?'treeBox':SMALL_YARD.treeSign.ready()?'treeSign':'oldTree';
   const key=Number(!!s.f.treeSign)+':'+Number(id==='treeBox');
-  h+=ob('small:tree-bank','','',obURL('small:tree-bank',()=>HI(oldTreeBankArt)()),342,138,W,H,'','',{z:7});
+  h+=ob('small:tree-bank','','',obURL('small:tree-bank',getOldTreeBank),OLD_TREE_BANK_X,OLD_TREE_BANK_Y,W,H,'','',{z:7});
   return h+ob('small:tree','smallYard',id,obURL('small:tree:'+key,()=>HI(oldTreeArt)(!!s.f.treeSign,id==='treeBox')),
     381,94,W,H,SMALL_YARD[id].label(),s.f.treeSign?'Твоя зарубка поруч зі старими іменами.':'На корі видніються зарубки.');
 }

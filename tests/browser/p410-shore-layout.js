@@ -52,6 +52,33 @@ module.exports=async function shoreLayout(page,A){
         A(await p.evaluate(()=>popB==='house'&&s.tab==='home'),'хата не веде у вежу '+k+' '+width);await pause();
       }
       A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'рамки без загальної горизонтальної прокрутки '+width);
+      if(width===390||width===1280){
+        const water=()=>p.evaluate(async()=>{
+          const yard=s.tab==='home',key=yard?'small:tree-bank':'wreck';
+          const img=document.querySelector('#stage [data-sk="'+key+'"] .obi');
+          const fx=document.querySelector('#stage canvas.fx');
+          await img.decode();
+          const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+          const g=cv.getContext('2d');g.drawImage(img,0,0);const alpha=g.getImageData(0,0,cv.width,cv.height).data;
+          const srect=fx.getBoundingClientRect(),r=img.getBoundingClientRect(),W=fx.width,H=fx.height;
+          const x0=Math.round((r.left-srect.left)/srect.width*W),y0=Math.round((r.top-srect.top)/srect.height*H);
+          const rock=(x,y)=>x>=x0&&y>=y0&&x<x0+cv.width&&y<y0+cv.height&&alpha[((y-y0)*cv.width+x-x0)*4+3]>0;
+          Object.assign(FX,{W,H,u:new Uint32Array(W*H)});
+          let onRock=0,nearby=0;
+          for(const t of [0,.5,1,2,3,4,5,6]){
+            FX.t=t;FX.u.fill(0);if(yard)fxCoast(0);else fxShoreWash(t,(t%4)/3);
+            for(let y=y0;y<y0+cv.height;y++)for(let x=x0-10;x<x0+cv.width+10;x++)if(FX.u[y*W+x]){
+              if(rock(x,y))onRock++;else nearby++;
+            }
+          }
+          return {onRock,nearby};
+        });
+        const bank=await water();
+        A(bank.onRock===0&&bank.nearby>0,'піна огинає камінь старого дерева, а поруч лишається · '+width+' '+JSON.stringify(bank));
+        await p.evaluate(()=>{s.tab='shore';render()});
+        const hull=await water();
+        A(hull.onRock===0&&hull.nearby>0,'піна огинає корпус уламка й не зникає з води · '+width+' '+JSON.stringify(hull));
+      }
 
       if(width!==390&&width!==1280)continue;
       await p.evaluate(()=>{s.tab='shore';s.tideEpoch=Date.now()-100000;render();save()});

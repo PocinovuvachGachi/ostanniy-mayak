@@ -26,6 +26,8 @@ checks();act('look');act('tab','shore');const t0=s.r.ember;produce(30);
 A(s.r.ember===t0&&s.r.wood===0,'після огляду таймер не дає жару чи плавника');
 s.r.wood=10;act('bld','hearth');A(!s.b.hearth&&s.r.wood===10,'до уловлювача вогнище не збудувати');s.r.wood=0;
 act('gather');__adv(1001);act('gather');act('driftRack');
+A(!s.f.driftRack&&s.r.wood===2,'на березі немає окремої будови');
+act('tab','home');act('driftRack');
 A(s.f.driftRack&&s.r.wood===0&&!s.b.hearth,'уловлювач побудовано з двох зібраних гілок');
 produce(80);A(near(s.r.wood,12)&&s.r.ember===t0,'до вогнища є окремий пасивний плавник');
 act('tab','home');act('bld','hearth');produce(10);

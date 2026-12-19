@@ -42,15 +42,23 @@ function fxStars(dt,yMax,W){if(GR==='y')return;if(Math.random()<dt*4)FX.stars.pu
   for(const st of FX.stars){const a=Math.sin(st.l/st.m*Math.PI)*fxNight();fxPx(st.x,st.y,fxCol('y',a));if(a>.6){fxPx(st.x+1,st.y,fxCol('6',a*.5));fxPx(st.x-1,st.y,fxCol('6',a*.5));fxPx(st.x,st.y-1,fxCol('6',a*.5));fxPx(st.x,st.y+1,fxCol('6',a*.5))}}}
 /* Відблиски на воді; inSea(x,y) — логічні координати */
 /* Відблиски на воді: нечасті, кожен плавно спалахує й гасне на своєму місці (не мерехтливий шум) */
-function fxGlints(dt,n,area,inSea,warm){FX.gl=FX.gl||[];if(FX.gl.length<n*6&&Math.random()<dt*n*3){const x=fxR(area[0],area[2]),y=fxR(area[1],area[3]);if(inSea(x,y))FX.gl.push({x:Math.round(x*SK),y:Math.round(y*SK),l:0,m:fxR(.7,1.6),w:Math.random()<.4?2:1,c:warm?'h':'U'})}
-  FX.gl=FX.gl.filter(g=>(g.l+=dt)<g.m);for(const g of FX.gl){const a=Math.sin(g.l/g.m*Math.PI)*(GR==='y'?.65:.5);for(let i=0;i<g.w;i++)fxPx(g.x+i,g.y,fxCol(g.c,a))}}
+function fxGlints(dt,n,area,inSea,warm,clip){FX.gl=FX.gl||[];if(FX.gl.length<n*6&&Math.random()<dt*n*3){const x=fxR(area[0],area[2]),y=fxR(area[1],area[3]);if(inSea(x,y))FX.gl.push({x:Math.round(x*SK),y:Math.round(y*SK),l:0,m:fxR(.7,1.6),w:Math.random()<.4?2:1,c:warm?'h':'U'})}
+  FX.gl=FX.gl.filter(g=>(g.l+=dt)<g.m);for(const g of FX.gl){const a=Math.sin(g.l/g.m*Math.PI)*(GR==='y'?.65:.5);for(let i=0;i<g.w;i++)if(!clip||!clip(g.x+i,g.y))fxPx(g.x+i,g.y,fxCol(g.c,a))}}
 /* Пасма Мли біля землі */
 function fxWisps(dt,y0,y1,W,m=mlaV()){if(m<.3)return;const a=(m-.3)/.7;for(const w of FX.wisp){w.x-=w.v*dt/W;if(w.x<-.2)w.x=1.2;const cx=w.x*W*SK,cy=(y0+w.y*(y1-y0))*SK,rx=w.r*SK,ry=rx*.28;
   for(let j=-ry;j<=ry;j+=1)for(let i=-rx;i<=rx;i+=1){const d=(i*i)/(rx*rx)+(j*j)/(ry*ry);if(d>=1)continue;const x=cx+i,y=cy+j;if((1-d)*a*.9>bay(x|0,y|0))fxPx(x,y,fxCol(d<.4?'6':'o',.35*a))}}}
 
 /* ---------- Двір ---------- */
 const YARD_COAST=[[285,132],[318,137],[342,146],[356,158],[366,176],[374,200],[380,240]];
-function yardSea(x,y){if(y<120)return false;if(y<130)return true;if(x<30)return y<160-(x/30)*12;for(let i=0;i<YARD_COAST.length-1;i++){const[a,c]=[YARD_COAST[i],YARD_COAST[i+1]];if(y>=a[1]&&y<=c[1]){const ex=a[0]+(y-a[1])*(c[0]-a[0])/(c[1]-a[1]);return x>ex+2}}return false}
+// Вода може зайти в прозорі пікселі контуру, але не перекриває сам спрайт.
+function waterArtPx(x,y,X,Y,art){
+  const i=(x|0)-Math.round(X*SK),j=(y|0)-Math.round(Y*SK);
+  if(i<0||j<0)return false;
+  const b=art();
+  return i<b.W&&j<b.H&&b.p[j*b.W+i]!=='.';
+}
+const yardRockPx=(x,y)=>s.f.looked&&waterArtPx(x,y,OLD_TREE_BANK_X,OLD_TREE_BANK_Y,getOldTreeBank);
+function yardSea(x,y){if(y<120||yardRockPx(x*SK,y*SK))return false;if(y<130)return true;if(x<30)return y<160-(x/30)*12;for(let i=0;i<YARD_COAST.length-1;i++){const[a,c]=[YARD_COAST[i],YARD_COAST[i+1]];if(y>=a[1]&&y<=c[1]){const ex=a[0]+(y-a[1])*(c[0]-a[0])/(c[1]-a[1]);return x>ex+2}}return false}
 function fxYard(dt){const k=SK,W=YW,nt=fxNight(),hl=s.b.hearth||0,lit=hl&&s.on.hearth!==false;
   fxStars(dt,95,W);fxShoot(dt,90,W);fxGulls(dt,30,95,W);
   /* іскри вогнища, кузні, жарини */
@@ -62,7 +70,7 @@ function fxYard(dt){const k=SK,W=YW,nt=fxNight(),hl=s.b.hearth||0,lit=hl&&s.on.h
   /* мошкара біля ліхтаря */
   if((s.f.won||(s.floors||{}).lantern)&&GR!=='y')for(const m of FX.moth){const a=FX.t*m.w+m.ph;fxPx((55+Math.cos(a)*m.r)*k,(30+Math.sin(a*1.3)*m.r*.55)*k,fxCol('u',.75))}
   /* піна біля берега й відблиски */
-  fxCoast(dt);fxGlints(dt,GR==='n'?1.5:2.5,[0,121,W,240],yardSea);
+  fxCoast(dt);fxGlints(dt,GR==='n'?1.5:2.5,[0,121,W,240],yardSea,false,yardRockPx);
   fxWalkers(dt);fxWisps(dt,150,232,W)}
 function fxBeam(dt){const k=SK,th=FX.t*.42,c=Math.cos(th),sn=Math.sin(th),side=c>=0?1:-1,L=(20+(side>0?240:60)*Math.abs(c)),br=(.16+.55*Math.max(0,sn))*(GR==='y'?.3:1);
   const x0=55+side*12,y0=33;for(let i=0;i<L*k;i++){const lx=x0*k+side*i,cy=(y0-(i/k)*.22)*k,hw=(1.2+(i/k)*.06)*k,ai=br*Math.pow(1-i/(L*k),.7);if(lx<0||lx>=FX.W)break;
@@ -70,7 +78,8 @@ function fxBeam(dt){const k=SK,th=FX.t*.42,c=Math.cos(th),sn=Math.sin(th),side=c
   const halo=(3+10*Math.pow(Math.max(0,sn),3))*k;if(halo>4)for(let j=-halo;j<=halo;j++)for(let i=-halo;i<=halo;i++){const d=Math.hypot(i,j)/halo;if(d<1&&(1-d)*.7*Math.max(0,sn)>bay((55*k+i)|0,(31*k+j)|0))fxPx(55*k+i,31*k+j,fxCol('h',.55))}}
 function fxCoast(dt){const k=SK,t=FX.t;let s0=0;for(let i=0;i<YARD_COAST.length-1;i++){const[a,c]=[YARD_COAST[i],YARD_COAST[i+1]],len=Math.hypot(c[0]-a[0],c[1]-a[1]),nx=(c[1]-a[1])/len,ny=-(c[0]-a[0])/len;
   for(let q=0;q<len*k;q+=1){const u=q/(len*k),x=a[0]+(c[0]-a[0])*u,y=a[1]+(c[1]-a[1])*u,sp=s0+q/k,d=1.2+1.4*(.5+.5*Math.sin(t*1.1-sp*.07)),h=hh2(q|0,i);if(h<.25)continue;
-    fxPx((x+nx*d)*k,(y+ny*d)*k,fxCol('u',.75));if(h>.7)fxPx((x+nx*(d+1.2))*k,(y+ny*(d+1.2))*k,fxCol('U',.5))}s0+=len}}
+    const px=(x+nx*d)*k,py=(y+ny*d)*k;if(!yardRockPx(px,py))fxPx(px,py,fxCol('u',.75));
+    if(h>.7){const px=(x+nx*(d+1.2))*k,py=(y+ny*(d+1.2))*k;if(!yardRockPx(px,py))fxPx(px,py,fxCol('U',.5))}}s0+=len}}
 /* Поселенці ходять стежкою між вогнищем і берегом; уночі — з ліхтариком */
 const WALK_PATH=t=>[156+t*1.75*90,201+t*.42*90-1];
 function fxWalkers(dt){const n=Math.min(2,Math.floor((s.pop||0)/2));while(FX.walk.length<n)FX.walk.push({t:Math.random(),d:Math.random()<.5?1:-1,wait:fxR(0,4),c:['X','S','r','v','T'][FX.walk.length%5]});FX.walk.length=n;
@@ -81,14 +90,19 @@ function fxWalkers(dt){const n=Math.min(2,Math.floor((s.pop||0)/2));while(FX.wal
     if(GR!=='y'){const lx=X+(w.d>0?2:-2),ly=Y-6,fl=.75+.25*Math.sin(FX.t*9+w.t*40);fxB(lx,ly,fxCol('J',1));for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const d=Math.hypot(i,j)/4.5;if(d<1&&d>.25&&(1-d)*.55*fl>bay((lx*SK+i)|0,(ly*SK+j)|0))fxPx(lx*SK+i+1,ly*SK+j+1,fxCol('J',.35))}}}}
 
 /* ---------- Берег ---------- */
-function shoreSea(x,y){return y>=24&&y<78}
-function fxShore(dt){const k=SK,W=SW,t=FX.t;fxStars(dt,20,W);fxShoot(dt,20,W);fxGulls(dt,4,22,W);fxGlints(dt,GR==='n'?1.2:2,[34,24,W,77],shoreSea);
-  /* накат: піна набігає на пісок і відкочується, лишаючи мокру смугу */
-  const P=7.5,ph=(t%P)/P,run=ph<.32?Math.sin(ph/.32*Math.PI/2):Math.pow(1-(ph-.32)/.68,1.6),reach=77.5+6*run;
-  if(fxEvery('peak',P,P)){for(let i=0;i<14;i++)FX.ps.push({x:fxR(196,232)*k,y:fxR(72,76)*k,vx:fxR(-25,25),vy:fxR(-70,-30),gr:200,life:0,max:fxR(.5,.9),kind:'splash'})}
+const wreckWaterPx=(x,y)=>s.f.wreck&&waterArtPx(x,y,WRECK_SHORE_X,WRECK_SHORE_Y,getShoreWreck);
+function shoreSea(x,y){return y>=24&&y<78&&!wreckWaterPx(x*SK,y*SK)}
+function fxShoreWash(t,run){
+  const k=SK,W=SW,reach=77.5+6*run;
   for(let hx=Math.round(34*k);hx<W*k;hx++){const x=hx/k,yf=reach+1.1*Math.sin(x/13+t*.6)+.6*Math.sin(x/5.3-t*.9),wet=78+6.5+1.1*Math.sin(x/13);
-    for(let hy=Math.round(78*k);hy<wet*k;hy++){const y=hy/k;if(y<yf){if(.32>bay(hx,hy))fxPx(hx,hy,fxCol('T',.45))}else if(.22*(1-run*.6)>bay(hx,hy))fxPx(hx,hy,fxCol('L',.55))}
-    const fy=Math.round(yf*k);if(hh2(hx,3)>.1){fxPx(hx,fy,fxCol('u',.9));if(hh2(hx+7,5)>.55)fxPx(hx,fy-1,fxCol('U',.7))}}
+    for(let hy=Math.round(78*k);hy<wet*k;hy++){if(wreckWaterPx(hx,hy))continue;const y=hy/k;if(y<yf){if(.32>bay(hx,hy))fxPx(hx,hy,fxCol('T',.45))}else if(.22*(1-run*.6)>bay(hx,hy))fxPx(hx,hy,fxCol('L',.55))}
+    const fy=Math.round(yf*k);if(hh2(hx,3)>.1){if(!wreckWaterPx(hx,fy))fxPx(hx,fy,fxCol('u',.9));if(hh2(hx+7,5)>.55&&!wreckWaterPx(hx,fy-1))fxPx(hx,fy-1,fxCol('U',.7))}}
+}
+function fxShore(dt){const k=SK,W=SW,t=FX.t;fxStars(dt,20,W);fxShoot(dt,20,W);fxGulls(dt,4,22,W);fxGlints(dt,GR==='n'?1.2:2,[34,24,W,77],shoreSea,false,wreckWaterPx);
+  /* накат: піна набігає на пісок і відкочується, лишаючи мокру смугу */
+  const P=7.5,ph=(t%P)/P,run=ph<.32?Math.sin(ph/.32*Math.PI/2):Math.pow(1-(ph-.32)/.68,1.6);
+  if(fxEvery('peak',P,P)){for(let i=0;i<14;i++)FX.ps.push({x:fxR(196,232)*k,y:fxR(72,76)*k,vx:fxR(-25,25),vy:fxR(-70,-30),gr:200,life:0,max:fxR(.5,.9),kind:'splash'})}
+  fxShoreWash(t,run);
   /* водорості гойдаються на мілині */
   for(const w of FX.weed){const x=w.x+Math.sin(t*.3+w.ph)*3,y=74.5+run*2+Math.sin(t*1.1+w.ph)*.6;for(let i=0;i<5;i++){fxB(x+i,y+(i%2)*.5,fxCol(i%2?'s':'Z',.9))}}
   /* краб: вибігає, бігає боком, зупиняється, ховається */

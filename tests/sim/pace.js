@@ -129,6 +129,7 @@ function buy(){let did=0;const tg=target();for(const[a,i,c,it]of want()){if(a===
     if(a==='craft'&&optGear(i)&&!(OILBUY&&c.oil)&&(c.oil&&!s.f.fordDone||Object.keys(c).some(k=>s.r[k]<2*c[k])||tg&&tg[1]!==i&&Object.keys(c).some(k=>tg[2][k]&&s.r[k]-c[k]<tg[2][k])))continue;
     if(afford(c,it||{})){
       if(a==='craft'&&(i==='winchRestore'||i==='lamp'&&holdDarkSeen()&&!legacyLampPlan())&&!atWorkshop())act('tab','work');
+      if(a==='driftRack'&&s.tab!=='home')act('tab','home');
       A(a,i);did=1;if(a==='craft'&&OILBUY&&['cloak','gloves','rjacket'].includes(i)&&has(i))console.log('OILBUY '+i+' '+(+mins()).toFixed(1)+' oil '+Math.floor(s.r.oil)+' ford '+(s.f.fordDone?1:0));if(a==='craft'){const rc=RC.find(x=>x.id===i);if(rc&&rc.out&&IT[rc.out]&&IT[rc.out].slot&&gearBetter(rc.out))A('equip',rc.out,1);if(rc&&IT[rc.out]?.mod&&meleeW())A('modIn',meleeW()+':'+rc.out,1)}}}return did}
 /* P4.8.4: необов'язкове спорядження бот купує між справами, але не збирає на нього ресурси як на ціль. */
 function optGear(id){const o=RC.find(r=>r.id===id)?.out;return !!o&&!!IT[o]&&(!!IT[o].slot||!!IT[o].mod)&&!['oar','sling','lamp','storm'].includes(id)}

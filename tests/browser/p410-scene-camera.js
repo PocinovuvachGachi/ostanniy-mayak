@@ -46,4 +46,29 @@ module.exports=async function sceneCamera(page,A){
       A(await go.isEnabled(),'точка відкриває доступну дію Причалу '+width);
     }catch(e){console.log('viewport '+width,await p.evaluate(()=>({tab:s.tab,at:s.at,dlg:s.dlg.map(d=>d.title),popB})));throw e}finally{await p.close()}
   }
+
+  // Піднятий наведенням поверх не повинен затуляти предмет, що стоїть у ньому.
+  const p=await page(1280,900);
+  try{
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.evaluate(()=>{
+      s=fresh();s.f.looked=1;s.tabs.tower=1;s.b.hearth=1;s.odd.mbell=1;s.tab='tower';s.lastAct=Date.now();
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];render();
+    });
+    const hall=p.locator('#stage [data-k="fl:hall"]'),shelf=p.locator('#stage [data-k="cl:shelf"]');
+    await hall.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+    const hitShelf=()=>shelf.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))});
+    const point=await hall.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x+r.width*.18,y:r.y+r.height*.35}});
+    A(await hitShelf(),'полиця доступна перед наведенням');
+    await p.mouse.move(point.x,point.y);
+    A(await hall.evaluate(e=>e.matches(':hover')),'вказівник справді на нижній залі');
+    A(await hitShelf(),'під час наведення зала не закриває полицю');
+    await p.mouse.move(5,5);await p.keyboard.press('Tab');await hall.focus();
+    A(await hall.evaluate(e=>e.matches(':focus-visible')),'нижня зала має видимий фокус клавіатури');
+    A(await hitShelf(),'фокус зали не закриває полицю');
+    await p.mouse.move(point.x,point.y);
+    const r=await shelf.boundingBox();await p.mouse.click(r.x+r.width/2,r.y+r.height/2);
+    await p.getByRole('dialog',{name:'Полиця хранителя'}).waitFor({timeout:3000});
+    A(await p.evaluate(()=>popB==='cl:shelf'),'справжній клік відкриває полицю');
+  }finally{await p.close()}
 };

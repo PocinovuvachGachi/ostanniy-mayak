@@ -5,7 +5,7 @@ function T(n){for(let i=0;i<n;i++){produce(1);checks()}}
 function allTabs(){const t0=s.tab;for(const t in s.tabs){s.tab=t;render()}s.tab=t0;render()}
 function clickN(a,i,n){for(let k=0;k<n;k++){s.cd={};act(a,i);checks()}}
 T(11);act('look');A(s.tabs.shore,'shore');
-act('tab','shore');clickN('gather','',2);act('driftRack');A(driftRackBuilt()&&!s.b.hearth,'driftwood catcher before fire');
+act('tab','shore');clickN('gather','',2);act('tab','home');act('driftRack');A(driftRackBuilt()&&!s.b.hearth,'driftwood catcher before fire');
 clickN('gather','',11);act('tab','home');act('bld','hearth');A(s.b.hearth===1,'hearth');
 clickN('gather','',10);A(s.pages.includes(1),'bottle');A(s.f.wreck,'wreck');
 s.r.wood+=20;act('bld','pot');A(s.b.pot===1,'pot');
