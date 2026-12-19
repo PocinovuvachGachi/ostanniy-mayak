@@ -218,8 +218,8 @@ const HEARTH={id:'hearth',n:'Вогнище',base:{wood:10},mult:1.6};
 const CONV={smoke:{in:{fish:0.2,wood:0.1},out:{prov:0.1}},forge:{in:{scrap:0.3,ember:3},out:{iron:0.15}},kiln:{in:{wood:0.3,ember:2},out:{tar:0.1}},render:{in:{fish:0.2},out:{oil:0.2}},coalpit:{in:{wood:0.4},out:{coal:0.2}},steel:{in:{iron:0.1,coal:0.2,ember:2},out:{steel:0.05}},glass:{in:{sand:0.3,coal:0.1},out:{gls:0.1}},apoth:{in:{herb:0.1,oil:0.05},out:{med:0.04}}};
 const DIS={knife:{iron:1,scrap:1},jacket:{wood:3,tar:1},sabre:{iron:4},pistol:{iron:4,scrap:2},storm:{iron:2,oil:2}};
 const BD=[
-  {id:'pot',n:'Пастка в прибої',d:()=>'+0,15 брухту/с за рівень. Хвилі самі заносять у неї цвяхи й скоби.',base:{wood:14},mult:1.5,show:()=>!!s.b.pot||s.f.wreck&&(noGap()||!!s.bdSeen?.boom||!!s.bdSeen?.pot)},
-  {id:'boom',n:'Загорожа для плавника',d:()=>`+${fr(0.3*(s.rs.currents?2:1)*wolf())} плавника/с за рівень`,base:{wood:24},mult:1.5,show:()=>!!(s.f.hook||s.floors.work)},
+  {id:'pot',n:'Пастка в прибої',d:()=>`+${fr(0.15*shorePlantRate())} брухту/с за рівень. Хвилі самі заносять у неї цвяхи й скоби.`,base:{wood:14},mult:1.5,show:()=>!!s.b.pot||s.f.wreck&&(noGap()||!!s.bdSeen?.boom||!!s.bdSeen?.pot)},
+  {id:'boom',n:'Загорожа для плавника',d:()=>`+${fr(0.3*(s.rs.currents?2:1)*wolf()*shorePlantRate())} плавника/с за рівень`,base:{wood:24},mult:1.5,show:()=>!!(s.f.hook||s.floors.work)},
   {id:'traps',n:'Ятері',d:()=>`+${fr(trapsRate())} риби/с за рівень`,base:{wood:18,scrap:12},mult:1.5,show:()=>s.f.bpTraps},
   {id:'smoke',n:'Коптильня',conv:1,d:()=>'Риба 0,2 і плавник 0,1 → провізія 0,1 щосекунди за рівень. Провізія лікує й потрібна для виходу в море.',base:{wood:20,scrap:8},mult:1.5,show:()=>s.f.rod&&(noGap()||!!s.f.zinovii||!!s.mst.zinovii||!!s.b.smoke||!!(s.bdSeen||{}).smoke)},
   {id:'forge',n:'Кузня',conv:1,d:()=>'Брухт 0,3 і жар 3 → залізо 0,15 щосекунди за рівень.',base:{wood:30,scrap:18},mult:1.6,show:()=>s.floors.work&&!!s.f.craft1},
@@ -239,8 +239,8 @@ const BD=[
 
 const FL=[
   {id:'work',n:'Майстерня',d:'Другий поверх. Верстак, лещата й старі інструменти Остапа.',c:{wood:50,scrap:15,ember:160},req:()=>!!s.f.crab1||noGap(),why:'Спершу облаштуйся на березі й навчися добувати їжу.'},
-  {id:'gallery',n:'Оглядова',d:'Галерея з далекоглядом. Звідси видно всі шхери.',c:{wood:160,scrap:60,ember:900},req:()=>!!s.tabs.hero&&!!s.f.horpyna,why:'Звідси поки нема чого оглядати: ти ще ледь знаєш власний берег. Подбай спершу про те, що діється біля води, і про тих, кого вона приносить.'},
-  {id:'study',n:'Кабінет',d:'Кімната Остапа з книгами й записами.',c:{wood:200,scrap:80,iron:15,ember:1300},it:{key:1},why:'Двері замкнено. Ключ має бути в когось, хто знав Остапа.'},
+  {id:'gallery',n:'Оглядова',d:'Галерея з далекоглядом. Звідси видно всі шхери.',c:{wood:240,scrap:90,ember:1350},req:()=>!!s.tabs.hero&&!!s.f.horpyna,why:'Звідси поки нема чого оглядати: ти ще ледь знаєш власний берег. Подбай спершу про те, що діється біля води, і про тих, кого вона приносить.'},
+  {id:'study',n:'Кабінет',d:'Кімната Остапа з книгами й записами.',c:{wood:360,scrap:130,iron:20,ember:1900},it:{key:1},why:'Двері замкнено. Ключ має бути в когось, хто знав Остапа.'},
   {id:'lantern',n:'Ліхтарня',d:'Вершина маяка, де горів великий вогонь.',c:{wood:380,iron:55,tar:25,oil:140,ember:5000},it:{lens:1,wick:1},use:{lens:1,wick:1},req:()=>!!s.rs.beacon,why:()=>{const L=[];if(!has('lens'))L.push(U('{lens:велика лінза|щось, що збере світло в промінь}'));if(!has('wick'))L.push(U('{wick:вічний гніт|полум’я, яке не згасає}'));if(!s.rs.beacon)L.push(s.rs.optics&&s.rs.render?'знання «Маякової справи» з Кабінету':'знання, як усе це поєднати');return L.length?'Ліхтарні бракує: '+L.join('; ')+'.':''}},
 ];
 

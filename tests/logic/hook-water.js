@@ -75,7 +75,7 @@ A(s.f.hookUp&&s.r.wood===18&&s.r.scrap===0&&!rcVisible(recipe),'одноразо
 drain();act('tab','shore');s.dbgTide='low';
 A(JSON.stringify(hookWaterVisible())===heavy,'на відпливі доступний той самий ящик');
 take(3);take(3);A(s.r.wood===22&&s.r.scrap===3&&!ring(),'підсилення підтягує важкий ящик, нагорода один раз');
-gather();A(s.r.wood===24,'після підсилення базовий бонус досі ×2');
+const priorWood=s.r.wood;gather();A(s.r.wood-priorWood===2*shoreWorkRate(),'багор подвоює чинну ставку, підсилення не змінює бонус');
 
 save();const legacy=JSON.parse(raw);delete legacy.hookWater;raw=JSON.stringify(legacy);load();
 A(s.f.hook&&s.hookWater.gathers===0&&!ring(),'старе збереження без даних багра має безпечні значення');

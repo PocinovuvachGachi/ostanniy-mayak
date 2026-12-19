@@ -8,7 +8,8 @@ function martinHoldReady(){return holdDarkSeen()&&!!holdLight()}
 function martinRatsReady(){return !s.f.rats&&martinHoldReady()}
 const legacyLampPlan=()=>!!(s.disc.chaika||s.disc.cave);
 const holdOilNeeded=()=>rcCost(RC.find(r=>r.id==='lamp')).oil;
-const holdOilReady=()=>!!((holdDarkSeen()||kstudyDarkSeen()||grottoDarkSeen()||smallLightPath())&&s.f.zinovii&&!holdOwnedLight()&&s.r.oil<holdOilNeeded());
+const fordOilReady=()=>!!(s.f.signal&&!s.f.fordDone&&fordNext()?.id==='lamp'&&s.r.oil<FORD.find(p=>p.id==='lamp').c.oil);
+const holdOilReady=()=>!!(s.f.zinovii&&(fordOilReady()||((holdDarkSeen()||kstudyDarkSeen()||grottoDarkSeen()||smallLightPath())&&!holdOwnedLight()&&s.r.oil<holdOilNeeded())));
 
 function holdOil(){
   if(!zinoviiInteractionHere()||s.at||!localCanAct()||!holdOilReady()||s.r.fish<1)return;
@@ -18,7 +19,7 @@ function holdOil(){
 }
 function holdOilHTML(){
   if(!holdOilReady())return '';
-  return '<p class="m">Зиновій може витопити олію з риби біля вогнища.</p>'+
+  return (fordOilReady()?'<p class="m">Зиновій може витопити трохи олії для ліхтаря на броді.</p>':'<p class="m">Зиновій може витопити олію з риби біля вогнища.</p>')+
     btn('Витопити олію (1 риба)','holdOil','',{ok:()=>s.r.fish>=1&&holdOilReady()});
 }
 function holdDeckHint(p){
