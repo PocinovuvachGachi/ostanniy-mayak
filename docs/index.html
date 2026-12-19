@@ -312,6 +312,8 @@ button.ib .ibx{font:600 14px/1 var(--serif);color:#e3ebe6;white-space:nowrap}
 .scbg{display:block;position:relative}img.xf.xfin{left:0;top:0;width:100%;height:100%}
 .scn{isolation:isolate}
 .scw{margin:0 0 12px}.scw .scn{margin:0}
+.scene-pan-help{display:none}
+@media (max-width:560px){#stage .scene-pan-help{display:block;margin:-7px 0 10px}}
 @media (max-width:560px){.scw{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;margin-left:-6px;margin-right:-6px}.scw .scn{min-width:680px}#main section .scw{margin-left:-10px;margin-right:-10px}#main section .scw .scn{margin:0}}
 @media (max-width:560px){.scw .scn[data-scn^="zone-"]{min-width:0}}
 .scn .yard,.scn .scene{max-width:none!important;width:100%;height:auto}
@@ -16010,11 +16012,23 @@ function shoreHS(){const W=SW,H=SH,S=(x,y,w,h)=>PCT(x,y,w,h,W,H);let h=fogs(8,22
   const zcore=`class="hs zone${pul?' nw':''}" data-a="gather" data-i="" data-k="gather" data-cd="gather" data-cs="1" aria-label="Збирати плавник" ${TA('<b>Прибій</b><br>Хвилі підкочують плавник. Підбери, що винесло.')}><span class="dlw" style="left:${(rx/zw*100).toFixed(2)}%;top:${(ry/zh*100).toFixed(2)}%;width:${((lw+2*OP)/zw*100).toFixed(2)}%;height:${((lh+2*OP)/zh*100).toFixed(2)}%"><img class="obo" src="${lo}" alt=""><img class="obi" src="${lu}" alt="" style="left:${(OP*100/(lw+2*OP)).toFixed(2)}%;top:${(OP*100/(lh+2*OP)).toFixed(2)}%;width:${(lw/(lw+2*OP)*100).toFixed(2)}%;height:${(lh/(lh+2*OP)*100).toFixed(2)}%"><span class="gl" style="left:${(OP*100/(lw+2*OP)).toFixed(2)}%;top:${(OP*100/(lh+2*OP)).toFixed(2)}%;width:${(lw/(lw+2*OP)*100).toFixed(2)}%;height:${(lh/(lh+2*OP)*100).toFixed(2)}%;-webkit-mask-image:url(${lu});mask-image:url(${lu})"></span></span><span class="hsl">Збирати плавник</span>`;
   h+=`<button type="button" data-sk="gather" data-sig="${hsh(zcore)}" style="${S(zx,zy,zw,zh)};z-index:${10+zy+zh};--p:${pOf('gather').toFixed(3)}" ${zcore}</button>`;
   return h}
+function mountStage(st,html,kind){
+  st.innerHTML=`<div class="scw">${html}</div>`;
+  const frame=st.querySelector('.scw');
+  if(!frame||frame.scrollWidth<=frame.clientWidth+2)return;
+  frame.tabIndex=0;frame.setAttribute('role','region');frame.setAttribute('aria-label','Прокручувана сцена');
+  frame.insertAdjacentHTML('afterend','<p class="m scene-pan-help">Гортай сцену вбік, щоб побачити решту.</p>');
+  if(kind!=='mp'||s.visited.village)return;
+  // Перша мапа: показати вже відомий Причал, а не порожній край карти.
+  const port=frame.querySelector('[data-k="mp:village"]');
+  if(port){const r=port.getBoundingClientRect(),f=frame.getBoundingClientRect();
+    frame.scrollLeft+=r.left+r.width/2-f.left-f.width/2}
+}
 /* Сцена живе поза #main і латається на місці: незмінені вузли не від'єднуються, тож їхні анімації не перезапускаються. */
 function patchStage(html){const st=$('stage');if(!st)return;if(!st.querySelector){st.innerHTML=html?`<div class="scw">${html}</div>`:'';return}
   if(!html){if(st.firstChild)st.innerHTML='';return}
   try{const tp=document.createElement('template');tp.innerHTML=html;const nw=tp.content.firstElementChild,old=st.querySelector('.scn[data-scn]');
-    if(!old||old.dataset.scn!==nw.dataset.scn){st.innerHTML=`<div class="scw">${html}</div>`;return}
+    if(!old||old.dataset.scn!==nw.dataset.scn){mountStage(st,html,nw.dataset.scn);return}
     if(nw.dataset.tide)old.dataset.tide=nw.dataset.tide;
     const om={};for(const c of[...old.children])if(c.dataset&&c.dataset.sk)om[c.dataset.sk]=c;const used=new Set();
     for(const c of[...nw.children]){const k=c.dataset&&c.dataset.sk,o=k&&om[k];
