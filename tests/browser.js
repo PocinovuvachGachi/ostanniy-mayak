@@ -3358,7 +3358,7 @@ async function secrets(page) {
 
 }
 
-const suites = {'scene-camera':async page=>{await require('./browser/p410-scene-camera.js')(page,A)},finale:async page=>{await require('./browser/p49.js')(page,A)},camera:async page=>{await require('./browser/p4871.js')(page,A);await require('./browser/p4871-review.js')(page,A)},settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)},arenas:async page=>{await require('./browser/p4872.js')(page,A)}};
+const suites = {'stage-continuity':async page=>{await require('./browser/p410-continuity.js')(page,A)},'scene-camera':async page=>{await require('./browser/p410-scene-camera.js')(page,A)},finale:async page=>{await require('./browser/p49.js')(page,A)},camera:async page=>{await require('./browser/p4871.js')(page,A);await require('./browser/p4871-review.js')(page,A)},settlement, exploration, coast, secrets, development:async page=>{const m=require('./browser/p483.js');await m(page,A);await m.actions(page,A);await m.field(page,A)},equipment:async page=>{await require('./browser/p484.js')(page,A)},enemies:async page=>{await require('./browser/p485.js')(page,A)},artifacts:async page=>{await require('./browser/p486.js')(page,A)},arenas:async page=>{await require('./browser/p4872.js')(page,A)}};
 module.exports = Object.keys(suites);
 
 async function main(suite) {
