@@ -25,9 +25,9 @@ const ord=(m,a,b,msg)=>A(m[a]!=null&&m[b]!=null&&m[a]<=m[b],msg+` (${a} ${m[a]} 
 /* 3. Пропуск: сюжет до броду без артефактів. */
 {const {MS,AR}=run({},70);A(MS.fordDone!=null,'без артефактів брід пройдено');A(AR&&!Object.keys(AR.m).length&&!AR.eq.length&&AR.cap===0&&!AR.q.talk,'без участі гравця — лише тихий знак, нічого не відкрито ('+JSON.stringify(AR&&AR.q)+')')}
 /* 4. Фрагмент Панцирника — штатним ланцюгом (калюжі → полиця → Горпина → смуга на відпливі → бій), без debug.
-   Мушлі з калюж випадкові, тож порядок залежить від кісток: SEED 2 — фрагмент і трансформація ДО броду; SEED 4 — після.
+   Окремо: раннє дослідження (SEED 2) та свідоме пізнє повернення після броду (SEED 4).
    Обидва порядки працюють: камінь перетворюється, споряджений лишається спорядженим, місткість не змінюється. */
-for(const [seed,before] of [['2',true],['4',false]]){const {MS,AR}=run({SIMARTI:'shell'},75,seed),m=AR.m;
+for(const [seed,before] of [['2',true],['4',false]]){const {MS,AR}=run({SIMARTI:before?'shell':'shell-late'},before?75:130,seed),m=AR.m;
   A(m.shellback!=null&&m.fuse!=null&&m.fuse>=m.shellback&&AR.eq.includes('unbreak')&&AR.cap===2&&AR.q.fused,'SEED '+seed+': фрагмент і трансформація ('+JSON.stringify(m)+')');
   A(MS.fordDone!=null&&(before?m.shellback<MS.fordDone&&m.fuse<MS.fordDone:m.shellback>MS.fordDone),'SEED '+seed+': Панцирник '+(before?'до':'після')+' броду ('+m.shellback+' / брід '+MS.fordDone+')');
   for(const[a,b]of[['hint','shoal'],['shoal','shellback']])ord(m,a,b,'SEED '+seed+' ланцюг');

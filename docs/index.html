@@ -8137,7 +8137,7 @@ const FORD=[
   {id:'poles',n:'Вішки',d:'Жердини вздовж каміння, щоб не збитися зі стежки.',c:{wood:60}},
   {id:'steps',n:'Сходинки',d:'Плаский камінь і дошки на слизьких місцях.',c:{wood:40,scrap:30}},
   {id:'rope',n:'Поруччя',d:'Мотузка між вішками: тримає, коли хвиля б’є під ноги.',c:{wood:30,fish:20,scrap:20}},
-  {id:'lamp',n:'Ліхтар на дальньому кінці',d:'Світло, що веде бродом і в тумані.',c:{oil:6,scrap:40,ember:300},req:()=>!!s.f.siege1,reqT:'Спершу треба вистояти, коли Мла прийде до маяка.'}];
+  {id:'lamp',n:'Ліхтар на дальньому кінці',d:'Світло, що веде бродом і в тумані.',c:{oil:6,scrap:40,ember:300},req:()=>!!s.f.siege1&&!!s.f.signal,reqT:'Спершу вистояти під час облоги й відповісти на сигнал.'}];
 const fordN=()=>FORD.filter(p=>(s.ford||{})[p.id]).length;
 const fordNext=()=>FORD.find(p=>!(s.ford||{})[p.id]);
 const fordReady=()=>{const p=fordNext();return p&&(!p.req||p.req())?p:null};
@@ -8145,7 +8145,7 @@ const fordVisible=()=>FORD.filter(p=>(s.ford||{})[p.id]||p===fordReady());
 function fordPart(id){const P=FORD.find(p=>p.id===id);if(!P||!s.f.fordSeen||(s.ford||{})[id]||P!==fordNext())return false;if(!tideLow()){say('Брід під водою. Працювати можна лише на відпливі.','info');return false}
   if(P.req&&!P.req()){if(s.f.mlaNote)say(P.reqT,'info');return false}if(!afford(P.c))return false;pay(P.c);s.ford=s.ford||{};s.ford[id]=1;novMark();dirty=1;xp(8);
   if(fordN()===FORD.length){s.f.fordDone=1;unlock('map',true);reveal('village',true);
-    dlg({k:'story',title:'Брід позначено',img:{t:'scene',id:'shore'},body:`<p>Ліхтар на дальньому кінці броду засвітився. Із вішками, поруччям і світлом брід не підведе навіть тоді, коли вода сягає колін: тепер можна ходити на великий острів — туди, де ночами горять вогні Причалу.</p>`,gains:['Відкрилося: Мапа','На мапі позначено Гнилий Причал.']})}
+    dlg({k:'story',title:'Брід позначено',img:{t:'scene',id:'shore'},body:`<p>Ліхтар на дальньому кінці броду засвітився. Із вішками, поруччям і світлом брід не підведе навіть тоді, коли вода сягає колін: тепер можна ходити на великий острів. Там, поміж темних хат, хтось відповів на твоє світло.</p>${s.f.horpyna?`<p>${Q('Я чекатиму тут, біля вогню')}, — каже Горпина. ${Q('Як знайдеш Мирона, скажи, що ми з Петриком удома')}.</p>`:''}`,gains:['Відкрилося: Мапа','На мапі позначено Гнилий Причал.']})}
   else say(`${P.n}: готово. Брід стає надійнішим.`,'build');return true}
 /* Калюжі на відпливі */
 function poolPick(){if(!tideLow()||onCd('pool'))return;setCd('pool',4);s.c.pool=(s.c.pool||0)+1;const n=1+(Math.random()<.4?1:0);add('fish',n);
@@ -8163,8 +8163,8 @@ function shoreFordHS(W,H){let h='';
   if(s.f.fordSeen&&!s.f.fordDone)h+=ob('sh:ford','bpop','sh:ford',obURL('fp3:'+fordN(),()=>fordPost3(fordN())),40,58,W,H,'Брід','<b>Брід</b><br>Працювати на камінні можна на відпливі.',{pulse:tideLow(),always:tideLow()});
   return h}
 function fordPopHTML(){const low=tideLow();return`<div class="bpop" role="dialog" aria-label="Брід"><div class="bph"><b>Брід на великий острів</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>
-  <p class="m">${V(tideTxt)}</p><div class="rlist">${fordVisible().map(P=>{const done=(s.ford||{})[P.id],lock=P.req&&!P.req();return`<div class="row"><span><b>${P.n}</b>${done?' ✓':''}<br><span class="m">${lock?P.reqT:P.d}</span></span>${done?'':btn('Зробити','ford',P.id,{ok:()=>tideLow()&&!lock&&afford(P.c)})}${done?'':`<span class="ccs">${costTxt(P.c)}</span>`}</div>`}).join('')}</div>
-  ${!fordReady()&&!s.f.fordDone?`<p class="hint">${s.f.mlaNote?'Спершу вистояти, коли Мла прийде до маяка.':'Стежку вже позначено. Залишилося зробити її безпечною в тумані.'}</p>`:''}
+  <p class="m">${V(tideTxt)}</p>${fordSignalReady()?`<div class="act">${btn('Відповісти вогнем','fordSignal')}</div>`:''}<div class="rlist">${fordVisible().map(P=>{const done=(s.ford||{})[P.id],lock=P.req&&!P.req();return`<div class="row"><span><b>${P.n}</b>${done?' ✓':''}<br><span class="m">${lock?P.reqT:P.d}</span></span>${done?'':btn('Зробити','ford',P.id,{ok:()=>tideLow()&&!lock&&afford(P.c)})}${done?'':`<span class="ccs">${costTxt(P.c)}</span>`}</div>`}).join('')}</div>
+  ${!fordReady()&&!s.f.fordDone?`<p class="hint">${s.f.siege1?'На тому боці хтось подав знак. Спершу відповідай вогнем.':s.f.mlaNote?'Спершу вистояти, коли Мла прийде до маяка.':'Стежку вже позначено. Залишилося зробити її безпечною в тумані.'}</p>`:''}
   ${low?'':'<p class="hint">Камінь зараз під водою — чекай відпливу.</p>'}</div>`}
 
 /* перший відплив пояснюється (#40): море відступає — на березі з'являються калюжі */
@@ -8224,6 +8224,7 @@ function shfCheckTide(){
 }
 /* Події спливають, поки гравець поруч. Вода звільняє слот і без гравця. */
 function shfTick(){
+  if(s.shf==='signal'){s.shf='';s.shfCyc=null;dirty=1}
   shfCheckTide();
   if(s.cb||s.raid||s.shf||away()||!s.tabs.shore)return;
   const now=Date.now();s.shfT=s.shfT||{};
@@ -11232,13 +11233,19 @@ Object.assign(SHF,{
       if(typeof collFind==='function'&&Math.random()<.3&&collFind('pool'))return;
       const g=[['scrap',6,'іржавий цвях і пряжку'],['oil',2,'щільно закорковану флягу з олією'],['fish',4,'ще трохи риби — собі не лишив']][s.c.seal%3];add(g[0],g[1]);
       say(`Бурштин приніс ${g[2]}. Петрик чухає йому за вухом.`,'find')},
-    art:b=>sealArt(b,1)},
-  signal:{n:'Вогник за протокою',npc:1,tip:'Натисни, щоб відповісти вогнем.',pos:[66,12],
-    d:'По той бік протоки, де темніють хати, хтось розмахує ліхтарем: три рази, пауза, ще три.',once:1,
-    ok:()=>{if(!s.f.siege1)return false;s.sigT=s.sigT||Date.now();return Date.now()-s.sigT>3*60000},
-    go(){s.f.signal=1;xp(12);
-      dlg({k:'story',title:'Вогник за протокою',img:{t:'face',id:'horpyna'},body:`<p>Ти береш жарину з вогнища й тричі ведеш нею з галереї. По той бік протоки ліхтар завмирає — і відповідає: три рази, пауза, ще три. Там живі люди, і вони бачать маяк.</p><p>Горпина стискає поруччя. ${Q('Так у нас кличуть човни додому. Так завжди махав мій брат, Мирон. Він рибалить на Причалі… Він живий')}.</p>${(s.ford||{}).lamp?'':`<p>${Q('Доведи брід до кінця, хранителю. Я мушу його побачити')}.</p>`}`,gains:['На Причалі живуть люди']})},
-    art(b){hiRect(b,9,3,12,12,(i,j,x,y)=>{const d=Math.hypot(x-15,y-9);return d<1.3?'I':d<2.6?'J':d<4.5&&hh2(i,j)<.45?'h':''})}}});
+    art:b=>sealArt(b,1)}});
+/* Сюжетний сигнал не займає слот випадкової події на березі. */
+const fordSignalReady=()=>!!s.f.siege1&&!!s.f.fordSeen&&!s.f.signal&&!s.f.fordDone&&!s.raid&&!s.cb;
+function fordSignal(){
+  if(!fordSignalReady()||!atShore())return false;
+  s.f.signal=1;xp(12);dirty=1;popB='';
+  const kin=s.f.horpyna
+    ?`<p>Горпина стискає поруччя. ${Q('Три, пауза і ще три. Так Мирон кликав мене додому')}. Вона ще якийсь час дивиться на берег. ${Q('Як поставиш ліхтар на броді, я знатиму, куди дивитися')}.</p>`
+    :'<p>Коли ліхтар зникає за хатами, ти ще трохи стоїш біля поруччя. Хтось там чекав відповіді. Тепер лишилося освітити брід.</p>';
+  dlg({k:'story',title:'Вогник за протокою',img:s.f.horpyna?{t:'face',id:'horpyna'}:{t:'scene',id:'shore'},
+    body:`<p>Ти піднімаєш ліхтар на оглядовій. Три спалахи, пауза, ще три. На тому боці світло завмирає й повторює той самий знак.</p>${kin}`,gains:['На іншому березі відповіли']});
+  return true;
+}
 /* тюлень: малюнок — sealArt у 44-amber.js (P4.6.6e): 0 — насторожений, 1 — з дарунком */
 /* «Новий дім» — Горпина, Петрик і стара хатина помічника хранителя (P4.6.6a, #177; дизайн #175).
    Стан — лише одноразові факти s.nh: look (ранній огляд), offer (пропозиція Горпини), stage (0–4, завершені стадії),
@@ -12208,7 +12215,7 @@ LOC.village.first=()=>dlg({k:'story',title:'Перший перехід',img:{t:
 
 /* Мирон: зустріч і візити до сестри */
 function myronMeet(){s.f.reunion=1;trust('rot',10,'Мирон дякує за сестру');
-  return `${P('Мирон')} кидає сіті, щойно бачить тебе. ${Q('Ти з маяка? То це ти тієї ночі відповів мені вогнем?')} Ти розповідаєш про пліт біля каміння, про Горпину й малого Петрика. Він довго мовчить, а тоді сміється й плаче водночас. ${Q('Живі… Перейду бродом на першому ж відпливі')}. Трохи згодом додає: ${Q('А тепер про діло. Щось у Затоці Мулу рве мої сіті. Убий ту тварюку — і я лишуся тобі винен удвічі')}.`}
+  return `${P('Мирон')} кидає сіті, щойно бачить тебе. ${Q(s.f.signal?'Ти з маяка? То це ти відповів мені вогнем?':'Ти з маяка? Я давно не бачив, щоб хтось ішов тим бродом.')} Ти розповідаєш про пліт біля каміння, про Горпину й малого Петрика. Він довго мовчить, а тоді сміється й плаче водночас. ${Q('Живі… Перейду бродом на першому ж відпливі')}. Трохи згодом додає: ${Q('А тепер про діло. Щось у Затоці Мулу рве мої сіті. Убий ту тварюку — і я лишуся тобі винен удвічі')}.`}
 Object.assign(SHF,{
   myronvisit:{n:'Мирон іде бродом',npc:1,tip:'Натисни, щоб привітатися.',pos:[86,86],gap:1500,
     d:'Бродом, тримаючись за поруччя, іде Мирон із кошиком на плечі.',lowWater:true,returnNextLow:true,ok:()=>!!s.f.reunion,
@@ -13578,6 +13585,7 @@ function act0(a,i){
   case 'mussels':musselPick(i);break;
   case 'saltwort':saltPick(i);break;
   case 'ford':fordPart(i);break;
+  case 'fordSignal':fordSignal();break;
   case 'shfgo':shfGo(i);break;
   case 'rune':runeRead(i);break;
   case 'wfeed':wolfFeed();break;
@@ -14174,6 +14182,7 @@ function shoreImg(){
 function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяком</h2><p>Мокрий пісок, водорості й плавник, викинутий прибоєм. Туман ховає обрій.</p>`+atmosphereCaption();
   if(tideKnown()||s.tideEpoch!=null)h+=`<p class="tide-status"><strong aria-live="polite">${V(()=>tideStatus()[0])}</strong><span class="tide-clock">${V(()=>tideStatus()[1])}</span></p>`;
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
+  if(fordSignalReady())h+=`<div class="tdet ford-signal"><b>Вогник за протокою</b><p class="m">Між темними хатами блимає ліхтар: три спалахи, пауза, ще три.</p><div class="act">${btn('Відповісти вогнем','fordSignal')}</div></div>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
   if(s.f.wreck)al+=`<div class="act">${btn('Розбирати уламки човна','scrapw','',{cd:'scrapw',cs:2})}</div>`;
   al+=grotShoreList()+shellShoreList()+smallShoreList()+localEntryButtons();
@@ -19118,6 +19127,7 @@ const QUESTS=[
       {id:'ford',t:()=>'Брід',obj:[
         qG('q.gallery',4,{to:[{a:'floor',i:'gallery'}]}),
         {id:'q.siege',t:()=>'Вистояти, коли Мла прийде до маяка.',vis:()=>!!s.f.mlaNote,done:()=>!!s.f.siege1,need:'req',to:[{a:'raidGo'}]},
+        {id:'q.signal',t:()=>'Відповісти вогнем через протоку.',vis:()=>!!s.f.siege1&&!!s.f.fordSeen&&(!s.f.fordDone||!!s.f.signal),done:()=>!!s.f.signal,need:'req',to:[{a:'fordSignal'}]},
         {id:'q.ford',t:()=>'Позначити брід на відпливі.',vis:()=>!!s.f.fordSeen,done:()=>!!s.f.fordDone,need:'req',
           hint:()=>s.f.fordDone?'':`Позначено частин: ${fordN()}.`,to:[{a:'bpop',i:'sh:ford'},{a:'ford'}]}]}]},
   {id:'main.light',cat:'main',t:()=>'Вогонь маяка',chapters:['c3','c4','c5','c7'],final:()=>!!s.f.won,

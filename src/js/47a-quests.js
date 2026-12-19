@@ -42,6 +42,7 @@ const QUESTS=[
       {id:'ford',t:()=>'Брід',obj:[
         qG('q.gallery',4,{to:[{a:'floor',i:'gallery'}]}),
         {id:'q.siege',t:()=>'Вистояти, коли Мла прийде до маяка.',vis:()=>!!s.f.mlaNote,done:()=>!!s.f.siege1,need:'req',to:[{a:'raidGo'}]},
+        {id:'q.signal',t:()=>'Відповісти вогнем через протоку.',vis:()=>!!s.f.siege1&&!!s.f.fordSeen&&(!s.f.fordDone||!!s.f.signal),done:()=>!!s.f.signal,need:'req',to:[{a:'fordSignal'}]},
         {id:'q.ford',t:()=>'Позначити брід на відпливі.',vis:()=>!!s.f.fordSeen,done:()=>!!s.f.fordDone,need:'req',
           hint:()=>s.f.fordDone?'':`Позначено частин: ${fordN()}.`,to:[{a:'bpop',i:'sh:ford'},{a:'ford'}]}]}]},
   {id:'main.light',cat:'main',t:()=>'Вогонь маяка',chapters:['c3','c4','c5','c7'],final:()=>!!s.f.won,

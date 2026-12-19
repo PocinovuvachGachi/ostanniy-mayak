@@ -18,7 +18,12 @@ const wood0=s.r.wood;A(!fordPart('rope')&&s.r.wood===wood0,'не можна пр
 act('ford','poles');A(fordVisible().map(p=>p.id).join()==='poles,steps','після вішок видно сходинки');
 act('ford','steps');act('ford','rope');A(fordN()===3,'три частини на відпливі');
 A(!fordVisible().some(p=>p.id==='lamp')&&!fordReady(),'ліхтар не показано до облоги');act('ford','lamp');A(!s.f.fordDone,'ліхтар чекає на облогу');
-s.f.siege1=1;s.floors.gallery=1;s.dlg=[];act('ford','lamp');A(s.f.fordDone&&s.tabs.map&&s.disc.village,'брід відкриває мапу й Причал');
+s.f.siege1=1;s.floors.gallery=1;s.dlg=[];const o0=s.r.oil;act('ford','lamp');
+A(!s.f.fordDone&&s.r.oil===o0,'ліхтар чекає на сигнал без витрати олії');
+s.dbgTide='high';act('fordSignal');A(s.f.signal,'відповідь навіть не на відпливі');
+save();load();A(s.f.signal&&fordReady()?.id==='lamp'&&!fordSignalReady(),'перезавантаження між сигналом і ліхтарем');
+act('ford','lamp');A(!s.f.fordDone&&s.r.oil===o0,'ліхтар досі вимагає відпливу');
+s.dbgTide='low';s.dlg=[];act('ford','lamp');A(s.f.fordDone&&s.tabs.map&&s.disc.village,'брід відкриває мапу й Причал');
 A(s.dlg.filter(d=>d.title==='Брід позначено').length===1&&!s.dlg.some(d=>d.title==='Відкрито: Мапа'||d.title==='Нове місце: Гнилий Причал'),'одне повідомлення замість трьох');
 A(!s.disc.chaika&&!s.disc.cliffs&&!scanTarget(),'на першій мапі лише Причал');
 const ember0=s.r.ember;act('scan');A(s.r.ember===ember0&&!s.disc.chaika,'до розмови огляд не витрачає жар');
@@ -26,4 +31,5 @@ act('go','village');A(!scanTarget(),'спершу знайомство з люд
 act('scan');A(s.disc.chaika&&!s.disc.cliffs&&!scanTarget(),'скелі не відкриваються далекоглядом');
 const e1=s.r.ember;act('scan');A(s.r.ember===e1,'повторний огляд не витрачає жар');
 s.f.fordDone=0;s.ford={rope:1};A(fordNext().id==='poles'&&fordVisible().some(p=>p.id==='rope'),'старі частини не губляться, навіть якщо збудовані в іншій послідовності');
+s.f.signal=0;A(!myronMeet().includes('відповів мені вогнем'),'на вже пройденому броді Мирон не згадує неіснуючої відповіді');
 console.log('fails',fails)`);
