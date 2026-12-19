@@ -1128,7 +1128,7 @@ async function exploration(page) {
       await key(p.locator('#main [data-a="qSel"][data-i="main.light"]').or(p.locator('#main [data-a="qSel"][data-i="main.ember"]')).first());
       const det=p.locator('#main .qdet-a');
       A(await foc()==='q-det-h'&&await det.isVisible(),'Enter відкриває картку, фокус на назві'+tag);
-      A(await p.evaluate(()=>{const q=QBY[QJ.sel],d=document.querySelector('#main .qdet-a');return d.querySelector('.qtype').innerText.includes('Головний')&&d.querySelector('.qd').innerText===q.d()&&!!d.querySelector('.qh')&&d.querySelectorAll('.goals li').length>0}),'картка: тип, чинний опис, етапи й цілі'+tag);
+      A(await p.evaluate(()=>{const q=QBY[QJ.sel],d=document.querySelector('#main .qdet-a');return d.querySelector('.qtype').innerText.includes('Головне завдання')&&d.querySelector('.qd').innerText===q.d()&&!!d.querySelector('.qh')&&d.querySelectorAll('.goals li').length>0}),'картка: тип, чинний опис, етапи й цілі'+tag);
       A(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#main .qdet-a .qd')).fontSize)>=15),'опис у картці великим шрифтом'+tag);
       if(mobile){A(!await p.locator('#main .qlist').isVisible(),'на телефоні картка на всю ширину'+tag);
         await key(p.locator('#main [data-a="qBack"]'));
