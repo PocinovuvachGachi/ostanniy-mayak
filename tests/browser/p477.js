@@ -48,10 +48,29 @@ module.exports=async function checkP477(page,A){
     for(let i=0;i<2;i++){await p.evaluate(()=>{fxBusy=0});await click(get('c_end').first())}
     A(await p.locator('.shell-danger').count()>1,'видима фіксована зона '+width);
     await fits('бойова сітка');await shot('04-намір');
+    const inspect=get('c_inspect'),report=p.locator('.cb-inspection');
+    const read=async el=>touch?click(el):el.press('Enter');
+    const combatState=()=>p.evaluate(()=>JSON.stringify([s.cb.hx,s.cb.hy,s.cb.ap,s.h.hp,s.cb.u[0].shellTarget]));
+    const announced=await combatState();
+    await read(inspect);await read(get('c_cell','4,3'));
+    A((await report.innerText()).includes('Панцирник вдарить тут наприкінці ходу')&&await combatState()===announced,'огляд зони дотиком або Enter не коштує ОД '+width);
+    await read(get('c_cell','2,3'));
+    A(!(await report.innerText()).includes('Зона сильного удару'),'поза позначкою огляд не обіцяє удар '+width);
+    await read(inspect);
+    if(width===390){
+      await p.evaluate(()=>save());await p.reload();await p.locator('.shell-danger').first().waitFor();
+      A(await combatState()===announced,'зарезервована зона й стан бою після reload '+width);
+      await p.evaluate(()=>{Math.random=()=>0});
+    }
+
     await p.evaluate(()=>{s.dbgTide='high';fxBusy=0});
     await click(get('c_cell','2,3'));await click(get('c_end').first());
     A(await p.evaluate(()=>s.cb&&uArm(s.cb.u[0])===0),'вразливість і бій на повній воді '+width);
     await shot('05-вразливість');
+    const bossHP=await p.evaluate(()=>{fxBusy=0;return s.cb.u[0].hp});
+    await click(get('c_cell','4,3'));await click(get('c_atk').first());
+    A(await p.evaluate(hp=>s.cb.u[0].hp<hp&&uArm(s.cb.u[0])===0,bossHP),'контрудар у справжньому вікні вразливості '+width);
+    await p.evaluate(()=>{fxBusy=0});await click(get('c_end').first());
     await p.evaluate(()=>{giveI('oar');s.cb.u[0].hp=1;fxBusy=0;render()});
     await click(get('c_cell','4,3'));
     await click(get('c_atk').first());
