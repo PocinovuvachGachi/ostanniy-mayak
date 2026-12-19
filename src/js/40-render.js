@@ -229,6 +229,7 @@ function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяко
   const amberCard=amberListHTML();
   al+=shoreRuneList();
   const event=shfVisible();
+  if(event==='gullrack')h+='<p class="hand">'+gullApproach()+'</p>';
   if(event)al+=`<div class="act">${btn(SHF[event].n,'shfgo',shfActionId(event))}</div>`;
   al+=`<div class="act">${btn('До маяка','tab','home',{cls:'toggle'})}</div>`;
   const floating=hookWaterVisible();

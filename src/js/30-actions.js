@@ -91,7 +91,7 @@ function act0(a,i){
   case 'qToggle':questToggle(i);break;
   case 'qArch':questArch(i);break;
   case 'qPanel':questPanel();break;
-  case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти ступаєш за поріг. Вітер пахне сіллю. Унизу прибій перекочує мокрі гілки. Може, серед них є сухі? Відкрито: Берег.','story')}break;
+  case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти ступаєш за поріг. Жарині потрібне паливо. Унизу прибій перекочує гілки. Відкрито: Берег.','story')}break;
   case 'blow':if(!s.b.hearth&&!onCd('blow')){setCd('blow',2);add('ember',3);s.c.blow=(s.c.blow||0)+1;tutOffer('ember')}break;
   case 'driftRack':if(driftRackCanBuild()){
     pay(DRIFT_RACK_COST);F.driftRack=1;
