@@ -178,12 +178,14 @@ function artiChestArt(){const b=pbuf(26,16);prect(b,1,5,24,10,'X');prect(b,1,5,2
 /* ---- інтерфейс ---- */
 const artiTip=id=>`<b>${ARTI[id].n}</b> · комірок: ${ARTI[id].cost}<br>${ARTI[id].d}<br><i>${ARTI[id].m}</i>`;
 // Герой → «Артефакти»: 7 комірок (закриті — під замком), місткість, споряджене й колекція лише зі знайденого.
+const artiPracticeHint=()=>arti().mounts.keeper&&!arti().heart&&!artiGuardMastered()
+  ?'<p class="m arti-practice">Попрактикуй захисну стійку в бою. Коли опануєш її краще, Зиновій запропонує тобі ще одну вправу.</p>':'';
 function artiHeroHTML(){const cap=artiCap(),eq=artiSane(),used=artiUsed(),why=artiWhy();
   let cells='',k=0;for(const id of eq)for(let j=0;j<ARTI[id].cost;j++,k++)cells+=`<div class="arti-cell on${j?' cont':''}" ${TA(artiTip(id))}>${j?'':pimg(icoURL(artiIco(id)),24,24,'',ARTI[id].n)}</div>`;
   for(;k<cap;k++)cells+=`<div class="arti-cell free"><span class="sr">Вільна комірка</span></div>`;
   for(;k<ARTI_SLOTS;k++)cells+=`<div class="arti-cell lock" aria-label="Закрита комірка"><span aria-hidden="true">▪</span></div>`;
   let h=`<section class="arti"><h2>Артефакти: ${used} з ${cap}${ih('Артефакти діють лише споряджені й лише в бою. Кожен займає свої комірки; сума не більша за кількість кріплень. Перевісити можна тільки в безпечному місці — у маяку чи серед своїх людей.')}</h2>`+
-    `<div class="arti-row" role="list" aria-label="Комірки артефактів">${cells}</div>${why?`<p class="m">${why}</p>`:''}<div class="arti-list">`;
+    `<div class="arti-row" role="list" aria-label="Комірки артефактів">${cells}</div>${why?`<p class="m">${why}</p>`:''}${artiPracticeHint()}<div class="arti-list">`;
   for(const id of artiOwned()){const on=eq.includes(id),w=on?artiWhy():artiEquipWhy(id);
     h+=`<div class="cell${on?' oncell':''}" ${TA(artiTip(id))}><div class="ic" aria-hidden="true">${pimg(icoURL(artiIco(id)),36,36)}</div><b>${ARTI[id].n}</b><span class="m">Комірок: ${ARTI[id].cost}. ${ARTI[id].m}</span>`+
       `<div class="act">${on?btn('Зняти','artiUnequip',id,{ok:!w}):btn('Спорядити','artiEquip',id,{ok:!w})}</div>${w&&!on&&w!==why?`<p class="m">${w}</p>`:''}</div>`}

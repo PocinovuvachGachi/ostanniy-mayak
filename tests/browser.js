@@ -1963,6 +1963,8 @@ async function coast(page) {
     await entry.click();
     const item=id=>deck.locator('[data-i="deck:'+id+'"]');
     const inList=id=>p.locator('#main [data-i="deck:'+id+'"]');
+    // Рендер може замінити кнопку між запитом елемента та перевіркою фокусу.
+    const hasFocus=loc=>loc.and(p.locator(':focus')).waitFor({state:'attached',timeout:3000}).then(()=>true,()=>false);
     const art=loc=>loc.locator('.obi').getAttribute('src');
     const back=deck.locator('[data-a="zoneBack"]');
     // #168: низькі двері камбуза видно вже на першому огляді палуби.
@@ -2031,7 +2033,8 @@ async function coast(page) {
     const beamBefore=await beam.getAttribute('style');
     await install.focus();await p.keyboard.press('Enter');
     {// Діагностика (#228): яка з трьох умов не виконалась і що перекриває точку.
-      const focused=await pull.evaluate(e=>e===document.activeElement),points=await checkPoints(deck),rope=await deck.locator('[data-sk="deck-rope"]').count();
+      const focused=await hasFocus(pull),
+        points=await checkPoints(deck),rope=await deck.locator('[data-sk="deck-rope"]').count();
       const why=focused&&points&&rope===1?'':' ['+[focused?'':'фокус: '+await p.evaluate(()=>{const a=document.activeElement;return a?a.tagName+'.'+a.className+' '+(a.dataset.a||'')+':'+(a.dataset.i||''):'немає'}),
         points?'':'точки: '+await deck.evaluate(e=>[...e.querySelectorAll('button[data-a]')].map(b=>{b.scrollIntoView({block:'nearest',inline:'center'});const r=b.getBoundingClientRect(),f=e.getBoundingClientRect(),o=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
           return r.left>=f.left&&r.right<=f.right&&b.contains(o)?'':(b.dataset.i||b.dataset.a)+'→'+(o?o.tagName+'#'+o.id+'.'+String(o.className).slice(0,40):'null')+' '+[r.left,r.right,f.left,f.right].map(Math.round)}).filter(Boolean).join('; ')),
@@ -2044,7 +2047,7 @@ async function coast(page) {
     A(!await deck.locator('[data-sk="deck-rope"]').count(),'демонтаж прибирає линву · '+width);
     await install.click();
     await pull.focus();await p.keyboard.press('Enter');
-    A(await hatch.evaluate(e=>e===document.activeElement)&&await beam.getAttribute('style')!==beamBefore,
+    A(await hasFocus(hatch)&&await beam.getAttribute('style')!==beamBefore,
       'балка змінила місце, фокус на огляді · '+width);
     A(await beam.evaluate(e=>getComputedStyle(e).animationName)===(width===390?'none':'deck-haul'),
       'підтягування поважає режим зменшеного руху · '+width);
@@ -2063,7 +2066,7 @@ async function coast(page) {
     const mouth=width===390?item('dark'):inList('dark');
     A(await hatch.count()===1&&!await descend(deck).count(),'зсунута балка ще не відкрила трюм · '+width);
     await hatch.focus();await p.keyboard.press('Enter');
-    A(await mouth.evaluate(e=>e===document.activeElement)&&!await descend(deck).count()
+    A(await hasFocus(mouth)&&!await descend(deck).count()
       &&await currentList.innerText().then(t=>!t.includes('пацюк')),'люк відкриває темряву й переводить фокус · '+width);
     await p.reload();await deck.waitFor();
     A(await mouth.count()===1&&!await hold.count(),'відкритий темний люк переживає reload · '+width);
@@ -2096,10 +2099,10 @@ async function coast(page) {
       'різні шари світла й зменшений рух · '+width);
     const fight=hold.locator('[data-i="hold:rats"]');
     const up=(width===390?hold:currentList).locator('[data-a="zoneBack"][data-i="hold"]');
-    A(await up.evaluate(e=>e===document.activeElement)&&await fight.count()===1&&await p.evaluate(()=>!s.cb),
+    A(await hasFocus(up)&&await fight.count()===1&&await p.evaluate(()=>!s.cb),
       'фокус на виході та добровільний вступ у бій · '+width);
     await p.keyboard.press('Enter');
-    A(await down.evaluate(e=>e===document.activeElement),'фокус на люку після повернення на палубу · '+width);
+    A(await hasFocus(down),'фокус на люку після повернення на палубу · '+width);
     await p.keyboard.press('Enter');
     await p.reload();await hold.waitFor();
     A(await fight.count()===1,'reload трюму не запускає бій · '+width);
@@ -2167,7 +2170,7 @@ async function coast(page) {
     await ring('ring3').click();await ring('ring3').click();
     const tryLock=ring('navTry'),goNav=lockScope.locator('[data-a="zoneEnter"][data-i="navigator"]');
     await tryLock.focus();await p.keyboard.press('Enter');
-    A(await goNav.evaluate(e=>e===document.activeElement)&&!await rings.count(),'відкрита засувка переводить фокус на вхід · '+width);
+    A(await hasFocus(goNav)&&!await rings.count(),'відкрита засувка переводить фокус на вхід · '+width);
     // Фонове перемальовування між кроками переводить фокус зі входу на «назад» (чинна поведінка після входу), тож фокусуємо знову.
     await goNav.focus();await p.keyboard.press('Enter');
     const nav=p.locator('[data-scn="zone-navigator"]');
