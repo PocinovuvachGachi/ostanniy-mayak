@@ -92,7 +92,7 @@ const terrVisible=id=>TERR[id].open();
 const terrHere=sc=>sc?s.tab==='shore'&&!s.at&&localCurrent()===sc:atShore();
 function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T||![1,2,3].includes(z)||s.cb||s.raid||terrWhy(id,z)||!localCanAct()||!terrHere(T.sc))return;
   const o=terrS(id),L=terrLay(id,z,true);
-  popB='';terrLookSel='';terrPrepSel='';s.h.hp=Math.max(s.h.hp,1);startFight('t_'+id+z,'T:'+id+':'+z,L);const c=s.cb;if(!c)return;if(L)terrLayStarted(id,L);c.defer=1;c.title=`${T.n}: ${T.z[z-1]}`;
+  popB='';terrLookSel='';terrPrepSel='';terrScoutSel='';s.h.hp=Math.max(s.h.hp,1);startFight('t_'+id+z,'T:'+id+':'+z,L);const c=s.cb;if(!c)return;if(L)terrLayStarted(id,L);c.defer=1;c.title=`${T.n}: ${T.z[z-1]}`;
   // Еліта: лише після Горпини; II — кожна третя перемога там, III — завжди.
   const ep=z===3?TERR_ELITE[id]:z===2&&o.w2%3===2?TERR_ELITE2[id]:null;
   if(ep&&s.f.horpyna){const u=c.u.filter(v=>v.ai)[ep[0]];if(u&&!(ep[1]==='vet'&&/crab/.test(u.t))){u.trait=ep[1];foeInit(u,c.win);if(ep[1]==='hard')u.hp=u.max;cbLog(`Серед них — ${foeName(u).toLowerCase()}.`)}}
@@ -156,7 +156,7 @@ function terrPopHTML(pid){const head=(n)=>`<div class="bpop" role="dialog" aria-
     const cnt=z<3?`<span class="m"> · перемог тут: ${o['w'+z]}</span>`:'';
     const st=z===3&&o.done?'<span class="st">Завершено</span>':'';
     return`<div class="terr-row"><b>${z===3?'III':z===2?'II':'I'}. ${nm}</b>${cnt} ${st}<br><span class="m">${z===3?(hidden3?'Щось ховається в самій глибині.':o.done?'Тут уже порожньо. Нагороду отримано.':T.z3d+' Одноразова сутичка, без поспіху: приплив і час тут не важать.'):''}${why&&!(z===3&&o.done)?' '+why:''}</span>
-      ${z===3&&o.done?'':`<div class="act">${btn('Оглянути','terrLook',id+':'+z,{ok:()=>terrCanLook(id,z),pressed:terrLookSel===id+':'+z,cls:'toggle'})}${btn('До бою','terrGo',id+':'+z,{ok:()=>!terrWhy(id,z)&&!s.cb})}</div>`}${terrLookSel===id+':'+z&&terrCanLook(id,z)?terrLookHTML(id,z):''}</div>`};
+      ${z===3&&o.done?'':`<div class="act">${btn('Оглянути','terrLook',id+':'+z,{ok:()=>terrCanLook(id,z),pressed:terrLookSel===id+':'+z,cls:'toggle'})}${terrCanScout(id,z)?btn('Розвідати підхід','terrScout',id+':'+z,{exp:terrScoutSel===id+':'+z,cls:'toggle'}):''}${btn('До бою','terrGo',id+':'+z,{ok:()=>!terrWhy(id,z)&&!s.cb})}</div>`}${terrLookSel===id+':'+z&&terrCanLook(id,z)?terrLookHTML(id,z):''}${terrScoutHTML(id,z)}</div>`};
   return head(T.n)+`<p class="m">${T.d}</p>${terrPrepHTML(id)}${row(1)}${row(2)}${row(3)}<p class="m">Території не обов’язкові. Популяція перших двох зон відновлюється з часом; поразка чи відступ не зараховуються.</p></div>`}
 // Доступний список дій (клавіатура, читач екрана): ті самі картки, що й точки на сцені.
 function terrList(sc){let h='';for(const id in TERR)if(TERR[id].sc===sc&&terrVisible(id))h+=`<div class="act">${btn(TERR[id].n,'bpop','tz:'+id)}</div>`;

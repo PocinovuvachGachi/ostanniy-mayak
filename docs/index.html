@@ -8359,7 +8359,7 @@ const terrVisible=id=>TERR[id].open();
 const terrHere=sc=>sc?s.tab==='shore'&&!s.at&&localCurrent()===sc:atShore();
 function terrGo(arg){const[id,zs]=String(arg).split(':'),z=+zs,T=TERR[id];if(!T||![1,2,3].includes(z)||s.cb||s.raid||terrWhy(id,z)||!localCanAct()||!terrHere(T.sc))return;
   const o=terrS(id),L=terrLay(id,z,true);
-  popB='';terrLookSel='';terrPrepSel='';s.h.hp=Math.max(s.h.hp,1);startFight('t_'+id+z,'T:'+id+':'+z,L);const c=s.cb;if(!c)return;if(L)terrLayStarted(id,L);c.defer=1;c.title=`${T.n}: ${T.z[z-1]}`;
+  popB='';terrLookSel='';terrPrepSel='';terrScoutSel='';s.h.hp=Math.max(s.h.hp,1);startFight('t_'+id+z,'T:'+id+':'+z,L);const c=s.cb;if(!c)return;if(L)terrLayStarted(id,L);c.defer=1;c.title=`${T.n}: ${T.z[z-1]}`;
   // Еліта: лише після Горпини; II — кожна третя перемога там, III — завжди.
   const ep=z===3?TERR_ELITE[id]:z===2&&o.w2%3===2?TERR_ELITE2[id]:null;
   if(ep&&s.f.horpyna){const u=c.u.filter(v=>v.ai)[ep[0]];if(u&&!(ep[1]==='vet'&&/crab/.test(u.t))){u.trait=ep[1];foeInit(u,c.win);if(ep[1]==='hard')u.hp=u.max;cbLog(`Серед них — ${foeName(u).toLowerCase()}.`)}}
@@ -8423,7 +8423,7 @@ function terrPopHTML(pid){const head=(n)=>`<div class="bpop" role="dialog" aria-
     const cnt=z<3?`<span class="m"> · перемог тут: ${o['w'+z]}</span>`:'';
     const st=z===3&&o.done?'<span class="st">Завершено</span>':'';
     return`<div class="terr-row"><b>${z===3?'III':z===2?'II':'I'}. ${nm}</b>${cnt} ${st}<br><span class="m">${z===3?(hidden3?'Щось ховається в самій глибині.':o.done?'Тут уже порожньо. Нагороду отримано.':T.z3d+' Одноразова сутичка, без поспіху: приплив і час тут не важать.'):''}${why&&!(z===3&&o.done)?' '+why:''}</span>
-      ${z===3&&o.done?'':`<div class="act">${btn('Оглянути','terrLook',id+':'+z,{ok:()=>terrCanLook(id,z),pressed:terrLookSel===id+':'+z,cls:'toggle'})}${btn('До бою','terrGo',id+':'+z,{ok:()=>!terrWhy(id,z)&&!s.cb})}</div>`}${terrLookSel===id+':'+z&&terrCanLook(id,z)?terrLookHTML(id,z):''}</div>`};
+      ${z===3&&o.done?'':`<div class="act">${btn('Оглянути','terrLook',id+':'+z,{ok:()=>terrCanLook(id,z),pressed:terrLookSel===id+':'+z,cls:'toggle'})}${terrCanScout(id,z)?btn('Розвідати підхід','terrScout',id+':'+z,{exp:terrScoutSel===id+':'+z,cls:'toggle'}):''}${btn('До бою','terrGo',id+':'+z,{ok:()=>!terrWhy(id,z)&&!s.cb})}</div>`}${terrLookSel===id+':'+z&&terrCanLook(id,z)?terrLookHTML(id,z):''}${terrScoutHTML(id,z)}</div>`};
   return head(T.n)+`<p class="m">${T.d}</p>${terrPrepHTML(id)}${row(1)}${row(2)}${row(3)}<p class="m">Території не обов’язкові. Популяція перших двох зон відновлюється з часом; поразка чи відступ не зараховуються.</p></div>`}
 // Доступний список дій (клавіатура, читач екрана): ті самі картки, що й точки на сцені.
 function terrList(sc){let h='';for(const id in TERR)if(TERR[id].sc===sc&&terrVisible(id))h+=`<div class="act">${btn(TERR[id].n,'bpop','tz:'+id)}</div>`;
@@ -8498,6 +8498,36 @@ function terrLookHTML(id,z){const L=terrLay(id,z,false);if(!L)return'';
   const V=arenaLookView(L),h=V.map.length,w=V.map[0].length,k='alk:'+JSON.stringify(V);
   const wide=w>=13?'Простора ділянка':'Невелика ділянка';
   return`<figure class="terr-look"><img src="${pxURL(k,()=>arenaLookBuf(V))}" alt="Схема місцевості біля входу" style="aspect-ratio:${w}/${h};max-width:${w*18}px"><figcaption class="m">${wide}. ${arenaLookText(V)}</figcaption></figure>`}
+
+
+// P4.8.8: один висновок про ближній підхід. Читаємо лише смугу біля входу, не бойові дані.
+let terrScoutSel='';
+const TERR_SCOUT_DEPTH=4;
+const terrCanScout=(id,z)=>own(TERR,id)&&(z===1||z===2)&&terrS(id).w1>0&&terrCanLook(id,z);
+function terrScout(arg){const[id,zs]=String(arg).split(':'),z=+zs,k=id+':'+z;
+  if(popB!=='tz:'+id||!terrCanScout(id,z))return;
+  if(terrScoutSel===k){terrScoutSel='';dirty=1;return}
+  if(terrLay(id,z,true)){terrScoutSel=k;dirty=1}}
+function arenaScoutHint(L){const e=L.meta.entry;if(!e)return 'unclear';
+  const [hx,hy]=L.h,dx=hx-e.x,dy=hy-e.y,N=TERR_SCOUT_DEPTH;
+  if(Math.abs(dx)+Math.abs(dy)!==1)return 'unclear';
+  // d — кроки вглиб від входу, a — поперек. За межами смуги мапу не читаємо.
+  const t=(d,a)=>L.map[e.y+d*dy+a*dx]?.[e.x+d*dx-a*dy];
+  function route(wet){const todo=[[1,0]],seen=new Set(['1:0']);
+    for(let i=0;i<todo.length;i++){const[d,a]=todo[i];if(d===N)return true;
+      for(const [dd,aa] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=d+dd,v=a+aa,k=u+':'+v;
+        if(u<1||u>N||Math.abs(v)>ARENA_LOOK_R||seen.has(k))continue;
+        const tile=t(u,v);if(tile!=='.'&&!(wet&&(tile==='~'||tile==='v')))continue;
+        seen.add(k);todo.push([u,v])}}
+    return false}
+  return route(false)?'dry':route(true)?'wet':'unclear'}
+const TERR_SCOUT_TEXT={
+  dry:'За входом простягається суха смуга. Далі місцевість не розгледіти.',
+  wet:'На ближньому підході видно прохід через мокру ділянку, а суцільної сухої смуги не видно.',
+  unclear:'Одразу за входом не вдалося розгледіти чіткого підходу.'
+};
+function terrScoutHTML(id,z){if(terrScoutSel!==id+':'+z||!terrCanScout(id,z))return'';
+  const L=terrLay(id,z,false);return L?`<p class="terr-scout m">${TERR_SCOUT_TEXT[arenaScoutHint(L)]}</p>`:''}
 /* ============ КОЛЕКЦІЯ ХРАНИТЕЛЯ ============
    Дивини (OD) — речі з історією; тепер їх видно на полиці в нижній залі маяка, і вони складаються в набори.
    Набір дає трохи сили героєві (частина «необов'язкових» 40 % прогресії). Без «N з M»: на полиці видно лише знайдене
@@ -13472,7 +13502,7 @@ function act0(a,i){
   if(a==='dlgok'){const d=(s.dlg||[]).shift();readOddDocument(d?.odd);if(d?.winchTalk)confirmWinchTalk();dirty=1;return}
   if(a==='bellOpen'){s.bellHold=0;dirty=1;return}
   if(a==='bellDefer'){s.bellHold=1;dirty=1;return}
-  if(a==='bpop'){if(i===ZINOVII_CARD&&popB!==i&&(!zinoviiCardContext()||!localCanAct()))return;if(nhCardId(i)&&popB!==i&&(!nhCardContext()||!localCanAct()))return;popB=popB===i?'':(i||'');terrPrepSel='';if(popB==='cl:shelf')shelfSelected='';dirty=1;return}
+  if(a==='bpop'){if(i===ZINOVII_CARD&&popB!==i&&(!zinoviiCardContext()||!localCanAct()))return;if(nhCardId(i)&&popB!==i&&(!nhCardContext()||!localCanAct()))return;popB=popB===i?'':(i||'');terrPrepSel='';terrScoutSel='';if(popB==='cl:shelf')shelfSelected='';dirty=1;return}
   if(a==='hsgo'||a==='hsbd'){hlT=(a==='hsbd'?'bd-':'sec-')+i;dirty=1;return}
   if(a==='novgo'){(s.dlg||[]).shift();if(!s.cb&&s.tabs.hero){s.localZone='';s.tab='hero';s.ht=i}dirty=1;return}
   if(a==='dlggo'){(s.dlg||[]).shift();if(!s.cb&&s.tabs[i]){s.localZone='';s.tab=i}dirty=1;return}
@@ -13605,6 +13635,7 @@ function act0(a,i){
   case 'drill':drillStart(i);break;
   case 'terrGo':terrGo(i);break;
   case 'terrLook':terrLook(i);break;
+  case 'terrScout':terrScout(i);break;
   case 'terrPrep':terrPrep(i);break;
   case 'terrBelt':terrPrepBelt(i);break;
   case 'oneGo':oneGo(i);break;

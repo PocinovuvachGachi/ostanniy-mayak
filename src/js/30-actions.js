@@ -20,7 +20,7 @@ function act0(a,i){
   if(a==='dlgok'){const d=(s.dlg||[]).shift();readOddDocument(d?.odd);if(d?.winchTalk)confirmWinchTalk();dirty=1;return}
   if(a==='bellOpen'){s.bellHold=0;dirty=1;return}
   if(a==='bellDefer'){s.bellHold=1;dirty=1;return}
-  if(a==='bpop'){if(i===ZINOVII_CARD&&popB!==i&&(!zinoviiCardContext()||!localCanAct()))return;if(nhCardId(i)&&popB!==i&&(!nhCardContext()||!localCanAct()))return;popB=popB===i?'':(i||'');terrPrepSel='';if(popB==='cl:shelf')shelfSelected='';dirty=1;return}
+  if(a==='bpop'){if(i===ZINOVII_CARD&&popB!==i&&(!zinoviiCardContext()||!localCanAct()))return;if(nhCardId(i)&&popB!==i&&(!nhCardContext()||!localCanAct()))return;popB=popB===i?'':(i||'');terrPrepSel='';terrScoutSel='';if(popB==='cl:shelf')shelfSelected='';dirty=1;return}
   if(a==='hsgo'||a==='hsbd'){hlT=(a==='hsbd'?'bd-':'sec-')+i;dirty=1;return}
   if(a==='novgo'){(s.dlg||[]).shift();if(!s.cb&&s.tabs.hero){s.localZone='';s.tab='hero';s.ht=i}dirty=1;return}
   if(a==='dlggo'){(s.dlg||[]).shift();if(!s.cb&&s.tabs[i]){s.localZone='';s.tab=i}dirty=1;return}
@@ -153,6 +153,7 @@ function act0(a,i){
   case 'drill':drillStart(i);break;
   case 'terrGo':terrGo(i);break;
   case 'terrLook':terrLook(i);break;
+  case 'terrScout':terrScout(i);break;
   case 'terrPrep':terrPrep(i);break;
   case 'terrBelt':terrPrepBelt(i);break;
   case 'oneGo':oneGo(i);break;

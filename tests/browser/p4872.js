@@ -683,6 +683,15 @@ module.exports=async function arenas(page,assert){
       for(let y=0;y<L.map.length;y++)for(let x=0;x<L.map[0].length;x++){if(Math.max(Math.abs(x-E.x),Math.abs(y-E.y))<=ARENA_LOOK_R)continue;cells++;
         for(let j=1;j<C-1;j++)for(let i=1;i<C-1;i++){const k=((y*C+j)*cv.width+x*C+i)*4;if(!ok.has([d[k],d[k+1],d[k+2]].join()))bad++}}res([cells,bad])}),L);
     assert(far[0]>0&&far[1]===0,'далека частина — невідома ('+far+') '+tag);
+    const scout=p.locator('[data-a="terrScout"][data-i="pools:2"]'),scoutNote=p.locator('.terr-scout');
+    let scoutText='';
+    if(width===390){
+      await press(scout);
+      scoutText=await scoutNote.textContent();
+      assert(await scout.getAttribute('aria-expanded')==='true'&&!!scoutText&&await p.evaluate(L0=>JSON.stringify(terrS('pools').lay[2])===L0,L0),'390: розвідка дотиком не змінює арену');
+      assert(await p.locator('[data-a="terrScout"][data-i="pools:3"]').count()===0,'390: III без розвідки');
+      await fits('розвідка');
+    }
     // Повторний огляд, закриття картки, reload — та сама арена.
     await press(look);await press(look);
     await p.evaluate(()=>{popB='';render()});await press(p.locator('#stage [data-k="tz:pools"]'));
@@ -692,6 +701,7 @@ module.exports=async function arenas(page,assert){
     await p.evaluate(()=>{s.dlg=[];s.tab='shore';popB='tz:pools';render()});
     await press(look);
     assert(await caption.textContent()===summary,'reload і повторний огляд: той самий підпис '+tag);
+    if(width===390){await press(scout);assert(await scoutNote.textContent()===scoutText,'390: розвідка після reload незмінна')}
     await press(go);
     if(width===390)assert(await p.evaluate(()=>s.cb?.beltN?.bandage===5&&s.inv.bandage===9),'390: після reload бій стартує з підготовленим поясом');
     const st=await p.evaluate(()=>({map:s.cb&&s.cb.map,h:s.cb&&[s.cb.hx,s.cb.hy],pos:s.cb&&s.cb.u.filter(u=>u.ai).map(u=>[u.x,u.y]),gen:s.cb&&s.cb.gen,cells:document.querySelectorAll('#arena-view button').length}));
