@@ -19,6 +19,26 @@ const shortVisits=s.r.wood;
 s=JSON.parse(blank);for(let i=0;i<180;i++)produce(10);
 A(near(halfHour[0],108)&&near(shortVisits,halfHour[0])&&shortVisits<s.r.wood,'один довгий захід і шість коротких дають однаково; активне виробництво швидше');
 
+// Повернення зі збереження не змінює усталені правила тренування й читання.
+state();s.tabs.hero=1;s.rs.tactics=1;s.r.wood=21;s.r.scrap=10;act('bld','dummy');
+A(s.b.dummy===1,'манекен збудовано звичайною дією');
+save();const trainingStart=raw;
+function lapse(sec){const z=JSON.parse(raw);z.ts-=sec*1000;raw=JSON.stringify(z);load()}
+function heroXP(){return [s.h.lvl,s.h.xp,s.h.pts]}
+lapse(7200);const longPractice=heroXP();
+A(longPractice[0]===4&&longPractice[2]===3,'дві години на манекені дають ті самі три рівні, що у попередній версії');
+load();A(JSON.stringify(heroXP())===JSON.stringify(longPractice),'reload не повторює тренування');
+raw=trainingStart;lapse(10800);A(JSON.stringify(heroXP())===JSON.stringify(longPractice),'старий двогодинний ліміт діє лише для тренування, не для виробництва');
+raw=trainingStart;for(let i=0;i<8;i++)lapse(900);
+A(s.h.lvl===longPractice[0]&&near(s.h.xp,longPractice[1])&&s.h.pts===longPractice[2],'короткі перерви не дають бонусу до тренування за ті ж дві години');
+
+state();s.r.lore=50;s.rs.currents=1;s.floors.study=1;act('rs','order');
+A(s.rd==='order','читання починається звичайною дією');
+save();__adv(600000);load();
+A(s.rd==='order'&&near(s.rdp.order,240),'за 10 хвилин відсутності читання додає 4 хвилини, без другого множника 40%');
+const readProgress=s.rdp.order;load();A(s.rdp.order===readProgress,'reload не повторює читання');
+__adv(610000);load();A(s.rs.order&&s.rd==='','довше дослідження завершується після достатнього часу');
+
 state();s.pop=2;s.r.prov=21;
 save();{const z=JSON.parse(raw);z.ts-=7200000;raw=JSON.stringify(z)}
 load();A(s.r.prov===21,'за відсутності мешканці не списують запас припасів');
