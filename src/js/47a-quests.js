@@ -1,9 +1,9 @@
-/* Журнал квестів (P4.6, #170). Декларативний реєстр поверх чинних умов (GO, SQ, CH, прапорці).
+/* Журнал завдань (P4.6, #170). Декларативний реєстр поверх чинних умов (GO, SQ, CH, прапорці).
    Умови прогресу не дублюються: кожна ціль читає наявний стан гри. Журнал нічого не видає й не запускає.
    Стан гравця — лише s.qj: факти «вже бачив/завершено» (щоб історія не зникала), закріплення й налаштування UI. */
 const QCATS=[['main','Головні'],['side','Другорядні'],['task','Доручення'],['personal','Особисті']];
 // Вигляд типів: піктограма, назва в однині для картки й назва групи; колір — у стилях (.qc-<тип>), завжди разом із текстом.
-const QTYPE={main:{ico:'q_main',one:'Головний квест'},side:{ico:'q_side',one:'Другорядний квест'},task:{ico:'q_task',one:'Доручення'},
+const QTYPE={main:{ico:'q_main',one:'Головне завдання'},side:{ico:'q_side',one:'Другорядне завдання'},task:{ico:'q_task',one:'Доручення'},
   personal:{ico:'q_personal',one:'Особиста історія'}};
 // Фільтри списку: «Усі» (групами за типом), кожен тип, «Завершені» (архів). Збережений вибір — s.qj.cat.
 const QVIEWS=['all',...QCATS.map(c=>c[0]),'done'];
@@ -207,7 +207,7 @@ function questTick(){
   for(const [k,q,x] of Object.values(best)){
     const nm=q.t();
     // Нагороди журнал не видає: їх показує сама дія, що завершила справу.
-    if(k==='end')say(`<b>Квест завершено: ${nm}.</b>`,'quest');
+    if(k==='end')say(`<b>Завдання виконано: ${nm}.</b>`,'quest');
     else if(k==='part')say(typeof x.t==='function'?`<b>${nm}:</b> розділ «${x.t()}» завершено.`:`<b>${nm}:</b> розділ завершено.`,'quest');
     else if(k==='line')say(`Новий запис у журналі: ${nm}.`,'quest');
     else if(k==='goal')say(did[q.id]?`${nm}: виконано. Далі — ${low(qText(x))}`:`${nm}: ${qText(x)}`,'info');
@@ -237,11 +237,11 @@ function questSync(){
 function questPin(id){
   const j=qjs(),q=QBY[id];if(!q||qState(q)!=='active')return;
   if(j.pin.includes(id))return;
-  if(j.pin.length>=QPIN_MAX){say(`Можна стежити щонайбільше за ${QPIN_MAX} квестами. Спершу відкріпи один.`,'info');return}
+  if(j.pin.length>=QPIN_MAX){say(`Можна стежити щонайбільше за ${QPIN_MAX} завданнями. Спершу відкріпи один.`,'info');return}
   j.pin.push(id);delete j.unpinned[id];dirty=1;save();
 }
 function questUnpin(id){const j=qjs();if(!j.pin.includes(id))return;j.pin=j.pin.filter(x=>x!==id);j.unpinned[id]=1;dirty=1;save()}
-// Вибраний у журналі квест — лише стан інтерфейсу в пам'яті (не в сейві); завантаження й нова гра його скидають.
+// Вибране в журналі завдання — лише стан інтерфейсу в пам'яті (не в сейві); завантаження й нова гра його скидають.
 const QJ={sel:''};
 function questOpen(id){
   const q=QBY[id];if(!q||!qLineVis(q)||!s.tabs.journal||s.cb)return;
@@ -290,16 +290,16 @@ function qPinHTML(q,st){
   if(j.pin.includes(q.id))return btn('Не стежити','qUnpin',q.id,{cls:'toggle'});
   if(st!=='active')return '';
   return j.pin.length<QPIN_MAX?btn('Стежити','qPin',q.id,{cls:'toggle'}):
-    `<span class="m">Уже стежиш за ${QPIN_MAX} квестами — щоб стежити за цим, спершу відкріпи один.</span>`;
+    `<span class="m">Уже стежиш за ${QPIN_MAX} завданнями — щоб стежити за цим, спершу відкріпи один.</span>`;
 }
 function qStatHTML(q,st){
   return `<span class="qst st-${st}">${QST_LAB[st]}</span>${qjs().pin.includes(q.id)?'<span class="qst st-pin">стежиш</span>':''}`;
 }
-// Велика картка квесту: назва й тип, статус, чинний опис (якщо є), відомі етапи й цілі з виконаними, підказки, відстеження.
+// Велика картка завдання: назва й тип, статус, чинний опис (якщо є), відомі етапи й цілі з виконаними, підказки, відстеження.
 function questDetailHTML(q){
   const st=qState(q);if(!st)return '';
   return `<article class="qdet-a qc-${q.cat}" id="q-${q.id}" aria-labelledby="q-det-h">
-    <div class="act qback">${btn('До квестів','qBack','',{cls:'toggle'})}</div>
+    <div class="act qback">${btn('До завдань','qBack','',{cls:'toggle'})}</div>
     <div class="qtype">${qIco(q.cat,24)}<span>${QTYPE[q.cat].one}</span></div>
     <h3 id="q-det-h" tabindex="-1">${q.t()}</h3>
     <div class="qstat">${qStatHTML(q,st)}</div>
@@ -324,14 +324,14 @@ function questsHTML(){
   const cur=views.some(v=>v[0]===j.cat)?j.cat:views[0]?.[0]||'all';
   const list=cur==='done'?done:cur==='all'?open:open.filter(q=>q.cat===cur);
   const sq=QBY[QJ.sel]&&qLineVis(QBY[QJ.sel])?QBY[QJ.sel]:null,shown=sq||list[0]||null;
-  const fil=`<div class="qfil" role="group" aria-label="Квести за типом">${views.map(([v,n,c])=>`<button type="button" class="qfb${v in QTYPE?' qc-'+v:''}${v===cur?' on':''}" data-a="qCat" data-i="${v}" aria-pressed="${v===cur}"${v in QTYPE?` aria-label="${n}: ${c}" title="${n}"`:''}>${v in QTYPE?qIco(v):''}<span class="${v in QTYPE?'qfn':''}">${n}</span> <b>${c}</b></button>`).join('')}</div>`;
+  const fil=`<div class="qfil" role="group" aria-label="Завдання за типом">${views.map(([v,n,c])=>`<button type="button" class="qfb${v in QTYPE?' qc-'+v:''}${v===cur?' on':''}" data-a="qCat" data-i="${v}" aria-pressed="${v===cur}"${v in QTYPE?` aria-label="${n}: ${c}" title="${n}"`:''}>${v in QTYPE?qIco(v):''}<span class="${v in QTYPE?'qfn':''}">${n}</span> <b>${c}</b></button>`).join('')}</div>`;
   const rows=L=>`<ul class="qrows">${L.map(q=>qRowHTML(q,shown===q)).join('')}</ul>`;
   let lh='';
   if(!list.length)lh='<p class="m">Поки що жодного запису.</p>';
   else if(cur==='all'||cur==='done')for(const [c,n] of QCATS){const L=list.filter(q=>q.cat===c);if(L.length)lh+=`<h4 class="qgh qc-${c}">${qIco(c)}<span>${n}</span></h4>${rows(L)}`}
   else lh=rows(list);
-  lh+=`<p class="m">Стежити можна щонайбільше за ${QPIN_MAX} квестами: зараз ${j.pin.length}.</p>`;
-  return `<div class="qj${sq?' has-sel':''}">${fil}<div class="qmd"><div class="qlist" aria-label="Список квестів">${lh}</div>
+  lh+=`<p class="m">Стежити можна щонайбільше за ${QPIN_MAX} завданнями: зараз ${j.pin.length}.</p>`;
+  return `<div class="qj${sq?' has-sel':''}">${fil}<div class="qmd"><div class="qlist" aria-label="Список завдань">${lh}</div>
     <div class="qdet">${shown?questDetailHTML(shown):''}</div></div></div>`;
 }
 // Панель відстеження: лише поточні відомі цілі закріплених ліній (обов'язкові першими). Прихована в бою, мінігрі й до журналу.
@@ -342,7 +342,7 @@ function questPanelHTML(){
   if(!L.length)return '';
   const items=L.map(q=>{const st=qState(q),all=st==='active'?qCurrent(q):[],cur=all.slice(0,QPANEL_GOALS),more=all.length-cur.length;
     return `<li>${btn(q.t(),'qOpen',q.id,{cls:'qname'})}${st==='wait'?'<span class="m">очікує продовження</span>':cur.map(o=>{const h=qHint(o);return `<span class="m${o.need==='req'?' req':''}">${qText(o)}${h?` <i>${h}</i>`:''}</span>`}).join('')}${more>0?btn(`ще ${more} — у журналі`,'qOpen',q.id,{cls:'qmore'}):''}</li>`}).join('');
-  return `<aside class="qtrack${j.panel?' shut':''}" aria-label="Відстежувані квести">${btn(`Квести · ${L.length}`,'qPanel','',{cls:'qhead',exp:!j.panel})}${j.panel?'':`<ul>${items}</ul>`}</aside>`;
+  return `<aside class="qtrack${j.panel?' shut':''}" aria-label="Відстежувані завдання">${btn(`Завдання · ${L.length}`,'qPanel','',{cls:'qhead',exp:!j.panel})}${j.panel?'':`<ul>${items}</ul>`}</aside>`;
 }
 // Природні індикатори на чинних кнопках, гарячих точках сцени, NPC і локаціях мапи.
 // Пріоритет із того самого реєстру: 'req' (потрібне для проходження) — чіткіше, 'opt' — тихіше.
@@ -374,6 +374,6 @@ function questMarks(...roots){
       for(const el of root.querySelectorAll(`[data-a="${a}"]${i==='*'?'':`[data-i="${CSS.escape?CSS.escape(i):i}"]`}`)){
         if(el.disabled||el.dataset.q==='req')continue;
         el.dataset.q=lv;
-        if(!el.querySelector(':scope > .qsr'))el.insertAdjacentHTML('beforeend',`<span class="qsr sr">${lv==='req'?' — мета квесту':' — стосується квесту'}</span>`)}}}
+        if(!el.querySelector(':scope > .qsr'))el.insertAdjacentHTML('beforeend',`<span class="qsr sr">${lv==='req'?' — мета завдання':' — стосується завдання'}</span>`)}}}
 }
 function questKeys(){return QUESTS.filter(qLineVis).map(q=>'q:'+q.id+':'+qState(q)+':'+qObjs(q).filter(o=>qObjVis(o)).length+':'+qObjs(q).filter(o=>qObjVis(o)&&qObjDone(o)).length)}

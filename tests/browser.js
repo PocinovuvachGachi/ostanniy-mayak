@@ -1128,11 +1128,11 @@ async function exploration(page) {
       await key(p.locator('#main [data-a="qSel"][data-i="main.light"]').or(p.locator('#main [data-a="qSel"][data-i="main.ember"]')).first());
       const det=p.locator('#main .qdet-a');
       A(await foc()==='q-det-h'&&await det.isVisible(),'Enter відкриває картку, фокус на назві'+tag);
-      A(await p.evaluate(()=>{const q=QBY[QJ.sel],d=document.querySelector('#main .qdet-a');return d.querySelector('.qtype').innerText.includes('Головний')&&d.querySelector('.qd').innerText===q.d()&&!!d.querySelector('.qh')&&d.querySelectorAll('.goals li').length>0}),'картка: тип, чинний опис, етапи й цілі'+tag);
+      A(await p.evaluate(()=>{const q=QBY[QJ.sel],d=document.querySelector('#main .qdet-a');return d.querySelector('.qtype').innerText.includes('Головне завдання')&&d.querySelector('.qd').innerText===q.d()&&!!d.querySelector('.qh')&&d.querySelectorAll('.goals li').length>0}),'картка: тип, чинний опис, етапи й цілі'+tag);
       A(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#main .qdet-a .qd')).fontSize)>=15),'опис у картці великим шрифтом'+tag);
       if(mobile){A(!await p.locator('#main .qlist').isVisible(),'на телефоні картка на всю ширину'+tag);
         await key(p.locator('#main [data-a="qBack"]'));
-        A(/^qr-main\./.test(await foc())&&await p.locator('#main .qlist').isVisible(),'«До квестів»: список і фокус на рядку'+tag)}
+        A(/^qr-main\./.test(await foc())&&await p.locator('#main .qlist').isVisible(),'«До завдань»: список і фокус на рядку'+tag)}
       // Квест без опису: картка не вигадує тексту.
       await hit(p.locator('#main [data-a="qSel"][data-i="task.crate"]'));
       A(!await p.locator('#main .qdet-a .qd').count()&&(await det.innerText()).includes('Доручення'),'доручення без опису — без вигаданого тексту'+tag);
@@ -1704,19 +1704,19 @@ async function exploration(page) {
     const panel=p.locator('#qtrack .qtrack');
     A(await panel.count()===1&&(await panel.innerText()).includes('Жарина й берег')&&(await panel.innerText()).includes('вогнище'),'новий гравець: панель із початковою лінією · '+width);
     const hearth=p.locator('#main [data-a="bld"][data-i="hearth"]');
-    A(await hearth.getAttribute('data-q')==='req'&&(await hearth.innerText()).includes('мета квесту')===false&&await hearth.locator('.sr').count()===1,'обов’язкова ціль — тиха позначка з текстом для читача екрана · '+width);
+    A(await hearth.getAttribute('data-q')==='req'&&(await hearth.innerText()).includes('мета завдання')===false&&await hearth.locator('.sr').count()===1,'обов’язкова ціль — тиха позначка з текстом для читача екрана · '+width);
     if(width===1280){const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#main').boundingBox()]);A(a&&b&&a.x>=b.x+b.width,'на ПК панель збоку, не перекриває основну колонку')}
     else{const [a,b]=await Promise.all([panel.boundingBox(),p.locator('#tabs').boundingBox()]);A(a&&b&&a.y>=b.y+b.height-1,'на телефоні блок під вкладками')}
     await panel.locator('[data-a="qOpen"]').click();
     A(await p.evaluate(()=>s.tab==='journal'&&s.jt==='goals'&&QJ.sel==='main.ember'&&document.activeElement?.id==='q-det-h')&&await p.locator('#q-main\\.ember').isVisible(),'назва веде одразу до картки квесту, фокус на заголовку · '+width);
     if(width<900){A(!await p.locator('#main .qlist').isVisible(),'на телефоні картка — окрема сторінка · '+width);
-      await p.locator('#main [data-a="qBack"]').click();A(await p.evaluate(()=>document.activeElement?.id==='qr-main.ember')&&await p.locator('#main .qlist').isVisible(),'«До квестів» повертає до списку й рядка · '+width)}
+      await p.locator('#main [data-a="qBack"]').click();A(await p.evaluate(()=>document.activeElement?.id==='qr-main.ember')&&await p.locator('#main .qlist').isVisible(),'«До завдань» повертає до списку й рядка · '+width)}
     else A(await p.locator('#main .qlist').isVisible(),'на ПК список і картка поруч · '+width);
-    A((await p.locator('#main').innerText()).includes('Квести')&&!(await p.locator('#main').innerText()).includes('Остап'),'вкладка «Квести» без майбутнього · '+width);
+    A((await p.locator('#main').innerText()).includes('Завдання')&&!(await p.locator('#main').innerText()).includes('Остап'),'вкладка «Завдання» без майбутнього · '+width);
     await panel.locator('[data-a="qPanel"]').click();
-    A((await panel.innerText()).trim()==='Квести · 1','згорнута панель — лише кількість · '+width);
+    A((await panel.innerText()).trim()==='Завдання · 1','згорнута панель — лише кількість · '+width);
     await p.reload();await p.waitForTimeout(500);
-    A((await p.locator('#qtrack .qtrack').innerText()).trim()==='Квести · 1'&&await p.evaluate(()=>s.jt==='goals'),'reload зберігає згортання · '+width);
+    A((await p.locator('#qtrack .qtrack').innerText()).trim()==='Завдання · 1'&&await p.evaluate(()=>s.jt==='goals'),'reload зберігає згортання · '+width);
     await p.locator('#qtrack [data-a="qPanel"]').click();
     await p.evaluate(()=>{s.b.hearth=1;s.f.rodPlan=1;Object.assign(s.met,{yarema:1});questTick();render()});
     await p.locator('#main [data-a="qCat"][data-i="task"]').click();
