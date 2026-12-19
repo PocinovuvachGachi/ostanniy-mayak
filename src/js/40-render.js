@@ -538,14 +538,15 @@ function combatParts(){
     else if(t==='r'){ch='×';lab='Проламаний настил'}
     else if(t==='v'){ch='≋';lab='Водорості'}
     else if(t==='E'){ch='<';cls='ex';lab='Вихід'}
+    if(t==='m'&&(me||u))lab+=' · Згустки Мли';
     if(t==='f')cls+=' fogc';const fire=fireAt(x,y);if(fire){cls+=' firec';lab=(lab?lab+' · ':'')+'Вогонь'}if(me&&c.smoke)cls+=' smk';
-    const warn=arenaCargoWarning(c,x,y)||arenaReactionAt(c,x,y),cargo=warn?.kind==='cargo',oil=warn?.kind==='oilWood',tide=warn?.kind==='tide',fog=warn?.kind==='fogRise',clearing=warn?.kind==='fogClear',gust=warn?.kind==='windRise',windy=warn?.kind==='windOn';
-    const warnLabel=cargo?'Зона падіння вантажу':gust?'Насувається порив':windy?'Сильний вітер':fog?'Насувається туман':tide?'Підступає вода':oil?'Дошка димить':'Настил тріщить';
+    const warn=arenaCargoWarning(c,x,y)||arenaReactionAt(c,x,y),cargo=warn?.kind==='cargo',mla=warn?.kind==='mla',oil=warn?.kind==='oilWood',tide=warn?.kind==='tide',fog=warn?.kind==='fogRise',clearing=warn?.kind==='fogClear',gust=warn?.kind==='windRise',windy=warn?.kind==='windOn';
+    const warnLabel=mla?'Мла осідає':cargo?'Зона падіння вантажу':gust?'Насувається порив':windy?'Сильний вітер':fog?'Насувається туман':tide?'Підступає вода':oil?'Дошка димить':'Настил тріщить';
     const warnWhen=warn?.due>(c.round||0)+1?'наприкінці наступного ходу':'наприкінці цього ходу';
-    const warning=clearing?'<br>Туман розвіється '+warnWhen+'.':warn?'<br><b>'+warnLabel+'.</b> '+(cargo?'Вантаж упаде '+warnWhen+' і завдасть '+ARENA_CARGO_HIT+' шкоди в цій зоні. Відійди або переріж стропи.':gust?'Після цього ходу на один хід: +1 ОД за крок пішки або в польоті.':windy?'До кінця цього ходу: +1 ОД за крок пішки або в польоті.':fog?'Перекриє огляд '+warnWhen+' на два ходи. Крок не дорожчає.':tide?'Заллє '+warnWhen+'. Після цього крок пішки коштує 2 ОД.':oil
+    const warning=clearing?'<br>Туман розвіється '+warnWhen+'.':warn?'<br><b>'+warnLabel+'.</b> '+(mla?'Клітинка вкриється Млою '+warnWhen+'. Крок пішки коштуватиме 2 ОД, огляд лишиться.'+(focusOpen()?' Під час появи той, хто стоїть тут на землі, втратить до '+ARENA_MLA_FOCUS+' фокусу.':''):cargo?'Вантаж упаде '+warnWhen+' і завдасть '+ARENA_CARGO_HIT+' шкоди в цій зоні. Відійди або переріж стропи.':gust?'Після цього ходу на один хід: +1 ОД за крок пішки або в польоті.':windy?'До кінця цього ходу: +1 ОД за крок пішки або в польоті.':fog?'Перекриє огляд '+warnWhen+' на два ходи. Крок не дорожчає.':tide?'Заллє '+warnWhen+'. Після цього крок пішки коштує 2 ОД.':oil
       ?'Може зайнятися '+warnWhen+'. Першу шкоду завдасть наприкінці ходу вже після займання.'
       :'Проламається '+warnWhen+'. Хто лишиться на дошках, втратить '+ARENA_PLANK_HIT+' здоров’я.'):'';
-    if(warn&&!clearing){cls+=cargo?' cargo-warning':gust?' wind-warning':windy?' wind-active':fog?' fog-warning':tide?' tide-warning':oil?' oil-warning':' plank-warning';lab+=(lab?' · ':'')+warnLabel}
+    if(warn&&!clearing){cls+=mla?' mla-warning':cargo?' cargo-warning':gust?' wind-warning':windy?' wind-active':fog?' fog-warning':tide?' tide-warning':oil?' oil-warning':' plank-warning';lab+=(lab?' · ':'')+warnLabel}
     if(c.mode){if(cellOk(c.mode,x,y,rollMap))cls+=' re'}else if(!u&&!me&&!solid(t)&&reachMap[y][x]<=c.ap)cls+=' re';if(!u&&!me&&isTrap(x,y)){spr='trap';if(!usePx)ch='^'}
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
     const inner=(warn&&!clearing?'<span class="plank-mark" aria-hidden="true">'+(gust||windy?'≈':'!')+'</span>':'')+(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+foeBadges(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');

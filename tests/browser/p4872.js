@@ -462,6 +462,39 @@ module.exports=async function arenas(page,assert){
     assert(await p.evaluate(({x,y})=>!unitAt(s.cb,x,y)&&canStand(s.cb,x,y,'walk'),T)&&await p.locator('.cargo-warning').count()===0,'390: вантаж упав, прогноз зник, прохід вільний');
     await p.close();
   }
+  // .4: імпульс Мли не є туманом; прогрес і ефект переживають reload.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'mist',rank:2,enc:ENC.t_mist2,seed:123,comp:'mist_ring'});
+      startFight('t_mist2','T:mist:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;
+      foePlanAll(s.cb);render();
+    });
+    const end=p.locator('.cb-primary [data-a="c_end"]');
+    const next=async round=>{
+      await p.waitForFunction(()=>!s.cb?.eAnim||Date.now()>=fxBusy,null,{timeout:5000});
+      await end.tap();
+      await p.waitForFunction(n=>s.cb?.round===n,round,{timeout:5000});
+    };
+    await next(1);await next(2);
+    const T=await p.evaluate(()=>s.cb.reactions.find(r=>r.kind==='mla'));
+    const cell=p.locator('#arena-view button[data-i="'+T.x+','+T.y+'"]');
+    const tip=await cell.getAttribute('data-tip');
+    assert(tip.includes('огляд лишиться')&&tip.includes('до 3 фокусу'),'390: прогноз пояснює відмінність Мли від туману');
+    await p.reload();
+    assert((await cell.getAttribute('class')).includes('mla-warning'),'390: прогноз Мли відновлено');
+    await p.evaluate(({x,y})=>{const c=s.cb;for(const u of c.u)if(u.x===x&&u.y===y)u.hp=0;c.hx=x;c.hy=y;c.focus=5;render()},T);
+    await next(3);
+    assert(await p.evaluate(({x,y})=>tileAt(s.cb,x,y)==='m'&&focusValue(s.cb)===2,T),'390: єдиний імпульс забрав 3 фокусу');
+    await p.reload();
+    assert((await cell.getAttribute('aria-label')).includes('Згустки Мли')&&!(await cell.getAttribute('class')).includes('fogc'),'390: видимий згусток без туману після reload');
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

@@ -119,11 +119,31 @@ function arenaDropCargo(c,e){
     cbLog('Тебе зачепили уламки вантажу: −'+ARENA_CARGO_HIT+' здоров’я.');
   }
 }
+const ARENA_MLA_FOCUS=3;
+const arenaMlaRing=c=>c.gen?.zone==='mist'&&c.gen.rank===2&&c.gen.comp==='mist_ring';
+const arenaMlaSpot=(c,x,y)=>arenaMlaRing(c)&&!!c.gen.entry&&dist(x,y,c.gen.entry.x,c.gen.entry.y)>=4&&tileAt(c,x,y)==='.';
+function arenaQueueMla(c){
+  if(c.round!==2||!arenaMlaRing(c))return;
+  const spots=[];
+  for(let y=1;y<c.map.length-1;y++)for(let x=1;x<c.map[y].length-1;x++)
+    if(arenaMlaSpot(c,x,y))spots.push([x,y]);
+  if(!spots.length)return;
+  const [x,y]=spots[agHash(c.gen.seed,'arena-mla')%spots.length];
+  (c.reactions??=[]).push({kind:'mla',x,y,due:3});
+  cbLog('Мла збирається біля землі. Наприкінці цього ходу вона вкриє позначену клітинку.');
+}
+function arenaMlaPulse(c,x,y){
+  arenaWrite(c,x,y,'m');
+  cbLog('Мла осіла біля землі. Крок пішки коштує 2 ОД, огляд не закрито.');
+  if(c.hx===x&&c.hy===y)focusAdd(c,-ARENA_MLA_FOCUS);
+  const u=unitAt(c,x,y);
+  if(u&&!isObj(u)&&!EN[u.t].fly)focusAdd(u,-ARENA_MLA_FOCUS);
+}
 const arenaReactionAt=(c,x,y)=>c.reactions?.find(e=>e.x===x&&e.y===y);
 function arenaValidateReactions(c){
   if(c.reactions==null)return;
   if(!Array.isArray(c.reactions))throw Error('Некоректні реакції арени');
-  const keys=new Set(),winds=[];let oilCount=0,tideCount=0,fogCount=0;
+  const keys=new Set(),winds=[];let oilCount=0,tideCount=0,fogCount=0,mlaCount=0;
   for(const e of c.reactions){
     const k=e?.x+','+e?.y;
     const plank=e?.kind==='plank'&&tileAt(c,e.x,e.y)==='p';
@@ -135,7 +155,8 @@ function arenaValidateReactions(c){
     const wind=arenaWindSpot(c,e?.x,e?.y)&&(e.kind==='windRise'&&c.round===1&&e.due===2||e.kind==='windOn'&&c.round===2&&e.due===3);
     if(wind)winds.push(e);
     const cargo=e?.kind==='cargo'&&arenaCargoHull(c)&&c.round===2&&e.due===3&&inBounds(c,e.x,e.y)&&unitAt(c,e.x,e.y)?.t==='arenaCargo';
-    if(!(plank||oil||tide||fog||wind||cargo)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1||fog&&++fogCount>1)
+    const mla=e?.kind==='mla'&&c.round===2&&e.due===3&&arenaMlaSpot(c,e.x,e.y);
+    if(!(plank||oil||tide||fog||wind||cargo||mla)||!Number.isSafeInteger(e.due)||e.due<=(c.round||0)||e.due>(c.round||0)+2||keys.has(k)||oil&&++oilCount>1||tide&&++tideCount>1||fog&&++fogCount>1||mla&&++mlaCount>1)
       throw Error('Некоректне попередження на арені');
     keys.add(k);
   }
@@ -156,6 +177,7 @@ function arenaResolveReactions(c){
   if(due.some(e=>e.kind==='windOn'))cbLog('Порив ущух. Ціна руху відновилася.');
   for(const e of due){
     const {kind,x,y,sx,sy}=e;
+    if(kind==='mla'){if(arenaMlaSpot(c,x,y))arenaMlaPulse(c,x,y);continue;}
     if(kind==='cargo'){arenaDropCargo(c,e);continue;}
     if(kind==='windRise'){c.reactions.push({kind:'windOn',x,y,due:3});continue;}
     if(kind==='windOn')continue;
