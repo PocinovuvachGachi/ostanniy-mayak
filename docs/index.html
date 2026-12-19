@@ -14531,7 +14531,7 @@ function combatParts(){
       return`<b>${u.ai?foeName(u):T.n}</b>${u.ai&&foeMorOn()?`<br>${MOR_N[morState(u)]}: ${MOR_D[morState(u)].toLowerCase()}`:''}${u.trait?`<br><b>${TRAIT[u.trait].n}</b>: ${TRAIT[u.trait].d}.`:''}<br>Здоров’я ${u.hp}/${u.max},${foeApTxt(u)?` ${foeApTxt(u)},`:''} броня ${Math.max(0,uArm(u)-(u.armDown||0))}, ухилення ${evaOf(u)}%${u.el?`<br><b>Ветеран: ${ELITE[u.el].n}</b> (${ELITE[u.el].d})`:''}${u.role?`<br>${u.role==='thief'?(u.loot?'Несе награбоване!':'Лізе до складу по припаси.'):'Хоче ламати будівлі.'}`:''}${T.thorns?'<br>Колючий: удар упритул ранить і тебе.':''}${T.grip?'<br>Вчіплюється: поки тримає, ти не можеш відійти. Удар по ньому скидає хватку.':''}${T.burst?'<br>Помираючи, вибухає холодом.':''}${T.fly?', літає':''}${T.swim?', плаває':''}.<br>${intentTxt(u)}.<br>Відстань ${d}. ${!enoughFocus?noFocus:inReach(u)?`Удар влучить на ${meleeCh(u)}%`:'Задалеко для удару'}${enoughFocus&&s.eq.ranged?(canShoot(u)?`, постріл — на ${shotCh(u)}%`:', пострілом не дістати'):''}.${sts.length?`<br>Стан: ${sts.join(', ')}.`:''}`}
     const cvx=shooters.length&&!solid(t)?coverAt(x,y):-2;
     return(TT[t]||TT['.'])+(cvx===-1?'<br>Звідси тебе не побачить жоден стрілець: огляд закриває перешкода.':cvx===-3?'<br>Стрільці сюди не дістануть.':cvx>0?`<br>Укриття від стрільців: −${cvx}%.`:cvx===0?'<br>Тут ти відкритий для пострілу.':'')+(c.traps.some(q=>q.x===x&&q.y===y)?'<br>Тут твій капкан.':'')+(solid(t)?'':D[y][x]<=c.ap?`<br>Дійдеш за ${D[y][x]} ОД.`:'<br>Цього ходу не дійдеш.')};
-  const shell=alive(c).find(u=>u.t===SHELL_WIN&&u.shellPhase==='sweep');
+  const shell=alive(c).find(u=>u.t===SHELL_WIN&&!u.hid&&u.shellPhase==='sweep');
   const fireAt=(x,y)=>c.fire?.some(f=>f.x===x&&f.y===y);
   const inspect=combatInspectCell(c),inspectReach=inspect?heroMoveMap({...c,u:c.u.filter(u=>!u.hid)}):null;let inspected='';
   const reachMap=heroMoveMap(c);const isTrap=(x,y)=>c.traps.some(t=>t.x===x&&t.y===y);let g='';const usePx=!!tileURL('floor',fl),arU=usePx?arenaURL(c):'';
@@ -14560,10 +14560,11 @@ function combatParts(){
     const tk=t==='#'&&INDOOR[c.a]?'wall':(TK[t]||'floor');const bg=usePx&&!arU?` style="background-image:url(${tileURL(tk,fl)})"`:'';
     const inner=(warn&&!clearing?'<span class="plank-mark" aria-hidden="true">'+(gust||windy?'≈':'!')+'</span>':'')+(usePx?(spr?`<img class="px" src="${spr==='hero'?heroURL(s.eq):sprURL(spr)}" alt="">`:''):esc(ch))+(u&&!me&&!EN[u.t].ally&&!isObj(u)&&u.hp>0&&!u.hid?chBadge(c,u)+uIntentChip(u)+foeBadges(u)+uBar(u.hp,u.max,'fo'):'')+(u&&!me&&EN[u.t].ally&&u.hp>0&&!u.hid?uBar(u.hp,u.max,'al'):'')+(me?uBar(s.h.hp,maxHP(),'me'):'');
     if(warned){cls+=' shell-danger';lab=(lab?lab+' · ':'')+'Зона сильного удару';}
+    const shellTip=warned?'<br><b>Зона сильного удару.</b> '+(shell.stun?'Панцирник пропустить найближчу дію, але позначка лишиться.':'Панцирник вдарить тут наприкінці ходу. Відійди за межі позначки.') : '';
     const fireTip=fire?'<br><b>Вогонь:</b> 3 шкоди наприкінці ходу ворогів.':'';
     const looked=inspect&&x===inspect[0]&&y===inspect[1];
     const routeTip=inspectReach&&!u&&!me&&!solid(t)&&Number.isFinite(inspectReach[y][x])?'<br>Видимий маршрут: '+inspectReach[y][x]+' ОД.':'';
-    const tipHere=inspect?(TT[t]||TT['.'])+(u||me?'<br>'+cellTip(x,y,t,u,me,inspectReach):'')+routeTip+warning+fireTip:cellTip(x,y,t,u,me,reachMap)+warning+fireTip;
+    const tipHere=inspect?(TT[t]||TT['.'])+(u||me?'<br>'+cellTip(x,y,t,u,me,inspectReach):'')+routeTip+warning+shellTip+fireTip:cellTip(x,y,t,u,me,reachMap)+warning+shellTip+fireTip;
     if(looked)inspected='<strong>Клітинка '+(x+1)+', '+(y+1)+'</strong><br>'+tipHere;
     g+=`<button type="button" class="${cls.trim()}" data-a="c_cell" data-i="${x},${y}" tabindex="${inspect?(looked?0:-1):x===c.hx&&y===c.hy?0:-1}"${!inspect&&validTarget(u)?` aria-pressed="${u===u0}"`: ''} aria-label="${lab||'Клітинка'} ${x+1}, ${y+1}" ${TA(tipHere)}${bg}>${inner}</button>`}
   const pad=[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,''],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].map(([dx,dy,a])=>dx||dy?btn(a,'c_mv',`${dx},${dy}`,{lab:'Крок'}):btn('кінець','c_end','',{lab:'Завершити хід',cls:'toggle'})).join('');
