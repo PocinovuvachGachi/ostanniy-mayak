@@ -26,6 +26,20 @@ module.exports=async function sceneCamera(page,A){
       const note=p.locator('#stage .scene-pan-help');
       A(width<=560?check.pan>0&&check.width>0&&check.focus&&await note.isVisible():check.pan===0&&check.width<=2&&!await note.isVisible(),
         'підказка й клавіатурна прокрутка лише у вузькій сцені '+width);
+      // Під час вертикального гортання горизонтального телефона смуга ресурсів не лежить поверх сцени.
+      const strip=await p.locator('#top').evaluate(e=>getComputedStyle(e).position);
+      A(strip===(height<500?'static':'sticky'),'смуга ресурсів займає тільки своє місце '+width);
+      if(height<500){
+        const topClear=await p.evaluate(()=>{
+          const f=document.querySelector('#stage .scn');
+          const y=f.getBoundingClientRect().top+scrollY;
+          scrollTo({top:y-4,behavior:'instant'});
+          const r=f.getBoundingClientRect(),top=document.querySelector('#top').getBoundingClientRect();
+          const target=document.elementFromPoint(Math.round(r.left+r.width/2),Math.round(r.top+15));
+          return top.bottom<=r.top&&!!target&&f.contains(target);
+        });
+        A(topClear,'верхній ряд мапи не перекривається ресурсами під час прокрутки '+width);
+      }
       await step(port,()=>popB==='mp:village',touch);
       const go=p.locator('#popl [data-a="go"][data-i="village"]');
       await go.waitFor({state:'visible'});
