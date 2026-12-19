@@ -583,6 +583,29 @@ module.exports=async function arenas(page,assert){
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+': немає горизонтального прокручування');
     await p.close();
   }
+  // .5: видима причина блокування збігається з дозволом виконати дію.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.eq.ranged='sling';s.tabs.hero=1;
+      for(const k in TUT)tutRemember(k);s.tutPending=[];s.dlg=[];
+      startFight('t_pools1','T:pools:1');const c=s.cb;c.lesson='';s.dlg=[];
+      c.map=['........','........','E.......','........','........'];
+      c.hx=1;c.hy=2;c.ap=0;const u=c.u[0];u.x=2;u.y=2;u.hid=0;c.u=[u];c.sel=0;render();
+    });
+    const say=p.locator('.cb-reason'),hit=p.locator('[data-a="c_atk"]'),shot=p.locator('[data-a="c_shoot"]');
+    assert((await say.innerText()).includes('залишилося 0')&&await hit.getAttribute('aria-disabled')==='true'&&(await hit.getAttribute('aria-description')).includes('залишилося 0'),'390: точна причина браку ОД видно без наведення');
+    await hit.focus();await p.keyboard.press('Enter');
+    assert(await p.evaluate(()=>s.cb.ap===0&&!s.cb.fx.length),'390: заблокована дія не виконується з клавіатури');
+    await p.evaluate(()=>{s.hand='ranged';s.cb.ap=6;s.cb.u[0].x=3;arenaWrite(s.cb,2,2,'#');render()});
+    assert((await say.innerText()).includes('Перекрито лінію пострілу')&&await shot.getAttribute('aria-disabled')==='true','390: причина пострілу відповідає перешкоді');
+    await p.evaluate(()=>{arenaWrite(s.cb,2,2,'.');Math.random=()=>0;render()});
+    assert(await say.count()===0&&await shot.getAttribute('aria-disabled')===null,'390: при вільній лінії причина і блокування зникають');
+    await shot.tap();await p.waitForFunction(()=>s.cb?.ap<6);
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

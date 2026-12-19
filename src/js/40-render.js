@@ -586,21 +586,21 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   <p class="m">${[c.hidden?'<b>Ти в тіні:</b> тебе не бачать, наступний удар критичний.':'',c.poison?`Отруєний: −2 здоров’я ще ${c.poison} х.`:'',c.smoke?'У диму: постріли ворогів мимо.':'',c.guard?`Залишок щита: ${c.guard}.`:'',c.sand?'Засліплений: влучність −30%.':'',gripU(c)?`<b>${EN[gripU(c).t].n} тримає тебе за ногу:</b> не відійдеш, доки не вдариш його.`:'',cv?`Укриття від цілі: її постріли −${cv}%.`:''].filter(Boolean).join(' ')||'Натисни на ворога, щоб вибрати ціль, і ще раз, щоб атакувати. На клітинку — щоб піти туди.'}</p>
   <ul class="foes">${c.u.map((u,ix)=>u.hp>0&&!isObj(u)&&!EN[u.t].ally&&!u.hid?`<li class="${u===u0?'on':''}" ${TA(`<b>${EN[u.t].n}</b><br>${EN[u.t].d}`)}>${usePx?`<img class="fimg" src="${sprURL(u.t)}" alt="">`:''}<div>${btn((u.ai?foeName(u):EN[u.t].n)+(u.el?' ★':''),'c_sel',ix,{cls:u===u0?'on':'',pressed:u===u0})}${u.ai?foeMorIcon(u,1)+foeEliteIcon(u,1):''}${u.el?`<span class="elchip">${ELITE[u.el].n}</span>`:''}${u.role?`<span class="habit">${u.role==='thief'?(u.loot?'несе здобич':'злодій'):'руйнівник'}</span>`:''}<span class="m">${u.hp}/${u.max}${focusOpen()?` · Фокус ${focusPoints(u)} <meter class="foe-focus" aria-label="Фокус ${focusPoints(u)}" min="0" max="${focusMax(u)}" value="${focusValue(u)}"></meter>`:''}</span>${[u.armDown?`броня −${u.armDown}`:'',u.burn?'горить':'',u.bleed?'кровотеча':'',u.stun?'оглушений':'',u.pin?'притиснутий':u.snare>0?'заплутаний':'',u.weak?'вагається':'',u.wind?'замахнувся':'',u.veil?'у тумані':'',u.ward?'під щитом':'',u.shellOn?'у панцирі':'',u.openT?'розкритий':'',u.guardA?'прикривається':''].filter(Boolean).map(x=>`<span class="habit">${x}</span>`).join('')}<br><span class="m">${foeApTxt(u)?foeApTxt(u)+' · ':''}${intentTxt(u)}</span></div></li>`:'').join('')}</ul>`;
   const trs=w=>w&&isWeap(w)?U([WT[IT[w].fam].tr,...(WF[IT[w].fam]||[]).slice(0,wF(w)).map(f=>f.tr)].join(' ')):'';
-  const mel=meleeActive(),noHand=`У руках ${rangedW()?I(wN(rangedW())):'дальня зброя'}. Зміна зброї — ${swAP()} ОД.`;
+  const mel=meleeActive();
   const tip=(n,ap,L,w)=>`<b>${n}</b>${ap?` <span class="tap">· ${ap} ОД</span>`:''}${L.filter(Boolean).map(x=>'<br>'+x).join('')}${w?`<span class="twhy">${w}</span>`:''}`;
   const d0=u0?dist(c.hx,c.hy,u0.x,u0.y):0,noT='Спершу обери ціль: натисни на ворога на полі.',noAP='Не вистачає очок дії.';
   const G=[];let ga='',mS='';
   const wa=meleeCost(false,false),wn=meleeW()?wN(meleeW()):'кулаки';
-  const mW=!mel?noHand:!enoughFocus?noFocus:!u0?noT:!inR?`Ціль за ${d0} кл. ${reach()>1?'Гарпуном дістанеш із двох клітинок.':'Підійди впритул.'}`:c.ap<meleeCost(false,false)?noAP:'';
+  const mW=meleeBlock(c,u0,wa);
   if(mel){ga+=ib('c_atk','',{url:meleeW()?wIco(meleeW()):icoURL('a_fist'),ok:!mW,why:mW,ap:wa,lab:'Удар',tip:tip(`Удар: ${wn}`,wa,[u0&&enoughFocus?`Шанс влучити: <b>${meleeCh(u0)}%</b>`:'',`Урон ${wDmg()}.`,meleeW()?trs(meleeW()):'Без зброї б’єш кулаками.'],mW)});
-  const mH=!mel?noHand:!enoughFocus?noFocus:!u0?noT:!inR?'Ціль задалеко для удару.':c.ap<hv?noAP:'';
+  const mH=meleeBlock(c,u0,hv);
   if(c.win!=='crab1'||focusOpen())ga+=ib('c_heavy','',{url:hvURL(),ok:!mH,why:mH,ap:hv,lab:'Потужний удар',tip:tip('Потужний удар',hv,['Урон ×1,8, але влучність на 10% нижча.',u0&&enoughFocus?`Шанс влучити: <b>${meleeCh(u0,10)}%</b>`:''],mH)});}
-  if(rangedW()){const sa=shotAP(),cs=u0&&canShoot(u0);mS=!enoughFocus?noFocus:!u0?noT:!cs?(d0<=1?'Впритул не вистрілиш: відійди хоча б на клітинку.':d0>rngOf()?`Задалеко: дальність ${rngOf()}.`:'Ціль не видно: заважає перешкода.'):c.ap<sa?noAP:'';
+  if(rangedW()){const sa=shotAP(),cs=u0&&canShoot(u0);mS=shotBlock(c,u0,sa);
     ga+=ib('c_shoot','',{url:wIco(s.eq.ranged),ok:!mS,why:mS,ap:sa,lab:'Постріл',tip:tip(`Постріл: ${wN(s.eq.ranged)}`,sa,[cs&&enoughFocus?`Шанс влучити: <b>${shotCh(u0)}%</b>`:'',`Дальність ${rngOf()}.`,`Урон ${rangedDmg()}.`,trs(rangedW())],mS)})}
   G.push(['Атака',ga]);
   const abs=abList();
   if(abs.length){let gb='';for(const id of abs){const A=ABL[id],cd=c.cds[id]||0,on=c.mode===id,ok=abOk(id,u0);
-      const m=on?'':cd>=99?'Уже використано в цьому бою.':cd?`Перезарядка: ще ${cd} х.`:c.ap<A.ap?noAP:!ok?(focusedAb(id)&&!enoughFocus?noFocus:abWhy(id,u0)) :'';
+      const m=on?'':abBlock(id,u0);
       gb+=ib('c_ab',id,{ic:'a_'+id,ok:ok||on,why:m,ap:A.ap,cd:cd>=99?'✕':cd||'',on,lab:A.n,tip:tip(A.n,A.ap,[A.d,A.cd&&A.cd<99?`Відновлюється ${A.cd} х.`:'',on?'<i>Обери підсвічену клітинку. Натисни іконку ще раз, щоб скасувати.</i>':''],m)})}
     G.push(['Вміння',gb])}
   const sw=(s.pack||[]).filter(k=>has(k)&&k!==actW()),belt=(s.belt||[]).filter(has),sa=swAP();
@@ -651,7 +651,7 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   ${cbForecastText(c,plans)}
 
     <div class="abar cb-primary" role="group" aria-label="Основні дії">${ga}${guardButton}${endButton}${ex&&!c.boss?fleeButton:''}</div>
-    ${c.over?'':mW&&(!s.eq.ranged||mS)?`<p class="m cb-reason">${mW}</p>`:''}
+    ${c.over?'':(mel?mW:mS)?`<p class="m cb-reason" role="status">${esc(mel?mW:mS)}</p>`:''}
     ${focusOpen()?combatFocusHTML(c):''}
     ${willOpen()?combatWillHTML(c,u0):''}
     ${artiCombatHTML(c,u0)}
