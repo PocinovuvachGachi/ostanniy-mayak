@@ -100,8 +100,12 @@ module.exports.field=async function field(page,assert){
     const touch=width<500,p=await page(width,touch?780:900,{hasTouch:touch});
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.addStyleTag({content:'#toast{display:none!important}'});
-    const press=async loc=>{for(let n=0;;n++){try{await p.evaluate(()=>{while(s.dlg.length)act('dlgok');s.tutPending=[]});await p.waitForFunction(()=>!dirty,null,{timeout:3000});
-      await loc.first().waitFor({state:'visible',timeout:3000});if(touch)await loc.first().tap({timeout:3000});else{await loc.first().focus({timeout:3000});await p.keyboard.press('Enter')}break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
+    const press=async (loc,nextZone)=>{for(let n=0;;n++){try{
+      if(nextZone&&await p.evaluate(id=>localCurrent()===id,nextZone))break;
+      await p.evaluate(()=>{while(s.dlg.length)act('dlgok');s.tutPending=[]});await p.waitForFunction(()=>!dirty,null,{timeout:3000});
+      await loc.first().waitFor({state:'visible',timeout:3000});if(touch)await loc.first().tap({timeout:3000});else{await loc.first().focus({timeout:3000});await p.keyboard.press('Enter')}
+      if(nextZone)await p.waitForFunction(id=>localCurrent()===id,nextZone,{timeout:900});
+      break}catch(e){if(n>=3)throw e}}await p.waitForTimeout(120)};
     const list=(a,i)=>p.locator(`.tdet [data-a="${a}"][data-i="${i}"]`);
     const fits=label=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth).then(ok=>assert(ok,label+' без горизонтальної прокрутки '+width));
     await p.evaluate(()=>{
@@ -115,7 +119,7 @@ module.exports.field=async function field(page,assert){
         for(const arg of [false,true]){const b=HI(f)(arg);if(b.p.some(c=>c===undefined||!(c==='.'||c in PAL)))bad.push(f.name)}
       for(const k of ['a_lightPush','a_vault','a_leap','a_analyze','a_brace','a_shiftCover','a_breakCover','a_rigTrap'])if(!ICO[k]||ICO[k].length!==12)bad.push(k);
       return bad})).length===0,'нові спрайти й значки без порожніх пікселів');
-    await press(p.locator('.scn [data-a="zoneEnter"][data-i="debris"]'));
+    await press(p.locator('.scn [data-a="zoneEnter"][data-i="debris"]'),'debris');
     assert(await p.evaluate(()=>localCurrent()==='debris'),'завал: вхід '+width);
     const w0=await p.evaluate(()=>s.r.wood);
     await press(list('zoneAct','debris:dismantle'));

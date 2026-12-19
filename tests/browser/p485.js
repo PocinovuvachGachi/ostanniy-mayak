@@ -67,8 +67,8 @@ module.exports=async function enemies(page,assert){
         s.tab='shore';s.tideEpoch=Date.now()-(TIDE*20+({low:620,high:120,ebb:580,flood:880})[ph])*1000;
         // Найнасиченіший берег: багор із плавуном, граблі на обох ділянках, вудки, сушарня.
         Object.assign(s.f,{hook:1,rod:1,rodUp:1,wreck:1,dryRack:1});giveI('rake');Object.assign(s.rakeSand,{lastId:5,dry:{id:5,kind:'dry',reward:{wood:3}},wet:{id:4,kind:'wet',reward:{scrap:2}}});s.hookWater.pending={id:1,kind:'plank',reward:{wood:4}};s.f.seal=1;s.sealCyc=tideCyc();s.f.boat=1;s.ship={until:Date.now()+9e5,offers:OFFERS.slice(0,2),done:[]};
-        s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;Object.assign(s.f,{crab1:1,drown1:1,siege1:1,horpyna:1,zinovii:1,rats:1,deckSeen:1});s.floors.work=1;s.floors.gallery=1;
-        s.localProgress.deck=Object.assign(s.localProgress.deck||{},{openHatch:1,planks:1});s.oneoff={};s.runes={};s.localZone=zone;render();
+        s.flot={k:'barrel',until:Date.now()+9e5};s.f.fordDone=0;Object.assign(s.f,{crab1:1,drown1:1,siege1:1,horpyna:1,zinovii:1,rats:1,deckSeen:1,shellHint:1,shellShoal:1});s.floors.work=1;s.floors.gallery=1;
+        s.h.ft.climber=1;s.localProgress.deck=Object.assign(s.localProgress.deck||{},{openHatch:1,planks:1});s.oneoff={};s.runes={};s.localZone=zone;render();
         if(zone&&localCurrent()!==zone)return['зона не відкрилась: '+zone];
         const B=[...document.querySelectorAll('#stage .scn button[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]),out=[];
         for(const[a,r]of B)if(/^tz:/.test(a))for(const[o,q]of B)if(o!==a&&!(r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))out.push(a+'×'+o);return out},[raw,zone,ph]);

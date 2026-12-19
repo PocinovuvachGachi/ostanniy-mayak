@@ -874,10 +874,18 @@ async function exploration(page) {
         await p.touchscreen.tap(hx,hy);await p.waitForTimeout(250);
         A(await p.evaluate(()=>s.localZone==='hold'),'новий дотик у тому самому місці одразу після скасованого працює'+tag);
         await p.evaluate(()=>{act('zoneBack','hold');render()});await p.waitForTimeout(150);
-        // Стан «клік не прийшов»: поглинання від мертвого жесту ще чекає саме в цій точці.
-        await p.evaluate(([x,y])=>{XLP.skip={gen:XL.gen,x,y,t:Date.now(),any:true}},[hx,hy]);
-        await p.touchscreen.tap(hx,hy);await p.waitForTimeout(250);
-        A(await p.evaluate(()=>s.localZone==='hold'&&!XLP.skip),'якщо старий клік не прийшов, новий дотик у тій самій точці все одно працює'+tag);
+        // Стан «клік не прийшов»: беремо актуальну точку вже на палубі після перемальовування.
+        // Старий і новий ввід мають ті самі координати, навіть якщо попередній перехід зсунув сцену.
+        const entrance=p.locator('#stage [data-k="zone:enter:hold"]');
+        await entrance.scrollIntoViewIfNeeded();
+        const point=await entrance.evaluate(el=>{
+          const {left,top,width,height}=el.getBoundingClientRect();
+          return [Math.round(left+width/2),Math.round(top+height/2)];
+        });
+        await p.evaluate(([x,y])=>{XLP.skip={gen:XL.gen,x,y,t:Date.now(),any:true}},point);
+        await p.touchscreen.tap(...point);await p.waitForTimeout(250);
+        const reentered=await p.evaluate(()=>[s.localZone,!!XLP.skip]);
+        A(reentered[0]==='hold'&&!reentered[1],'якщо старий клік не прийшов, новий дотик у тій самій точці все одно працює'+tag+' '+reentered);
       }
       // pointercancel.
       await boot(p);{const [hx,hy]=await lightOn(150,70),before=await fp(p);await touch('touchStart',hx,hy);await touch('touchCancel');await p.waitForTimeout(200);
@@ -1728,7 +1736,7 @@ async function exploration(page) {
   // Журнал квестів (#170): панель, категорії, deep-link, архів, reload, бій, позначка на дії, без перекриття.
   for(const width of [390,1280]){
     const p=await page(width,900,{hasTouch:width===390});
-    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.f.looked=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
+    await p.evaluate(()=>{s=fresh();s.lastAct=Date.now();s.tabs.journal=1;s.f.looked=1;s.f.driftRack=1;s.seen.wood=1;s.r.wood=40;s.tab='home';
       s.tutSeen=Object.fromEntries(Object.keys(TUT).map(k=>[k,1]));questTick();while(s.dlg.length)act('dlgok');render();save()});
     const panel=p.locator('#qtrack .qtrack');
     A(await panel.count()===1&&(await panel.innerText()).includes('Жарина й берег')&&(await panel.innerText()).includes('вогнище'),'новий гравець: панель із початковою лінією · '+width);
@@ -2668,7 +2676,11 @@ async function coast(page) {
     await p.reload();
     await water.waitFor();
     A(await p.evaluate(()=>s.f.hookLimitSeen&&s.hookWater.pending.id===3&&!s.f.hookUp),'той самий ящик після завантаження');
-    const baseHookArt=await p.locator('.scn [data-sk="hook"] .obi').getAttribute('src');
+    const ownedHook=p.locator('[role="toolbar"] [data-a="xlTool"][data-i="hook"]');
+    const obsoleteHook=p.locator('.scn [data-sk="hook"]');
+    A(await ownedHook.isVisible()&&await ownedHook.textContent()==='Багор'
+      &&!await obsoleteHook.count(),'після завантаження простий багор є на панелі, а не на піску');
+    const baseHookArt=await ownedHook.locator('img').getAttribute('src');
     await p.evaluate(()=>{
       s.floors.work=1;s.tabs.work=1;s.tab='tower';ttGo('work');
       s.lastAct=Date.now();s.lastNov=null;novPlanTick(false);render();save();
@@ -2681,7 +2693,9 @@ async function coast(page) {
     await p.locator('#dlg h2',{hasText:'Посилений багор'}).waitFor();
     await p.click('#dlg [data-a="dlgok"]');
     await p.click('#tabs [data-i="shore"]');
-    A(baseHookArt!==await p.locator('.scn [data-sk="hook"] .obi').getAttribute('src'),'посилена версія має інший вигляд');
+    A(await ownedHook.isVisible()&&await ownedHook.textContent()==='Посилений багор'
+      &&baseHookArt!==await ownedHook.locator('img').getAttribute('src')&&!await obsoleteHook.count(),
+      'посилена версія має іншу назву й піктограму на панелі, не захаращуючи сцену');
     await p.emulateMedia({reducedMotion:'reduce'});
     await water.click();
     A(await pull.locator('.hook-tool').evaluate(e=>getComputedStyle(e).animationName)==='none'

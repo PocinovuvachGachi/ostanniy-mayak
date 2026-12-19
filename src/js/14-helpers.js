@@ -206,7 +206,7 @@ function scrapFlowText(){
   return 'Брухт/с: пастки до '+fr(gather)+' · потреба кузні до '+fr(demand)+' · зараз '+(net>=0?'+':'')+fr(net)+'.';
 }
 function practiceTick(dt){rdTick(dt);const dummy=s.b.dummy||0;if(dummy)xp(dummy*0.08*dt)}
-function produce(dt,heal=true){const fire=hearthBurning();s.play=(s.play||0)+dt;flow(dt);if(fire!==hearthBurning())dirty=1;practiceTick(dt);
+function produce(dt,heal=true){const view=s.tab==='home'&&!s.cb&&!localCurrent(),fire=view&&hearthBurning();s.play=(s.play||0)+dt;flow(dt);if(view&&fire!==hearthBurning())dirty=1;practiceTick(dt);
   if(heal)healingTick(dt);
 }
 /* progression */

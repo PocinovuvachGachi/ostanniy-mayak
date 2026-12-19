@@ -28,17 +28,17 @@ module.exports=async function shoreLayout(page,A){
       await quiet();
       await p.evaluate(()=>{
         s=fresh();Object.assign(s.tabs,{home:1,shore:1,tower:1});Object.assign(s.f,{
-          looked:1,people:1,zinovii:1,crab1:1,rod:1,wreck:1,deckSeen:1,tideSeen:1,shellHint:1,shellShoal:1,siege1:1,hookPlan:1
+          looked:1,people:1,zinovii:1,crab1:1,rod:1,wreck:1,deckSeen:1,tideSeen:1,shellHint:1,shellShoal:1,siege1:1,hookPlan:1,boat:1
         });
         s.bdSeen={house:1};s.b.house=4;s.b.hearth=1;s.h.ft.climber=1;s.tideEpoch=Date.now()-700000;
-        s.lastAct=Date.now();s.tab='shore';s.r.wood=30;s.r.scrap=10;s.dlg=[];
+        s.lastAct=Date.now();s.ship={until:s.lastAct+900000,offers:OFFERS.slice(0,2),done:[]};s.tab='shore';s.r.wood=30;s.r.scrap=10;s.dlg=[];
         for(const k in TUT)tutRemember(k);s.tutPending=[];checks();s.dlg=[];s.tutPending=[];render();save();
       });
       for(const [k,pop] of [['tz:nests','tz:nests'],['tz:o:night','tz:o:night']]){
         await tap(k);A(await p.evaluate(k=>popB===k,pop),'правильна картка з центру '+k+' '+width);await pause();
       }
       // Сусідні входи теж мають лишитися дієвими після розведення позначок.
-      for(const [k,z] of [['shellShoal','shellShoal'],['ledge','ledge'],['shoreNiche','shoreNiche']]){
+      for(const [k,z] of [['shellShoal','shellShoal'],['ledge','ledge'],['shoreNiche','shoreNiche'],['debris','debris']]){
         await tap('zone:enter:'+k);
         A(await p.evaluate(z=>localCurrent()===z,z),'вхід у '+z+' '+width);await pause();
         const back=await key('zone:back:'+z).getAttribute('aria-label');
