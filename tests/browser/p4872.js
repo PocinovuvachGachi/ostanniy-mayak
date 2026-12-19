@@ -606,6 +606,33 @@ module.exports=async function arenas(page,assert){
     await shot.tap();await p.waitForFunction(()=>s.cb?.ap<6);
     await p.close();
   }
+  // .5: один немодальний урок з'являється лише з першим прогнозом.
+  {
+    const p=await page(390,844,{hasTouch:true});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.addStyleTag({content:'#toast{display:none!important}'});
+    await p.evaluate(()=>{
+      s=fresh();s.lastAct=Date.now();s.f.crab1=1;s.eq.weapon='oar';s.tabs.hero=1;
+      for(const k in TUT)if(k!=='arenaWarnings')tutRemember(k);s.tutPending=[];s.dlg=[];
+      const L=arenaGenerate({zone:'nets',rank:2,enc:ENC.t_nets2,seed:123,comp:'nets_shoal'});
+      startFight('t_nets2','T:nets:2',L);s.cb.lesson='';s.dlg=[];
+      for(const v of s.cb.u)v.stun=8;foePlanAll(s.cb);render();
+    });
+    const note=p.locator('.cb-arena-lesson'),end=p.locator('.cb-primary [data-a="c_end"]');
+    assert(await note.count()===0,'390: урок не розкриває прийдешнього вітру');
+    await end.tap();await p.waitForFunction(()=>s.cb?.round===1);
+    assert(await note.count()===1&&(await note.innerText()).includes('Огляд')&&await p.evaluate(()=>s.dlg.length===0),'390: немодальний урок показано разом з першим прогнозом');
+    await p.reload();assert(await note.count()===1,'390: активний урок відновлено');
+    await p.locator('[data-a="c_inspect"]').tap();
+    await note.locator('[data-a="c_arenaLesson"]').tap();
+    assert(await note.count()===0&&await p.locator('.cb-inspection').count()===1,'390: закриття уроку не припиняє огляд');
+    await p.reload();
+    assert(await note.count()===0&&await p.evaluate(()=>tutIds().includes('arenaWarnings')),'390: урок не повернувся й доступний у довіднику');
+    await p.locator('[data-a="c_inspect"]').tap();await end.tap();
+    await p.waitForFunction(()=>s.cb?.round===2);
+    assert(await p.locator('.wind-active').count()===2,'390: урок не завадив зіграти наступний хід');
+    await p.close();
+  }
   for(const [width,height] of [[360,780],[390,844],[844,390],[1280,900]]){
     const touch=width<900,p=await page(width,height,{hasTouch:touch});const tag=width+'×'+height;
     await p.emulateMedia({reducedMotion:'reduce'});await p.addStyleTag({content:'#toast{display:none!important}'});

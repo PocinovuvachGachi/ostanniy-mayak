@@ -530,6 +530,7 @@ const scareOk=u=>{const c=s.cb;return!!u&&HUMAN[u.t]&&!EN[u.t].boss&&!u.scared&&
 const scareCh=()=>clamp(25+10*st('speech')+(s.h.ft.dread?25:0),5,95);
 const combatInspectCell=c=>Array.isArray(c.inspect)&&c.inspect.length===2&&inBounds(c,...c.inspect)?c.inspect:null;
 function cAct(a,i){const c=s.cb;if(!c||c.over)return;if(a==='c_cell'&&(typeof i!=='string'||!/^\d+,\d+$/.test(i)||!inBounds(c,...i.split(',').map(Number))))return;
+  if(a==='c_arenaLesson'){delete c.arenaLesson;dirty=1;return}
   if(a==='c_inspect'){
     if(combatInspectCell(c))delete c.inspect;
     else if(!c.eAnim||Date.now()>=fxBusy)c.inspect=[c.hx,c.hy];

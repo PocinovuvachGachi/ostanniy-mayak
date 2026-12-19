@@ -663,8 +663,9 @@ const inR=u0&&inReach(u0),cv=u0?cover(c,c.hx,c.hy,u0.x,u0.y):0;
   if(c.mode)BAR+=`<p class="m"><b>Обери підсвічену клітинку</b> для вміння «${ABL[c.mode].n}». Натисни іконку ще раз, щоб скасувати.</p>`;
   if(overPen())BAR+=`<p class="m foe">Перевантаження: −${overPen()} ОД.</p>`;
   const viewer=c.over?'':`<div class="cb-inspect-tool">${btn('Огляд','c_inspect','',{pressed:!!inspect,cls:inspect?'on':''})}${inspect?'<small>Торкнися клітинки. «Огляд» або Esc повертає до бою.</small>':''}</div>`;
+  const arenaLesson=arenaLessonVisible(c)?`<div class="cb-arena-lesson" role="note" aria-label="Попередження на арені"><p>Позначка показує майбутню зміну. Кнопка «Огляд» пояснить, що й коли станеться, без витрати ОД.</p>${btn('Зрозуміло','c_arenaLesson')}</div>`:'';
   const reading=inspect?`<div class="cb-inspection" role="status" aria-label="Огляд клітинки">${inspected}</div>`:'';
-  return {c,title,field:viewer+field,hud:reading+(inspect?`<div inert>${help+BAR+log}</div>`:help+BAR+log),side:inspect?`<div inert>${side}</div>`:side,wide:w>11};
+  return {c,title,field:viewer+field,hud:arenaLesson+reading+(inspect?`<div inert>${help+BAR+log}</div>`:help+BAR+log),side:inspect?`<div inert>${side}</div>`:side,wide:w>11};
 }
 function rCombat({title,field,hud,side,wide}=combatParts()){
   return `<section><h2>${title}</h2><div class="tac${wide?' wide':''}"><div>${field}${cameraButtons()}<div class="combat-hud">${hud}</div></div><div class="combat-side">${side}</div></div></section>`;
@@ -757,6 +758,7 @@ function restoreTideFocus(el,root){
   if(el.closest('.tac')&&s.cb){
     const action=el.dataset.a;
     const fallback={
+      c_arenaLesson:'.cb-inspect-tool [data-a="c_inspect"]',
       c_sel:'.foes button[aria-pressed="true"]',
       c_cell:'.grid [tabindex="0"]',
       c_will:'[data-a="c_menu"][data-i="Воля"]',

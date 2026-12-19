@@ -1480,3 +1480,6 @@ button.nw[data-q="opt"]::after{display:none}
 .cb-inspect-tool small{color:var(--muted,#acbbbf)}
 .cb-inspection{padding:.5rem .65rem;margin:.45rem 0;border:1px solid #81bac4;background:#102628;border-radius:.4rem;overflow-wrap:anywhere}
 .grid .inspected{outline:2px solid #bcecf1;outline-offset:-2px}
+
+.cb-arena-lesson{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.45rem 0;padding:.45rem .6rem;border-left:3px solid #e2bb79;background:#20262a}
+.cb-arena-lesson p{margin:0;flex:1 1 14rem}
