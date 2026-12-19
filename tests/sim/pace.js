@@ -8,6 +8,7 @@
    SIMMARTIN=manual|mixed — маршрут до броду; SIMSTORM=1 — продовжити до штормового ліхтаря.
    SIMZERO=1 — контрольний запуск без запасу олії перед відкриттям темного трюму.
    SIMHOME=1 — гравець ще й проходить «Новий дім» (P4.6.6f): хатина, ремесло Горпини, ятері, пляшка, загадка, Бурштин.
+   SIMQUIET=1 — вибрати тихий режим на першому уроці. SIMDIALOGS=1 — порахувати всі вікна до Причалу.
    SIMCHECK=1 — інваріанти цих історій на кожному кроці (друкує «FAIL …» і «fails N»). */
 const SECRETS = process.env.SIMSECRETS || '';
 const TACTICAL = process.env.SIMTACTICAL || '';
@@ -25,6 +26,8 @@ function finalSnap(key){
   save();console.log('FINALSNAP '+JSON.stringify({key,s}));
 }
 const P=PROF==='casual'?{click:2.5,act:5,read:12,fightStep:4,travel:25,think:180,idle:20}:{click:1.1,act:3,read:7,fightStep:3,travel:15,think:120,idle:10};
+const QUIET=${!!process.env.SIMQUIET},COUNT_DIALOGS=${!!process.env.SIMDIALOGS};
+let dialogCount=0,openingCount=0;
 let T=0,acts=0;const meals={fish:0,prov:0},tried={};const ev=[],seen=new Set();
 /* час іде: годинник, виробництво, перевірки — як у головному циклі */
 function wait(sec,present=true){while(sec>0){const d=Math.min(5,sec);__adv(d*1000);s.t+=d;produce(d);if(present)s.lastAct=Date.now();checks();masteryNote();if(SECRETS&&SECRETS!=='skip')for(let w=d;w>0;w--)atmosphereTick(Math.min(1,w));sec-=d;T+=d;scan();spTick()}}
@@ -46,6 +49,7 @@ let spT=0;function spTick(){if(!SPOIL)return;while(spQ.length>4){const[m,w]=spQ.
   if(T-spT>=120){spT=T;while(spQ.length){const[m,w]=spQ.shift();spCheck(m,w)}if(s.at&&LOC[s.at])for(const S of LOC[s.at].spots)if(!S.show||S.show())spHeard(S.n+' '+(typeof S.d==='function'?S.d():S.d||''));if(!s.cb){const t0=s.tab;for(const t in s.tabs){s.tab=t;render();for(const k in els)if(k==='main'||k==='stage'||k==='top')spCheck(els[k].innerHTML,'вкладка '+t)}s.tab=t0}}}
 /* що вважаємо відкриттям */
 function mark(k,label,major){if(seen.has(k))return;seen.add(k);ev.push({t:T,k,label,major});
+  if(COUNT_DIALOGS&&k==='vis:village')console.log('DIALOGS '+JSON.stringify({quiet:!!s.quietLessons,total:dialogCount,opening:openingCount,minutes:Math.round(T/6)/10}));
   if(FINAL&&k==='vis:village'){save();finalArrival=finalSave}
   if(FINALSNAP&&['f:wreck','floor:work','f:rats','f:horpyna','f:signal','f:fordDone'].includes(k))finalSnap(k);
   if(MARTIN&&['f:wreck','f:deckSeen','f:zinovii','f:rats','rune:b','ford:poles','ford:steps','ford:rope','f:tracks','tab:kitchen','f:drown1','f:horpyna','floor:gallery','f:fordSeen','f:siege1','f:fordDone','it:storm','vis:village'].includes(k))rec(k,{mat:mat()});
@@ -70,12 +74,12 @@ function scan(){for(const t in s.tabs)mark('tab:'+t,'вкладка «'+(TABS.fi
 const PROG={},A0=Object.values(s.h.a).reduce((a,b)=>a+b,0);
 function progSnap(){const at=Object.values(s.h.a).reduce((a,b)=>a+b,0)-A0+(s.h.pts||0),sk=Object.values(s.h.k).reduce((a,b)=>a+b,0)+(s.h.sp||0),tl=Object.keys(s.h.ft).filter(k=>s.h.ft[k]).length+(s.h.fp||0);let xt=s.h.xp;for(let l=1;l<s.h.lvl;l++)xt+=need(l);return{t:T,lvl:s.h.lvl,at,sk,tl,xt:Math.round(xt)}}
 /* діалоги: читаємо й тиснемо першу кнопку */
-function dialogs(){let g=0;while((s.dlg||[]).length&&g++<30){const d=s.dlg[0];if(d.title)mark('dlg:'+d.title,'діалог: '+d.title,0);wait(P.read);
+function dialogs(){let g=0;while((s.dlg||[]).length&&g++<30){const d=s.dlg[0];dialogCount++;if(T<600)openingCount++;if(d.title)mark('dlg:'+d.title,'діалог: '+d.title,0);wait(P.read);
   if(d.bgsel){act('bg',Object.keys(BGS)[0]);continue}
   const prep=d.crabw&&s.h.hp<maxHP()*.8&&d.btns?.find(b=>b[1]==='crabPrepare');
   // У локальній зоні гравець не кидає справу заради переходу з вікна новизни, креслення чи рецепта.
   const stayHere=localCurrent()&&d.btns?.some(b=>b[1]==='novgo'||b[1]==='dlggo')&&d.btns.find(b=>b[1]==='dlgok');
-  const b=prep||stayHere||d.btns?.[0];if(b){acts++;act(b[1],b[2]);if(s.cb)fight();continue}act('dlgok')}}
+  const b=(QUIET&&d.btns?.find(x=>x[1]==='quietStart'))||prep||stayHere||d.btns?.[0];if(b){acts++;act(b[1],b[2]);if(s.cb)fight();continue}act('dlgok')}}
 let fightActs=0;const _act=act;const TRACE=${!!process.env.SIMTRACE}?[]:null;let traceN=0;act=(a,i)=>{if(TRACE){TRACE.push(mins()+' '+a+' '+i+' '+s.tab+' '+localCurrent());if(TRACE.length>40)TRACE.shift();if(++traceN%300000===0)console.error('TRACE '+TRACE.join(' | '))}
   if(s.cb)fightActs++;
   const tracked=MARTIN&&(a==='holdOil'||a==='buy'&&['glass','oil'].includes(i)||a==='craft'&&['winchRestore','lamp','storm'].includes(i));

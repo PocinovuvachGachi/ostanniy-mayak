@@ -100,10 +100,10 @@ function towerArt(){const F=s.floors,lit=!!s.f.won,lk=!!s.f.looked;
 function homeText(){const F=s.f;
   if(s.f.won2)return'Мли більше немає. Над шхерами зорі, біля маяка — хати й люди, а в гавані щодня нові вітрила.';
   if(F.won)return'Великий вогонь горить над шхерами. Кораблі знову бачать дорогу додому, і капітани платять хранителю мито.';
-  if(s.tabs.tower)return'Вогнище горить рівно. Над головою поверхи маяка, які чекають на тебе.';
+  if(s.tabs.tower&&hearthBurning())return'Від вогнища тягне теплом. За порогом видно сходи на верхні поверхи.';
   if(s.b.hearth)return hearthBurning()?'Вогнище потріскує й освітлює сходи.':s.on.hearth===false?'Вогнище пригашене. Коли знадобиться жар, його можна розпалити.':'У вогнищі лишився попіл. Воно займеться знову, коли буде плавник понад резерв.';
-  if(F.looked)return'Нижня зала маяка: кам’яна підлога, вузькі сходи вгору, двері на берег. Жарина ледве жевріє, їй потрібне паливо.';
-  return'Темрява. У долонях тліє остання жарина з великого вогню маяка. Поки ти дихаєш на неї, вона не згасне.'}
+  if(F.looked)return'Стежка від дверей маяка веде просто до води. Ти прикриваєш жарину від вітру.';
+  return'Темрява. У долонях тліє остання жарина з великого вогню маяка. Вітер ворушить попіл. Крізь нього проступає світло.'}
 
 function yardSt2(){return{looked:s.f.looked,lk:s.f.lk,hearth:s.b.hearth,won:s.f.won,floors:s.floors,b:s.b,wood:s.r.wood,boat:s.f.boat,schooner:s.f.schooner,pop:s.pop||0}}
 function yardBgImg(){const sig=[s.f.looked?1:0,s.f.lk?1:0,s.b.hearth?1:0,s.f.won?1:0,s.f.boat?1:0,s.f.schooner?1:0,Math.min(8,s.pop||0),Math.min(12,1+Math.floor(s.r.wood/20))].join('')+GR;
@@ -130,21 +130,57 @@ const scnD=()=>`--d:-${((Date.now()/1000)%30).toFixed(2)}s;--d2:-${((Date.now()/
 function homeScene(){return`<div class="scn yd" data-scn="yd" style="${scnD()}"><span data-sk="bg" data-sig="bg" class="scbg">${VH(yardBgImg)}</span>${homeHS()}</div>`}
 function shoreScene(){return`<div class="scn sh" data-scn="sh" data-tide="${tideStage()}" style="${scnD()}"><span data-sk="bg" data-sig="bg" class="scbg">${VH(shoreImg)}</span>${shoreHS()}</div>`}
 function reserveButton(id){return reserveInputs(id).length?btn(reserveOn(id)?'Дозволити витрачати резерв':'Захищати резерв','reserve',id,{cls:'toggle'}):''}
+// Короткі спостереження з подвір’я. Вони чекають на дію, не займають
+// чергу відкриттів і не перекривають об’єкти на сцені.
+const YARD_TRACES=[
+  ['rack',()=>driftRackBuilt(),'Прислухатися до стукоту','Перший плавник',
+    'Унизу щось постукує. Гілка б’ється об кілок, але назад у море вже не йде. Можна відігріти руки. Наступну гілку прибій принесе сам.'],
+  ['fire',()=>s.b.hearth&&s.f.wreck,'Оглянути старе вогнище','Два кола каменю',
+    'Під свіжим попелом видно ще одне коло каменю. Колись вогонь палили ближче до води. Тепер на нижніх каменях ростуть мушлі.'],
+  ['claw',()=>s.f.crab1,'Придивитися до слідів на піску','Біля самого каменя',
+    'Сліди краба огинають камінь і губляться в його затінку. Звідси їх зовсім не видно. Варто ступити вбік, і весь слід знову на долоні.',
+    'Укриття діє проти пострілів з його боку. Перед пострілом спробуй змінити кут. Зблизька укриття не захищає.'],
+  ['knot',()=>s.f.zinovii,'Торкнутися вузла біля дверей','Руки пам’ятають',
+    'Вітер розтріпав мотузку. Ти поправляєш її кількома рухами. Зиновій дивиться на вузол, тоді на тебе. «А ти таки ходив у море».'],
+  ['height',()=>s.floors.gallery&&tideKnown(),'Звірити темну смугу на мурі','Межа води',
+    'З висоти смуга на мурі здавалася тонкою рискою. Зблизька вона сягає пояса. Нижче сіль ще волога. Вище в щілинах уже вкорінилась трава.'],
+  ['path',()=>fordN()>=2,'Зупинитися біля перших вішок','Дорога назад',
+    'З цього боку вішки майже зливаються. Ти обертаєшся з першої сходинки і бачиш, як добре між ними видно вежу. Для того, хто йтиме сюди, вона буде першою прикметою дому.'],
+  ['watch',()=>s.f.siege1,'Оглянути сліди у дворі','Один напрямок',
+    'Чайчині лапи й тонкі риски крабових ніг тягнуться від води в один бік. Біля межі світла слід уривається. Назад до моря не веде жоден.']
+];
+function yardTrace(){
+  if(s.tab!=='home'||s.at||localCurrent()||s.cb||s.raid||!s.f.looked)return;
+  return YARD_TRACES.find(([id,ready])=>!s.yardRead?.[id]&&ready())
+}
+function readYardTrace(id){
+  const row=yardTrace();if(!row||row[0]!==id||s.dlg.length)return;
+  const [,,,n,d,hint]=row;
+  s.yardRead={...s.yardRead,[id]:1};
+  chronRec({k:'note',n,d,ref:'yard:'+id});
+  dlg({k:'world',title:n,body:'<p>'+d+'</p>'+(hint?'<p class="m">'+hint+'</p>':'')});
+  dirty=1;save()
+}
 function rHome(){let h=`<div>`;
   h+=`<section><div class="big">${V(()=>fmt(s.r.ember))}</div><p class="m">жару, ${V(()=>{const v=rates().ember;return(v>=0?'+':'')+fr(v)})} за секунду</p><p>${homeText()}</p>`;
   let al='';if(!s.b.hearth)al+=btn('Подмухати на жарину','blow','',{cd:'blow',cs:2});
   if(!s.f.looked&&s.f.lk)al+=btn('Роззирнутися','look','',{cls:'main'});
   if(s.f.looked&&!s.b.hearth){
     if(!driftRackBuilt()){
-      h+='<p class="m">Збери дві гілки на березі й постав уловлювач праворуч на сцені маяка.</p>';
+      h+='<p class="m">'+(driftRackCanBuild()?'З гілок уже можна поставити уловлювач праворуч від маяка.':'Збери дві гілки на березі й постав уловлювач праворуч від маяка.')+'</p>';
       al+=btn('Поставити уловлювач ('+costTxt(DRIFT_RACK_COST)+')','driftRack','',{ok:driftRackCanBuild,cls:'main'});
-    }else h+=`<p class="m">Уловлювач працює: прибій приносить ${fr(DRIFT_RACK_RATE)} плавника/с.</p>`;
+    }else h+=`<p class="m">Уловлювач працює: прибій приносить ${fr(DRIFT_RACK_RATE)} плавника/с. ${V(()=>{
+      const left=bCost(HEARTH).wood-s.r.wood;
+      return left>0?'До вогнища бракує ще '+Math.ceil(left)+' од. плавника. Можна зачекати або назбирати на березі.':'Палива вистачає. Час скласти вогнище.'
+    })}</p>`;
   }
   if(s.f.looked&&s.seen.wood&&driftRackBuilt()){const n=s.b.hearth||0;
     al+=`<div class="act">${btn(`${n?'Підкинути дров':'Скласти вогнище'} (${costTxt(bCost(HEARTH))})`,'bld','hearth',{ok:()=>afford(bCost(HEARTH)),cls:n?'':'main'})}${n?btn(s.on.hearth===false?'Розпалити':'Пригасити','tog','hearth',{cls:'toggle'}):''}</div>`;
     if(n)h+=`<p class="m">Вогнище, рівень ${n}: дає до ${fr(hearthHeatRate(n)*(fuL('hall')>=1?1.25:1))} жару/с і спалює до ${fr(hearthFuelRate(n)*(fuL('hall')>=2?.7:1))} плавника/с. Без палива жар не накопичується.</p><p class="m">${V(()=>reserveText('hearth'))}</p>${reserveButton('hearth')}`}
   if(s.tabs.tower)al+=btn('Нагору, до поверхів','tab','tower',{cls:'toggle'});if(s.tabs.shore)al+=btn('До берега','tab','shore',{cls:'toggle'});al+=nhListButtons()+trapCatchListButton()+smallYardList();
   h+=`<details class="alist"><summary>Усі дії списком</summary><div>${al}</div></details></section>`;
+  const trace=yardTrace();
+  if(trace)h+='<div class="act">'+btn(trace[2],'yardTrace',trace[0],{cls:'toggle'})+'</div>';
   const earlyFood=earlyCookingHTML();if(earlyFood)h+='<section>'+earlyFood+'</section>';
   if(thrOn())h+=rDefense();
   if(s.f.people)h+=rPeople();
@@ -193,6 +229,7 @@ function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяко
   const amberCard=amberListHTML();
   al+=shoreRuneList();
   const event=shfVisible();
+  if(event==='gullrack')h+='<p class="hand">'+gullApproach()+'</p>';
   if(event)al+=`<div class="act">${btn(SHF[event].n,'shfgo',shfActionId(event))}</div>`;
   al+=`<div class="act">${btn('До маяка','tab','home',{cls:'toggle'})}</div>`;
   const floating=hookWaterVisible();
@@ -830,7 +867,7 @@ function renderView(){B={};bn=0;
   if(!s.cb&&s.tab==='chron'&&view!==prevView){try{const tl=mn.querySelector('.chr-tl');if(tl)tl.scrollLeft=tl.scrollWidth}catch(e){}}
   if(view==='cb'&&prevView!=='cb'&&s.cb&&!RM()){const ci=$('cbin');if(ci&&ci.classList){const fo=s.cb.u.filter(u=>!u.hid&&!isObj(u)).map(u=>EN[u.t].n);ci.innerHTML=`<div><b>${s.cb.title||'Бій'}</b><span>${[...new Set(fo)].join(' · ')}</span></div>`;ci.classList.remove('go');void ci.offsetWidth;ci.classList.add('go')}}
   if(s.cb&&s.cb.fx&&s.cb.fx.length){const f=s.cb.fx;s.cb.fx=[];s.cb.fxt=0;try{playFx(f)}catch(e){}}
-  $('foot').innerHTML=resetAsk?`Стерти весь прогрес і почати з самого початку? ${btn('Так, стерти','resetYes')}${btn('Скасувати','resetNo')}`:`${tutIds().length?btn('Довідник','tutList','',{cls:'toggle'}):''}<details class="sett"${ftOpen?' open':''}><summary>Налаштування</summary><div class="setb">${btn(s.quickMG?'Доступність: без міні-ігор — так':'Доступність: без міні-ігор — ні','qmg','',{cls:'toggle'})}${Object.keys(MGH).filter(t=>(s.mgUn||{})[t]&&mgCan(t)).map(t=>btn(`${{flot:'Знахідки в прибої',forge:'Кування'}[t]}: ${(s.mgHab||{})[t]?'звично':'власноруч'}`,'mghab',t,{cls:'toggle'})).join('')}${btn('Почати спочатку','reset')}</div></details><span class="m">Гра зберігається автоматично.</span>`;
+  $('foot').innerHTML=resetAsk?`Стерти весь прогрес і почати з самого початку? ${btn('Так, стерти','resetYes')}${btn('Скасувати','resetNo')}`:`${tutIds().length||s.quietPlans?.length?btn('Довідник','tutList','',{cls:'toggle'}):''}<details class="sett"${ftOpen?' open':''}><summary>Налаштування</summary><div class="setb">${btn(s.quietLessons?'Тихий режим: увімкнено':'Тихий режим: вимкнено','quietLessons','',{cls:'toggle'})+ih('Уроки потрапляють у довідник. До переправи там само зберігаються нові креслення та додаткові рецепти. Важливі рішення залишаються на екрані.')}${s.b.hearth?btn(s.keepStores?'Берегти запаси за моєї відсутності: так':'Берегти запаси за моєї відсутності: ні','keepStores','',{cls:'toggle'})+ih('Коли гра закрита, вкладка прихована або ти відійшов на дві хвилини, вогонь і цехи братимуть лише новий видобуток. Запас у коморі залишиться. Виробіток може зменшитися.') :''}${btn(s.quickMG?'Доступність: без міні-ігор — так':'Доступність: без міні-ігор — ні','qmg','',{cls:'toggle'})}${Object.keys(MGH).filter(t=>(s.mgUn||{})[t]&&mgCan(t)).map(t=>btn(`${{flot:'Знахідки в прибої',forge:'Кування'}[t]}: ${(s.mgHab||{})[t]?'звично':'власноруч'}`,'mghab',t,{cls:'toggle'})).join('')}${btn('Почати спочатку','reset')}</div></details><span class="m">Гра зберігається автоматично.</span>`;
   dirty=0;refresh()}
 let ftOpen=0,shoreListOpen=0,lastQT=null;
 function refresh(){

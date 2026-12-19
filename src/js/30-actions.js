@@ -14,6 +14,22 @@ function act0(a,i){
   if(a==='trial'){doTrial(i);return}
   if(a==='rethink'){rethink(i);return}
   if(a==='tclose'){const id=+i;const x=Number.isInteger(id)&&id>0?s.log.find(x=>x&&x.id===id):null;if(x){x.cl=1;for(const y of s.log)if(y&&y!==x&&!y.cl&&y.m===x.m&&y.t===x.t)y.cl=1}lastToast=null;dirty=1;return}
+  if(a==='quietStart'){
+    const d=s.dlg[0];
+    if(d?.k==='tutorial'&&['ember','shore'].includes(d.tut)){
+      s.dlg.shift();s.quietLessons=true;
+      say('Підказки, креслення й рецепти можна переглянути в довіднику. Змінити це можна в налаштуваннях.','info');
+      dirty=1;save()
+    }
+    return
+  }
+  if(a==='quietRead'){quietRead(i);return}
+  if(a==='quietLessons'){s.quietLessons=!s.quietLessons;dirty=1;save();return}
+  if(a==='keepStores'){
+    if(s.b.hearth&&!s.cb){s.keepStores=!s.keepStores;dirty=1;save()}
+    return
+  }
+  if(a==='yardTrace'){readYardTrace(i);return}
   if(a==='tutList'){tutLibrary();return}
   if(a==='tutRead'){tutRead(i);return}
   if(a==='tutFight'){tutFight();return}
@@ -29,7 +45,7 @@ function act0(a,i){
   if(a==='evf'){(s.dlg||[]).shift();if(i==='give'){const g=Math.min(30,Math.floor(s.r.prov));s.r.prov-=g;const n=Math.round(15*g/30);trust('rot',Math.max(2,n),'ти нагодував Причал');say(`Ти віддаєш ${R('prov',g)}. Ганна мовчки тисне тобі руку.`,'world')}else{trust('rot',-8,'ти відмовив голодним')}dirty=1;return}
   if(a==='crabPrepare'){if(s.dlg[0]?.crabw){s.dlg.shift();s.tab='shore';dirty=1}return}
   if(a==='fightGo'){if(i==='crab1'&&s.dlg[0]?.crabw&&!s.cb&&!s.raid){s.dlg.shift();beginFirstCrab()}return}
-  if(a==='bg'){const B=BGS[i];if(!B||s.h.bg)return;for(const k in B.a)s.h.a[k]+=B.a[k];for(const k in B.k)s.h.k[k]+=B.k[k];s.h.bg=i;s.h.fp++;s.h.hp=maxHP();s.dlg=(s.dlg||[]).filter(d=>!d.bgsel);
+  if(a==='bg'){const B=BGS[i];if(!B||s.h.bg)return;for(const k in B.a)s.h.a[k]+=B.a[k];for(const k in B.k)s.h.k[k]+=B.k[k];s.h.bg=i;s.h.fp++;s.h.hp=Math.min(maxHP(),s.h.hp+5*(B.a.con||0));s.dlg=(s.dlg||[]).filter(d=>!d.bgsel);
     say(`Ти згадуєш: колись ти був — ${B.n.toLowerCase()}. Минуле ще дасть про себе знати.`,'info');dirty=1;return}
   if(a==='raidGo'||a==='raidHide'){(s.dlg||[]).shift();raidResolve(a==='raidGo');dirty=1;return}
   if(a==='reset'){resetAsk=1;dirty=1;return}
@@ -75,7 +91,7 @@ function act0(a,i){
   case 'qToggle':questToggle(i);break;
   case 'qArch':questArch(i);break;
   case 'qPanel':questPanel();break;
-  case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти в нижній залі маяка. Сходи вгору тонуть у темряві, крізь щілину дверей чути море. Жарині потрібне паливо. Відкрито: Берег.','story')}break;
+  case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти ступаєш за поріг. Жарині потрібне паливо. Унизу прибій перекочує гілки. Відкрито: Берег.','story')}break;
   case 'blow':if(!s.b.hearth&&!onCd('blow')){setCd('blow',2);add('ember',3);s.c.blow=(s.c.blow||0)+1;tutOffer('ember')}break;
   case 'driftRack':if(driftRackCanBuild()){
     pay(DRIFT_RACK_COST);F.driftRack=1;
@@ -97,6 +113,11 @@ function act0(a,i){
   case 'pool':poolPick();break;
   case 'mussels':musselPick(i);break;
   case 'saltwort':saltPick(i);break;
+  case 'fordStock':
+    if(atShore()&&popB==='sh:ford'&&s.f.fordSeen&&!s.f.fordDone&&i&&fordReady()?.id===i&&localCanAct()){
+      s.fordStock=s.fordStock===i?'':i;dirty=1;save()
+    }
+    break;
   case 'ford':fordPart(i);break;
   case 'fordSignal':fordSignal();break;
   case 'shfgo':shfGo(i);break;

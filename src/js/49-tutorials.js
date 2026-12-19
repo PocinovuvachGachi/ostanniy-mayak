@@ -3,7 +3,7 @@
    Відомі уроки зберігаються окремо від черги, старі збереження не засипаємо вікнами. */
 const TUT={
   arenaWarnings:{n:'Попередження на арені',ready:()=>!!s.tutSeen?.arenaWarnings,body:'<p>Позначені клітинки попереджають про зміну наприкінці ходу. Увімкни «Огляд» і торкнися позначки, щоб дізнатися, що станеться і коли. Огляд не витрачає ОД. Повернись до бою кнопкою «Огляд» або клавішею Esc.</p>'},
-  ember:{n:'Жарина',ready:()=>s.tot.ember>0,body:'<p>Натискай на жарину, щоб роздмухати її. Тонка шкала під дією показує, коли можна повторити натискання.</p><p>Жарина дає трохи світла, щоб оглянути кімнату. Після огляду можна роздмухати її ще, але сталий жар дає тільки вогнище з паливом.</p>'},
+  ember:{n:'Жарина',ready:()=>s.tot.ember>0,body:'<p>Натискай на жарину, щоб роздмухати її. Тонка шкала під дією показує, коли можна повторити натискання.</p><p>Очі поступово звикають до темряви. Можна дочекатися світла або подмухати, щоб швидше роззирнутися. Після огляду можна роздмухати її ще, але сталий жар дає тільки вогнище з паливом.</p>'},
   shore:{n:'Збирання плавника',ready:()=>s.tabs.shore,body:'<p>На вкладці «Берег» натискай на деревину, яку принесло море. Дочекайся заповнення шкали під нею, перш ніж збирати знову.</p><p>Плавник — паливо й будівельний матеріал. Накопичений запас видно вгорі екрана.</p>'},
   hearth:{n:'Вогнище і запаси',ready:()=>s.b.hearth,body:'<p>Вогнище автоматично виробляє жар, але витрачає плавник. Воно бере лише надлишок понад захищений запас; без палива жар не накопичується. Плавник приносить уловлювач, який ти поставив на березі.</p><p>Натисни на вогнище, щоб пригасити його, розпалити або змінити захист резерву. Ручні витрати резервом не обмежені.</p>'},
   hook:{n:'Багор',ready:()=>s.f.hook,body:'<p>Багор допомагає дістати плавник, що пливе далі від берега. Тепер кожне ручне збирання приносить удвічі більше деревини.</p><p>Збирай її так само, як раніше; час відновлення дії не змінився.</p>'},
@@ -42,7 +42,7 @@ const tutReady=id=>!!(TUT[id]&&TUT[id].ready());
 const tutIds=()=>Object.keys(TUT).filter(tutKnown);
 function tutOffer(id){if(!tutReady(id)||tutKnown(id))return;s.tutPending=s.tutPending||[];if(s.tutPending.includes(id))return;
   if(noGap()){s.tutSeen[id]=1;return}s.tutPending.push(id);dirty=1}
-function tutDialog(id,fight=false){const t=TUT[id];return{k:'tutorial',tut:id,crabw:fight?1:undefined,title:t.n,body:t.body,btns:fight?[['До бою','fightGo','crab1'],['Спочатку підготуватися','crabPrepare']]:[['Зрозуміло','dlgok']]}}
+function tutDialog(id,fight=false){const t=TUT[id];return{k:'tutorial',tut:id,crabw:fight?1:undefined,title:t.n,body:t.body,btns:fight?[['До бою','fightGo','crab1'],['Спочатку підготуватися','crabPrepare']]:[['Зрозуміло','dlgok'],...(!s.quietLessons&&['ember','shore'].includes(id)?[['Далі вчитися з довідника','quietStart']]:[])]}}
 function tutRemember(id){s.tutSeen=s.tutSeen||{};s.tutSeen[id]=1;s.tutPending=(s.tutPending||[]).filter(k=>k!==id);dirty=1}
 // Урок про клювання, що чекав у збереженні, показуємо після першої дії гравця.
 let fishLessonLoadedAt=0;
@@ -54,11 +54,43 @@ function tutTick(shoreLesson=true){
     &&(k!=='manualHook'||manualHookHere())
     &&(k!=='mussels'||(atShore()&&!musselFxActive())));
   if(!id)return;
-  tutRemember(id);dlg(tutDialog(id));
+  tutRemember(id);
+  if(s.quietLessons){say('У довіднику з’явився запис «'+TUT[id].n+'».','info');return}
+  dlg(tutDialog(id));
 }
 function tutFight(){const d=(s.dlg||[])[0];if(!d||!d.crabw||s.cb||!tutReady('combat'))return;
   tutRemember('combat');s.dlg[0]=tutDialog('combat',true);dirty=1}
 function tutRead(id){if(!TUT[id]||!tutKnown(id)||s.cb)return;const q=s.dlg||[];if(q[0]&&q[0].tutList)q.shift();else if(q.length)return;dlg(tutDialog(id));dirty=1}
-function tutListHTML(){return '<div class="tut-list">'+tutIds().map(id=>'<button type="button" data-a="tutRead" data-i="'+id+'">'+TUT[id].n+' <span aria-hidden="true">›</span></button>').join('')+'</div>'}
-function tutLibrary(){if(s.cb||(s.dlg||[]).length||!tutIds().length)return;dlg({k:'tutorial',tutList:1,title:'Довідник',body:'<p>Уже отримані пояснення можна прочитати знову.</p>'+tutListHTML(),btns:[['Закрити','dlgok']]})}
+// Зберігаємо лише ключі показаного. Числа, ціни й назви беремо з чинних даних.
+function quietRemember(type,list){
+  if(!s.quietLessons||s.f.fordDone)return false;
+  s.quietPlans=s.quietPlans||[];
+  for(const it of list){
+    const key=type+':'+it.id;
+    if(!s.quietPlans.includes(key))s.quietPlans.unshift(key)
+  }
+  const label=type==='b'?'Нове креслення':'Новий рецепт';
+  say(label+' у довіднику: '+list.map(it=>type==='b'?it.n:rcName(it)).join(', ')+'.','find');
+  return true
+}
+function quietPlan(key){
+  if(typeof key!=='string'||!s.quietPlans?.includes(key))return;
+  if(key.startsWith('b:'))return BD.find(b=>key==='b:'+b.id&&s.bdSeen?.[b.id]);
+  if(key.startsWith('r:'))return RC.find(r=>key==='r:'+r.id&&s.rcSeen?.[r.id])
+}
+function quietRead(key){
+  const plan=quietPlan(key);
+  if(!plan||s.cb||s.raid||s.dlg.length&&!s.dlg[0].tutList)return;
+  if(s.dlg[0]?.tutList)s.dlg.shift();
+  if(key.startsWith('b:'))bpDlg([plan]);else rcDlg([plan])
+}
+function quietIndex(){
+  const rows=(s.quietPlans||[]).map(key=>{
+    const it=quietPlan(key);
+    return it?btn(key.startsWith('b:')?it.n:rcName(it),'quietRead',key):''
+  }).join('');
+  return rows?'<h3>Креслення й рецепти</h3><div class="tut-list">'+rows+'</div>':''
+}
+function tutListHTML(){return '<div class="tut-list">'+tutIds().map(id=>'<button type="button" data-a="tutRead" data-i="'+id+'">'+TUT[id].n+' <span aria-hidden="true">›</span></button>').join('')+'</div>'+quietIndex()}
+function tutLibrary(){if(s.cb||(s.dlg||[]).length||(!tutIds().length&&!s.quietPlans?.length))return;dlg({k:'tutorial',tutList:1,title:'Довідник',body:'<p>Уже отримані пояснення можна прочитати знову.</p>'+tutListHTML(),btns:[['Закрити','dlgok']]})}
 function tutMigrate(){s.tutSeen=s.tutSeen||{};for(const id of Object.keys(TUT))if(tutReady(id))s.tutSeen[id]=1}

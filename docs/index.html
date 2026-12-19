@@ -3825,9 +3825,9 @@ const CHAR=[
 
 const CH=[
   {id:'c1',n:'Жарина',img:{t:'yard'},d:'Великий вогонь маяка згас. Ти прокидаєшся в темряві з єдиною жариною в долонях і пам’ятаєш лише одне слово: «Маяк».',beats:[
-    ['look','Роззирнутися',()=>!!s.f.looked,'Нижня зала маяка: кам’яна підлога, сходи вгору, двері на берег.'],
+    ['look','Роззирнутися',()=>!!s.f.looked,'Я стою біля порога. За спиною темніють сходи, попереду стежка збігає до води.'],
     ['bottle','Лист у пляшці',()=>s.pages.includes(1),'Море принесло записку Остапа, старого хранителя. Він писав про хибні вогні на півночі й про лінзу, яку мусив уберегти.'],
-    ['fire','Вогнище',()=>s.b.hearth>=1,'Полум’я знову живе в нижній залі. Його світло падає на сходи, що ведуть угору.'],
+    ['fire','Вогнище',()=>s.b.hearth>=1,'Біля маяка знову горить вогонь. Крізь відчинені двері світло падає на перші сходинки.'],
     ['stairs','Сходи',()=>!!s.tabs.tower,'Сходи вкрив попіл і мох. Поверх за поверхом башту доведеться повертати до життя.']]},
   {id:'c2',n:'Берег під маяком',img:{t:'scene',id:'shore'},d:'Біля підніжжя маяка вода приносить плавник і вимиває уламки.',beats:[
     ['work','Майстерня',()=>!!s.floors.work,'Майстерня знову пахне смолою й залізом.'],
@@ -3966,7 +3966,7 @@ const BGS={
 };
 function bgLine(b){return[...Object.keys(b.a).map(k=>`${SN[k]} +${b.a[k]}`),...Object.keys(b.k).map(k=>`${SN[k]} +${b.k[k]}`)].join(', ')}
 function offerBg(){if(s.h.bg||(s.dlg||[]).some(d=>d.bgsel))return;s.dlg=s.dlg||[];
-  s.dlg.push({k:'lvl',bgsel:1,title:'Хто ти був до маяка?',img:{t:'hero'},body:`<p>Пам’ять повертається уривками. Руки знають своє ремесло краще, ніж голова. Обери, ким ти був.</p>${Object.values(BGS).map(b=>`<p><b>${b.n}.</b> ${b.d}<br><span class="m">${bgLine(b)}.</span></p>`).join('')}`,gains:['Відкрилося: «Розвиток» у вкладці «Герой»'],btns:Object.keys(BGS).map(k=>[BGS[k].n,'bg',k])})}
+  s.dlg.push({k:'lvl',bgsel:1,title:'Хто ти був до маяка?',img:{t:'hero'},body:`<p>Вітер смикає за край рукава. Ти підхоплюєш обірвану нитку й в’яжеш вузол, навіть не дивлячись. На мить під ногами знову гойдається палуба. Що ти робив на тому судні?</p>${Object.values(BGS).map(b=>`<p><b>${b.n}.</b> ${b.d}<br><span class="m">${bgLine(b)}.</span></p>`).join('')}`,gains:['Відкрилося: «Розвиток» у вкладці «Герой»'],btns:Object.keys(BGS).map(k=>[BGS[k].n,'bg',k])})}
 const rnd=n=>Math.floor(Math.random()*n);
 const EXP={
   fish:{n:'Рибальський вихід',d:'Двоє поселенців ідуть у море з сітями.',crew:2,t:90,c:{prov:2},res:()=>({fish:30+rnd(20)})},
@@ -4429,7 +4429,7 @@ function novCan(){return noGap()||(!s.cb&&!s.raid&&!(s.dlg||[]).length&&!away()&
 function novOptional(){return novCan()&&(noGap()||!s.novLast||(s.novUsed||{})[s.novLast]||(s.play||0)-(s.lastNov||0)>=90)}
 const noGap=()=>typeof NOGAP!=='undefined'&&!!NOGAP;
 const calm=()=>noGap()||(s.play||0)-(s.lastNov==null?-1e9:s.lastNov)>=NOVGAP;
-function unlock(t,quiet=false){if(!s.tabs[t]){s.tabs[t]=1;novMark();s.newTab[t]=1;if(SUBT[t]){s.newTab.tower=1;s.ttNew=typeof s.ttNew==='object'&&s.ttNew?s.ttNew:{};s.ttNew[t]=1}dirty=1;if(t==='hero'){if(s.h.xpb){const b=s.h.xpb;s.h.xpb=0;xp(b)}}const nm=(TABS.find(x=>x[0]===t)||[0,SUBT[t]||''])[1];if(t!=='shore'&&!quiet)dlg({k:'world',title:`Відкрито: ${nm}`,body:`<p>${TABV[t]||(TUT[t]?'':TABINFO[t])||''}${!TUT[t]&&TABV[t]&&TABINFO[t]?ih(TABINFO[t]):''}</p>`,gains:[SUBT[t]?`«${nm}» — у вкладці «Маяк».`:`Відкрилася вкладка «${nm}».`]});tutOffer(t)}}
+function unlock(t,quiet=false){if(!s.tabs[t]){s.tabs[t]=1;novMark();s.newTab[t]=1;if(SUBT[t]){s.newTab.tower=1;s.ttNew=typeof s.ttNew==='object'&&s.ttNew?s.ttNew:{};s.ttNew[t]=1}dirty=1;if(t==='hero'){if(s.h.xpb){const b=s.h.xpb;s.h.xpb=0;xp(b)}}const nm=(TABS.find(x=>x[0]===t)||[0,SUBT[t]||''])[1];if(t!=='shore'&&!quiet&&s.quietLessons&&!s.f.fordDone&&TUT[t])say('Відкрито: '+nm+'.','world');else if(t!=='shore'&&!quiet)dlg({k:'world',title:`Відкрито: ${nm}`,body:`<p>${TABV[t]||(TUT[t]?'':TABINFO[t])||''}${!TUT[t]&&TABV[t]&&TABINFO[t]?ih(TABINFO[t]):''}</p>`,gains:[SUBT[t]?`«${nm}» — у вкладці «Маяк».`:`Відкрилася вкладка «${nm}».`]});tutOffer(t)}}
 function page(n){if(!s.pages.includes(n)){s.pages.push(n);if(n===1)s.met.ostap=1;dlg({k:'story',title:n==='m'?'Записка Остапа без номера':`Записка Остапа, аркуш ${n}`,body:`<div class="note">${PG[n].replace(/ — О\.$/,'')}<span class="sig">— О.</span></div>`,gains:['Записку збережено в журналі.']});unlock('journal');dirty=1}}
 function book(id){if(!s.books.includes(id)){s.books.push(id);dirty=1}}
 function odd(id,pre,{popup=true}={}){
@@ -4554,6 +4554,9 @@ function loreRate(){return(fuL('study')>=1?1.5:1)*(0.2+0.1*s.books.length+(s.f.o
 const STOCK_RESERVE={wood:10,scrap:6,fish:8,ember:160};
 const reserveOn=id=>!(s.reserveFree||{})[id];
 function reserveAmount(id,k){
+  return Math.max(fordStockTarget()?.c[k]||0,baseReserve(id,k))
+}
+function baseReserve(id,k){
   if(!reserveOn(id))return 0;
   if(id==='forge'&&k==='scrap')return forgeScrapReserve();
   if(id==='hearth'&&k==='wood'&&!s.floors.work)return 2;
@@ -4563,10 +4566,15 @@ function reserveAmount(id,k){
 const hearthBurning=()=>!!s.b.hearth&&s.on.hearth!==false&&s.r.wood>=reserveAmount('hearth','wood')-1e-8;
 const reserveAvailable=(id,k,v)=>Math.max(0,v-reserveAmount(id,k));
 function reserveInputs(id){return Object.keys(id==='hearth'?{wood:1}:(CONV[id]||{in:{}}).in).filter(k=>STOCK_RESERVE[k])}
-function reserveText(id){if(!reserveOn(id))return 'Резерв вимкнено: може витрачати весь запас.';const keys=reserveInputs(id);if(!keys.length)return '';const low=keys.filter(k=>s.r[k]<=reserveAmount(id,k)+.01);return 'Резерв: '+keys.map(k=>RN[k]+' '+reserveAmount(id,k)).join(', ')+(low.length&&s.on[id]!==false&&!((s.dmgB||{})[id])?' · обмежено запасом: '+low.map(k=>RN[k]).join(', '):'')+'.'}
-function flow(dt,dry,offline=false){const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r[k]+d[k];
+function reserveText(id){if(!reserveOn(id)&&!reserveInputs(id).some(k=>fordStockTarget()?.c[k]))return 'Резерв вимкнено: може витрачати весь запас.';const keys=reserveInputs(id);if(!keys.length)return '';const low=keys.filter(k=>s.r[k]<=reserveAmount(id,k)+.01);return (keys.some(k=>fordStockTarget()?.c[k])?'Резерв з урахуванням броду: ':'Резерв: ')+keys.map(k=>RN[k]+' '+reserveAmount(id,k)).join(', ')+(low.length&&s.on[id]!==false&&!((s.dmgB||{})[id])?' · обмежено запасом: '+low.map(k=>RN[k]).join(', '):'')+'.'}
+function flow(dt,dry,offline=false){
+  const L=s.b,d={};for(const k of RES)d[k]=0;const av=k=>s.r[k]+d[k];
+  // Під час перерви зберігаємо вхідний запас кожного ресурсу.
+  // Цехи можуть взяти лише те, що прибуло за цей крок понад звичайний резерв.
+  const keep=s.keepStores&&(offline||(!dry&&away()));
+  const input=(id,k)=>Math.min(reserveAvailable(id,k,av(k)),keep?Math.max(0,d[k]):Infinity);
   // Офлайн не списує припасів: годування оцінюємо за сталою нормою, а не тривалістю кроку.
-  const eat=0.02*people()*(offline?18:dt);let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);if(!offline)d.prov-=eat*fed;fed=0.5+0.5*fed}
+  const eat=0.02*people()*(offline?18:dt);let fed=1;if(eat>0){fed=Math.min(1,Math.max(0,av('prov'))/eat);if(!offline&&!keep)d.prov-=eat*fed;fed=0.5+0.5*fed}
   const E=id=>eff(id,fed),idle=Math.max(0,freeW());
   d.wood+=((driftRackBuilt()?DRIFT_RACK_RATE:0)+E('boom')*0.3*(s.rs.currents?2:1)*wolf()*shorePlantRate()+0.1*idle*fed)*dt;
   d.scrap+=potRate(fed)*dt;
@@ -4579,9 +4587,9 @@ function flow(dt,dry,offline=false){const L=s.b,d={};for(const k of RES)d[k]=0;c
   if(s.f.won)d.coin+=((s.f.won2?5:2)+(fuL('lantern')>=3?2:0))*dt;
   // Початкова жарина дає не більше ніж світла, потрібного оглянути кімнату; далі жар лише з палива.
   if(!s.f.looked&&!L.hearth)d.ember+=Math.min(dt,Math.max(0,10-s.tot.ember));
-  const hn=L.hearth||0;if(hn&&s.on.hearth!==false){const need=hearthFuelRate(hn)*dt*(fuL('hall')>=2?0.7:1),ratio=Math.min(1,reserveAvailable('hearth','wood',av('wood'))/need);d.wood-=need*ratio;d.ember+=hearthHeatRate(hn)*dt*ratio*(fuL('hall')>=1?1.25:1)}
+  const hn=L.hearth||0;if(hn&&s.on.hearth!==false){const need=hearthFuelRate(hn)*dt*(fuL('hall')>=2?0.7:1),ratio=Math.min(1,input('hearth','wood')/need);d.wood-=need*ratio;d.ember+=hearthHeatRate(hn)*dt*ratio*(fuL('hall')>=1?1.25:1)}
   for(const id in CONV){const n=E(id)*((id==='smoke'||id==='render')&&s.rs.a_eel?1.5:1)*(id==='smoke'&&fac('cape')>=50?1.25:1)*(id==='smoke'&&(s.mst||{}).zinovii?2:1)*(id==='glass'&&s.rs.a_shark?1.25:1);if(!n||s.on[id]===false)continue;const C=CONV[id];let ratio=1;
-    for(const k in C.in)ratio=Math.min(ratio,reserveAvailable(id,k,av(k))/(C.in[k]*n*dt));
+    for(const k in C.in)ratio=Math.min(ratio,input(id,k)/(C.in[k]*n*dt));
     if(typeof capOf==='function')for(const k in C.out)ratio=Math.min(ratio,Math.max(0,capOf(k)-av(k))/(C.out[k]*n*dt));
     if(!(ratio>0))continue;for(const k in C.in)d[k]-=C.in[k]*n*dt*ratio;for(const k in C.out)d[k]+=C.out[k]*n*dt*ratio}
   if(!dry)for(const k of RES)if(d[k]){add(k,d[k]);if(s.r[k]<0)s.r[k]=0}
@@ -4613,10 +4621,10 @@ function checks(shoreDt=0){const F=s.f,oldFlot=s.flot,oldShf=s.shf;tacticalProgr
   earlyToolTick();
   if(!F.barrel&&s.tot.scrap>=5){F.barrel=1;add('oil',8);say(`Серед уламків застрягла розбита бочка. На дні ще хлюпає ${R('oil',8)}.`,'find')}
   if(!s.tabs.tower&&s.tot.ember>=105&&s.b.hearth&&novCan()){unlock('tower');say('Вогонь розгорівся. Тепер видно сходи, що ведуть угору. Відкрито: Маяк.','story')}
-  if(!F.quick&&s.c.wins>=5){F.quick=1;say('Ти набрався бойового досвіду. Відтепер сутички з уже знайомими ворогами можна вирішувати швидким боєм.','lvl')}
+  if(!F.quick&&s.c.wins>=5){F.quick=1;say('Ти набрався бойового досвіду. Відтепер сутички зі знайомими ворогами можна вирішувати швидким боєм, якщо вони не чекають підкріплення.','lvl')}
   storyCheck(false);
   if(F.people){const cap=2*(s.b.house||0);
-    if((s.pop||0)<cap&&s.r.prov>=5){if(!s.popT)s.popT=Date.now()+60000/(1+0.1*st('speech'))*(fac('rot')>=80?0.7:1);else if(Date.now()>=s.popT){s.popT=0;s.pop=(s.pop||0)+1;s.r.prov-=5;
+    if((s.pop||0)<cap&&s.r.prov>=5&&!(s.keepStores&&away())){if(!s.popT)s.popT=Date.now()+60000/(1+0.1*st('speech'))*(fac('rot')>=80?0.7:1);else if(Date.now()>=s.popT){s.popT=0;s.pop=(s.pop||0)+1;s.r.prov-=5;
       const who=settlerWho((s.pop-1)%7);
       say(`До маяка прийшов поселенець: ${who}. Він з’їв ${R('prov',5)} і питає, де працювати.`,'world');
       if(s.pop===1)dlg({k:'world',title:'Перший поселенець',img:{t:'yard'},body:`<p>До маяка прийшов ${who}. Каже, що бачив, як тут горить вогонь, і що біля вогню не так страшно.</p>`,gains:['До маяка прийшла людина']});if(s.pop===1)tutOffer('people')}}
@@ -6953,7 +6961,7 @@ function kill(u){const T=EN[u.t],c=s.cb;if(T.drill){u.hp=Math.max(1,u.hp||0);ret
   // P4.8.5: у боях територій і одноразових сцен облік, матеріали й досвід — лише після перемоги (поразки не фармляться).
   if(c&&c.defer)(c.pK=c.pK||[]).push(c.u.indexOf(u));else killPay(u);
   if(u.ai&&c)foeAllyDown(c,u);const gx=u.ai?foeXP(c,u):Math.round(T.xp*((s.cb&&s.cb.mult)||1)*(u.el?1.6:1)*((s.cb&&ENC[s.cb.enc]&&ENC[s.cb.enc].xpm)||1));if(u.t===SHELL_WIN)return;
-  if(c&&c.defer){foeXPGive(c,gx);cbLog(`${u.hid?'Противника':E(T.n)} переможено. +${gx} досвіду після перемоги.`)}else{xp(gx);cbLog(`${u.hid?'Противника':E(T.n)} переможено. +${gx} досвіду.`)}}
+  if(c&&c.defer){foeXPGive(c,gx);cbLog(`${u.hid?'Противника':E(T.n)} переможено. Досвід підрахуємо після бою.`)}else{xp(gx);cbLog(`${u.hid?'Противника':E(T.n)} переможено. +${gx} досвіду.`)}}
 function killPay(u){const T=EN[u.t];s.kills[u.t]=(s.kills[u.t]||0)+1;if(HUMAN[u.t]&&fac('silent')>-90)s.fac=Object.assign(s.fac||{},{silent:fac('silent')-1});if(T.loot)T.loot();if(u.trait&&T.loot)T.loot();if(u.el)add('coin',10)}
 // Виплата відкладеного після перемоги: облік і матеріали за кожного переможеного, досвід × коефіцієнт (перша перемога 1, повтор 0,35).
 // Ідемпотентно: виплата відкладеного — рівно раз на бій (c.paid), навіть якщо завершення викликали вдруге.
@@ -7412,6 +7420,19 @@ function endTurn(){const c=s.cb;c.eAnim=1;c.ePh=1;if(c.arti)c.arti.ph={};c.stanc
   for(const k in c.cds)if(c.cds[k]>0&&c.cds[k]<99)c.cds[k]--;
   c.guard=0;c.guardSh=0;c.cover=0;c.mvPaid=0;c.dodges=0;c.dodgeRank=0;c.stancePhase=null;c.smoke=0;c.ap=Math.max(1,maxAP()-(c.wrap?Math.max(0,(trainedFour('con')?1:2)-unwrapV()):0))+(c.dodgeAP||0)+(c.artiAP||0);c.dodgeAP=0;c.artiAP=0;c.ePh=0;foresight(c);c.lesson='';c.notes=[];foePlanAll(c);selU();fxTurnStart(c)}
 let lastCb=null;
+function shoreRelief(w){
+  if(!thrOn()||!s.threat||!w)return '';
+  let enc,story=false;
+  if(w===SHELL_WIN){enc=SHELL_WIN;story=true}
+  else if(w.startsWith('S:')){enc=w.slice(2);story=!!SHF[enc]?.once||w===MARTIN_RATS_WIN}
+  else if(w.startsWith('T:')){const [,id,z]=w.split(':');enc='t_'+id+z;story=z==='3'}
+  else if(w.startsWith('O:')){enc='o_'+w.slice(2);story=true}
+  else return '';
+  const old=Math.floor(s.threat);
+  s.threat=Math.max(0,s.threat-thrDrop(enc,story));
+  const drop=old-Math.floor(s.threat);
+  return drop?' Мла відступила від маяка на '+drop+'.':''
+}
 function win(persist=true){const c=s.cb;if(!c)return;lastCb=c;s.cb=null;s.c.wins=(s.c.wins||0)+1;if(c.u.some(v=>v.t==='wolfpet'&&v.hp>0))wtpAdd(1/3,'спільна перемога');say('Перемога! Усіх ворогів переможено.','fight');const q0=(s.dlg||[]).length;const m=finishWin(c.win);const bu=c.u.find(u=>EN[u.t].boss);if(bu)mom('boss',`Переможено: ${EN[bu.t].n}`,EN[bu.t].d,{t:'spr',id:bu.t},1,null,(s.mom||[]).some(m=>m.ref==='boss:'+bu.t)?null:'boss:'+bu.t);
   const g=c.sn?gainsOf(c.sn):[];g.push(...wmWin(c));
   const foe=c.u.find(u=>!isObj(u));s.dlg=s.dlg||[];s.dlg.splice(q0,0,{k:'fight',title:'Перемога',img:foe?{t:'spr',id:foe.t}:null,body:`<p>${m||'Усіх ворогів переможено.'}</p>`,gains:g});if(persist&&[MARTIN_RATS_WIN,SHELL_WIN].includes(c.win))save()}
@@ -7429,14 +7450,15 @@ function finishWin(w){let m='';
   else if(w&&w.indexOf('T:')===0){const[,id,z]=w.split(':');m=terrWin(id,+z,lastCb);if(m)say(m,'fight')}
   else if(w&&w.indexOf('O:')===0){m=oneWin(w.slice(2),lastCb);say(m,'fight')}
   else if(w&&w.indexOf('L:')===0){const id=w.slice(2),A=findA(id);trustAct(id);const dr=thrOn()?thrDrop(A.fight,A.once||ENC[A.fight].boss):0;if(dr)s.threat=Math.max(0,(s.threat||0)-dr);if(A.once)s.done[id]=1;m=A.win&&A.win();if(dr&&(s.threat||0)>=0)m=(m||'')+` <span class="m">Мла відступила від маяка на ${dr}.</span>`;say(m,'find');relicFor(A.fight)}
+  if(m){const relief=shoreRelief(w);if(relief){m+=relief;say(relief.trim(),'fight')}}
   tacticalProgress();dirty=1;return m}
 function lose(persist=true){const c=s.cb,lost=Math.floor(s.r.coin*0.2);s.r.coin-=lost;s.h.hp=Math.max(1,Math.round(maxHP()*0.3));s.cb=null;s.at='';
   if([MARTIN_RATS_WIN,SHELL_WIN].includes(c.win)){s.localZone='';s.tab='home'}
   if(c.win==='crab1'){s.c.fish=0;unlock('hero')}
   if(c.win==='raid'){for(const k of['wood','fish','prov'])s.r[k]*=0.8;s.dmgB=s.dmgB||{};for(const b of c.broken||[])s.dmgB[b]=1;dmgRandom();raidEnd('lost')}
   const m=`Тебе здолали. Ти отямився біля вогнища${lost?` і недорахувався ${R('coin',lost)}`:''}.`;say(m,'fight');dlg({k:'fight',title:'Поразка',img:{t:'yard'},body:`<p>${m}</p>`,gains:[c.win==='crab1'?'Злови рибу та поїж на березі. До краба можна повернутися, коли будеш готовий.':'З’їж рибу чи провізію або скористайся лікувальним предметом.','Спробуй іншу зброю: кожна потрібна проти свого ворога.','Укриття, вміння, пояс і захисна стійка рятують життя.']});dirty=1;if(persist&&[MARTIN_RATS_WIN,SHELL_WIN].includes(c.win))save()}
-function quickOk(encId){const E0=ENC[encId];return!!s.f.quick&&!E0.boss&&!E0.noQuick&&E0.e.filter(([t])=>!EN[t].obj).every(([t])=>s.kills[t]>0)}
-function quickFight(encId,win){if(ENC[encId].noQuick||win===SHELL_WIN)return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];let hp=s.h.hp;
+function quickOk(encId){const E0=ENC[encId];return!!s.f.quick&&!E0.boss&&!E0.noQuick&&!E0.waves?.length&&E0.e.filter(([t])=>!EN[t].obj).every(([t])=>s.kills[t]>0)}
+function quickFight(encId,win){if(ENC[encId].noQuick||ENC[encId].waves?.length||win===SHELL_WIN)return;if(win===MARTIN_RATS_WIN&&s.f.rats)return;const E0=ENC[encId];let hp=s.h.hp;
   const units=E0.e.filter(([t])=>!EN[t].obj&&!EN[t].ally).map(([t])=>({T:EN[t],hp:EN[t].hp*DIFF_HP*(E0.mult||1)}));
   const avg=T=>{const o=T.p.filter(p=>['hit','cold','wrap','shoot','bolt','wave','spit','charge'].includes(p[0]));return o.length?o.reduce((a,p)=>a+p[1],0)/T.p.length:0};
   let g=0;
@@ -7449,7 +7471,8 @@ function quickFight(encId,win){if(ENC[encId].noQuick||win===SHELL_WIN)return;if(
   // Ліміт розрахунку вичерпано без перемоги: відступ без нагород і без просування сюжету.
   if(units.some(u=>u.hp>0)){s.h.hp=Math.max(1,Math.round(hp));say('Швидкий бій затягнувся: ти відступаєш, так і не здолавши супротивника.','fight');dirty=1;return}
   quickMastery(E0);
-  s.h.hp=Math.max(1,Math.round(hp));for(const[t]of E0.e){if(EN[t].obj||EN[t].ally)continue;s.kills[t]=(s.kills[t]||0)+1;if(EN[t].loot)EN[t].loot();xp(EN[t].xp)}
+  lastCb=null;s.c.wins=(s.c.wins||0)+1;
+  s.h.hp=Math.max(1,Math.round(hp));for(const[t]of E0.e){if(EN[t].obj||EN[t].ally)continue;killPay({t});xp(EN[t].xp)}
   say(`Швидкий бій: перемога. Здоров’я лишилося ${Math.ceil(s.h.hp)}.`,'fight');finishWin(win)}
 
 /* ---- raids of the Mist: repeatable, scale with level ---- */
@@ -7475,7 +7498,7 @@ const raidGap=()=>(s.h.lvl<6?480+Math.random()*300:300+Math.random()*200)*1000;
 function raidCheck(){if(away())return;
   if(!s.f.siege1){if(!s.f.mlaNote||s.cb||s.raid)return;if(!s.f.mlaW&&(s.play||0)>=s.f.mlaT-45){s.f.mlaW=1;say('З оглядової видно: сива смуга туману сунеться від моря до берега.','fight')}
     if((s.play||0)<s.f.mlaT||(s.dlg||[]).length)return;s.raid=1;
-    dlg({k:'fight',title:'Перша облога',img:{t:'spr',id:'wraith'},body:`<p>Мла підповзає до самих стін. У ній щось ворушиться й шарудить, і воно йде не до тебе, а до припасів і будівель.</p><p class="hand">Остап писав: тримай припаси під замком і не дай їй загасити вогонь.</p>`,btns:[['Боронити маяк','raidGo']]});return}
+    dlg({k:'fight',title:'Перша облога',img:{t:'spr',id:'wraith'},body:`<p>Мла підповзає до стін. З берега долинає шурхіт. Він стихає на мить і знову починається, наче за помахом руки. Усе, що рухається в тумані, прямує просто до припасів і будівель.</p><p class="hand">Остап писав: тримай припаси під замком і не дай їй загасити вогонь.</p>`,btns:[['Боронити маяк','raidGo']]});return}
   if(!thrOn()||s.cb||s.raid)return;
   if(fuL('gallery')>=1&&!s.raidWarn&&s.threat>=85){s.raidWarn=1;say('Великий далекогляд: на обрії густішає туман. Набіг ось-ось — готуйся.','fight')}
   if((s.threat||0)<100||(s.dlg||[]).length)return;s.raid=1;
@@ -7815,7 +7838,7 @@ function foeDo(c,u,st,act){const nm=act.n,V=foeV(c);
 /* Втеча й здача: не вбивство — без kills, без матеріалів із тіла; досвід 50% (з тими самими коефіцієнтами). */
 function foeXP(c,u){const T=EN[u.t];return Math.round(T.xp*((c&&c.mult)||1)*(u.el?1.6:u.trait?1.5:1)*((c&&ENC[c.enc]&&ENC[c.enc].xpm)||1))}
 function foeGone(c,u,msg){u.gone=1;u.fled=1;u.hp=0;fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);const g=Math.round(foeXP(c,u)*.5);foeXPGive(c,g);
-  cbLog(`${E(foeName(u))} ${msg}.${g?(c.defer?` +${g} досвіду після перемоги.`:` +${g} досвіду.`):''}`);c.fled=(c.fled||0)+1}
+  cbLog(`${E(foeName(u))} ${msg}.${g&&!c.defer?` +${g} досвіду.`:''}`);c.fled=(c.fled||0)+1}
 const foeFlee=(c,u)=>foeGone(c,u,'тікає з поля бою');
 const foeYield=(c,u)=>foeGone(c,u,'кидає зброю й здається');
 // Досвід у боях територій і одноразових сцен — після перемоги (захист від фарму поразками); інакше одразу.
@@ -8249,7 +8272,7 @@ const fordReady=()=>{const p=fordNext();return p&&(!p.req||p.req())?p:null};
 function fordLampOilReserve(){if(!s.f.signal||s.f.fordDone)return 0;const next=fordNext();return next?.id==='lamp'?next.c.oil:0}
 const fordVisible=()=>FORD.filter(p=>(s.ford||{})[p.id]||p===fordReady());
 function fordPart(id){const P=FORD.find(p=>p.id===id);if(!P||!s.f.fordSeen||(s.ford||{})[id]||P!==fordNext())return false;if(!tideLow()){say('Брід під водою. Працювати можна лише на відпливі.','info');return false}
-  if(P.req&&!P.req()){if(s.f.mlaNote)say(P.reqT,'info');return false}if(!afford(P.c))return false;pay(P.c);s.ford=s.ford||{};s.ford[id]=1;novMark();dirty=1;xp(8);
+  if(P.req&&!P.req()){if(s.f.mlaNote)say(P.reqT,'info');return false}if(!afford(P.c))return false;pay(P.c);s.ford=s.ford||{};s.ford[id]=1;delete s.fordStock;novMark();dirty=1;xp(8);
   if(fordN()===FORD.length){s.f.fordDone=1;unlock('map',true);reveal('village',true);
     dlg({k:'story',title:'Брід позначено',img:{t:'scene',id:'shore'},body:`<p>Ліхтар на дальньому кінці броду засвітився. Із вішками, поруччям і світлом брід не підведе навіть тоді, коли вода сягає колін: тепер можна ходити на великий острів. Ти вже знаєш, що по той бік протоки помітили твоє світло.</p>${s.f.horpyna?`<p>${Q('Я чекатиму тут, біля вогню')}, — каже Горпина. ${Q('Як знайдеш Мирона, скажи, що ми з Петриком удома')}.</p>`:''}`,gains:['Відкрилося: Мапа','На мапі позначено Гнилий Причал.']})}
   else say(`${P.n}: готово. Брід стає надійнішим.`,'build');return true}
@@ -8269,10 +8292,25 @@ function shoreFordHS(W,H){let h='';
   if(tideLow())h+=ob('pool','pool','',obURL('pool3',poolObj3),120,62,W,H,'Калюжі на відпливі','<b>Калюжі між камінням</b><br>Вода відступила: видно дрібну рибу, а часом і щось, що загубило море.',{cd:'pool',cs:4,pulse:!(s.hsU||{}).pool});
   if(s.f.fordSeen&&!s.f.fordDone)h+=ob('sh:ford','bpop','sh:ford',obURL('fp3:'+fordN(),()=>fordPost3(fordN())),40,58,W,H,'Брід','<b>Брід</b><br>Працювати на камінні можна на відпливі.',{pulse:tideLow(),always:tideLow()});
   return h}
+function fordStockTarget(){
+  if(!s.f.fordSeen||s.f.fordDone||!s.fordStock)return;
+  const p=fordReady();if(p?.id===s.fordStock)return p
+}
+function fordStockHTML(){
+  const p=fordReady();if(!p||s.f.fordDone||!s.f.fordSeen)return '';
+  const held=!!fordStockTarget();
+  return '<div class="act">'+btn(held?'Зняти резерв для броду':'Відкласти на цю роботу','fordStock',p.id,{pressed:held,cls:'toggle'})+
+    ih('Вогонь і цехи не чіпатимуть потрібну кількість матеріалів, навіть під час перерви. Власноруч їх можна витратити. Резерв зніметься, коли завершиш цю роботу.')+'</div>'+
+    (held?'<p class="m">'+V(()=>{
+      const missing=Object.keys(p.c).filter(k=>s.r[k]<p.c[k]).map(k=>RN[k]+' '+Math.ceil(p.c[k]-s.r[k]));
+      return missing.length?'До роботи ще треба: '+missing.join(' · '):'Усе напоготові.'
+    })+'</p>':'')
+}
 function fordPopHTML(){const low=tideLow();return`<div class="bpop" role="dialog" aria-label="Брід"><div class="bph"><b>Брід на великий острів</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>
   <p class="m">${V(tideTxt)}</p>${fordSignalReady()?`<div class="act">${btn('Відповісти вогнем','fordSignal')}</div>`:''}<div class="rlist">${fordVisible().map(P=>{const done=(s.ford||{})[P.id],lock=P.req&&!P.req();return`<div class="row"><span><b>${P.n}</b>${done?' ✓':''}<br><span class="m">${lock?P.reqT:P.d}</span></span>${done?'':btn('Зробити','ford',P.id,{ok:()=>tideLow()&&!lock&&afford(P.c)})}${done?'':`<span class="ccs">${costTxt(P.c)}</span>`}</div>`}).join('')}</div>
   ${!fordReady()&&!s.f.fordDone?`<p class="hint">${s.f.siege1?'На тому боці хтось подав знак. Спершу відповідай вогнем.':s.f.mlaNote?'Спершу вистояти, коли Мла прийде до маяка.':'Стежку вже позначено. Залишилося зробити її безпечною в тумані.'}</p>`:''}
   ${fordOilReady()&&s.f.zinovii?'<p class="hint">Якщо бракує олії, Зиновій витопить її для броду з риби.</p>':''}
+  ${fordStockHTML()}
   ${low?'':'<p class="hint">Камінь зараз під водою — чекай відпливу.</p>'}</div>`}
 
 /* перший відплив пояснюється (#40): море відступає — на березі з'являються калюжі */
@@ -8374,8 +8412,15 @@ function shfObj3(id){const b=pbuf(30,id==='gullrack'?9:22);if(SHF[id]&&SHF[id].a
   else{hiRect(b,10,2,10,20,(i,j,x,y)=>{const u=(x-15)/(y<8?2.4:4.5);if(Math.abs(u)>1)return;return y<8?(Math.hypot(x-15,y-5)<2.6?'6':''):y>17?'S':'5'});pset(b,14,5,'x');pset(b,16,5,'x');pline(b,0,20,30,20,'U')}
   return b}
 globalThis.shfObj3=HI(shfObj3);
+// Показуємо можливість, лише коли гравець уже знає про неї.
+function gullApproach(){
+  if(actW()==='sling'||actW()==='bsling')return 'Поки зграя кружляє, можна встигнути поцілити здалеку.';
+  if(has('sling')||has('bsling'))return 'Чайки швидко злітають. Є час узяти пращу й прицілитися здалеку.';
+  if(s.rcSeen?.sling&&s.floors.work)return 'Звідси до чайок далеко. У майстерні можна зробити пращу. Зграя зачекає.';
+  return 'Чайки злітають, щойно ти підходиш. Краще дістати їх здалеку. Можна підготуватися й повернутись.'
+}
 function shoreFightHS(W,H){const id=shfVisible();if(!id)return'';const F=SHF[id],pos=F.pos||{poolcrab:[105,80],gullrack:s.f.dryRack?[143,78]:[132,82],drown1:[96,60],zinovii:[204,54],horpyna:[204,54]}[id]||[110,70];
-  const tip=F.tip||(F.npc?'Натисни, щоб допомогти.':F.lowWater?'Натисни, щоб битися. Краби виходять на відпливі.':'Натисни, щоб битися. Можна й почекати: нікуди не дінуться.');
+  const tip=id==='gullrack'?gullApproach():F.tip||(F.npc?'Натисни, щоб допомогти.':F.lowWater?'Натисни, щоб битися. Краби виходять на відпливі.':'Натисни, щоб битися. Можна й почекати: нікуди не дінуться.');
   return ob('shf:'+id,'shfgo',shfActionId(id),obURL('shf3:'+id,()=>shfObj3(id)),pos[0],pos[1],W,H,F.n,`<b>${F.n}</b><br>${F.d}<br><span class="m">${tip}</span>`,{pulse:1,always:1,cls:'bite',inner:'<i class="bang">!</i>'})}
 /* ============ P4.8.5: БОЙОВІ ТЕРИТОРІЇ ЕТАПУ I ТА ОДНОРАЗОВІ СУТИЧКИ (#219, рішення 7529146142) ============
    Шість територій на чинних сценах: точка входу відкриває картку трьох зон. I і II — повторювані, зі спільним
@@ -8464,7 +8509,7 @@ function terrWhy(id,z){const T=TERR[id],o=terrS(id);if(!T.open())return T.gate;
   if(z===2&&o.w1<2)return`Глибше пустять після ${2-o.w1===1?'ще однієї перемоги':'двох перемог'} у першій зоні.`;
   if(z===3){if(o.done)return'Завершено.';const n1=Math.max(0,3-o.w1),n2=Math.max(0,2-o.w2);
     if(n1||n2)return`Щоб дістатися сюди, потрібні ще перемоги: ${[n1?`у першій зоні — ${n1}`:'',n2?`у другій — ${n2}`:''].filter(Boolean).join(', ')}.`;return''}
-  if(!terrPopReady(id))return T.pop===TIDE_POP?(tideLow()?'Цього відпливу тут уже билися — популяція повернеться з наступним.':'Чекай відпливу: зараз тут вода.'):`Популяція відновлюється — повернись згодом (≈ ${Math.max(1,Math.ceil(((terrS(id).next||0)-Date.now())/60000))} хв).`;
+  if(!terrPopReady(id))return T.pop===TIDE_POP?(tideLow()?'Цього відпливу тут уже билися. Повертайся з наступним відпливом.':'Чекай відпливу: зараз тут вода.'):`Тут поки тихо. Зазирни пізніше (≈ ${Math.max(1,Math.ceil(((terrS(id).next||0)-Date.now())/60000))} хв).`;
   return''}
 const terrVisible=id=>TERR[id].open();
 // Бій починається лише зі сцени, де стоїть точка входу (берег чи палуба «Мартина»).
@@ -8529,14 +8574,14 @@ function terrPrepHTML(id){if(!terrCanPrep(id))return'';const open=terrPrepSel===
   </section>`}
 function terrPopHTML(pid){const head=(n)=>`<div class="bpop" role="dialog" aria-label="${n}"><div class="bph"><b>${n}</b><button type="button" class="bpx" data-a="bpop" data-i="" aria-label="Закрити">✕</button></div>`;
   if(pid.startsWith('tz:o:')){const id=pid.slice(5),O=ONEOFF[id];if(!O)return'';
-    return head(O.n)+`<p class="m">${O.d}</p><p class="m">Одноразова сутичка: після перемоги сюди вже не повернешся.</p><div class="act">${btn('До бою','oneGo',id,{ok:()=>O.ok()&&!(s.oneoff||{})[id]&&!s.cb})}</div></div>`}
+    return head(O.n)+`<p class="m">${O.d}</p><p class="m">Можеш повернутися пізніше. Після перемоги цей бій не повториться.</p><div class="act">${btn('До бою','oneGo',id,{ok:()=>O.ok()&&!(s.oneoff||{})[id]&&!s.cb})}</div></div>`}
   const id=pid.slice(3),T=TERR[id];if(!T)return'';const o=terrS(id);
   const row=z=>{const why=terrWhy(id,z),hidden3=z===3&&!o.done&&(o.w1<3||o.w2<2),nm=hidden3?'Глибше':T.z[z-1];
     const cnt=z<3?`<span class="m"> · перемог тут: ${o['w'+z]}</span>`:'';
     const st=z===3&&o.done?'<span class="st">Завершено</span>':'';
-    return`<div class="terr-row"><b>${z===3?'III':z===2?'II':'I'}. ${nm}</b>${cnt} ${st}<br><span class="m">${z===3?(hidden3?'Щось ховається в самій глибині.':o.done?'Тут уже порожньо. Нагороду отримано.':T.z3d+' Одноразова сутичка, без поспіху: приплив і час тут не важать.'):''}${why&&!(z===3&&o.done)?' '+why:''}</span>
+    return`<div class="terr-row"><b>${z===3?'III':z===2?'II':'I'}. ${nm}</b>${cnt} ${st}<br><span class="m">${z===3?(hidden3?'Щось ховається в самій глибині.':o.done?'Тут уже тихо. Ти забрав знахідку.':T.z3d+' Можеш підготуватись і прийти за будь-якої води. Після перемоги цей бій не повториться.'):''}${why&&!(z===3&&o.done)?' '+why:''}</span>
       ${z===3&&o.done?'':`<div class="act">${btn('Оглянути','terrLook',id+':'+z,{ok:()=>terrCanLook(id,z),pressed:terrLookSel===id+':'+z,cls:'toggle'})}${terrCanScout(id,z)?btn('Розвідати підхід','terrScout',id+':'+z,{exp:terrScoutSel===id+':'+z,cls:'toggle'}):''}${btn('До бою','terrGo',id+':'+z,{ok:()=>!terrWhy(id,z)&&!s.cb})}</div>`}${terrLookSel===id+':'+z&&terrCanLook(id,z)?terrLookHTML(id,z):''}${terrScoutHTML(id,z)}</div>`};
-  return head(T.n)+`<p class="m">${T.d}</p>${terrPrepHTML(id)}${row(1)}${row(2)}${row(3)}<p class="m">Території не обов’язкові. Популяція перших двох зон відновлюється з часом; поразка чи відступ не зараховуються.</p></div>`}
+  return head(T.n)+`<p class="m">${T.d}</p>${terrPrepHTML(id)}${row(1)}${row(2)}${row(3)}<p class="m">Можна пройти повз і повернутися пізніше.${ih('Перші дві ділянки відновлюються разом. Після першої перемоги на кожній з них повторний бій дає 35% досвіду. Відступ або поразка не забирають наступної спроби.')}</p></div>`}
 // Доступний список дій (клавіатура, читач екрана): ті самі картки, що й точки на сцені.
 function terrList(sc){let h='';for(const id in TERR)if(TERR[id].sc===sc&&terrVisible(id))h+=`<div class="act">${btn(TERR[id].n,'bpop','tz:'+id)}</div>`;
   for(const id in ONEOFF){const O=ONEOFF[id];if(O.sc===sc&&O.ok()&&!(s.oneoff||{})[id])h+=`<div class="act">${btn(O.n,'bpop','tz:o:'+id)}</div>`}return h}
@@ -9803,6 +9848,7 @@ const CHRON_REF={
     topic:id=>id==='keeper'?'keeper':id==='kstudy'?'legacy':id==='shellShoal'?'shells':'martin'},
   note:{valid:t=>NOTE_TOPICS.some(x=>x.id===t)&&topicKnown(t),topic:t=>t},
   loc:{valid:id=>own(LOC,id)&&own(s.disc,id)&&!!s.disc[id]},
+  yard:{valid:id=>!!s.yardRead?.[id]&&YARD_TRACES.some(row=>row[0]===id)},
   tac:{valid:id=>own(CHRON_TACTICS,id)},
   boss:{valid:t=>own(EN,t)&&(t===SHELL_WIN?!!s.f.shellbackWon:!!EN[t].boss)}
 };
@@ -13633,6 +13679,22 @@ function act0(a,i){
   if(a==='trial'){doTrial(i);return}
   if(a==='rethink'){rethink(i);return}
   if(a==='tclose'){const id=+i;const x=Number.isInteger(id)&&id>0?s.log.find(x=>x&&x.id===id):null;if(x){x.cl=1;for(const y of s.log)if(y&&y!==x&&!y.cl&&y.m===x.m&&y.t===x.t)y.cl=1}lastToast=null;dirty=1;return}
+  if(a==='quietStart'){
+    const d=s.dlg[0];
+    if(d?.k==='tutorial'&&['ember','shore'].includes(d.tut)){
+      s.dlg.shift();s.quietLessons=true;
+      say('Підказки, креслення й рецепти можна переглянути в довіднику. Змінити це можна в налаштуваннях.','info');
+      dirty=1;save()
+    }
+    return
+  }
+  if(a==='quietRead'){quietRead(i);return}
+  if(a==='quietLessons'){s.quietLessons=!s.quietLessons;dirty=1;save();return}
+  if(a==='keepStores'){
+    if(s.b.hearth&&!s.cb){s.keepStores=!s.keepStores;dirty=1;save()}
+    return
+  }
+  if(a==='yardTrace'){readYardTrace(i);return}
   if(a==='tutList'){tutLibrary();return}
   if(a==='tutRead'){tutRead(i);return}
   if(a==='tutFight'){tutFight();return}
@@ -13648,7 +13710,7 @@ function act0(a,i){
   if(a==='evf'){(s.dlg||[]).shift();if(i==='give'){const g=Math.min(30,Math.floor(s.r.prov));s.r.prov-=g;const n=Math.round(15*g/30);trust('rot',Math.max(2,n),'ти нагодував Причал');say(`Ти віддаєш ${R('prov',g)}. Ганна мовчки тисне тобі руку.`,'world')}else{trust('rot',-8,'ти відмовив голодним')}dirty=1;return}
   if(a==='crabPrepare'){if(s.dlg[0]?.crabw){s.dlg.shift();s.tab='shore';dirty=1}return}
   if(a==='fightGo'){if(i==='crab1'&&s.dlg[0]?.crabw&&!s.cb&&!s.raid){s.dlg.shift();beginFirstCrab()}return}
-  if(a==='bg'){const B=BGS[i];if(!B||s.h.bg)return;for(const k in B.a)s.h.a[k]+=B.a[k];for(const k in B.k)s.h.k[k]+=B.k[k];s.h.bg=i;s.h.fp++;s.h.hp=maxHP();s.dlg=(s.dlg||[]).filter(d=>!d.bgsel);
+  if(a==='bg'){const B=BGS[i];if(!B||s.h.bg)return;for(const k in B.a)s.h.a[k]+=B.a[k];for(const k in B.k)s.h.k[k]+=B.k[k];s.h.bg=i;s.h.fp++;s.h.hp=Math.min(maxHP(),s.h.hp+5*(B.a.con||0));s.dlg=(s.dlg||[]).filter(d=>!d.bgsel);
     say(`Ти згадуєш: колись ти був — ${B.n.toLowerCase()}. Минуле ще дасть про себе знати.`,'info');dirty=1;return}
   if(a==='raidGo'||a==='raidHide'){(s.dlg||[]).shift();raidResolve(a==='raidGo');dirty=1;return}
   if(a==='reset'){resetAsk=1;dirty=1;return}
@@ -13694,7 +13756,7 @@ function act0(a,i){
   case 'qToggle':questToggle(i);break;
   case 'qArch':questArch(i);break;
   case 'qPanel':questPanel();break;
-  case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти в нижній залі маяка. Сходи вгору тонуть у темряві, крізь щілину дверей чути море. Жарині потрібне паливо. Відкрито: Берег.','story')}break;
+  case 'look':if(!F.looked&&s.tot.ember>=10){F.looked=1;unlock('shore');say('Ти ступаєш за поріг. Жарині потрібне паливо. Унизу прибій перекочує гілки. Відкрито: Берег.','story')}break;
   case 'blow':if(!s.b.hearth&&!onCd('blow')){setCd('blow',2);add('ember',3);s.c.blow=(s.c.blow||0)+1;tutOffer('ember')}break;
   case 'driftRack':if(driftRackCanBuild()){
     pay(DRIFT_RACK_COST);F.driftRack=1;
@@ -13716,6 +13778,11 @@ function act0(a,i){
   case 'pool':poolPick();break;
   case 'mussels':musselPick(i);break;
   case 'saltwort':saltPick(i);break;
+  case 'fordStock':
+    if(atShore()&&popB==='sh:ford'&&s.f.fordSeen&&!s.f.fordDone&&i&&fordReady()?.id===i&&localCanAct()){
+      s.fordStock=s.fordStock===i?'':i;dirty=1;save()
+    }
+    break;
   case 'ford':fordPart(i);break;
   case 'fordSignal':fordSignal();break;
   case 'shfgo':shfGo(i);break;
@@ -14251,10 +14318,10 @@ function towerArt(){const F=s.floors,lit=!!s.f.won,lk=!!s.f.looked;
 function homeText(){const F=s.f;
   if(s.f.won2)return'Мли більше немає. Над шхерами зорі, біля маяка — хати й люди, а в гавані щодня нові вітрила.';
   if(F.won)return'Великий вогонь горить над шхерами. Кораблі знову бачать дорогу додому, і капітани платять хранителю мито.';
-  if(s.tabs.tower)return'Вогнище горить рівно. Над головою поверхи маяка, які чекають на тебе.';
+  if(s.tabs.tower&&hearthBurning())return'Від вогнища тягне теплом. За порогом видно сходи на верхні поверхи.';
   if(s.b.hearth)return hearthBurning()?'Вогнище потріскує й освітлює сходи.':s.on.hearth===false?'Вогнище пригашене. Коли знадобиться жар, його можна розпалити.':'У вогнищі лишився попіл. Воно займеться знову, коли буде плавник понад резерв.';
-  if(F.looked)return'Нижня зала маяка: кам’яна підлога, вузькі сходи вгору, двері на берег. Жарина ледве жевріє, їй потрібне паливо.';
-  return'Темрява. У долонях тліє остання жарина з великого вогню маяка. Поки ти дихаєш на неї, вона не згасне.'}
+  if(F.looked)return'Стежка від дверей маяка веде просто до води. Ти прикриваєш жарину від вітру.';
+  return'Темрява. У долонях тліє остання жарина з великого вогню маяка. Вітер ворушить попіл. Крізь нього проступає світло.'}
 
 function yardSt2(){return{looked:s.f.looked,lk:s.f.lk,hearth:s.b.hearth,won:s.f.won,floors:s.floors,b:s.b,wood:s.r.wood,boat:s.f.boat,schooner:s.f.schooner,pop:s.pop||0}}
 function yardBgImg(){const sig=[s.f.looked?1:0,s.f.lk?1:0,s.b.hearth?1:0,s.f.won?1:0,s.f.boat?1:0,s.f.schooner?1:0,Math.min(8,s.pop||0),Math.min(12,1+Math.floor(s.r.wood/20))].join('')+GR;
@@ -14281,21 +14348,57 @@ const scnD=()=>`--d:-${((Date.now()/1000)%30).toFixed(2)}s;--d2:-${((Date.now()/
 function homeScene(){return`<div class="scn yd" data-scn="yd" style="${scnD()}"><span data-sk="bg" data-sig="bg" class="scbg">${VH(yardBgImg)}</span>${homeHS()}</div>`}
 function shoreScene(){return`<div class="scn sh" data-scn="sh" data-tide="${tideStage()}" style="${scnD()}"><span data-sk="bg" data-sig="bg" class="scbg">${VH(shoreImg)}</span>${shoreHS()}</div>`}
 function reserveButton(id){return reserveInputs(id).length?btn(reserveOn(id)?'Дозволити витрачати резерв':'Захищати резерв','reserve',id,{cls:'toggle'}):''}
+// Короткі спостереження з подвір’я. Вони чекають на дію, не займають
+// чергу відкриттів і не перекривають об’єкти на сцені.
+const YARD_TRACES=[
+  ['rack',()=>driftRackBuilt(),'Прислухатися до стукоту','Перший плавник',
+    'Унизу щось постукує. Гілка б’ється об кілок, але назад у море вже не йде. Можна відігріти руки. Наступну гілку прибій принесе сам.'],
+  ['fire',()=>s.b.hearth&&s.f.wreck,'Оглянути старе вогнище','Два кола каменю',
+    'Під свіжим попелом видно ще одне коло каменю. Колись вогонь палили ближче до води. Тепер на нижніх каменях ростуть мушлі.'],
+  ['claw',()=>s.f.crab1,'Придивитися до слідів на піску','Біля самого каменя',
+    'Сліди краба огинають камінь і губляться в його затінку. Звідси їх зовсім не видно. Варто ступити вбік, і весь слід знову на долоні.',
+    'Укриття діє проти пострілів з його боку. Перед пострілом спробуй змінити кут. Зблизька укриття не захищає.'],
+  ['knot',()=>s.f.zinovii,'Торкнутися вузла біля дверей','Руки пам’ятають',
+    'Вітер розтріпав мотузку. Ти поправляєш її кількома рухами. Зиновій дивиться на вузол, тоді на тебе. «А ти таки ходив у море».'],
+  ['height',()=>s.floors.gallery&&tideKnown(),'Звірити темну смугу на мурі','Межа води',
+    'З висоти смуга на мурі здавалася тонкою рискою. Зблизька вона сягає пояса. Нижче сіль ще волога. Вище в щілинах уже вкорінилась трава.'],
+  ['path',()=>fordN()>=2,'Зупинитися біля перших вішок','Дорога назад',
+    'З цього боку вішки майже зливаються. Ти обертаєшся з першої сходинки і бачиш, як добре між ними видно вежу. Для того, хто йтиме сюди, вона буде першою прикметою дому.'],
+  ['watch',()=>s.f.siege1,'Оглянути сліди у дворі','Один напрямок',
+    'Чайчині лапи й тонкі риски крабових ніг тягнуться від води в один бік. Біля межі світла слід уривається. Назад до моря не веде жоден.']
+];
+function yardTrace(){
+  if(s.tab!=='home'||s.at||localCurrent()||s.cb||s.raid||!s.f.looked)return;
+  return YARD_TRACES.find(([id,ready])=>!s.yardRead?.[id]&&ready())
+}
+function readYardTrace(id){
+  const row=yardTrace();if(!row||row[0]!==id||s.dlg.length)return;
+  const [,,,n,d,hint]=row;
+  s.yardRead={...s.yardRead,[id]:1};
+  chronRec({k:'note',n,d,ref:'yard:'+id});
+  dlg({k:'world',title:n,body:'<p>'+d+'</p>'+(hint?'<p class="m">'+hint+'</p>':'')});
+  dirty=1;save()
+}
 function rHome(){let h=`<div>`;
   h+=`<section><div class="big">${V(()=>fmt(s.r.ember))}</div><p class="m">жару, ${V(()=>{const v=rates().ember;return(v>=0?'+':'')+fr(v)})} за секунду</p><p>${homeText()}</p>`;
   let al='';if(!s.b.hearth)al+=btn('Подмухати на жарину','blow','',{cd:'blow',cs:2});
   if(!s.f.looked&&s.f.lk)al+=btn('Роззирнутися','look','',{cls:'main'});
   if(s.f.looked&&!s.b.hearth){
     if(!driftRackBuilt()){
-      h+='<p class="m">Збери дві гілки на березі й постав уловлювач праворуч на сцені маяка.</p>';
+      h+='<p class="m">'+(driftRackCanBuild()?'З гілок уже можна поставити уловлювач праворуч від маяка.':'Збери дві гілки на березі й постав уловлювач праворуч від маяка.')+'</p>';
       al+=btn('Поставити уловлювач ('+costTxt(DRIFT_RACK_COST)+')','driftRack','',{ok:driftRackCanBuild,cls:'main'});
-    }else h+=`<p class="m">Уловлювач працює: прибій приносить ${fr(DRIFT_RACK_RATE)} плавника/с.</p>`;
+    }else h+=`<p class="m">Уловлювач працює: прибій приносить ${fr(DRIFT_RACK_RATE)} плавника/с. ${V(()=>{
+      const left=bCost(HEARTH).wood-s.r.wood;
+      return left>0?'До вогнища бракує ще '+Math.ceil(left)+' од. плавника. Можна зачекати або назбирати на березі.':'Палива вистачає. Час скласти вогнище.'
+    })}</p>`;
   }
   if(s.f.looked&&s.seen.wood&&driftRackBuilt()){const n=s.b.hearth||0;
     al+=`<div class="act">${btn(`${n?'Підкинути дров':'Скласти вогнище'} (${costTxt(bCost(HEARTH))})`,'bld','hearth',{ok:()=>afford(bCost(HEARTH)),cls:n?'':'main'})}${n?btn(s.on.hearth===false?'Розпалити':'Пригасити','tog','hearth',{cls:'toggle'}):''}</div>`;
     if(n)h+=`<p class="m">Вогнище, рівень ${n}: дає до ${fr(hearthHeatRate(n)*(fuL('hall')>=1?1.25:1))} жару/с і спалює до ${fr(hearthFuelRate(n)*(fuL('hall')>=2?.7:1))} плавника/с. Без палива жар не накопичується.</p><p class="m">${V(()=>reserveText('hearth'))}</p>${reserveButton('hearth')}`}
   if(s.tabs.tower)al+=btn('Нагору, до поверхів','tab','tower',{cls:'toggle'});if(s.tabs.shore)al+=btn('До берега','tab','shore',{cls:'toggle'});al+=nhListButtons()+trapCatchListButton()+smallYardList();
   h+=`<details class="alist"><summary>Усі дії списком</summary><div>${al}</div></details></section>`;
+  const trace=yardTrace();
+  if(trace)h+='<div class="act">'+btn(trace[2],'yardTrace',trace[0],{cls:'toggle'})+'</div>';
   const earlyFood=earlyCookingHTML();if(earlyFood)h+='<section>'+earlyFood+'</section>';
   if(thrOn())h+=rDefense();
   if(s.f.people)h+=rPeople();
@@ -14344,6 +14447,7 @@ function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяко
   const amberCard=amberListHTML();
   al+=shoreRuneList();
   const event=shfVisible();
+  if(event==='gullrack')h+='<p class="hand">'+gullApproach()+'</p>';
   if(event)al+=`<div class="act">${btn(SHF[event].n,'shfgo',shfActionId(event))}</div>`;
   al+=`<div class="act">${btn('До маяка','tab','home',{cls:'toggle'})}</div>`;
   const floating=hookWaterVisible();
@@ -14981,7 +15085,7 @@ function renderView(){B={};bn=0;
   if(!s.cb&&s.tab==='chron'&&view!==prevView){try{const tl=mn.querySelector('.chr-tl');if(tl)tl.scrollLeft=tl.scrollWidth}catch(e){}}
   if(view==='cb'&&prevView!=='cb'&&s.cb&&!RM()){const ci=$('cbin');if(ci&&ci.classList){const fo=s.cb.u.filter(u=>!u.hid&&!isObj(u)).map(u=>EN[u.t].n);ci.innerHTML=`<div><b>${s.cb.title||'Бій'}</b><span>${[...new Set(fo)].join(' · ')}</span></div>`;ci.classList.remove('go');void ci.offsetWidth;ci.classList.add('go')}}
   if(s.cb&&s.cb.fx&&s.cb.fx.length){const f=s.cb.fx;s.cb.fx=[];s.cb.fxt=0;try{playFx(f)}catch(e){}}
-  $('foot').innerHTML=resetAsk?`Стерти весь прогрес і почати з самого початку? ${btn('Так, стерти','resetYes')}${btn('Скасувати','resetNo')}`:`${tutIds().length?btn('Довідник','tutList','',{cls:'toggle'}):''}<details class="sett"${ftOpen?' open':''}><summary>Налаштування</summary><div class="setb">${btn(s.quickMG?'Доступність: без міні-ігор — так':'Доступність: без міні-ігор — ні','qmg','',{cls:'toggle'})}${Object.keys(MGH).filter(t=>(s.mgUn||{})[t]&&mgCan(t)).map(t=>btn(`${{flot:'Знахідки в прибої',forge:'Кування'}[t]}: ${(s.mgHab||{})[t]?'звично':'власноруч'}`,'mghab',t,{cls:'toggle'})).join('')}${btn('Почати спочатку','reset')}</div></details><span class="m">Гра зберігається автоматично.</span>`;
+  $('foot').innerHTML=resetAsk?`Стерти весь прогрес і почати з самого початку? ${btn('Так, стерти','resetYes')}${btn('Скасувати','resetNo')}`:`${tutIds().length||s.quietPlans?.length?btn('Довідник','tutList','',{cls:'toggle'}):''}<details class="sett"${ftOpen?' open':''}><summary>Налаштування</summary><div class="setb">${btn(s.quietLessons?'Тихий режим: увімкнено':'Тихий режим: вимкнено','quietLessons','',{cls:'toggle'})+ih('Уроки потрапляють у довідник. До переправи там само зберігаються нові креслення та додаткові рецепти. Важливі рішення залишаються на екрані.')}${s.b.hearth?btn(s.keepStores?'Берегти запаси за моєї відсутності: так':'Берегти запаси за моєї відсутності: ні','keepStores','',{cls:'toggle'})+ih('Коли гра закрита, вкладка прихована або ти відійшов на дві хвилини, вогонь і цехи братимуть лише новий видобуток. Запас у коморі залишиться. Виробіток може зменшитися.') :''}${btn(s.quickMG?'Доступність: без міні-ігор — так':'Доступність: без міні-ігор — ні','qmg','',{cls:'toggle'})}${Object.keys(MGH).filter(t=>(s.mgUn||{})[t]&&mgCan(t)).map(t=>btn(`${{flot:'Знахідки в прибої',forge:'Кування'}[t]}: ${(s.mgHab||{})[t]?'звично':'власноруч'}`,'mghab',t,{cls:'toggle'})).join('')}${btn('Почати спочатку','reset')}</div></details><span class="m">Гра зберігається автоматично.</span>`;
   dirty=0;refresh()}
 let ftOpen=0,shoreListOpen=0,lastQT=null;
 function refresh(){
@@ -16073,7 +16177,7 @@ function placePop(){try{let L=document.getElementById('popl');if(!popB||s.cb){if
   let y=r.top+scrollY-ch-8;if(r.top-ch-8<80)y=r.bottom+scrollY+8;c.style.left=x+'px';c.style.top=y+'px'}catch(e){}}
 function homeHS(){const W=YW,H=YH;let h='';const st=yardSt2();
   if(!s.f.looked){const e=obURL('ember3',emberObj3);h+=ob('ember','blow','',e,84,206,W,H,'Подмухати на жарину','<b>Жарина</b><br>Подмухай, і вона спалахне яскравіше: +3 жару.',{pulse:1,cd:'blow',cs:2,inner:'<i class="emb"></i>'});
-    if(s.f.lk)h+=ob('look','look','',obURL('tsil3',()=>towerSil3(st)),18,8,W,H,'Роззирнутися','<b>Роззирнутися</b><br>Очі звикли до темряви. У ній проступають обриси стін і сходів.',{pulse:1});return h}
+    if(s.f.lk)h+=ob('look','look','',obURL('tsil3',()=>towerSil3(st)),18,8,W,H,'Роззирнутися','<b>Роззирнутися</b><br>Очі звикли до темряви. У ній проступають обриси вежі й берега.',{pulse:1});return h}
   h+=fogs(42,14)+mlaLayer(36,36)+fxCanvas('yd',W,H)+lightLayers(W,H,yardLights());
   const tk='tw3:'+[st.floors.work,st.floors.gallery,st.floors.study,st.floors.lantern,st.hearth,st.won].map(v=>v?1:0).join('');
   h+=ob('tower',s.tabs.tower?'tab':'','tower',obURL(tk,()=>towerObj3(st)),18,8,W,H,'Нагору, до поверхів','<b>Маяк</b><br>Сходи ведуть угору, до поверхів.',{pulse:1});
@@ -19259,11 +19363,11 @@ function novPlanTick(essential=false){s.bdSeen=s.bdSeen||{};s.rcSeen=s.rcSeen||{
   // Необов'язкове спорядження P4.8.4 (EQ_RC) поступається чергою решті рецептів, щоб не відсувати сюжетні інструменти.
   if(s.floors.work){RCOPEN=1;try{const ok=rc=>!s.rcSeen[rc.id]&&rcVisible(rc)&&(essential?['oar','sling'].includes(rc.id):!['oar','sling'].includes(rc.id));nr=RC.find(rc=>ok(rc)&&!EQ_RC.includes(rc.id))||RC.find(ok)}finally{RCOPEN=0}}
   if(essential){if(!nr)return;const key='r:'+nr.id;s.rcSeen[nr.id]=1;novMark(key);rcDlg([nr]);dirty=1;return}
-  if(nb&&(!nr||s.novFamily!=='b')){const key='b:'+nb.id;s.bdSeen[nb.id]=1;s.novFamily='b';novMark(key);bpDlg([nb]);dirty=1}
+  if(nb&&(!nr||s.novFamily!=='b')){const key='b:'+nb.id;s.bdSeen[nb.id]=1;s.novFamily='b';novMark(key);if(!quietRemember('b',[nb]))bpDlg([nb]);dirty=1}
   else if(nr){const key='r:'+nr.id;s.rcSeen[nr.id]=1;s.novFamily='r';novMark(key);
     // Спорядження, яке відкрила одна й та сама подія (той самий гейт), приходить одним вікном — без черги з окремих сповіщень.
     const gate=nr.req?String(nr.req):'',grp=[nr];if(gate&&(IT[nr.out]?.slot||IT[nr.out]?.mod)){RCOPEN=1;try{for(const rc of RC)if(rc!==nr&&!s.rcSeen[rc.id]&&String(rc.req||'')===gate&&rcVisible(rc)){s.rcSeen[rc.id]=1;grp.push(rc)}}finally{RCOPEN=0}}
-    rcDlg(grp);dirty=1}
+    if(!quietRemember('r',grp))rcDlg(grp);dirty=1}
 }
 /* ============ v14: RECIPES ============ */
 const RCI={winchRestore:'winchRestore',rodUp:'rodUp',hookUp:'hookUp',rod:'rod',pack1:'pack',pack2:'pack',belt1:'belt'};
@@ -19993,7 +20097,7 @@ if(typeof document!=='undefined'&&document.addEventListener){
    Відомі уроки зберігаються окремо від черги, старі збереження не засипаємо вікнами. */
 const TUT={
   arenaWarnings:{n:'Попередження на арені',ready:()=>!!s.tutSeen?.arenaWarnings,body:'<p>Позначені клітинки попереджають про зміну наприкінці ходу. Увімкни «Огляд» і торкнися позначки, щоб дізнатися, що станеться і коли. Огляд не витрачає ОД. Повернись до бою кнопкою «Огляд» або клавішею Esc.</p>'},
-  ember:{n:'Жарина',ready:()=>s.tot.ember>0,body:'<p>Натискай на жарину, щоб роздмухати її. Тонка шкала під дією показує, коли можна повторити натискання.</p><p>Жарина дає трохи світла, щоб оглянути кімнату. Після огляду можна роздмухати її ще, але сталий жар дає тільки вогнище з паливом.</p>'},
+  ember:{n:'Жарина',ready:()=>s.tot.ember>0,body:'<p>Натискай на жарину, щоб роздмухати її. Тонка шкала під дією показує, коли можна повторити натискання.</p><p>Очі поступово звикають до темряви. Можна дочекатися світла або подмухати, щоб швидше роззирнутися. Після огляду можна роздмухати її ще, але сталий жар дає тільки вогнище з паливом.</p>'},
   shore:{n:'Збирання плавника',ready:()=>s.tabs.shore,body:'<p>На вкладці «Берег» натискай на деревину, яку принесло море. Дочекайся заповнення шкали під нею, перш ніж збирати знову.</p><p>Плавник — паливо й будівельний матеріал. Накопичений запас видно вгорі екрана.</p>'},
   hearth:{n:'Вогнище і запаси',ready:()=>s.b.hearth,body:'<p>Вогнище автоматично виробляє жар, але витрачає плавник. Воно бере лише надлишок понад захищений запас; без палива жар не накопичується. Плавник приносить уловлювач, який ти поставив на березі.</p><p>Натисни на вогнище, щоб пригасити його, розпалити або змінити захист резерву. Ручні витрати резервом не обмежені.</p>'},
   hook:{n:'Багор',ready:()=>s.f.hook,body:'<p>Багор допомагає дістати плавник, що пливе далі від берега. Тепер кожне ручне збирання приносить удвічі більше деревини.</p><p>Збирай її так само, як раніше; час відновлення дії не змінився.</p>'},
@@ -20032,7 +20136,7 @@ const tutReady=id=>!!(TUT[id]&&TUT[id].ready());
 const tutIds=()=>Object.keys(TUT).filter(tutKnown);
 function tutOffer(id){if(!tutReady(id)||tutKnown(id))return;s.tutPending=s.tutPending||[];if(s.tutPending.includes(id))return;
   if(noGap()){s.tutSeen[id]=1;return}s.tutPending.push(id);dirty=1}
-function tutDialog(id,fight=false){const t=TUT[id];return{k:'tutorial',tut:id,crabw:fight?1:undefined,title:t.n,body:t.body,btns:fight?[['До бою','fightGo','crab1'],['Спочатку підготуватися','crabPrepare']]:[['Зрозуміло','dlgok']]}}
+function tutDialog(id,fight=false){const t=TUT[id];return{k:'tutorial',tut:id,crabw:fight?1:undefined,title:t.n,body:t.body,btns:fight?[['До бою','fightGo','crab1'],['Спочатку підготуватися','crabPrepare']]:[['Зрозуміло','dlgok'],...(!s.quietLessons&&['ember','shore'].includes(id)?[['Далі вчитися з довідника','quietStart']]:[])]}}
 function tutRemember(id){s.tutSeen=s.tutSeen||{};s.tutSeen[id]=1;s.tutPending=(s.tutPending||[]).filter(k=>k!==id);dirty=1}
 // Урок про клювання, що чекав у збереженні, показуємо після першої дії гравця.
 let fishLessonLoadedAt=0;
@@ -20044,13 +20148,45 @@ function tutTick(shoreLesson=true){
     &&(k!=='manualHook'||manualHookHere())
     &&(k!=='mussels'||(atShore()&&!musselFxActive())));
   if(!id)return;
-  tutRemember(id);dlg(tutDialog(id));
+  tutRemember(id);
+  if(s.quietLessons){say('У довіднику з’явився запис «'+TUT[id].n+'».','info');return}
+  dlg(tutDialog(id));
 }
 function tutFight(){const d=(s.dlg||[])[0];if(!d||!d.crabw||s.cb||!tutReady('combat'))return;
   tutRemember('combat');s.dlg[0]=tutDialog('combat',true);dirty=1}
 function tutRead(id){if(!TUT[id]||!tutKnown(id)||s.cb)return;const q=s.dlg||[];if(q[0]&&q[0].tutList)q.shift();else if(q.length)return;dlg(tutDialog(id));dirty=1}
-function tutListHTML(){return '<div class="tut-list">'+tutIds().map(id=>'<button type="button" data-a="tutRead" data-i="'+id+'">'+TUT[id].n+' <span aria-hidden="true">›</span></button>').join('')+'</div>'}
-function tutLibrary(){if(s.cb||(s.dlg||[]).length||!tutIds().length)return;dlg({k:'tutorial',tutList:1,title:'Довідник',body:'<p>Уже отримані пояснення можна прочитати знову.</p>'+tutListHTML(),btns:[['Закрити','dlgok']]})}
+// Зберігаємо лише ключі показаного. Числа, ціни й назви беремо з чинних даних.
+function quietRemember(type,list){
+  if(!s.quietLessons||s.f.fordDone)return false;
+  s.quietPlans=s.quietPlans||[];
+  for(const it of list){
+    const key=type+':'+it.id;
+    if(!s.quietPlans.includes(key))s.quietPlans.unshift(key)
+  }
+  const label=type==='b'?'Нове креслення':'Новий рецепт';
+  say(label+' у довіднику: '+list.map(it=>type==='b'?it.n:rcName(it)).join(', ')+'.','find');
+  return true
+}
+function quietPlan(key){
+  if(typeof key!=='string'||!s.quietPlans?.includes(key))return;
+  if(key.startsWith('b:'))return BD.find(b=>key==='b:'+b.id&&s.bdSeen?.[b.id]);
+  if(key.startsWith('r:'))return RC.find(r=>key==='r:'+r.id&&s.rcSeen?.[r.id])
+}
+function quietRead(key){
+  const plan=quietPlan(key);
+  if(!plan||s.cb||s.raid||s.dlg.length&&!s.dlg[0].tutList)return;
+  if(s.dlg[0]?.tutList)s.dlg.shift();
+  if(key.startsWith('b:'))bpDlg([plan]);else rcDlg([plan])
+}
+function quietIndex(){
+  const rows=(s.quietPlans||[]).map(key=>{
+    const it=quietPlan(key);
+    return it?btn(key.startsWith('b:')?it.n:rcName(it),'quietRead',key):''
+  }).join('');
+  return rows?'<h3>Креслення й рецепти</h3><div class="tut-list">'+rows+'</div>':''
+}
+function tutListHTML(){return '<div class="tut-list">'+tutIds().map(id=>'<button type="button" data-a="tutRead" data-i="'+id+'">'+TUT[id].n+' <span aria-hidden="true">›</span></button>').join('')+'</div>'+quietIndex()}
+function tutLibrary(){if(s.cb||(s.dlg||[]).length||(!tutIds().length&&!s.quietPlans?.length))return;dlg({k:'tutorial',tutList:1,title:'Довідник',body:'<p>Уже отримані пояснення можна прочитати знову.</p>'+tutListHTML(),btns:[['Закрити','dlgok']]})}
 function tutMigrate(){s.tutSeen=s.tutSeen||{};for(const id of Object.keys(TUT))if(tutReady(id))s.tutSeen[id]=1}
 /* P4.8.5: уроки нових бойових механік (показ у бою до першого застосування; перегляд — у довіднику). */
 Object.assign(TUT,{
@@ -20150,12 +20286,18 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=J
   const now=Date.now(),absent=Math.max(0,(now-(s.ts||now))/1000),off=Math.min(absent,7200);
   if(absent>5){
     // Повний час для господарства; календар, лікування й тренування окремі.
-    const work=offlineProductionTime(absent),steps=Math.min(120,Math.ceil(work/18));
+    const before={...s.r},work=offlineProductionTime(absent),steps=Math.min(120,Math.ceil(work/18));
     s.play=(s.play||0)+off;
     for(let i=0;i<steps;i++)flow(work/steps,false,true);
     // Як у попередній версії: до 2 годин тренування; rdTick сам враховує темп читання.
     for(let i=0;i<20;i++)practiceTick(off/20);
-    if(absent>60)say('Поки тебе не було, господарство працювало у повільнішому темпі.','world');
+    if(absent>60&&driftRackBuilt()){
+      const changes=RES.map(k=>{
+        const n=Math.floor(s.r[k]+1e-9)-Math.floor(before[k]+1e-9);
+        return n?RN[k]+' '+(n>0?'+':'')+n:''
+      }).filter(Boolean);
+      if(changes.length)say('Поки тебе не було, запаси змінилися. '+changes.join(' · ')+'.','world')
+    }
   }
   const healed=!d.cb&&healingTick(off),migrated=migrateWarm(now);
   kitchenOrderTick(false);nhOrderTick(false);const quietDone=quietPotTick();

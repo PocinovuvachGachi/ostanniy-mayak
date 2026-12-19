@@ -313,7 +313,7 @@ function foeDo(c,u,st,act){const nm=act.n,V=foeV(c);
 /* Втеча й здача: не вбивство — без kills, без матеріалів із тіла; досвід 50% (з тими самими коефіцієнтами). */
 function foeXP(c,u){const T=EN[u.t];return Math.round(T.xp*((c&&c.mult)||1)*(u.el?1.6:u.trait?1.5:1)*((c&&ENC[c.enc]&&ENC[c.enc].xpm)||1))}
 function foeGone(c,u,msg){u.gone=1;u.fled=1;u.hp=0;fxP({t:'die',x:u.x,y:u.y,spr:u.t},0,u);const g=Math.round(foeXP(c,u)*.5);foeXPGive(c,g);
-  cbLog(`${E(foeName(u))} ${msg}.${g?(c.defer?` +${g} досвіду після перемоги.`:` +${g} досвіду.`):''}`);c.fled=(c.fled||0)+1}
+  cbLog(`${E(foeName(u))} ${msg}.${g&&!c.defer?` +${g} досвіду.`:''}`);c.fled=(c.fled||0)+1}
 const foeFlee=(c,u)=>foeGone(c,u,'тікає з поля бою');
 const foeYield=(c,u)=>foeGone(c,u,'кидає зброю й здається');
 // Досвід у боях територій і одноразових сцен — після перемоги (захист від фарму поразками); інакше одразу.

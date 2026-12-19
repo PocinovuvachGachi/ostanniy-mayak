@@ -78,6 +78,13 @@ function shfObj3(id){const b=pbuf(30,id==='gullrack'?9:22);if(SHF[id]&&SHF[id].a
   else{hiRect(b,10,2,10,20,(i,j,x,y)=>{const u=(x-15)/(y<8?2.4:4.5);if(Math.abs(u)>1)return;return y<8?(Math.hypot(x-15,y-5)<2.6?'6':''):y>17?'S':'5'});pset(b,14,5,'x');pset(b,16,5,'x');pline(b,0,20,30,20,'U')}
   return b}
 globalThis.shfObj3=HI(shfObj3);
+// Показуємо можливість, лише коли гравець уже знає про неї.
+function gullApproach(){
+  if(actW()==='sling'||actW()==='bsling')return 'Поки зграя кружляє, можна встигнути поцілити здалеку.';
+  if(has('sling')||has('bsling'))return 'Чайки швидко злітають. Є час узяти пращу й прицілитися здалеку.';
+  if(s.rcSeen?.sling&&s.floors.work)return 'Звідси до чайок далеко. У майстерні можна зробити пращу. Зграя зачекає.';
+  return 'Чайки злітають, щойно ти підходиш. Краще дістати їх здалеку. Можна підготуватися й повернутись.'
+}
 function shoreFightHS(W,H){const id=shfVisible();if(!id)return'';const F=SHF[id],pos=F.pos||{poolcrab:[105,80],gullrack:s.f.dryRack?[143,78]:[132,82],drown1:[96,60],zinovii:[204,54],horpyna:[204,54]}[id]||[110,70];
-  const tip=F.tip||(F.npc?'Натисни, щоб допомогти.':F.lowWater?'Натисни, щоб битися. Краби виходять на відпливі.':'Натисни, щоб битися. Можна й почекати: нікуди не дінуться.');
+  const tip=id==='gullrack'?gullApproach():F.tip||(F.npc?'Натисни, щоб допомогти.':F.lowWater?'Натисни, щоб битися. Краби виходять на відпливі.':'Натисни, щоб битися. Можна й почекати: нікуди не дінуться.');
   return ob('shf:'+id,'shfgo',shfActionId(id),obURL('shf3:'+id,()=>shfObj3(id)),pos[0],pos[1],W,H,F.n,`<b>${F.n}</b><br>${F.d}<br><span class="m">${tip}</span>`,{pulse:1,always:1,cls:'bite',inner:'<i class="bang">!</i>'})}
