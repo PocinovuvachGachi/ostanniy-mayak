@@ -115,6 +115,8 @@ s.met.levko=1;s.f.herbsDone=1;questTick();A(questMarkTargets().get('la|village.t
 // Гарячі точки: мапа mp:<місце>, локація lc:<точка> лише у своїй локації й лише з доступною дією.
 s=fresh();s.tabs.journal=1;Object.assign(s.f,{looked:1,fordDone:1,horpyna:1,drown1:1,tracks:1,rats:1,deckSeen:1,siege1:1,mlaNote:1,fordSeen:1,zinovii:1,rod:1,crab1:1});
 s.b.hearth=1;s.c.fish=1;Object.assign(s.floors,{work:1,gallery:1});s.localProgress={deck:{hatch:1,openHatch:1}};s.tabs.hero=1;questTick();
+A(!questMarkTargets().has('bpop|mp:chaika'),'мапа не веде до ще невідомого корабля');
+s.met.levko=1;s.disc.chaika=1;questTick();
 A(questMarkTargets().get('bpop|mp:chaika')==='req','мапа-сцена: mp:chaika');
 s.pages.push(2);s.met.hanna=1;s.r.herb=6;questTick();
 A(!questMarkTargets().has('bpop|lc:hut'),'поза Причалом точка хати не позначається');

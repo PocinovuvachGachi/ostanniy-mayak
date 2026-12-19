@@ -101,7 +101,7 @@ function homeText(){const F=s.f;
   if(s.f.won2)return'Мли більше немає. Над шхерами зорі, біля маяка — хати й люди, а в гавані щодня нові вітрила.';
   if(F.won)return'Великий вогонь горить над шхерами. Кораблі знову бачать дорогу додому, і капітани платять хранителю мито.';
   if(s.tabs.tower)return'Вогнище горить рівно. Над головою поверхи маяка, які чекають на тебе.';
-  if(s.b.hearth)return'Вогнище потріскує. Світла більшає з кожною хвилиною, і з темряви проступають сходи.';
+  if(s.b.hearth)return hearthBurning()?'Вогнище потріскує й освітлює сходи.':s.on.hearth===false?'Вогнище пригашене. Коли знадобиться жар, його можна розпалити.':'У вогнищі лишився попіл. Воно займеться знову, коли буде плавник понад резерв.';
   if(F.looked)return'Нижня зала маяка: кам’яна підлога, вузькі сходи вгору, двері на берег. Жарина ледве жевріє, їй потрібне паливо.';
   return'Темрява. У долонях тліє остання жарина з великого вогню маяка. Поки ти дихаєш на неї, вона не згасне.'}
 
@@ -117,7 +117,7 @@ function rDefense(){let h=`<section><h2>Оборона маяка${ih(`Мла з
   h+=`<div class="thrbar">${W(()=>Math.floor(s.threat||0))}</div><p class="m">Загроза ${V(()=>Math.floor(s.threat||0))}%. Поки біля маяка тихо, Мла дрімає.</p>`;
   h+=`<div class="act">${btn(`Покликати Млу (${R('ember',fmt(150*s.h.lvl))})`,'lure','',{ok:()=>!s.raid&&s.r.ember>=150*s.h.lvl&&(s.threat||0)<100})}<span class="m">Набіг почнеться одразу: нападників більше, здобич подвійна.</span></div>`;
   for(const d of DEF){if(d.req&&!d.req())continue;const n=defL(d.id),mx=n>=d.max;
-    h+=`<div class="row"><div><b>${d.n}</b>${n?`, рівень ${n}`:''}${d.tog&&n&&s.on[d.id]===false?' <span class="m">(погашено)</span>':''}<br><span class="m">${d.d(n)}</span></div><div class="act" style="flex:0 1 auto">${d.tog&&n?btn(s.on[d.id]===false?'Запалити':'Погасити','tog',d.id,{cls:'toggle'}):''}${mx?'<span class="done">найкраще</span>':btn(`${n?'Покращити':'Збудувати'} (${costTxt(defCost(d))})`,'def',d.id,{ok:()=>afford(defCost(d))})}</div></div>`}
+    h+=`<div class="row"><div><b>${d.n}</b>${n?`, рівень ${n}`:''}${d.tog&&n&&s.on[d.id]===false?' <span class="m">(погашено)</span>':''}<br><span class="m">${V(()=>d.d(n))}</span></div><div class="act" style="flex:0 1 auto">${d.tog&&n?btn(s.on[d.id]===false?'Запалити':'Погасити','tog',d.id,{cls:'toggle'}):''}${mx?'<span class="done">найкраще</span>':btn(`${n?'Покращити':'Збудувати'} (${costTxt(defCost(d))})`,'def',d.id,{ok:()=>afford(defCost(d))})}</div></div>`}
   return h+`</section>`}
 const zinoviiInlineCard=()=>`<div class="card zinovii-card"><b class="npc">Зиновій</b>${zinoviiCardBody()}</div>`;
 function rPeople(){const cap=2*(s.b.house||0),pop=s.pop||0,ms=Object.keys(MST).filter(m=>s.mst[m]);
@@ -134,9 +134,10 @@ function rHome(){let h=`<div>`;
   h+=`<section><div class="big">${V(()=>fmt(s.r.ember))}</div><p class="m">жару, ${V(()=>{const v=rates().ember;return(v>=0?'+':'')+fr(v)})} за секунду</p><p>${homeText()}</p>`;
   let al='';if(!s.b.hearth)al+=btn('Подмухати на жарину','blow','',{cd:'blow',cs:2});
   if(!s.f.looked&&s.f.lk)al+=btn('Роззирнутися','look','',{cls:'main'});
-  if(s.f.looked&&s.seen.wood){const n=s.b.hearth||0;
+  if(s.f.looked&&!driftRackBuilt())h+='<p class="m">Спершу постав на березі уловлювач плавника, щоб мати паливо для вогнища.</p>';
+  if(s.f.looked&&s.seen.wood&&driftRackBuilt()){const n=s.b.hearth||0;
     al+=`<div class="act">${btn(`${n?'Підкинути дров':'Скласти вогнище'} (${costTxt(bCost(HEARTH))})`,'bld','hearth',{ok:()=>afford(bCost(HEARTH)),cls:n?'':'main'})}${n?btn(s.on.hearth===false?'Розпалити':'Пригасити','tog','hearth',{cls:'toggle'}):''}</div>`;
-    if(n)h+=`<p class="m">Вогнище, рівень ${n}: дає +${2*n} жару/с і спалює ${fr(0.12*n)} плавника/с. Без плавника ледь тліє.</p><p class="m">${V(()=>reserveText('hearth'))}</p>${reserveButton('hearth')}`}
+    if(n)h+=`<p class="m">Вогнище, рівень ${n}: дає до ${fr(hearthHeatRate(n)*(fuL('hall')>=1?1.25:1))} жару/с і спалює до ${fr(hearthFuelRate(n)*(fuL('hall')>=2?.7:1))} плавника/с. Без палива жар не накопичується.</p><p class="m">${V(()=>reserveText('hearth'))}</p>${reserveButton('hearth')}`}
   if(s.tabs.tower)al+=btn('Нагору, до поверхів','tab','tower',{cls:'toggle'});if(s.tabs.shore)al+=btn('До берега','tab','shore',{cls:'toggle'});al+=nhListButtons()+trapCatchListButton()+smallYardList();
   h+=`<details class="alist"><summary>Усі дії списком</summary><div>${al}</div></details></section>`;
   const earlyFood=earlyCookingHTML();if(earlyFood)h+='<section>'+earlyFood+'</section>';
@@ -145,6 +146,7 @@ function rHome(){let h=`<div>`;
   else if(zinoviiPresent())h+=`<section><h2>Люди маяка</h2>${zinoviiInlineCard()}</section>`;
   if(!zinoviiPresent()&&navTalkReady())h+='<section><div class="act">'+navTalkButton()+'</div></section>';
   const vis=BD.filter(b=>b.show());
+  if(s.b.pot||s.b.forge)h+=`<section><p class="m">${V(scrapFlowText)}</p></section>`;
   if(vis.length){h+=`<section class="ledger"><details class="ledg"${s.ldOpen?' open':''}><summary><span class="lgt">Книга обліку</span><span class="m"> · усі будівлі одним списком</span></summary><h2 class="sr">Господарство${ih(`Цехи автоматично бережуть резерв сировини. Дозволь витрачати резерв для окремого цеху або вимкни цех зовсім.${s.f.people?' Робітник додає будівлі пів рівня, а майстер у своїй будівлі подвоює все.':''}`)}</h2>`;
     for(const b of vis){const n=s.b[b.id]||0,w=(s.wk||{})[b.id]||0,mx=b.max&&n>=b.max;
       const wk=s.f.people&&n&&WKB.includes(b.id)?`<br><span class="wk">${mstOf(b.id)?'<span class="chip">майстер ×2</span> ':''}робітники <b>${w}</b> з ${n} ${btn('−','wk-',b.id,{cls:'toggle',ok:w>0,lab:'Зняти робітника'})}${btn('+','wk+',b.id,{cls:'toggle',ok:()=>freeW()>0&&w<n,lab:'Додати робітника'})}</span>`:(n&&mstOf(b.id)&&!b.nw?'<br><span class="chip">майстер ×2</span>':'');
@@ -165,6 +167,7 @@ function rShore(){let h=xlPanelHTML()+`<section><h2>Берег під маяко
   if(tideKnown()||s.tideEpoch!=null)h+=`<p class="tide-status"><strong aria-live="polite">${V(()=>tideStatus()[0])}</strong><span class="tide-clock">${V(()=>tideStatus()[1])}</span></p>`;
   if(firstCrabWaiting()||s.f.rod&&s.h.hp<maxHP())h+=`<div class="tdet shore-recovery"><p class="m">Здоров’я ${V(()=>Math.ceil(s.h.hp)+' / '+maxHP())}.${firstCrabWaiting()?' Краб чекає біля уламків.':''}</p><div class="act">${rawFoodButtons()}${firstCrabWaiting()?btn(tutKnown('combat')?'Повернутися до краба':'Вийти проти краба','crabRetry'):''}</div></div>`;
   if(fordSignalReady())h+=`<div class="tdet ford-signal"><b>Вогник за протокою</b><p class="m">Між темними хатами блимає ліхтар: три спалахи, пауза, ще три.</p><div class="act">${btn('Відповісти вогнем','fordSignal')}</div></div>`;
+  if(!s.b.hearth&&s.f.looked)h+=`<div class="tdet"><b>Уловлювач плавника</b>${driftRackBuilt()?`<p class="m">Прибій приносить ${fr(DRIFT_RACK_RATE)} плавника/с. Можна скласти вогнище в маяку.</p><div class="act">${btn('До вогнища','tab','home')}</div>`:`<p class="m">Збери дві гілки й закріпи їх на березі. Плавник лишатиметься між ними.</p><div class="act">${btn('Поставити уловлювач (2 плавника)','driftRack','',{ok:()=>driftRackReady()&&afford(DRIFT_RACK_COST),cls:'main'})}</div>`}</div>`;
   if(shoreEconomyTier())h+=`<p class="m">${shoreWorkRate()>1?`Збір плавника й брухту ×${shoreWorkRate()}. `:''}Загорожа, пастки й ятері: виробіток ×${fr(shorePlantRate())} за рівень.</p>`;
   let al=`<div class="act">${btn('Збирати плавник','gather','',{cd:'gather',cs:1})}</div>`;
   if(s.f.wreck)al+=`<div class="act">${btn('Розбирати уламки човна','scrapw','',{cd:'scrapw',cs:2})}</div>`;
@@ -840,26 +843,26 @@ function dlgImg(m){if(!m)return'';if(m.t==='scene')return sceneImg(m.id);if(m.t=
   const u=m.t==='ob'?obURL(m.k,globalThis[m.f])[0]:m.t==='face'?faceURL(m.id):m.t==='icon'?icoURL(m.id):m.t==='wico'?wIco(m.id):m.t==='spr'?sprURL(m.id):m.t==='hero'?heroURL(s.eq):'';return u?`<div class="dlgface">${pimg(u,96,96,'')}</div>`:''}
 let lastDlg='';
 const ROM=n=>['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][n-1]||n;
-function rDlg(){const q=s.dlg||[];if(!q.length)s.bellHold=0;const d=s.bellHold&&q[0]&&q[0].k!=='fight'?null:q[0],el=$('dlg');if(!d||d.hookLimit&&atShore()&&hookPullFx?.blocked&&Date.now()<hookPullFx.until){if(lastDlg){lastDlg='';const bg=!RM()&&el.querySelector&&el.querySelector('.dlgbg');if(bg){bg.classList.add('fo');setTimeout(()=>{if(!lastDlg)el.innerHTML=''},230)}else el.innerHTML=''}return}
+function rDlg(){const q=s.dlg||[],box=$('dlg');if(s.cb){lastDlg='';if(box.innerHTML)box.innerHTML='';return}if(!q.length)s.bellHold=0;const d=s.bellHold&&q[0]&&q[0].k!=='fight'?null:q[0],el=$('dlg');if(!d||d.hookLimit&&atShore()&&hookPullFx?.blocked&&Date.now()<hookPullFx.until){if(lastDlg){lastDlg='';const bg=!RM()&&el.querySelector&&el.querySelector('.dlgbg');if(bg){bg.classList.add('fo');setTimeout(()=>{if(!lastDlg)el.innerHTML=''},230)}else el.innerHTML=''}return}
   const key=(d.rethink?JSON.stringify([d.section,d.steps]):'')+d.title+'|'+String(d.body||'').length+'|'+(d.btns||[]).length+'|'+(s.dlg.length>1);if(key===lastDlg){try{const q=el.querySelector('.dlgq');if(q)q.textContent=s.dlg.length>1?`Ще подій у черзі: ${s.dlg.length-1}`:''}catch(e){}return}const fi=!lastDlg&&!RM();lastDlg=key;sfx(d.chap||d.k==='lvl'?'chime':d.k==='fight'?'horn':'page');
   if(d.chap){el.innerHTML=`<div class="dlgbg chapbg${fi?' fi':''}"><div class="dlgbox chap" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="chapno">Розділ ${ROM(d.no)} завершено</div><h2 id="dlgt">${d.sub}</h2><div class="orn" aria-hidden="true">✦ ✦ ✦</div>${dlgImg(d.img)}<div class="dlgbody">${d.body||''}</div><div class="act"><button type="button" class="main" data-a="dlgok" data-i="">Гортати далі</button>${s.dlg.length>1?'<button type="button" class="toggle" data-a="bellDefer" data-i="">Відкласти решту</button>':''}</div><p class="more dlgq">${s.dlg.length>1?`Ще подій у черзі: ${s.dlg.length-1}`:''}</p></div></div>`;
     glossify(el);try{const b=el.querySelector&&el.querySelector('button');if(b)b.focus()}catch(e){}return}
   el.innerHTML=`<div class="dlgbg${fi?' fi':''}"><div class="dlgbox k-${d.k||'info'}" role="dialog" aria-modal="true" aria-labelledby="dlgt">${dlgImg(d.img)}<div class="dlgin"><span class="tag t-${d.k||'info'}"><img class="tico" src="${tagURL(d.k==='tutorial'?'info':d.k||'info')}" alt="" width="14" height="14">${d.k==='tutorial'?'навчання':TAGN[d.k||'info']}</span><h2 id="dlgt">${d.title}</h2><div class="dlgbody">${d.body||''}</div>${d.gains&&d.gains.length?`<ul class="gains">${d.gains.map(g=>`<li>${g}</li>`).join('')}</ul>`:''}<div class="act">${(d.btns||[['Зрозуміло','dlgok']]).map(b=>`<button type="button" class="main" data-a="${b[1]}" data-i="${b[2]||''}">${b[0]}</button>`).join('')}${s.dlg.length>1&&(!d.btns||d.odd)&&d.k!=='fight'?'<button type="button" class="toggle" data-a="bellDefer" data-i="">Відкласти решту</button>':''}</div><p class="m dlgq">${s.dlg.length>1?`Ще подій у черзі: ${s.dlg.length-1}`:''}</p></div></div></div>`;
   glossify(el);try{const b=el.querySelector&&el.querySelector('button');if(b)b.focus()}catch(e){}}
 let lastToast='';
-/* Сповіщення — темні плашки внизу: звичайні тримаються 11 с, історія — 18 с, знахідки — 14 с, рівень — доки не закриєш ✕.
-   Не більше трьох одразу; повтори зливаються в «×N»; смужка зліва й значок — за типом, тонка риска внизу — скільки лишилось. */
-const TOAST_MS=11000,TOAST_PIN=new Set(['lvl']),TOAST_LONG={story:18000,find:14000,quest:14000};const toastMs=t=>TOAST_LONG[t]||TOAST_MS;
-function toastList(now){const pin=s.log.filter(x=>x&&x.at&&TOAST_PIN.has(x.t)&&!x.cl).slice(0,1),reg=s.log.filter(x=>x&&x.at&&!x.cl&&now-x.at<toastMs(x.t)&&!pin.includes(x));
-  const seen=new Set();return pin.concat(reg).sort((p,q)=>q.at-p.at).filter(x=>{const k=x.t+'|'+x.m;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3).reverse()}
+/* До трьох коротких плашок за зроблені дії. Журнал лишається окремим, зокрема після виходу з бою або завантаження. */
+const TOAST_MS=7500,TOAST_LONG={story:9500,find:9500,quest:9500};const toastMs=t=>TOAST_LONG[t]||TOAST_MS;
+function toastList(now){if(s.cb){clearToasts();return []}
+  const reg=s.log.filter(x=>x&&toastEntries.has(x)&&!x.cl&&now-x.at<toastMs(x.t));
+  const seen=new Set();return reg.sort((p,q)=>q.at-p.at).filter(x=>{const k=x.t+'|'+x.m;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3).reverse()}
 function rToast(){if(s.log.some(x=>x&&typeof x==='object'&&x.id==null))logIds();const now=Date.now(),L=toastList(now),el=$('toast');const key=L.map(x=>x.id+':'+x.at+':'+(x.n||1)).join();if(key===lastToast)return;lastToast=key;
   if(!el.querySelector){el.innerHTML=L.map(x=>x.m).join('');return}const keep=new Set();
-  for(const x of L){const id='L'+x.id,pin=TOAST_PIN.has(x.t);keep.add(id);let n=[...el.children].find(c=>c.dataset.id===id);
+  for(const x of L){const id='L'+x.id;keep.add(id);let n=[...el.children].find(c=>c.dataset.id===id);
     // Після нової гри чи імпорту id починаються знову: вузол із тим самим id, але іншим записом не перевикористовуємо.
     if(n&&(n._m!==x.m||n._t!==x.t)){n.remove();n=null}
-    if(!n){n=document.createElement('div');n.className='tst t-'+x.t+(pin?' pin':'');n.setAttribute('role','status');n.dataset.id=id;n._m=x.m;n._t=x.t;
-      n.innerHTML=`<img class="tico" src="${tagURL(x.t)}" alt="" width="18" height="18"><span class="ev-text">${x.m}</span><b class="tcn"></b><button type="button" class="tx" data-a="tclose" data-i="${x.id}" aria-label="Закрити">✕</button>${pin?'':'<i class="tbar"></i>'}`;el.appendChild(n)}
+    if(!n){n=document.createElement('div');n.className='tst t-'+x.t;n.setAttribute('role','status');n.dataset.id=id;n._m=x.m;n._t=x.t;
+      n.innerHTML=`<img class="tico" src="${tagURL(x.t)}" alt="" width="18" height="18"><span class="ev-text">${x.m}</span><b class="tcn"></b><button type="button" class="tx" data-a="tclose" data-i="${x.id}" aria-label="Закрити">✕</button><i class="tbar"></i>`;el.appendChild(n)}
     n.querySelector('.tx').dataset.i=String(x.id);const left=Math.max(0,(toastMs(x.t)-(now-x.at))/1000-.6);n.style.setProperty('--left',left.toFixed(2)+'s');n.style.setProperty('--life',(left+.6).toFixed(2)+'s');
-    n.querySelector('.tcn').textContent=x.n>1?'×'+x.n:'';if(n.dataset.n!==String(x.n||1)){n.dataset.n=String(x.n||1);n.classList.remove('out');void n.offsetWidth}if(!pin)n.classList.add('out')}
+    n.querySelector('.tcn').textContent=x.n>1?'×'+x.n:'';if(n.dataset.n!==String(x.n||1)){n.dataset.n=String(x.n||1);n.classList.remove('out');void n.offsetWidth}n.classList.add('out')}
   for(const c of[...el.children])if(!keep.has(c.dataset.id))c.remove()}
 

@@ -41,6 +41,11 @@ const playNov=()=>{s.play=(s.play||0)+1000;s.lastNov=0;s.novLast='';s.lastAct=Da
   act('artiSearch','work');s.dlg=[];A(artiCap()===2&&arti().mounts.keeper,'майстерня: обойма, місткість 2');act('artiSearch','work');A(artiMounts()===2,'вдруге — нічого');
   A(!/Пошукати схованку/.test(flPopHTML('work')),'дії пошуку зникли')}
 
+// Якщо перше вікно пропущене, обойма не втручається в підготовку облоги і не губиться після неї.
+{base();s.f.tracks=1;artiW().mounts={inner:1};artiW().q={r1on:1,talk:1,found:1};s.floors.gallery=1;playNov();s.f.galleryAt=s.play-181;
+  artiTick();A(!arti().q.r2on,'після перших трьох хвилин Р2 чекає облоги');
+  s.f.siege1=1;artiTick();A(arti().q.r2on,'після облоги Р2 лишається доступним')}
+
 /* 4. Р3 «Камінь серед хвиль»: після Р2 й освоєння захисної стійки; базовий герой; ізоляція; нагорода раз */
 {base();s.f.rats=1;s.f.tracks=1;give('resolve');artiW().mounts={inner:1,keeper:1};artiW().q={r1on:1,talk:1,found:1,r2on:1,record:1,keeper:1};s.floors.gallery=1;playNov();artiTick();
   A(!arti().q.r3on,'стійку не освоєно — вправи ще немає');s.h.practice={guard:20};artiTick();A(arti().q.r3on,'освоєна стійка → знак');

@@ -368,6 +368,7 @@ button.ob,span.ob{position:absolute;margin:0;padding:0;border:0;background:trans
    довкола центру точки. Малюнок, розмір і місце точки не змінюються; більші точки поле не розширює. */
 .scn :is(button.ob[data-k="cl:horpyna"],button.ob[data-k="cl:petryk"],button.ob[data-k^="pk:"],button.ob[data-k="cl:amber"],button.ob[data-k="trapcatch"])::after{content:"";position:absolute;left:min(0px,calc(50% - 12px));right:min(0px,calc(50% - 12px));top:min(0px,calc(50% - 12px));bottom:min(0px,calc(50% - 12px))}
 span.ob.deco{cursor:default;pointer-events:none}
+span.ob.quiet-trace .obi{opacity:.78;filter:saturate(.8)}
 button.ob:hover:not(:disabled),button.ob:focus-visible{background:transparent;outline:none}
 .ob .obw,.ob .obj{position:absolute;inset:0;display:block;transition:transform .18s ease-out}
 .ob .obo,.ob .obi,.dlw .obo,.dlw .obi{position:absolute;image-rendering:pixelated;pointer-events:none;max-width:none}
@@ -1221,8 +1222,11 @@ button.nw[data-q="opt"]::after{display:none}
 .scn:has(.xl-spot){cursor:crosshair}
 .scn .ob.xl-known{opacity:.62;transition:opacity .25s}
 .scn .ob.xl-known.xl-lit,.scn .ob.xl-known:focus-visible{opacity:1}
-.xlp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:6px 8px;background:#ece4cf;border:2px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.35);color:var(--ink)}
+.xlp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:6px 8px;background:var(--note);border:2px solid var(--rule);box-shadow:0 3px 0 rgba(0,0,0,.35);color:var(--noteInk)}
 .xlp button{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0;padding:4px 10px 4px 6px;font-size:14px;line-height:1.1}
+.xlp button{color:inherit;border-color:currentColor}
+.xlp button[aria-disabled="true"]{cursor:default;border-color:transparent}
+.xlp button[aria-disabled="true"]:hover{background:none;color:inherit}
 .xlp button img{width:24px;height:24px;image-rendering:pixelated}
 .xlp .xlb[aria-pressed="true"]{background:var(--ink);color:#f6edd5;border-color:var(--ink)}
 .xlp.active .xlf{box-shadow:inset 0 0 0 1px var(--ink)}

@@ -60,6 +60,13 @@ function chronMigrate(){
   if(!Array.isArray(s.mom)){s.mom=[];ch=true}
   const ok=m=>m&&typeof m==='object'&&!Array.isArray(m)&&typeof m.k==='string'&&typeof m.n==='string';
   const L0=s.mom.length;s.mom=s.mom.filter(ok);if(s.mom.length!==L0)ch=true;
+  // Попередня версія приймала відкриту після поразки вкладку «Герой» за перемогу над крабом.
+  if(!s.f.crab1){
+    if(s.bts?.crab){delete s.bts.crab;ch=true}
+    const n=s.mom.length;
+    s.mom=s.mom.filter(m=>m.k!=='beat'||m.cid!=='c2'||!['Зустріч у прибої','Перша кров'].includes(m.n));
+    if(s.mom.length!==n)ch=true;
+  }
   for(const m of s.mom){
     if(!Number.isFinite(m.t)){m.t=0;m.nd=1;ch=true}
     if(!Number.isInteger(m.e)||m.e<0||m.e>=ERA.length){m.e=Number.isInteger(m.e)&&m.e>0?ERA.length-1:0;ch=true}

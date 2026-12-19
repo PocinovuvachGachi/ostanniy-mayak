@@ -108,6 +108,8 @@ function artiMountMade(){const a=artiW();a.mounts.inner=1;s.tutSeen=s.tutSeen||{
   if(typeof tutOffer==='function')tutOffer('artifacts');save()}
 // Р2 «Спадщина вартового»: Оглядова відбудована й Р1 завершено. Запис під рамою далекогляда — загадка — схованка в майстерні.
 const artiR2Ready=()=>!!arti().mounts.inner&&!!s.floors.gallery&&!s.raid;
+// Якщо рубіж не встиг відкритися відразу після Оглядової, не додаємо його до підготовки першої облоги.
+const artiR2Window=()=>!!s.f.siege1||!s.f.mlaNote&&(!Number.isFinite(s.f.galleryAt)||(s.play||0)-s.f.galleryAt<=180);
 const artiRecordReady=()=>artiR2Ready()&&!!arti().q.r2on&&!arti().q.record;
 const artiSearchOn=()=>!!arti().q.record&&!arti().mounts.keeper;
 const ARTI_RIDDLE='«Обойму я лишив не біля вогню й не біля світла. Там, де руки працюють, а очі не дивляться в море».';
@@ -129,7 +131,7 @@ const ARTI_TRIAL_N=3;
 function artiTick(){if(s.cb||s.raid||!s.f.zinovii||(s.tutPending||[]).includes('artifacts')||!novOptional())return;const a=arti();
   const step=(k,key,msg)=>{artiW().q[k]=1;novMark(key);say(msg,'world');dirty=1};
   if(artiR1Ready()&&!a.q.r1on)return step('r1on','arti:r1','Зиновій крутить у пальцях щось маленьке й поглядає в бік «Мартина», наче хоче щось розповісти.');
-  if(artiR2Ready()&&!a.q.r2on)return step('r2on','arti:r2','Вітер в оглядовій ворушить щось під рамою далекогляда.');
+  if(artiR2Ready()&&artiR2Window()&&!a.q.r2on)return step('r2on','arti:r2','Вітер в оглядовій ворушить щось під рамою далекогляда.');
   if(artiR3Ready()&&!a.q.r3on)return step('r3on','arti:r3','Зиновій розминає плечі біля вогнища: схоже, хоче щось показати.')}
 function artiTrialWhy(){if(!artiR3Ready()||!arti().q.wall)return'—';if(s.cb||s.dlg.length||!zinoviiCardContext()||!localCanAct())return'Зиновій чекає на тебе біля маяка.';return''}
 function artiTrialStart(){if(artiTrialWhy())return;const snap=drillSnap();startFight('drillWall','drill');const c=s.cb;if(!c)return;

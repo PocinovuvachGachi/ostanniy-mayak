@@ -63,6 +63,7 @@ function scan(){for(const t in s.tabs)mark('tab:'+t,'вкладка «'+(TABS.fi
   for(const k in s.inv)if(s.inv[k]&&IT[k])mark('it:'+k,'річ: '+IT[k].n,0);
   for(const k of RES)if(s.seen[k])mark('res:'+k,'ресурс: '+k,1);
   if(s.vq&&s.vq.t)for(const k in s.vq.t)mark('vq:'+k,'прохання: '+k,1);if(s.c&&s.c.vg)mark('vg:'+s.c.vg,'справа на Причалі №'+s.c.vg,1);if(s.f.reefmap)mark('reefmap','карта рифів',1);if(s.met.levko)mark('rot:'+rotRank(),'Причал: '+RW[rotRank()],1);if(has('key'))mark('key','ключ Ганни',1);for(const k in s.odd)mark('odd:'+k,'дивина: '+OD[k].n,1);for(const k in s.runes||{})mark('rune:'+k,'камінь з написом',1);for(const k in s.ford||{})mark('ford:'+k,'брід: '+k,1);
+  if(s.f.driftRack)mark('work:driftRack','уловлювач плавника',1);
   mark('lvl:'+s.h.lvl,'рівень героя '+s.h.lvl,0);
   for(const[n,ok]of[['I',()=>s.f.fordDone],['II',()=>has('key')||s.floors.study],['III',()=>s.f.ostap],['IV',()=>s.f.schooner],['V',()=>s.f.won2]])if(!PROG[n]&&ok())PROG[n]=progSnap();
   for(const k of ['hookPlan','hook','rodPlan','rod','dryPlan','dryRack','dryHung','dryMade','wreck','deckSeen','people','boat','schooner','won','siege1','ostap','chest','crypt','stones','fordSeen','fordDone','gullrack','rats','drown1','zinovii','horpyna','cache','tracks','seal','signal','martinSet','reunion','herbsDone','rsiege','curMet','goatDone','three','lightPlan'])if(s.f[k])mark('f:'+k,'подія: '+k,1)}
@@ -79,7 +80,7 @@ let fightActs=0;const _act=act;const TRACE=${!!process.env.SIMTRACE}?[]:null;let
   if(s.cb)fightActs++;
   const tracked=MARTIN&&(a==='holdOil'||a==='buy'&&['glass','oil'].includes(i)||a==='craft'&&['winchRestore','lamp','storm'].includes(i));
   const before=tracked&&mat();
-  const result=_act(a,i);scan();
+  const result=_act(a,i);scan();hmx();
   if(before){
     const after=mat();
     if(Object.keys(before).some(k=>before[k]!==after[k]))rec(i?a+':'+i:a,{before,after});
@@ -87,14 +88,14 @@ let fightActs=0;const _act=act;const TRACE=${!!process.env.SIMTRACE}?[]:null;let
   return result;
 };
 /* SIMMASTERY=1 (P4.8.4): майстерність сімейств і щита на момент броду й наприкінці — природний темп без підкручування. */
-const MASTERY_LOG=${!!process.env.SIMMASTERY};let masteryFord=null;
+const MASTERY_LOG=${!!process.env.SIMMASTERY},ARTI_GUARD_ROUTE=${['1','late'].includes(process.env.SIMARTI)};let masteryFord=null;
 function masteryNote(){if(MASTERY_LOG&&!masteryFord&&s.f.fordDone)masteryFord={t:+(+mins()).toFixed(1),wm:Object.assign({},s.wm),sm:s.sm||0,drills:Object.keys(s.drill||{}).length}}
 function fight(){if(${!!process.env.SIMSNAP}&&s.cb)console.log('SNAP '+JSON.stringify({t:T,enc:s.cb.enc,s}));const enc=s.cb?.enc,hp=s.h.hp,max=maxHP(),weapon=s.eq.weapon,w0=s.c.wins||0;fightActs=0;botFight(800);
   rec('fight:'+enc,{won:(s.c.wins||0)>w0,hp,max,end:s.h.hp,weapon,actions:fightActs});
   wait(fightActs*P.fightStep+10);mark('fight:'+(s.c.wins||0),'перемог у боях: '+(s.c.wins||0),0)}
 /* герой: очки характеристик, умінь, таланти; спорядження */
 const buildStat=${JSON.stringify(process.env.SIMBUILD||'')};
-function hero(){let g=0;while(s.nv.grow&&s.h.pts>0&&g++<20){const k=(Object.hasOwn(s.h.a,buildStat)?[buildStat]:Object.keys(s.h.a)).sort((a,b)=>s.h.a[a]-s.h.a[b])[0];if(s.h.pts<attrPrice(s.h.a[k]+1))break;A('attr',k,1)}
+function hero(){let g=0;while(s.nv.grow&&s.h.pts>0&&g++<20){const k=(Object.hasOwn(s.h.a,buildStat)?[buildStat]:ARTI_GUARD_ROUTE&&s.h.a.con<4?['con']:Object.keys(s.h.a)).sort((a,b)=>s.h.a[a]-s.h.a[b])[0];if(s.h.pts<attrPrice(s.h.a[k]+1))break;A('attr',k,1)}
   g=0;while(s.nv.grow&&s.h.sp>0&&g++<20){const k=Object.keys(s.h.k).filter(k=>s.h.k[k]<skillCap()).sort((a,b)=>s.h.k[a]-s.h.k[b])[0];if(!k)break;A('skill',k,1)}
   g=0;while(s.nv.tal&&s.h.fp>0&&g++<5){const f=FT.find(f=>tVis(f)&&featOk(f)&&featPrice(f.id)<=s.h.fp);if(!f)break;A('feat',f.id,2)}}
 const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[fi];if(f&&(!f.req||f.req())&&(!f.it||afford({},f.it)))L.push(['floor',f.id,f.c]);
@@ -106,7 +107,8 @@ const want=()=>{const L=[];const fi=FL.findIndex(f=>!s.floors[f.id]);const f=FL[
   if(s.f.dryRack&&!dryBusy()&&!s.f.dryHung)L.unshift(['dryload','',{fish:DRYF}]);
   if(dryReady()&&drySpace())L.unshift(['drytake','',{}]);
   if(HOME)for(const w of homeWant())L.push(w);
-  if((s.b.hearth||0)<8)L.push(['bld','hearth',bCost(HEARTH)]);
+  if(driftRackReady())L.unshift(['driftRack','',DRIFT_RACK_COST]);
+  if(driftRackBuilt()&&(s.b.hearth||0)<8)L.push(['bld','hearth',bCost(HEARTH)]);
   for(const b of BD)if((MARTIN!=='manual'||!['boom','pot'].includes(b.id))&&b.show()&&!(b.max&&(s.b[b.id]||0)>=b.max)&&(s.b[b.id]||0)<6)L.push(['bld',b.id,bCost(b)]);
   if(s.b.shipyard&&!s.f.schooner)L.unshift(['schooner','',SCHOONER]);
   // SIMTERR=3: маршрут «усі шість територій до броду» — останній крок броду лише після шести III (межа — 6 годин гри);
@@ -139,6 +141,9 @@ function gearBetter(id){const it=IT[id],sl=it.slot,cur=s.eq[sl];
   // не перевантажуватися: штраф ОД з'їдає будь-яку перевагу
   const dw=(sl==='weapon'||sl==='ranged'?weapWt(id):it.wt||0)-(cur?(sl==='weapon'||sl==='ranged'?(packHas(cur)&&s.pack.length>=packSlots()?weapWt(cur):0):IT[cur].wt||0):0);if(carried()+dw>loadCap())return false;
   if(!cur)return true;
+  // У профілі майстерності гравець тримається одного обраного сімейства до другого рангу;
+  // справжні влучання й перемоги нараховує гра, спорядження іншого сімейства не видаємо.
+  if(MASTERY_LOG&&!s.f.fordDone&&sl==='weapon'&&IT[cur]?.fam&&it.fam!==IT[cur].fam&&famLv(IT[cur].fam)<2)return false;
   if(sl==='weapon'||sl==='ranged'){const v=w=>Math.max(1,weapDmg(w)-Math.max(0,2-weapPierce(w)))/(IT[w].wap||IT[w].sap||2)+(IT[w].hands===1&&s.eq.shield?0.3:0);return v(id)>v(cur)}
   if(sl==='armor'||sl==='extra')return (it.arm||0)-(it.ap?1:0)>(IT[cur].arm||0)-(IT[cur].ap?1:0);
   if(sl==='shield')return (it.guard||0)>(IT[cur].guard||0);return true}
@@ -455,6 +460,14 @@ function artiRoute(){if(!${!!process.env.SIMARTI}||${process.env.SIMARTI==='late
   if(artiMountReady()&&afford(rcCost(RC.find(r=>r.id==='artiMount')))){act('tab','work');A('craft','artiMount');dialogs();if(artiOpen()){artiMark('mount','перша комірка');return 'arti'}}
   if(artiRecordReady()){act('tab','tower');A('artiRecord');dialogs();artiMark('record','вахтовий запис');return 'arti'}
   if(artiSearchOn()){act('tab','tower');A('artiSearch','hall');wait(P.think||5);A('artiSearch','work');dialogs();if(a.mounts.keeper){artiMark('keeper','друга комірка');return 'arti'}}
+  if(ARTI_GUARD_ROUTE&&a.mounts.keeper&&!artiGuardMastered()&&s.h.a.con>=4&&HERO_STANCES.guard.open()&&zinoviiPresent()){
+    act('tab','home');
+    if(zinoviiCardContext()){
+      const before=s.h.practice?.guard||0;
+      A('stanceLesson','guard');dialogs();
+      if(artiGuardMastered()||(s.h.practice?.guard||0)>before)return 'arti';
+    }
+  }
   if(artiR3Talk()&&zinoviiPresent()){act('tab','home');if(zinoviiCardContext()){A('zinoviiTalk');A('zinoviiAsk','arti3');s.dlg=[];artiMark('wall','стіна: розмова');return 'arti'}}
   if(artiFuseReady()&&artiOpen()){act('tab','work');A('artiFuseAsk');A('artiFuse');dialogs();if(arti().stone==='unbreak'){artiMark('fuse','камінь незламності');return 'arti'}}
   if(a.q.wall&&!a.heart&&!artiTrialWhy()&&s.h.hp>=maxHP()*.5){A('artiTrial');let g=0;while(s.cb&&g++<40){A('c_guard',null,2)}dialogs();if(arti().heart)artiMark('heart','кам’яне серце');return 'arti'}
@@ -517,7 +530,7 @@ while(T<LIMIT*60){looks();dialogs();if(s.cb)fight();hero();repairProduction();bu
   if(s.f.heartDone||s.chs.length>=10&&s.f.won&&!LOC.heart.spots.some(S=>locTodo('heart').length))if(s.chs.length>=10)break}
 scan();
 if(FINAL){
-  const order=['f:wreck','floor:work','f:rats','f:tracks','f:drown1','f:horpyna','floor:gallery','f:siege1','f:signal','ford:lamp','f:fordDone','vis:village'];
+  const order=['work:driftRack','b:hearth','f:wreck','floor:work','f:rats','f:tracks','f:drown1','f:horpyna','floor:gallery','f:siege1','f:signal','ford:lamp','f:fordDone','vis:village'];
   const indexes=order.map(k=>ev.findIndex(e=>e.k===k));
   CK(indexes.every((i,k)=>i>=0&&(!k||i>indexes[k-1])),'сюжет і переправа відкриваються в порядку: '+indexes.join(','));
   if(finalArrival){finalSave=finalArrival;load();dialogs()}

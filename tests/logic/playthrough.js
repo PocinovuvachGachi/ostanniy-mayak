@@ -5,15 +5,16 @@ function T(n){for(let i=0;i<n;i++){produce(1);checks()}}
 function allTabs(){const t0=s.tab;for(const t in s.tabs){s.tab=t;render()}s.tab=t0;render()}
 function clickN(a,i,n){for(let k=0;k<n;k++){s.cd={};act(a,i);checks()}}
 T(11);act('look');A(s.tabs.shore,'shore');
-clickN('gather','',11);act('bld','hearth');A(s.b.hearth===1,'hearth');
+act('tab','shore');clickN('gather','',2);act('driftRack');A(driftRackBuilt()&&!s.b.hearth,'driftwood catcher before fire');
+clickN('gather','',11);act('tab','home');act('bld','hearth');A(s.b.hearth===1,'hearth');
 clickN('gather','',10);A(s.pages.includes(1),'bottle');A(s.f.wreck,'wreck');
 s.r.wood+=20;act('bld','pot');A(s.b.pot===1,'pot');
 clickN('scrapw','',6);A(s.f.barrel,'barrel');
-T(60);A(s.tabs.tower,'tower tab');A(s.r.wood>=0,'wood nonneg');allTabs();
+for(let i=0;i<180&&!s.tabs.tower;i++)T(1);A(s.tabs.tower,'tower tab');A(s.r.wood>=0,'wood nonneg');allTabs();
 s.r.wood+=100;s.r.scrap+=30;s.r.ember+=200;act('floor','work');A(s.floors.work,'work');
 act('craft','rod');A(s.f.rod,'rod');act('craft','oar');A(s.eq.weapon==='oar','oar eq');
 clickN('fishing','',5);while(s.dlg[0]&&!s.dlg[0].crabw)act('dlgok');act('fightGo','crab1');A(s.cb,'crab fight');botFight();A(!s.cb&&s.tabs.hero,'hero');console.log('after crab lvl',s.h.lvl,'hp',Math.round(s.h.hp));
-s.r.wood+=100;s.r.scrap+=60;act('bld','forge');act('bld','smoke');A(s.b.forge&&s.b.smoke,'conv built');s.r.fish+=10;const e0=s.r.ember,i0=s.r.iron;T(10);A(s.r.iron>i0,'iron made');A(s.r.prov>0,'prov made');act('tog','forge');const i1=s.r.iron;T(5);A(s.r.iron===i1,'forge off');act('tog','forge');act('ht','bag');render();act('ht','grow');render();act('ht','gear');render();act('craft','sling');A(s.eq.ranged==='sling','sling');allTabs();
+s.r.wood+=100;s.r.scrap+=60;act('bld','forge');act('bld','smoke');A(s.b.forge&&s.b.smoke,'conv built');s.r.fish+=10;s.r.ember=Math.max(s.r.ember,190);const e0=s.r.ember,i0=s.r.iron;T(10);A(s.r.iron>i0,'iron made');A(s.r.prov>0,'prov made');act('tog','forge');const i1=s.r.iron;T(5);A(s.r.iron===i1,'forge off');act('tog','forge');act('ht','bag');render();act('ht','grow');render();act('ht','gear');render();act('craft','sling');A(s.eq.ranged==='sling','sling');allTabs();
 // Цей сценарій перевіряє залежності дій, а витрати реального маршруту — pace.
 const supply=cost=>{for(const [k,v] of Object.entries(cost))s.r[k]=Math.max(s.r[k],v)};
 s.f.horpyna=1;s.r.wood+=260;s.r.scrap+=130;s.r.ember+=1000;supply(FL.find(x=>x.id==='gallery').c);act('floor','gallery');A(s.floors.gallery,'gallery');

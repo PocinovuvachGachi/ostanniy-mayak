@@ -30,6 +30,7 @@ module.exports=async function finale(page,A){
       await dismiss();
       await step(signal,()=>!!s.f.signal);
       await p.waitForFunction(()=>document.querySelector('#dlg')?.innerText.includes('Мирон'));
+      A((await p.locator('#dlg').innerText()).includes('ліхтар біля броду'),'сцена й оповідь відповіді збігаються '+width);
       A(await fits(),'Горпина впізнає знак; діалог у межах екрана '+width);
       await dismiss();
       await p.reload();

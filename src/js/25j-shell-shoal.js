@@ -56,7 +56,7 @@ LOCAL_ZONES.shellShoal={
   ready:()=>!!s.f.shellShoal&&(!!s.localProgress.shellShoal?.visited||tideLow()),
   entryCalm:1,entryArt:()=>shellPassArt(true),entryX:116,entryY:21,
   desc:()=>s.f.shellbackWon?'Над плесом тихо. Між скелями видно порожнє лігво.':'Під скелями розлилася неглибока водойма. Вище води тягнеться сухий кам’яний уступ.',
-  background:()=>shellShoalArt(),exitY:94,
+  background:()=>shellShoalArt(),exitArt:()=>outdoorBackArt(),exitY:94,
   objects:{
     pool:{label:'Оглянути неглибоку водойму',x:117,y:89,art:()=>shellPoolArt(),
       text:'Крізь прозору воду видно пісок і кілька розбитих стулок.'},
