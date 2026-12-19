@@ -115,7 +115,7 @@ s.h.ft.wolf=1;A(Math.abs(rates().fish-2*2*0.25*1.5*1.1)<1e-9&&BDt.d().includes(f
 s.h.ft.wolf=0;
 s.r.fish=0;produce(10);const on=s.r.fish;s.r.fish=0;
 save();{const d=JSON.parse(raw);d.ts-=10000;raw=JSON.stringify(d)}load();
-A(Math.abs(s.r.fish-on)/on<.02,'офлайн-доганяння — та сама швидкість із бонусом');
+A(Math.abs(s.r.fish-on*.4)/on<.02,'офлайн-доганяння — 40% швидкості з тим самим бонусом');
 A(Math.abs(on-2*2*0.25*1.1*10)<1e-6,'онлайн: та сама швидкість, що в описі');
 s.r.fish=0;s.nh.stage=3;produce(10);A(Math.abs(s.r.fish-2*2*0.25*10)<1e-6,'бонус прив’язаний лише до переселення');
 
